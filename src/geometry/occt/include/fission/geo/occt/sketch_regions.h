@@ -24,4 +24,9 @@ NamedSolid extrudeRegion(const std::vector<SketchCurve>& curves, Point2d inside,
 NamedSolid revolveRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                          const SketchFrame& frame, const RevolveSpec& spec);
 
+/// See `GeometryKernel::sweepRegion`. Throws GeometryError.
+NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
+                       const SketchFrame& frame, const std::vector<SketchCurve>& path,
+                       const SketchFrame& pathFrame);
+
 } // namespace fission::geo::occt
