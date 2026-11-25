@@ -160,9 +160,9 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
     }
     // A step that reads a sketch (AP-2.3) goes in with what the sketch is: its elements and its
     // plane, so that a changed sketch gives a new key.
-    if (const std::optional<FeatureId> sketchStep = type.readsSketch(feature)) {
+    for (const FeatureId& sketchStep : type.readsSketches(feature)) {
         key += "\x1f%";
-        const auto found = sketches.find(*sketchStep);
+        const auto found = sketches.find(sketchStep);
         if (found != sketches.end() && found->second.plane) {
             const SketchPlane& plane = *found->second.plane;
             key += found->second.data.fingerprint();
