@@ -112,6 +112,13 @@ QtObject {
             default: return qsTr("Turned an area into a body (%1°)").arg(n(v[0])) + about
             }
         }
+        if (step.type === "sweep") {
+            switch (step.texts.mode) {
+            case "merge": return qsTr("Swept along a path and joined with the body")
+            case "subtract": return qsTr("Swept along a path and cut out of the body")
+            default: return qsTr("Swept an area along a path into a body")
+            }
+        }
         if (step.type === "stretch" && v.length === 2) {
             return v[0] >= 0 ? qsTr("Stretched by %1 mm").arg(len(v[0])) : qsTr("Shortened by %1 mm").arg(len(-v[0]))
         }
@@ -184,7 +191,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "hole", "tiltFace", "shell", "draft", "helperPlane", "pattern", "mirror", "revolve"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "hole", "tiltFace", "shell", "draft", "helperPlane", "pattern", "mirror", "revolve", "sweep"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

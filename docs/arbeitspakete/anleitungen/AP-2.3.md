@@ -98,6 +98,15 @@ Meldung im Katalog. Offen: Körperkanten als Achse; Klick auf eine Linie in der 
 mit Frenet bzw. fester Binormale, siehe AP-0.5 Gewinde). Golden: Kreis entlang Gerade = Zylinder; entlang Viertelkreis = Torus-Viertel (Formel).
 Selbstüberschneidung → Fehler mit Erklärung.
 
+**Stand Rechnung und Rezeptschritt (noch kein Werkzeug in der Oberfläche):** Schritt `sweep` mit Wörtern `sketch`/`region`
+(Profil, `insideU/V` wie bei `extrude`), `path` (Skizzen-Id der Pfadskizze), `pathElements` (Element-Ids, Komma-getrennt, beliebige
+Reihenfolge, der Kern kettet sie) und `mode` (new/merge/subtract). Der Schritt liest zwei Skizzen: `FeatureType::readsSketches` (Cache-Schlüssel),
+`Document::dependentsOf` kennt `sketch` und `path`. Kern `GeometryKernel::sweepRegion` (OCCT `BRepOffsetAPI_MakePipeShell`, Ecken auf Gehrung).
+Nichts wird verschoben: Pfadanfang nicht in der Profilebene → `pathStart`; Pfad dort parallel zur Ebene → `pathParallel`; keine Kette →
+`pathBroken`; Element fehlt → `pathMissing`; Körper schneidet sich (BOPAlgo-Selbstschnitt) → `pathSelfCross`; Bereich mit Loch → `regionHole`.
+Namen `side[<Profilelement>]` (weitere Flächen `:2`, …), `capStart`/`capEnd` (geschlossener Pfad: keine Kappen). Offen: Profile mit
+Löchern, Werkzeug und Griffe in der Oberfläche (Pfad wählen), Pfad aus Körperkanten, Verdrehung/Ausrichtung als Einstellung.
+
 ## Teil 2.3e – Übergang
 `loft`: zwei oder mehr Profile (verschiedene Skizzen/Ebenen), optional Führungskurven. `BRepOffsetAPI_ThruSections`. Golden: Quadrat → gleich großes
 Quadrat versetzt = Prisma; Kreis → Kreis anderer Größe = Kegelstumpf (Formel). Ungleich viele Kanten: OCCT verkraftet das meist; testen, sonst

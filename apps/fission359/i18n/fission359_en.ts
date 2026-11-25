@@ -3648,6 +3648,10 @@
         <source>There is nothing to cut: no body is shown.</source>
         <translation>There is nothing to cut: no body is shown.</translation>
     </message>
+    <message>
+        <source>Sweeping an area along a path</source>
+        <translation>Sweeping an area along a path</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4579,6 +4583,54 @@
         <source>The area lies on both sides of the axis. Put the area on one side of the axis, or choose another axis.</source>
         <translation>The area lies on both sides of the axis. Put the area on one side of the axis, or choose another axis.</translation>
     </message>
+    <message>
+        <source>A line of the path is gone.</source>
+        <translation>A line of the path is gone.</translation>
+    </message>
+    <message>
+        <source>The path is not one connected line.</source>
+        <translation>The path is not one connected line.</translation>
+    </message>
+    <message>
+        <source>The path does not start at the area.</source>
+        <translation>The path does not start at the area.</translation>
+    </message>
+    <message>
+        <source>The path runs along the area.</source>
+        <translation>The path runs along the area.</translation>
+    </message>
+    <message>
+        <source>The body would cut itself.</source>
+        <translation>The body would cut itself.</translation>
+    </message>
+    <message>
+        <source>This area has a hole.</source>
+        <translation>This area has a hole.</translation>
+    </message>
+    <message>
+        <source>A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.</source>
+        <translation>A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.</translation>
+    </message>
+    <message>
+        <source>The lines of the path do not form one chain: they must meet end to end, without a fork. Join them or leave one out.</source>
+        <translation>The lines of the path do not form one chain: they must meet end to end, without a fork. Join them or leave one out.</translation>
+    </message>
+    <message>
+        <source>The path has to start in the plane of the area, and it is not moved for you. Move the start of the path onto the plane of the area.</source>
+        <translation>The path has to start in the plane of the area, and it is not moved for you. Move the start of the path onto the plane of the area.</translation>
+    </message>
+    <message>
+        <source>At its start the path runs along the plane of the area, so there is nothing to sweep. Let the path leave the area at an angle.</source>
+        <translation>At its start the path runs along the plane of the area, so there is nothing to sweep. Let the path leave the area at an angle.</translation>
+    </message>
+    <message>
+        <source>Along this path the body would run into itself. Make the area smaller, or the bends wider or further apart.</source>
+        <translation>Along this path the body would run into itself. Make the area smaller, or the bends wider or further apart.</translation>
+    </message>
+    <message>
+        <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
+        <translation>An area with a hole cannot be swept yet. Choose an area without a hole.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -4950,6 +5002,18 @@
     <message>
         <source>about the %1 axis</source>
         <translation>about the %1 axis</translation>
+    </message>
+    <message>
+        <source>Swept along a path and joined with the body</source>
+        <translation>Swept along a path and joined with the body</translation>
+    </message>
+    <message>
+        <source>Swept along a path and cut out of the body</source>
+        <translation>Swept along a path and cut out of the body</translation>
+    </message>
+    <message>
+        <source>Swept an area along a path into a body</source>
+        <translation>Swept an area along a path into a body</translation>
     </message>
 </context>
 <context>

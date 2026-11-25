@@ -3648,6 +3648,10 @@
         <source>There is nothing to cut: no body is shown.</source>
         <translation>Es gibt nichts zu schneiden: Kein Körper ist sichtbar.</translation>
     </message>
+    <message>
+        <source>Sweeping an area along a path</source>
+        <translation>Bereich entlang eines Pfads ziehen</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4579,6 +4583,54 @@
         <source>The area lies on both sides of the axis. Put the area on one side of the axis, or choose another axis.</source>
         <translation>Der Bereich liegt auf beiden Seiten der Achse. Lege den Bereich auf eine Seite der Achse oder wähle eine andere Achse.</translation>
     </message>
+    <message>
+        <source>A line of the path is gone.</source>
+        <translation>Eine Linie des Pfads ist weg.</translation>
+    </message>
+    <message>
+        <source>The path is not one connected line.</source>
+        <translation>Der Pfad ist keine zusammenhängende Linie.</translation>
+    </message>
+    <message>
+        <source>The path does not start at the area.</source>
+        <translation>Der Pfad beginnt nicht am Bereich.</translation>
+    </message>
+    <message>
+        <source>The path runs along the area.</source>
+        <translation>Der Pfad läuft entlang des Bereichs.</translation>
+    </message>
+    <message>
+        <source>The body would cut itself.</source>
+        <translation>Der Körper würde sich selbst schneiden.</translation>
+    </message>
+    <message>
+        <source>This area has a hole.</source>
+        <translation>Dieser Bereich hat ein Loch.</translation>
+    </message>
+    <message>
+        <source>A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.</source>
+        <translation>Eine Linie des Pfads wurde aus ihrer Skizze entfernt, oder die Skizze ist weg. Wähle den Pfad neu.</translation>
+    </message>
+    <message>
+        <source>The lines of the path do not form one chain: they must meet end to end, without a fork. Join them or leave one out.</source>
+        <translation>Die Linien des Pfads bilden keine Kette: Sie müssen Ende an Ende treffen, ohne Gabelung. Verbinde sie oder lass eine weg.</translation>
+    </message>
+    <message>
+        <source>The path has to start in the plane of the area, and it is not moved for you. Move the start of the path onto the plane of the area.</source>
+        <translation>Der Pfad muss in der Ebene des Bereichs beginnen, er wird nicht für dich verschoben. Lege den Anfang des Pfads auf die Ebene des Bereichs.</translation>
+    </message>
+    <message>
+        <source>At its start the path runs along the plane of the area, so there is nothing to sweep. Let the path leave the area at an angle.</source>
+        <translation>Am Anfang läuft der Pfad entlang der Ebene des Bereichs, so gibt es nichts zu ziehen. Lass den Pfad schräg vom Bereich wegführen.</translation>
+    </message>
+    <message>
+        <source>Along this path the body would run into itself. Make the area smaller, or the bends wider or further apart.</source>
+        <translation>Entlang dieses Pfads würde der Körper in sich selbst laufen. Mach den Bereich kleiner oder die Biegungen weiter oder weiter auseinander.</translation>
+    </message>
+    <message>
+        <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
+        <translation>Ein Bereich mit Loch kann noch nicht entlang eines Pfads gezogen werden. Wähle einen Bereich ohne Loch.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -4950,6 +5002,18 @@
     <message>
         <source>about the %1 axis</source>
         <translation>um die Achse %1</translation>
+    </message>
+    <message>
+        <source>Swept along a path and joined with the body</source>
+        <translation>Entlang eines Pfads gezogen und mit dem Körper vereint</translation>
+    </message>
+    <message>
+        <source>Swept along a path and cut out of the body</source>
+        <translation>Entlang eines Pfads gezogen und aus dem Körper geschnitten</translation>
+    </message>
+    <message>
+        <source>Swept an area along a path into a body</source>
+        <translation>Bereich entlang eines Pfads zu einem Körper gezogen</translation>
     </message>
 </context>
 <context>

@@ -2039,6 +2039,7 @@ Window {
         if (type === "pushFace") { return qsTr("Pulling a face") }
         if (type === "extrude") { return qsTr("Pulling an area") }
         if (type === "revolve") { return qsTr("Turning an area") }
+        if (type === "sweep") { return qsTr("Sweeping an area along a path") }
         if (type === "stretch") { return qsTr("Stretching") }
         if (type === "removeFaces") { return qsTr("Removing faces") }
         if (type === "offsetFaces") { return qsTr("Moving faces") }
