@@ -168,7 +168,7 @@ NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
             TopExp::Vertices(spine, first, last);
             const gp_Pnt start = BRep_Tool::Pnt(first);
             bool found = false;
-            for (TopExp_Explorer e(spine, TopAbs_EDGE); e.More() && !found; e.Next()) {
+            for (TopExp_Explorer e(spine, TopAbs_EDGE); e.More(); e.Next()) {
                 const TopoDS_Edge edge = TopoDS::Edge(e.Current());
                 const BRepAdaptor_Curve adapt(edge);
                 for (const double at : {adapt.FirstParameter(), adapt.LastParameter()}) {
@@ -185,6 +185,10 @@ NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                         break;
                     }
                 }
+            }
+            if (!found) {
+                // Never let the check pass without having looked at a direction.
+                failed("the direction of the path at its start could not be found");
             }
         }
 
@@ -224,6 +228,7 @@ NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                 generated.push_back({side, *std::ranges::min_element(indices)});
             }
         }
+        const gp_Pnt profileCentre = faceCentre(profile);
         std::map<std::size_t, int> seen;
         int startCaps = 0;
         int endCaps = 0;
@@ -236,7 +241,9 @@ NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                 }
             }
             if (!closedPath && isFlat(face)) {
-                if (std::abs(distanceToPlane(faceCentre(face))) < kPlaneTolerance) {
+                // A path that ends in the plane it starts in (a U, a half circle) has both caps in
+                // that plane: the start cap is the one where the profile was put.
+                if (faceCentre(face).Distance(profileCentre) < kPlaneTolerance) {
                     ++startCaps;
                     return "capStart";
                 }
@@ -245,7 +252,7 @@ NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
             }
             return {};
         });
-        if (startCaps > 1 || endCaps > 1) {
+        if (startCaps > 1 || endCaps > 1 || (!closedPath && (startCaps != 1 || endCaps != 1))) {
             failed("the caps could not be told apart");
         }
         return named;

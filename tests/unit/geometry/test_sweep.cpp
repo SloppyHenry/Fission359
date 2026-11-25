@@ -187,3 +187,57 @@ TEST_CASE("sweep: an area with a hole and a missing region are refused", "[geome
     CHECK(refusedWith(ring, {3.5, 0}, {line({0, 0}, {0, 30})}) == "regionHole");
     CHECK(refusedWith({circle({0, 0}, 5)}, {50, 50}, {line({0, 0}, {0, 30})}) == "region");
 }
+
+TEST_CASE("sweep: a circle along a half circle is half a torus with both caps named",
+          "[geometry][sweep][golden]") {
+    const auto k = occt::makeKernel();
+    // The half circle leaves the plane of the profile and comes back to it: both caps lie in it.
+    const NamedSolid named = k->sweepRegion({circle({0, 0}, 5)}, {0, 0}, kProfileFrame,
+                                            {arc({10, 0}, 10, 180, 360)}, kPathFrame);
+    const SolidReport report = k->measure(named.solid);
+    CHECK(report.valid);
+    CHECK(report.volume == Approx(kPi * 25.0 * (kPi * 10.0)).epsilon(1e-6));
+    std::size_t count = 0;
+    const std::set<std::string> roles = rolesOf(named, count);
+    CHECK(roles.contains("capStart"));
+    CHECK(roles.contains("capEnd"));
+    CHECK(roles.size() == count);
+    CHECK(count == 3);
+}
+
+TEST_CASE("sweep: a U of three lines is one body with both caps named",
+          "[geometry][sweep][golden]") {
+    const auto k = occt::makeKernel();
+    const NamedSolid named = k->sweepRegion(
+        {circle({0, 0}, 5)}, {0, 0}, kProfileFrame,
+        {line({0, 0}, {0, 30}), line({0, 30}, {30, 30}), line({30, 30}, {30, 0})}, kPathFrame);
+    const SolidReport report = k->measure(named.solid);
+    CHECK(report.valid);
+    CHECK(report.volume == Approx(kPi * 25.0 * 90.0).epsilon(1e-6));
+    std::size_t count = 0;
+    const std::set<std::string> roles = rolesOf(named, count);
+    CHECK(roles.contains("capStart"));
+    CHECK(roles.contains("capEnd"));
+    CHECK(roles.size() == count);
+}
+
+TEST_CASE("sweep: a path drawn the other way round (its last end in the plane) gives the same body",
+          "[geometry][sweep]") {
+    const auto k = occt::makeKernel();
+    const NamedSolid forward = k->sweepRegion({circle({0, 0}, 5)}, {0, 0}, kProfileFrame,
+                                              {line({0, 0}, {0, 30})}, kPathFrame);
+    const NamedSolid backward = k->sweepRegion({circle({0, 0}, 5)}, {0, 0}, kProfileFrame,
+                                               {line({0, 30}, {0, 0})}, kPathFrame);
+    CHECK(k->measure(backward.solid).valid);
+    CHECK(k->measure(backward.solid).volume ==
+          Approx(k->measure(forward.solid).volume).epsilon(1e-9));
+    std::size_t count = 0;
+    const std::set<std::string> roles = rolesOf(backward, count);
+    CHECK(roles.contains("capStart"));
+    CHECK(roles.contains("capEnd"));
+    CHECK(roles.size() == count);
+    // The start cap lies where the profile is: the bottom (z = 0), whichever way the path is drawn.
+    const Bounds box = k->bounds(backward.solid);
+    CHECK(box.min.z == Approx(0.0).margin(1e-6));
+    CHECK(box.max.z == Approx(30.0).margin(1e-6));
+}
