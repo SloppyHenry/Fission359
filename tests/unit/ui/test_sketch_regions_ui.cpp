@@ -744,7 +744,7 @@ TEST_CASE("sketch regions: a circle on a side of a box is swept along a line on 
     Sketching f;
     f.sketch->finish();
     settle(*f.model);
-    REQUIRE(f.model->addShape(QStringLiteral("box"), false) >= 0);
+    f.model->addDemoBox(); // the box a new document starts with
     settle(*f.model);
     // The path: from the right side of the box (x = 10) away from it, on the ground.
     f.sketch->start();
@@ -780,6 +780,9 @@ TEST_CASE("sketch regions: a circle on a side of a box is swept along a line on 
     f.sketch->chooseTool(QString());
     REQUIRE(f.regionsReady());
     const QString region = QString::fromStdString(f.ids().front());
+    // The button asks while the sketch of the profile is still open.
+    settle(*f.model);
+    CHECK(f.model->canSweep(profile, region, 0, 0));
     f.sketch->finish();
     settle(*f.model);
 
