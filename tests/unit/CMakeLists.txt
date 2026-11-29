@@ -34,6 +34,7 @@ set(_core_tests
   features/test_pattern_step.cpp
   features/test_mirror_step.cpp
   features/test_helper_plane.cpp
+  features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
   features/test_shell_draft.cpp
   features/test_text_feature.cpp

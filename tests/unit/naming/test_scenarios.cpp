@@ -7,6 +7,7 @@
 // found without help. The scenarios with fillets, holes and sketches are added with the tools
 // that make them (AP-2.5, AP-2.7, AP-2.3). Never weaken these tests.
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -14,10 +15,13 @@
 #include <string>
 #include <vector>
 
+#include "fission/core/datum_ref.h"
+
 #include "judge.h"
 
 using namespace fission::core;
 using namespace fission::test;
+using Catch::Approx;
 namespace geo = fission::geo;
 
 namespace {
@@ -421,5 +425,54 @@ TEST_CASE("naming-product: pulling and stretching faces keep every name", "[nami
                 label + " after the box got wider", wider,
                 [&](const BodyLooks& looks) { return faceTruth(looks, role); }, Expect::found);
         }
+    }
+}
+
+// Helper planes (AP-2.12c): a step that lies on one holds the step, not coordinates. The helper
+// plane moving is no problem; the helper plane gone, or replaced by another one that looks the
+// same, is: the step asks for help and is never moved to the other plane (rule 6).
+TEST_CASE("naming-product: a helper plane that is moved, removed or replaced", "[naming-product]") {
+    const Flush flush;
+    const auto sketchOn = [](RefWorld& world, const FeatureId& plane) {
+        FeatureDraft draft = defaultDraft(*world.registry.find("sketch"));
+        draft.refs[std::string(kDatumSlot)] = {datumRefTo(*world.document.findFeature(plane))};
+        return *world.document.addFeature(std::move(draft));
+    };
+    const auto helperPlane = [](RefWorld& world, const char* distance) {
+        FeatureDraft draft = defaultDraft(*world.registry.find("helperPlane"));
+        draft.params.at("distance").expression = distance;
+        return *world.document.addFeature(std::move(draft));
+    };
+    {
+        RefWorld world;
+        const FeatureId plane = helperPlane(world, "10");
+        const FeatureId sketch = sketchOn(world, plane);
+        REQUIRE(world.document.setFeatureValue(plane, "distance", "25"));
+        const RecomputeResult result = world.run();
+        CHECK(result.state(sketch)->status == FeatureStatus::ok);
+        CHECK(result.sketches.at(sketch).plane->origin().z == Approx(25.0));
+    }
+    {
+        // Removed: help, even though a second helper plane at the same height is there.
+        RefWorld world;
+        const FeatureId plane = helperPlane(world, "10");
+        const FeatureId twin = helperPlane(world, "10");
+        (void)twin;
+        const FeatureId sketch = sketchOn(world, plane);
+        REQUIRE(world.document.removeFeature(plane));
+        const RecomputeResult result = world.run();
+        CHECK(result.state(sketch)->status == FeatureStatus::warning);
+        CHECK(result.state(sketch)->issue->code == FeatureIssueCode::referenceNeedsHelp);
+    }
+    {
+        // Another helper plane in front of it changes nothing.
+        RefWorld world;
+        const FeatureId other = helperPlane(world, "99");
+        const FeatureId plane = helperPlane(world, "10");
+        const FeatureId sketch = sketchOn(world, plane);
+        REQUIRE(world.document.removeFeature(other));
+        const RecomputeResult result = world.run();
+        CHECK(result.state(sketch)->status == FeatureStatus::ok);
+        CHECK(result.sketches.at(sketch).plane->origin().z == Approx(10.0));
     }
 }
