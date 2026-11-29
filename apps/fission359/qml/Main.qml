@@ -217,7 +217,7 @@ Window {
         }
         const areas = Sketch.regionCount > 0
             ? " " + (Sketch.selectedRegion !== ""
-                     ? qsTr("%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, Esc or a click beside lets go.", "", Sketch.regionCount)
+                     ? qsTr("%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, Esc or a click beside lets go.", "", Sketch.regionCount)
                      : qsTr("%n closed area(s). Click one to choose it.", "", Sketch.regionCount))
             : ""
         // Elements chosen with no tool on (AP-2.2b): a digit opens the field for a measure of them.
@@ -512,6 +512,7 @@ Window {
         case "sketchdone": Sketch.finish(); break
         case "sketchpull": pullRegion(); break
         case "sketchspin": spinRegion(); break
+        case "sketchsweep": sweepRegion(); break
         case "sketch":
             root.flyout = ""
             Measure.enabled = false
@@ -699,6 +700,28 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Turned into a body about the vertical line through the sketch's middle. Type another angle in the panel."))
+    }
+
+    // Sweeps the chosen closed area of the sketch along lines of another sketch (AP-2.3f): a new
+    // "sweep" step. Without a path that fits, the sketch stays open and a hint says what is needed.
+    function sweepRegion() {
+        const pull = Sketch.regionPull()
+        if (pull.region === undefined) { return }
+        if (!DocumentModel.canSweep(pull.step, pull.region, pull.u, pull.v)) {
+            showHint(DocumentModel.calculating
+                     ? qsTr("The sketches are still being worked out. Try again in a moment.")
+                     : messageCatalog.sketchNotice("noSweepPath", 0))
+            return
+        }
+        Sketch.finish()
+        const made = DocumentModel.addSweep(pull.step, pull.region, pull.u, pull.v)
+        if (made === "") {
+            showHint(qsTr("This area cannot be swept."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(qsTr("Swept along a path. Choose another path in the panel."))
     }
 
     // The chip beside the arrow of a pull, or the button of the panel: the next mode.
@@ -1887,6 +1910,7 @@ Window {
                 onSketchDoneRequested: Sketch.finish()
                 onPullRequested: root.run("sketchpull")
                 onSpinRequested: root.run("sketchspin")
+                onSweepRequested: root.run("sketchsweep")
                 onSketchToolRequested: (id, variant) => Sketch.chooseTool(id, variant)
                 onSketchHelperToggled: Sketch.toggleHelperLine()
                 onFlyoutCloseRequested: root.flyout = ""
@@ -1978,6 +2002,9 @@ Window {
             }
             reachFaces: { DocumentModel.stepTexts; return DocumentModel.extrudeReachFaces(DocumentModel.currentStep) }
             revolveAxes: { DocumentModel.stepTexts; return DocumentModel.revolveAxes(DocumentModel.currentStep) }
+            sweepPaths: { DocumentModel.stepTexts; return DocumentModel.sweepPaths(DocumentModel.currentStep) }
+            noSweepPathText: messageCatalog.sketchNotice("noSweepPath", 0)
+            onSweepPathChosen: (sketch, elements) => DocumentModel.setSweepPath(DocumentModel.currentStep, sketch, elements)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {

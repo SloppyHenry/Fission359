@@ -637,6 +637,29 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("sketchpick")) {
+            // sketchpick:F1/box/right - while a flat face or the ground is being asked for, the
+            // face with this name is chosen, through the same path as a click on it.
+            const QString name = action.mid(colon + 1).trimmed();
+            delay += 500;
+            scheduleAction(delay, viewport, [model, sketch, name] {
+                if (const auto result = model->result(); sketch != nullptr && result) {
+                    for (const auto& [id, body] : result->bodies) {
+                        for (const auto& face : body.faces) {
+                            if (QString::fromStdString(face.name).endsWith(name) &&
+                                sketch->pickFace(QString::fromStdString(id.value),
+                                                 static_cast<int>(face.faceId))) {
+                                return;
+                            }
+                        }
+                    }
+                }
+                qWarning().noquote()
+                    << QStringLiteral("sketchpick: no flat face is named \"%1\"").arg(name);
+                g_simulationFailure = 17;
+            });
+            continue;
+        }
         if (kind == QLatin1String("sketchtake")) {
             // sketchtake:F1/box/top - the tool "take over edge" takes over the face or edge with
             // this name (a face gives its whole border, an edge gives itself), through the same

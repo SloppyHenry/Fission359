@@ -98,14 +98,25 @@ Meldung im Katalog. Offen: Körperkanten als Achse; Klick auf eine Linie in der 
 mit Frenet bzw. fester Binormale, siehe AP-0.5 Gewinde). Golden: Kreis entlang Gerade = Zylinder; entlang Viertelkreis = Torus-Viertel (Formel).
 Selbstüberschneidung → Fehler mit Erklärung.
 
-**Stand Rechnung und Rezeptschritt (noch kein Werkzeug in der Oberfläche):** Schritt `sweep` mit Wörtern `sketch`/`region`
+**Stand Rechnung und Rezeptschritt:** Schritt `sweep` mit Wörtern `sketch`/`region`
 (Profil, `insideU/V` wie bei `extrude`), `path` (Skizzen-Id der Pfadskizze), `pathElements` (Element-Ids, Komma-getrennt, beliebige
 Reihenfolge, der Kern kettet sie) und `mode` (new/merge/subtract). Der Schritt liest zwei Skizzen: `FeatureType::readsSketches` (Cache-Schlüssel),
 `Document::dependentsOf` kennt `sketch` und `path`. Kern `GeometryKernel::sweepRegion` (OCCT `BRepOffsetAPI_MakePipeShell`, Ecken auf Gehrung).
 Nichts wird verschoben: Pfadanfang nicht in der Profilebene → `pathStart`; Pfad dort parallel zur Ebene → `pathParallel`; keine Kette →
 `pathBroken`; Element fehlt → `pathMissing`; Körper schneidet sich (BOPAlgo-Selbstschnitt) → `pathSelfCross`; Bereich mit Loch → `regionHole`.
-Namen `side[<Profilelement>]` (weitere Flächen `:2`, …), `capStart`/`capEnd` (geschlossener Pfad: keine Kappen). Offen: Profile mit
-Löchern, Werkzeug und Griffe in der Oberfläche (Pfad wählen), Pfad aus Körperkanten, Verdrehung/Ausrichtung als Einstellung.
+Namen `side[<Profilelement>]` (weitere Flächen `:2`, …), `capStart`/`capEnd` (geschlossener Pfad: keine Kappen).
+
+**Stand Bedienung (AP-2.3f):** In der Skizze einen Bereich wählen, dann „Entlang Pfad“ (Knopf neben „Ziehen“/„Drehen“ oder
+Befehlssuche: „entlang pfad“, „sweep“, „rohr“). Der Schritt nimmt die erste passende Kette der anderen Skizzen (neuer Körper, ein
+Rückgängig-Schritt). Rechts beim Schritt: Liste der Pfade („Skizze 2 – 3 Linien“, geschlossene gekennzeichnet) und der Modus wie
+beim Ziehen (neu/vereint/ausgeschnitten, nur bei Profil auf einem Körper). Ohne passenden Pfad bleibt die Skizze offen und ein
+Hinweis sagt, was zu zeichnen ist. Welche Ketten passen, entscheidet der Kern (`features/sweep_paths`, eine Gabelung beendet eine
+Kette). Tests: `[sweep]` in `tests/unit`, Fenster-Test `app_sketch_sweep`.
+
+Offen: Profile mit Löchern (Rohr mit Wandstärke aus einem Ring), Pfad aus Körperkanten, Ausrichtung/Verdrehung als Einstellung,
+Pfad per Klick in der Ansicht, Lage eines Pfads in der Liste in der Ansicht hervorheben; eine Skizze auf einer senkrechten Ebene
+gibt es zurzeit nur auf einer Körperfläche; die Pfadprüfung rechnet im Oberflächen-Thread (bei vielen Ketten in den
+Hintergrund legen, Regel 9).
 
 ## Teil 2.3e – Übergang
 `loft`: zwei oder mehr Profile (verschiedene Skizzen/Ebenen), optional Führungskurven. `BRepOffsetAPI_ThruSections`. Golden: Quadrat → gleich großes

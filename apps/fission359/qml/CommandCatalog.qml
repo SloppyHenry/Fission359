@@ -421,7 +421,18 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchspin" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand], menuCommands, soonCommands)
+    // "Along Path" of the sketch mode (AP-2.3f): the chosen closed area is swept along lines of
+    // another sketch.
+    readonly property var sketchSweepCommand: ({
+        id: "sketch.sweep", group: "tool", name: qsTr("Sweep area along path"),
+        tip: qsTr("Pulls the chosen closed area along lines, arcs or a curve of another sketch into a body: a circle along a bend becomes a pipe."),
+        hint: qsTr("Choose a closed area, then sweep it along a path of another sketch."),
+        synonyms: { de: ["entlang pfad", "sweep", "rohr", "pfad ziehen", "entlang ziehen", "schlauch", "rohrbogen"],
+                    en: ["along path", "sweep", "pipe", "tube", "follow path", "pull along"] },
+        needs: "sketch",
+        run: { kind: "menu", id: "sketchsweep" } })
+
+    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

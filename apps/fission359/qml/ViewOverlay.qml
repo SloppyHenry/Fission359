@@ -30,6 +30,7 @@ Item {
     /// "Pull" (AP-2.3b2): the chosen closed area of the sketch becomes a body.
     signal pullRequested
     signal spinRequested
+    signal sweepRequested
     property var sketchTools: null         // SketchToolCatalog
     property string sketchTool: ""         // the drawing tool that is on
     property int sketchVariant: 0
@@ -140,6 +141,23 @@ Item {
                 text: qsTr("Spin")
                 visible: root.sketchActive && Sketch.selectedRegion !== ""
                 onClicked: root.spinRequested()
+            }
+
+            Btn {
+                id: sweepButton
+
+                objectName: "sketchSweep"
+                anchors.verticalCenter: parent.verticalCenter
+                small: true
+                text: qsTr("Along Path")
+                visible: root.sketchActive && Sketch.selectedRegion !== ""
+                onClicked: root.sweepRequested()
+
+                TooltipCard {
+                    visible: sweepButton.hovered
+                    title: qsTr("Along Path")
+                    sentence: qsTr("Pulls the chosen closed area along lines, arcs or a curve of another sketch into a body: a circle along a bend becomes a pipe.")
+                }
             }
         }
     }

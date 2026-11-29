@@ -33,6 +33,8 @@
 #include "fission/core/version.h"
 #include "fission/features/builtin.h"
 #include "fission/features/hole_tables.h"
+#include "fission/features/sketch_regions.h"
+#include "fission/features/sweep_paths.h"
 #include "fission/geo/error.h"
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
@@ -1110,7 +1112,9 @@ QVariantList DocumentModel::buildStepTexts() const {
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
                     (feature.type == "pattern" && spec.name == "skip") || spec.name == "sketch" ||
                     spec.name == "region" || spec.name == "extent" ||
-                    (feature.type == "revolve" && spec.name == "axis")
+                    (feature.type == "revolve" && spec.name == "axis") ||
+                    (feature.type == "sweep" &&
+                     (spec.name == "path" || spec.name == "pathElements"))
                 ? QStringLiteral("hidden")
                 : QStringLiteral("text");
         texts.push_back(entry);
@@ -2562,7 +2566,7 @@ bool DocumentModel::canCycleExtrudeMode(int index) const {
         return false;
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "extrude") {
+    if (step.type != "extrude" && step.type != "sweep") {
         return false;
     }
     const auto sketchWord = step.texts.find("sketch");
@@ -2579,7 +2583,7 @@ QString DocumentModel::cycleExtrudeMode(int index) {
         return {};
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "extrude") {
+    if (step.type != "extrude" && step.type != "sweep") {
         return {};
     }
     // The body the sketch lies on (the one the pull may join to or cut from), if there is one.
@@ -4309,6 +4313,183 @@ QString DocumentModel::addRevolve(const QString& sketchStep, const QString& regi
     documentChanged();
     emit historyChanged();
     return toQString(feature->outputs.front().value);
+}
+
+namespace {
+
+/// The chains of the sketch steps before position `before` of the recipe that a sweep of the
+/// region of `profileStep` around the point (u, v) can follow (AP-2.3f).
+std::vector<features::SweepPathOption> sweepOptionsOf(
+    const core::Document& document, const geo::GeometryKernel& kernel,
+    const std::function<std::optional<core::SketchResult>(const core::FeatureId&)>& sketchOf,
+    const core::FeatureId& profileStep, double u, double v, std::size_t before) {
+    const std::optional<core::SketchResult> profile = sketchOf(profileStep);
+    if (!profile || !profile->plane) {
+        return {};
+    }
+    std::vector<std::pair<core::FeatureId, core::SketchResult>> others;
+    const auto& features = document.features();
+    for (std::size_t i = 0; i < features.size() && i < before; ++i) {
+        const core::Feature& feature = features[i];
+        if (feature.type != "sketch" || feature.suppressed || feature.id == profileStep) {
+            continue;
+        }
+        if (std::optional<core::SketchResult> made = sketchOf(feature.id)) {
+            others.emplace_back(feature.id, std::move(*made));
+        }
+    }
+    const core::SketchPlane& plane = *profile->plane;
+    const geo::SketchFrame frame{plane.origin(), plane.uAxis(), plane.vAxis()};
+    return features::sweepPathOptions(
+        kernel, features::sketchCurvesOf(profile->data.elements).curves, {u, v}, frame, others);
+}
+
+std::string joinIds(const std::vector<std::string>& ids) {
+    std::string out;
+    for (const std::string& id : ids) {
+        out += (out.empty() ? "" : ",") + id;
+    }
+    return out;
+}
+
+} // namespace
+
+QString DocumentModel::addSweep(const QString& sketchStep, const QString& regionId, double u,
+                                double v) {
+    const core::FeatureType* type = m_registry.find("sweep");
+    if (type == nullptr || !m_result) {
+        return {};
+    }
+    const core::FeatureId profile{sketchStep.toStdString()};
+    const std::vector<features::SweepPathOption> options = sweepOptionsOf(
+        m_history.document(), *m_kernel,
+        [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); }, profile, u,
+        v, m_history.document().features().size());
+    if (options.empty()) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.texts["sketch"] = sketchStep.toStdString();
+    draft.texts["region"] = regionId.toStdString();
+    draft.texts["path"] = options.front().sketch.value;
+    draft.texts["pathElements"] = joinIds(options.front().elements);
+    draft.params.at("insideU").expression = digits(u);
+    draft.params.at("insideV").expression = digits(v);
+    draft.newBodies = 1;
+    m_history.beginTransaction({"sweep", {}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.empty()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return toQString(feature->outputs.front().value);
+}
+
+bool DocumentModel::canSweep(const QString& sketchStep, const QString& regionId, double u,
+                             double v) const {
+    if (!m_result || regionId.isEmpty()) {
+        return false;
+    }
+    return !sweepOptionsOf(
+                m_history.document(), *m_kernel,
+                [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); },
+                core::FeatureId{sketchStep.toStdString()}, u, v,
+                m_history.document().features().size())
+                .empty();
+}
+
+QVariantList DocumentModel::sweepPaths(int index) const {
+    QVariantList list;
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size()) || !m_result) {
+        return list;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    if (step.type != "sweep") {
+        return list;
+    }
+    const auto text = [&](const char* name) {
+        const auto found = step.texts.find(name);
+        return found == step.texts.end() ? std::string() : found->second;
+    };
+    const auto number = [&](const char* name) {
+        const auto found = step.params.find(name);
+        return found == step.params.end()
+                   ? 0.0
+                   : core::evaluateExpression(found->second.expression, core::QuantityKind::length)
+                         .value_or(0.0);
+    };
+    const std::vector<features::SweepPathOption> options = sweepOptionsOf(
+        m_history.document(), *m_kernel,
+        [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); },
+        core::FeatureId{text("sketch")}, number("insideU"), number("insideV"),
+        static_cast<std::size_t>(index));
+    for (const features::SweepPathOption& option : options) {
+        int sketchNumber = 0;
+        for (const core::Feature& other : features) {
+            if (other.type == "sketch") {
+                ++sketchNumber;
+            }
+            if (other.id == option.sketch) {
+                break;
+            }
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("sketch")] = toQString(option.sketch.value);
+        entry[QStringLiteral("sketchNumber")] = sketchNumber;
+        entry[QStringLiteral("elements")] = toQString(joinIds(option.elements));
+        entry[QStringLiteral("lines")] = static_cast<int>(option.elements.size());
+        entry[QStringLiteral("closed")] = option.closed;
+        entry[QStringLiteral("chosen")] =
+            option.sketch.value == text("path") && joinIds(option.elements) == text("pathElements");
+        list.push_back(entry);
+    }
+    return list;
+}
+
+bool DocumentModel::setSweepPath(int index, const QString& sketch, const QString& elements) {
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    // The path is a sketch that comes before the sweep in the recipe.
+    const auto before = features.begin() + index;
+    const bool earlier = std::any_of(features.begin(), before, [&](const core::Feature& other) {
+        return other.type == "sketch" && other.id.value == sketch.toStdString();
+    });
+    if (step.type != "sweep" || !earlier || elements.isEmpty()) {
+        return false;
+    }
+    const core::FeatureId id = step.id;
+    // Only the words that change: a command that changes nothing counts as failed.
+    std::vector<std::pair<std::string, std::string>> changes;
+    for (const auto& [name, value] :
+         {std::pair<std::string, std::string>{"path", sketch.toStdString()},
+          std::pair<std::string, std::string>{"pathElements", elements.toStdString()}}) {
+        const auto now = step.texts.find(name);
+        if (now == step.texts.end() || now->second != value) {
+            changes.emplace_back(name, value);
+        }
+    }
+    if (changes.empty()) {
+        return true;
+    }
+    m_history.beginTransaction({"setText", {{"name", "path"}}});
+    for (const auto& [name, value] : changes) {
+        if (!m_history.execute(core::makeSetFeatureText(id, name, value))) {
+            m_history.cancelTransaction();
+            return false;
+        }
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return true;
 }
 
 bool DocumentModel::faceIsFlat(const QString& bodyId, int faceNumber) const {
