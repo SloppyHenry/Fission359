@@ -72,6 +72,7 @@ set(_core_tests
   geometry/test_extrude.cpp
   geometry/test_revolve.cpp
   geometry/test_sweep.cpp
+  geometry/test_loft.cpp
   geometry/test_pattern.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp
