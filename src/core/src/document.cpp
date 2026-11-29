@@ -7,6 +7,8 @@
 #include <cmath>
 #include <utility>
 
+#include "fission/core/loft_sections.h"
+
 namespace fission::core {
 
 void Document::setSettings(const DocumentSettings& settings) {
@@ -568,10 +570,19 @@ std::vector<FeatureId> Document::dependentsOf(const FeatureId& id) const {
         if (other.id == id) {
             continue;
         }
-        // A step that reads a sketch (its word `sketch`, or `path` for a sweep) depends on it like
-        // on a body.
+        // A step that reads a sketch (its word `sketch`, `path` for a sweep or `sections` for a
+        // loft) depends on it like on a body.
         const auto read = other.texts.find("sketch");
         const auto readPath = other.texts.find("path");
+        const auto readSections = other.texts.find("sections");
+        bool readsSection = false;
+        if (readSections != other.texts.end()) {
+            if (const auto sections = decodeLoftSections(readSections->second)) {
+                readsSection = std::ranges::any_of(*sections, [&](const LoftSection& section) {
+                    return std::ranges::find(steps, section.sketch.value) != steps.end();
+                });
+            }
+        }
         const bool uses =
             std::any_of(other.inputs.begin(), other.inputs.end(),
                         [&](const BodyId& b) {
@@ -580,7 +591,8 @@ std::vector<FeatureId> Document::dependentsOf(const FeatureId& id) const {
             (read != other.texts.end() &&
              std::find(steps.begin(), steps.end(), read->second) != steps.end()) ||
             (readPath != other.texts.end() &&
-             std::find(steps.begin(), steps.end(), readPath->second) != steps.end());
+             std::find(steps.begin(), steps.end(), readPath->second) != steps.end()) ||
+            readsSection;
         if (uses) {
             result.push_back(other.id);
             bodies.insert(bodies.end(), other.outputs.begin(), other.outputs.end());
