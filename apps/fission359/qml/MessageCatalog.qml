@@ -97,6 +97,9 @@ QtObject {
         case "edgesSome": return qsTr("Some edges of this face cannot be taken over yet. The others are in the sketch.")
         case "linked": return qsTr("This edge follows the body. Let go of the link to change it.")
         case "noSweepPath": return qsTr("No path fits this area yet. In another sketch, draw lines, arcs or a curve that start in the plane of the area and leave it at an angle, then use “Along Path”.")
+        case "noLoftPartner": return qsTr("In another plane, draw a second closed shape, then use “Blend Between”.")
+        case "loftKeepTwo": return qsTr("A blend needs at least two areas. Switch on another one first.")
+        case "loftNoArea": return qsTr("This sketch has no closed area without a hole to blend.")
         case "regionsFailed": return qsTr("The closed areas of this sketch could not be worked out. Move a point a little, or take away the last element. You can keep drawing.")
         case "mirrorAxis": return qsTr("Click a line or a helper line as the mirror axis.")
         case "copiesNone": return qsTr("Nothing was added: the copies would lie exactly on elements that are there already.")
@@ -350,6 +353,18 @@ QtObject {
             if (problem.field === "regionHole") {
                 return qsTr("This area has a hole.")
             }
+            if (problem.field === "region" && step && step.type === "loft") {
+                return qsTr("An area of the blend is gone.")
+            }
+            if (problem.field === "loftSamePlane") {
+                return qsTr("Two areas lie in the same plane.")
+            }
+            if (problem.field === "loftFailed") {
+                return qsTr("These shapes cannot be joined cleanly.")
+            }
+            if (problem.field === "loftTooFew" || problem.field === "sections") {
+                return qsTr("There are not enough areas to blend.")
+            }
             if (problem.field === "axisMissing") {
                 return qsTr("The line to turn about is gone.")
             }
@@ -451,7 +466,21 @@ QtObject {
                 return qsTr("Along this path the body would run into itself. Make the area smaller, or the bends wider or further apart.")
             }
             if (problem.field === "regionHole") {
-                return qsTr("An area with a hole cannot be swept yet. Choose an area without a hole.")
+                return step && step.type === "loft"
+                    ? qsTr("An area with a hole cannot be blended yet. Choose areas without a hole.")
+                    : qsTr("An area with a hole cannot be swept yet. Choose an area without a hole.")
+            }
+            if (problem.field === "region" && step && step.type === "loft") {
+                return qsTr("A closed area of this blend is no longer in its sketch. Close the shape again, or switch to the areas of other sketches.")
+            }
+            if (problem.field === "loftSamePlane") {
+                return qsTr("Two areas that follow each other lie in the same plane, so there is nothing between them. Move one sketch to another plane or switch it off.")
+            }
+            if (problem.field === "loftFailed") {
+                return qsTr("The shapes cannot be joined cleanly; try shapes with the same number of corners.")
+            }
+            if (problem.field === "loftTooFew" || problem.field === "sections") {
+                return qsTr("A blend needs at least two areas. Switch on another one.")
             }
             if (problem.field === "axisMissing") {
                 return qsTr("The line this turn is about was removed from the sketch. Choose another line or an axis.")

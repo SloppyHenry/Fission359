@@ -549,6 +549,15 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "put:box;menu:sketch;click:60,60;expectsketch:active;expectsketchplane:ground;menu:sketchtool.line;sketchclickmm:10,0;sketchclickmm:40,0;key:Escape;key:Escape;expectsketchelements:line=1;menu:sketchdone;expectsketch:idle;menu:sketch;expectsketch:picking;sketchpick:F1/box/right;expectsketch:active;expectsketchplane:face;menu:sketchtool.circle;sketchclick:400,300;sketchclick:480,300;key:Escape;expectsketchregions:1,none;sketchclick:400,300;expectsketchregions:1,selected;clickitem:sketchSweep;expectsketch:idle;recipe:box,sketch,sketch,sweep;expectundo:sweep;clickitem:sweepPath0;clickitem:sweepModeButton;expectundo:setText;menu:undo;expectundo:sweep;menu:undo;recipe:box,sketch,sketch")
   set_tests_properties(app_sketch_sweep PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-2.3g: a circle in a sketch moved 30 mm up, a square on the ground below it. "Blend Between"
+  # on the first sketch alone only gives a hint; on the second it joins both. The panel switches the
+  # straight edges (one undo step "setText"); undo takes the loft away again.
+  add_test(NAME app_sketch_loft
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-sketch-loft.png" --language en --size 1280x800
+            --camera=0,90,260 --simulate "menu:sketch;click:60,60;expectsketch:active;expectsketchplane:ground;menu:sketchtool.circle;sketchclickmm:0,0;sketchclickmm:8,0;key:Escape;expectsketchregions:1,none;sketchclickmm:0,0;expectsketchregions:1,selected;clickitem:sketchLoft;expectsketch:active;expecthint:second closed shape;menu:sketchdone;expectsketch:idle;recipestep:0;value:z,30;menu:sketch;expectsketch:picking;click:60,60;expectsketch:active;expectsketchplane:ground;menu:sketchtool.rectangle;sketchclickmm:-10,-10;sketchclickmm:10,10;key:Escape;expectsketchregions:1,none;sketchclickmm:0,0;expectsketchregions:1,selected;clickitem:sketchLoft;expectsketch:idle;recipe:sketch,sketch,loft;expectundo:loft;clickitem:loftRuled;expectundo:setText;menu:undo;expectundo:loft;menu:undo;recipe:sketch,sketch")
+  set_tests_properties(app_sketch_loft PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.1f: a sketch on the top of the box, the border taken over with the tool U (found by words
   # only this tool carries), one undo step; the box is made wider by a typed value and the border
   # follows (20 x 20 becomes 30 x 20). Nothing is clicked on a grid: the edges come by name.

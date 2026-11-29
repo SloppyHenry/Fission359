@@ -984,6 +984,19 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("recipestep")) {
+            // recipestep:0 - choose that step of the recipe (from 0), also one without a body.
+            const int step = action.mid(colon + 1).trimmed().toInt();
+            delay += 350;
+            scheduleAction(delay, viewport, [model, step] {
+                model->selectStep(step);
+                if (model->currentStep() != step) {
+                    qWarning().noquote() << QStringLiteral("no step %1 to choose").arg(step);
+                    g_simulationFailure = 4;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("align")) {
             // align:x,min - click the point of the tool Move that lines the chosen bodies up
             // along x (or y, z): min | centre | max.
