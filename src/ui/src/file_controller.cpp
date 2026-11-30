@@ -18,6 +18,7 @@
 #include "fission/core/version.h"
 #include "fission/io/fission_file.h"
 #include "fission/services/autosave.h"
+#include "fission/services/platform.h"
 #include "fission/services/recent_files.h"
 #include "fission/services/recovery_store.h"
 #include "fission/ui/document_model.h"
@@ -178,7 +179,7 @@ bool FileController::saveTo(const QUrl& url) {
 
     m_saving = true;
     emit savingChanged();
-    m_pool.start([this, snapshot = std::move(snapshot), extras = std::move(extras), path, stamp] {
+    startJob([this, snapshot = std::move(snapshot), extras = std::move(extras), path, stamp] {
         const io::SaveResult result = io::save(snapshot, toPath(path), extras);
         QMetaObject::invokeMethod(
             this, [this, ok = result.ok, path, stamp] { finishSave(ok, path, stamp); },
@@ -214,6 +215,17 @@ void FileController::finishSave(bool ok, const QString& path, std::uint64_t stam
     }
     refreshModified();
     emit saveFinished(true);
+}
+
+void FileController::startJob(std::function<void()> job) {
+    // In the browser a worker's file access is carried out by the main thread, and the main
+    // thread must never wait for a worker (waitForSave would never return). Project files are
+    // small: there the job runs at once, its answer still comes through the event loop.
+    if (services::isBrowser()) {
+        job();
+        return;
+    }
+    m_pool.start(std::move(job));
 }
 
 void FileController::waitForSave() {
@@ -264,8 +276,8 @@ void FileController::writeRecovery() {
     const QString file = m_recovery->filePath(slot);
     const QString original = cur().path;
     m_recovering = true;
-    m_pool.start([this, snapshot = std::move(snapshot), extras = std::move(extras), file, original,
-                  stamp, slot] {
+    startJob([this, snapshot = std::move(snapshot), extras = std::move(extras), file, original,
+              stamp, slot] {
         const io::SaveResult result = io::save(snapshot, toPath(file), extras);
         QMetaObject::invokeMethod(
             this,

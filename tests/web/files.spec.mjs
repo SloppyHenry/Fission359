@@ -12,10 +12,18 @@ const base = process.env.FISSION_WEB_URL ?? "http://127.0.0.1:8359";
 const shots = process.env.FISSION_WEB_SHOTS ?? "web-shots";
 const started = { timeout: 180_000 };
 
+// Each test starts the program twice; the first start compiles about 80 MB of WebAssembly.
+test.setTimeout(300_000);
+
 function collect(page) {
     const lines = [];
     page.on("console", (message) => lines.push(message.text()));
-    page.on("pageerror", (error) => lines.push("pageerror: " + error.message));
+    // "ExitStatus" is how the program ends a test run in the browser, not an error.
+    page.on("pageerror", (error) => {
+        if (error.message !== "ExitStatus") {
+            lines.push("pageerror: " + error.message);
+        }
+    });
     return lines;
 }
 
@@ -42,10 +50,19 @@ test("saving downloads the project and the download opens again", async ({ page 
     // Open it again: the program asks for a file with the browser's own chooser, and the two
     // boxes of the saved project are back.
     const opened = collect(page);
-    const chooser = page.waitForEvent("filechooser", started);
-    const again = "menu:open;wait:8000;recipe:box,box";
+    // A browser shows its file chooser only shortly after a real click of the person (as when
+    // "Open" is clicked); here a click on the status bar stands in for it, until the chooser comes.
+    let chosen = null;
+    page.once("filechooser", (chooser) => { chosen = chooser; });
+    const again = "wait:2000;menu:open;wait:8000;recipe:box,box";
     await page.goto(`${base}/index.html?language=en&smoke-test=/tmp/open.png&simulate=${encodeURIComponent(again)}`);
-    await (await chooser).setFiles(saved);
+    await waitFor(opened, "start time:");
+    for (let i = 0; i < 40 && chosen === null; ++i) {
+        await page.mouse.click(640, 790);
+        await page.waitForTimeout(500);
+    }
+    expect(chosen, "no file chooser:\n" + opened.join("\n")).not.toBeNull();
+    await chosen.setFiles(saved);
     await waitFor(opened, "fission: file ready /upload/Fission359.fission");
     await expect.poll(() => page.evaluate(() => window.fissionExit), {
         timeout: 60_000,

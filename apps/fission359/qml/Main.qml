@@ -480,16 +480,16 @@ Window {
         case "close": Files.closeTab(Files.currentTab); break
         case "nexttab": Files.switchTab((Files.currentTab + 1) % Files.tabs.length); break
         case "prevtab": Files.switchTab((Files.currentTab + Files.tabs.length - 1) % Files.tabs.length); break
-        case "open": root.askOpen(); break
+        case "open": shell.askOpen(); break
         case "save":
             if (Files.fileName === "") {
-                root.askSaveAs()
+                shell.askSaveAs()
             } else {
                 Files.save()
             }
             break
-        case "saveas": root.askSaveAs(); break
-        case "import": root.askImport(); break
+        case "saveas": shell.askSaveAs(); break
+        case "import": shell.askImport(); break
         case "export": exportOpen = !exportOpen; break
         case "measures":
             if (root.leftWidth <= 0) {
@@ -1290,7 +1290,7 @@ Window {
     function askExport() {
         if (Platform.browser) {
             const name = Files.fileName !== "" ? Files.fileName : "Fission359"
-            root.exportTo(BrowserFiles.scratchFile(name + "." + root.exportFormat))
+            shell.exportTo(BrowserFiles.scratchFile(name + "." + root.exportFormat))
         } else {
             exportDialog.open()
         }
@@ -1389,7 +1389,7 @@ Window {
             }
         }
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
-        onAccepted: root.exportTo(selectedFile)
+        onAccepted: shell.exportTo(selectedFile)
     }
 
     function exportTo(file) {
@@ -1474,7 +1474,7 @@ Window {
             root.exportFormat = format
             root.exportQuality = quality
             root.exportOnlyChosen = onlyChosen
-            root.askExport()
+            shell.askExport()
         }
     }
 
@@ -1565,7 +1565,7 @@ Window {
         below: docTabs
         z: 21
         onHintRequested: text => root.showHint(text)
-        onSaveAsRequested: root.askSaveAs()
+        onSaveAsRequested: shell.askSaveAs()
     }
 
     DocTabs {
