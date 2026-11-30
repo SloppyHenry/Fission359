@@ -9,7 +9,8 @@ import Fission359.Ui
 // checked, separator, submenu }]. An entry with `submenu` ("Open recent") opens a second menu of
 // the same kind beside it (hover, click or the right arrow key).
 Menu {
-    id: menu
+    // Not "menu": inside an entry that name is the entry's own (empty) property MenuItem.menu.
+    id: appMenu
 
     property var items: []
     signal actionTriggered(string id)
@@ -52,12 +53,15 @@ Menu {
     }
 
     Repeater {
-        model: menu.items
+        // Each entry carries its menu along: in the created rows the ids of this file are not
+        // visible (Qt 6.12 in the browser), so `owner` stands in for `appMenu` there.
+        model: appMenu.items.map(entry => Object.assign({ owner: appMenu }, entry))
 
         delegate: Loader {
             id: slot
 
             required property var modelData
+            readonly property var owner: modelData.owner
             property var subMenu: null
 
             sourceComponent: modelData.separator === true ? separatorComponent
@@ -65,6 +69,12 @@ Menu {
                            : entryComponent
             onLoaded: {
                 item.entry = modelData
+                if (item.chosen !== undefined) {
+                    item.chosen.connect(id => {
+                        slot.owner.actionTriggered(id)
+                        slot.owner.close()
+                    })
+                }
                 if (modelData.submenu !== undefined) {
                     slot.addSubMenu()
                 }
@@ -73,24 +83,24 @@ Menu {
             // The submenu goes right after this (empty) place in the menu.
             function addSubMenu() {
                 const component = Qt.createComponent(Qt.resolvedUrl("AppMenu.qml"))
-                subMenu = component.createObject(menu, { title: modelData.text, items: modelData.submenu })
+                subMenu = component.createObject(slot.owner, { title: modelData.text, items: modelData.submenu })
                 subMenu.enabled = modelData.enabled !== false
                 subMenu.actionTriggered.connect(id => {
-                    menu.actionTriggered(id)
-                    menu.close()
+                    slot.owner.actionTriggered(id)
+                    slot.owner.close()
                 })
-                for (let i = 0; i < menu.count; ++i) {
-                    if (menu.itemAt(i) === slot) {
-                        menu.insertMenu(i + 1, subMenu)
+                for (let i = 0; i < slot.owner.count; ++i) {
+                    if (slot.owner.itemAt(i) === slot) {
+                        slot.owner.insertMenu(i + 1, subMenu)
                         return
                     }
                 }
-                menu.addMenu(subMenu)
+                slot.owner.addMenu(subMenu)
             }
 
             Component.onDestruction: {
                 if (subMenu !== null) {
-                    menu.removeMenu(subMenu)
+                    slot.owner.removeMenu(subMenu)
                     subMenu.destroy()
                 }
             }
@@ -139,10 +149,10 @@ Menu {
             indicator: null
             implicitHeight: 30
             implicitWidth: 228
-            onTriggered: {
-                menu.actionTriggered(entry.id)
-                menu.close()
-            }
+            // The menu hears it through the loader (an id of this file is not reliably visible
+            // from here, Qt 6.12 in the browser).
+            signal chosen(string id)
+            onTriggered: chosen(entry.id)
 
             contentItem: Row {
                 spacing: 8
