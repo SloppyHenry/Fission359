@@ -12,6 +12,7 @@
 #include <iterator>
 #include <map>
 #include <numbers>
+#include <random>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -37,8 +38,12 @@ struct TempFolder {
     fs::path path;
     TempFolder() {
         static int counter = 0;
-        path = fs::temp_directory_path() / ("fission-file-test-" + std::to_string(::getpid()) +
-                                            "-" + std::to_string(++counter));
+        // The process number alone is not enough: under WebAssembly (Node) every test process
+        // has the same one, and tests running side by side removed each other's folder.
+        static const unsigned salt = std::random_device{}();
+        path =
+            fs::temp_directory_path() / ("fission-file-test-" + std::to_string(::getpid()) + "-" +
+                                         std::to_string(salt) + "-" + std::to_string(++counter));
         fs::create_directories(path);
     }
     ~TempFolder() {
