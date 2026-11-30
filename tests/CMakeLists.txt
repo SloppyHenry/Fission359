@@ -295,7 +295,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_shell_tool
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-shell-tool.png" --language en --size 1280x800
-            --camera=-35,35,120 --simulate "put:box;menu:selectnone;menu:shell;expecthint:Click the body to hollow;clickmm:0,0,20;recipe:box,shell;expectundo:shellBody;near:thickness,2;clickmm:0,-10,10;expecthint:left open now;expectundo:editOpenFaces;shiftclickmm:10,0,10;expecthint:opened too;expectundo:editOpenFaces;type:3,enter;near:thickness,3;expectundo:setValue;key:Escape;clickmm:10,0,2;expectundo:setValue")
+            --camera=-35,35,120 --simulate "menu:selectnone;menu:shell;expecthint:Click the body to hollow;clickmm:0,0,20;recipe:box,shell;expectundo:shellBody;near:thickness,2;clickmm:0,-10,10;expecthint:left open now;expectundo:editOpenFaces;shiftclickmm:10,0,10;expecthint:opened too;expectundo:editOpenFaces;type:3,enter;near:thickness,3;expectundo:setValue;key:Escape;clickmm:10,0,2;expectundo:setValue")
   set_tests_properties(app_shell_tool PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.6b: the front face of a box is drafted; the arc grip is pulled, a typed angle takes its
@@ -303,7 +303,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_draft_angle_grip
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-draft-angle-grip.png" --language en --size 1280x800
-            --camera=0,50,120 --simulate "put:box;menu:selectnone;clickmm:0,-10,10;menu:draft;recipe:box,draft;near:angle,3;grab:angle,0,-40;least:angle,5;expectundo:setValue;type:7,enter;near:angle,7;clickitem:neutralPick;expecthint:Click a flat face;clickmm:0,0,20;expecthint:tilt about this face;expectundo:setDatum;near:angle,7")
+            --camera=0,50,120 --simulate "menu:selectnone;clickmm:0,-10,10;menu:draft;recipe:box,draft;near:angle,3;grab:angle,0,-40;least:angle,5;expectundo:setValue;type:7,enter;near:angle,7;clickitem:neutralPick;expecthint:Click a flat face;clickmm:0,0,20;expecthint:tilt about this face;expectundo:setDatum;near:angle,7")
   set_tests_properties(app_draft_angle_grip PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.5b: an upright view of a box; its left top edge is chosen and rounded, then, with the
