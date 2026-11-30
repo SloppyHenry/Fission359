@@ -576,13 +576,14 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "menu:sketch;expectsketch:picking;click:366,341;expectsketch:active;expectsketchplane:face;menu:sketchtool.rectangle;sketchclickmm:-5,-5;sketchclickmm:5,5;key:Escape;expectsketchregions:1,none;sketchclickmm:0,0;expectsketchregions:1,selected;key:Return;expectsketch:idle;recipe:box,sketch,extrude;clickitem:pullModeChip;expectundo:setText")
   set_tests_properties(app_sketch_pull_mode PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
-  # AP-2.3f: a path on the ground that leaves the right side of the box, a circle on that side;
+  # AP-2.3f: a path on the ground that leaves the right side of the starting box (x = 10), a
+  # circle on that side;
   # "Along Path" sweeps the circle along the line. The panel has the path and the mode (one undo
   # step "setText"); undo takes the sweep away again.
   add_test(NAME app_sketch_sweep
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-sketch-sweep.png" --language en --size 1280x800
-            --camera=0,90,260 --simulate "put:box;menu:sketch;click:60,60;expectsketch:active;expectsketchplane:ground;menu:sketchtool.line;sketchclickmm:10,0;sketchclickmm:40,0;key:Escape;key:Escape;expectsketchelements:line=1;menu:sketchdone;expectsketch:idle;menu:sketch;expectsketch:picking;sketchpick:F1/box/right;expectsketch:active;expectsketchplane:face;menu:sketchtool.circle;sketchclick:400,300;sketchclick:480,300;key:Escape;expectsketchregions:1,none;sketchclick:400,300;expectsketchregions:1,selected;clickitem:sketchSweep;expectsketch:idle;recipe:box,sketch,sketch,sweep;expectundo:sweep;clickitem:sweepPath0;clickitem:sweepModeButton;expectundo:setText;menu:undo;expectundo:sweep;menu:undo;recipe:box,sketch,sketch")
+            --camera=0,90,260 --simulate "menu:sketch;click:60,60;expectsketch:active;expectsketchplane:ground;grid:1;menu:sketchtool.line;sketchclickmm:10,0;sketchclickmm:40,0;key:Escape;key:Escape;expectsketchelements:line=1;expectsketchsize:30,0;menu:sketchdone;expectsketch:idle;menu:sketch;expectsketch:picking;sketchpick:F1/box/right;expectsketch:active;expectsketchplane:face;menu:sketchtool.circle;sketchclick:400,300;sketchclick:480,300;key:Escape;expectsketchregions:1,none;sketchclick:400,300;expectsketchregions:1,selected;clickitem:sketchSweep;expecthint:Swept along a path;expectsketch:idle;recipe:box,sketch,sketch,sweep;expectundo:sweep;clickitem:sweepPath0;clickitem:sweepModeButton;expectundo:setText;menu:undo;expectundo:sweep;menu:undo;recipe:box,sketch,sketch")
   set_tests_properties(app_sketch_sweep PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.3g: a circle in a sketch moved 30 mm up, a square on the ground below it. "Blend Between"
