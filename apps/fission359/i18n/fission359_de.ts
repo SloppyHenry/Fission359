@@ -432,7 +432,12 @@
         <translation>Klicke den Körper an, dann die Flächen, die offen bleiben sollen (Umschalt+Klick für mehrere). Ziehe am Griff oder tippe die Wand.</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+7"/>
+        <source>Choose faces or one body, then drag the arc or type an angle. The neutral plane is chosen in the panel.</source>
+        <translation>Wähle Flächen oder einen Körper, dann ziehe am Bogen oder tippe einen Winkel. Die neutrale Ebene wählst du rechts.</translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>Pull area</source>
         <translation>Bereich ziehen</translation>
     </message>
@@ -918,12 +923,7 @@
         <translation>Neigt die Seiten ein wenig, damit sich eine Form vom Teil löst. Ohne gewählte Flächen werden die Seiten des Körpers geneigt.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Choose faces or one body, then type an angle in the panel.</source>
-        <translation>Wähle Flächen oder einen Körper und tippe dann einen Winkel in der Leiste.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Round vertical edges</source>
         <translation>Senkrechte Kanten abrunden</translation>
     </message>
@@ -1667,7 +1667,7 @@
 <context>
     <name>HandleLayer</name>
     <message>
-        <location filename="../qml/HandleLayer.qml" line="+104"/>
+        <location filename="../qml/HandleLayer.qml" line="+110"/>
         <source>Joins</source>
         <translation>Vereint</translation>
     </message>
@@ -1900,7 +1900,7 @@
         <translation>Unbenannt</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+45"/>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
     </message>
@@ -1926,12 +1926,12 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1381"/>
+        <location line="+1448"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location line="-1380"/>
+        <location line="-1447"/>
         <source>Save as…</source>
         <translation>Speichern unter …</translation>
     </message>
@@ -1961,7 +1961,7 @@
         <translation>Bearbeiten</translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+238"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
@@ -1971,7 +1971,7 @@
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location line="-212"/>
+        <location line="-238"/>
         <source>Ctrl+Shift+Z</source>
         <translation>Strg+Umschalt+Z</translation>
     </message>
@@ -2172,12 +2172,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+2098"/>
+        <location line="+2172"/>
         <source>Body</source>
         <translation>Körper</translation>
     </message>
     <message>
-        <location line="-2097"/>
+        <location line="-2171"/>
         <source>As hole</source>
         <translation>Als Loch</translation>
     </message>
@@ -2208,12 +2208,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2067"/>
+        <location line="+2141"/>
         <source>Split</source>
         <translation>Teilen</translation>
     </message>
     <message>
-        <location line="-2065"/>
+        <location line="-2139"/>
         <source>Round edges</source>
         <translation>Kanten abrunden</translation>
     </message>
@@ -2259,23 +2259,23 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2071"/>
+        <location line="+2145"/>
         <source>Mirror</source>
         <translation>Spiegeln</translation>
     </message>
     <message>
-        <location line="-2068"/>
+        <location line="-2142"/>
         <source>Hollow out</source>
         <translation>Aushöhlen</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2065"/>
+        <location line="+2139"/>
         <source>Draft</source>
         <translation>Schräge</translation>
     </message>
     <message>
-        <location line="-2063"/>
+        <location line="-2137"/>
         <source>Window</source>
         <translation>Fenster</translation>
     </message>
@@ -2305,7 +2305,12 @@
         <translation>Über Fission359</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+22"/>
+        <source>Click a flat face or a helper plane: the faces tilt about it. Esc cancels.</source>
+        <translation>Klicke eine ebene Fläche oder eine Hilfsebene an: Um sie neigen sich die Flächen. Esc bricht ab.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Click a face to leave it open, Shift+click for more than one. Drag the grip or type the wall. Esc ends.</source>
         <translation>Klicke eine Fläche an, damit sie offen bleibt, mit Umschalt+Klick mehrere. Ziehe am Griff oder tippe die Wand. Esc beendet.</translation>
     </message>
@@ -2325,7 +2330,7 @@
         <translation>Prüfen: Flächen, Kanten und Ecken messen.</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location line="-20"/>
         <source>Click the edge that was meant. Esc cancels.</source>
         <translation>Klicke die Kante, die gemeint ist. Esc bricht ab.</translation>
     </message>
@@ -2340,7 +2345,7 @@
         <translation>Klicke eine ebene Fläche, eine Hilfsebene oder die Grundebene an. Esc bricht ab.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Shift+click an edge to round it too, or a rounding to take it away.</source>
         <translation>Umschalt+Klick auf eine Kante rundet sie mit ab, auf eine Rundung nimmt sie weg.</translation>
     </message>
@@ -2355,7 +2360,7 @@
         <translation>Fang mit einer Form an: Öffne „Formen“ in der Werkzeugleiste oder drücke %1 und sag, was du bauen willst.</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+69"/>
         <source>Edge added. Undo takes it back.</source>
         <translation>Kante dazugenommen. Rückgängig nimmt sie zurück.</translation>
     </message>
@@ -2381,18 +2386,18 @@
     </message>
     <message>
         <location line="+48"/>
-        <location line="+1371"/>
+        <location line="+1412"/>
         <source>Undo: %1</source>
         <translation>Rückgängig: %1</translation>
     </message>
     <message>
-        <location line="-1369"/>
-        <location line="+1370"/>
+        <location line="-1410"/>
+        <location line="+1411"/>
         <source>Redo: %1</source>
         <translation>Wiederholen: %1</translation>
     </message>
     <message>
-        <location line="-1364"/>
+        <location line="-1405"/>
         <source>Drag with the middle mouse button to move the view, with Shift + middle button to turn it, scroll to zoom.</source>
         <translation>Mittlere Maustaste ziehen verschiebt die Ansicht, Umschalt + mittlere Taste dreht sie, das Mausrad zoomt.</translation>
     </message>
@@ -2571,22 +2576,17 @@
         <translation>Spiegelbild neben dem Körper. Ziehe den Pfeil oder tippe, wo die Spiegelebene steht.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+36"/>
         <source>Hollowed. Drag the grip or type a wall thickness.</source>
         <translation>Ausgehöhlt. Ziehe am Griff oder tippe eine Wandstärke.</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+69"/>
         <source>These faces cannot be tilted this way: they may be part of another body, or stand square to the pull.</source>
         <translation>Diese Flächen lassen sich so nicht neigen: Sie gehören vielleicht zu einem anderen Körper oder stehen im rechten Winkel zur Zugrichtung.</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Draft added. Type an angle in the panel: plus makes the body narrower going up.</source>
-        <translation>Schräge angelegt. Tippe einen Winkel in der Leiste: Plus macht den Körper nach oben schmaler.</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>This face cannot be tilted: only flat faces of a body that is not part of another body yet.</source>
         <translation>Diese Fläche lässt sich nicht kippen: Nur ebene Flächen eines Körpers, der noch nicht zu einem anderen gehört.</translation>
     </message>
@@ -2631,7 +2631,7 @@
         <translation>normal</translation>
     </message>
     <message>
-        <location line="+220"/>
+        <location line="+231"/>
         <source>Click an edge of the body this step works on.</source>
         <translation>Klicke eine Kante des Körpers, auf dem dieser Schritt arbeitet.</translation>
     </message>
@@ -2705,7 +2705,7 @@
         </translation>
     </message>
     <message>
-        <location line="-1165"/>
+        <location line="-1206"/>
         <source>Arrives in a later version.</source>
         <translation>Kommt in einer späteren Version.</translation>
     </message>
@@ -2740,7 +2740,7 @@
         <translation>Kopiere zuerst etwas.</translation>
     </message>
     <message>
-        <location line="+1408"/>
+        <location line="+1449"/>
         <source>Soft shadows are off because the graphics card could not keep up. You can switch them on again in the View menu.</source>
         <translation>Die weichen Schatten sind aus, weil die Grafikkarte nicht mehr hinterherkam. Im Menü Ansicht kannst du sie wieder einschalten.</translation>
     </message>
@@ -2755,7 +2755,7 @@
         <translation>%1 × %2 mm</translation>
     </message>
     <message>
-        <location line="-1923"/>
+        <location line="-1990"/>
         <source>Click the face the body should lie on. Esc cancels.</source>
         <translation>Klicke auf die Fläche, auf die der Körper soll. Esc bricht ab.</translation>
     </message>
@@ -2805,7 +2805,7 @@
         <translation>Tippe ein Maß (Tab für das nächste, Enter zum Beenden) oder ziehe an den Punkten.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.</source>
         <translation>Wähle zwei oder mehr Körper (Umschalt+Klick). Dann vereinen, die anderen aus dem ersten ausschneiden oder nur den gemeinsamen Teil behalten. Ein einzelner Körper lässt sich in zwei teilen.</translation>
     </message>
@@ -2815,7 +2815,7 @@
         <translation>Ziehe eine Form aufs Druckbett oder auf eine Fläche, oder klicke sie an; auf dem Bett fängt sie an Ecken und Mitten. Mit gehaltener Umschalt-Taste ist das Fangen aus. Mit „Als Loch“ wird sie zum Loch.</translation>
     </message>
     <message>
-        <location line="+1979"/>
+        <location line="+2052"/>
         <source>Unit: %1</source>
         <translation>Einheit: %1</translation>
     </message>
@@ -2923,13 +2923,13 @@
         <translation>%1 hinzugefügt</translation>
     </message>
     <message>
-        <location line="-1393"/>
+        <location line="-1440"/>
         <location line="+36"/>
         <source>This body cannot be hollowed: it may already be part of another body.</source>
         <translation>Dieser Körper lässt sich nicht aushöhlen: Er gehört vielleicht schon zu einem anderen Körper.</translation>
     </message>
     <message>
-        <location line="+979"/>
+        <location line="+1019"/>
         <source>Bevelled. Drag the grip or type a distance.</source>
         <translation>Abgeschrägt. Ziehe am Griff oder tippe einen Abstand.</translation>
     </message>
@@ -2939,7 +2939,7 @@
         <translation>Abgerundet. Ziehe am Griff oder tippe einen Radius.</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+285"/>
         <source>Rounding</source>
         <translation>Rundung</translation>
     </message>
@@ -3005,12 +3005,12 @@
         <translation>Winkel</translation>
     </message>
     <message>
-        <location line="-746"/>
+        <location line="-753"/>
         <source>Outline exported.</source>
         <translation>Umriss exportiert.</translation>
     </message>
     <message>
-        <location line="-1256"/>
+        <location line="-1297"/>
         <source>Helper lines are on: what you draw is only an aid.</source>
         <translation>Hilfslinien sind an: Was du zeichnest, ist nur eine Hilfe.</translation>
     </message>
@@ -3030,7 +3030,7 @@
         <translation>Öffne zuerst eine Skizze (Werkzeug „Skizze“).</translation>
     </message>
     <message>
-        <location line="+1859"/>
+        <location line="+1907"/>
         <source>Imported body</source>
         <translation>Importierter Körper</translation>
     </message>
@@ -3115,7 +3115,17 @@
         <translation>%1 im Rezept verschoben</translation>
     </message>
     <message>
-        <location line="-2060"/>
+        <location line="-2145"/>
+        <source>The faces tilt about this helper plane now. Drag the arc or type the angle.</source>
+        <translation>Die Flächen neigen sich jetzt um diese Hilfsebene. Ziehe am Bogen oder tippe den Winkel.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Only a helper plane that comes before the draft in the recipe can be used.</source>
+        <translation>Es geht nur eine Hilfsebene, die im Rezept vor der Schräge steht.</translation>
+    </message>
+    <message>
+        <location line="+35"/>
         <source>The last edge stays. To remove the whole step, delete it in the recipe.</source>
         <translation>Die letzte Kante bleibt. Um den ganzen Schritt zu entfernen, lösche ihn im Rezept.</translation>
     </message>
@@ -3133,7 +3143,7 @@
         <translation>Setze zuerst eine Form.</translation>
     </message>
     <message>
-        <location line="+569"/>
+        <location line="+570"/>
         <source>Hollowed with the top open. Drag the grip or type a wall thickness. Click a face to leave that one open instead.</source>
         <translation>Ausgehöhlt, die Oberseite ist offen. Ziehe am Griff oder tippe eine Wandstärke. Klicke eine Fläche an, damit stattdessen sie offen ist.</translation>
     </message>
@@ -3174,11 +3184,47 @@
     </message>
     <message>
         <location line="+1"/>
+        <location line="+29"/>
         <source>One moment, still calculating.</source>
         <translation>Einen Moment, es wird noch gerechnet.</translation>
     </message>
     <message>
-        <location line="+1265"/>
+        <location line="-9"/>
+        <source>The faces tilt about this face now. Drag the arc or type the angle.</source>
+        <translation>Die Flächen neigen sich jetzt um diese Fläche. Ziehe am Bogen oder tippe den Winkel.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This face is the neutral plane already.</source>
+        <translation>Diese Fläche ist schon die neutrale Ebene.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The neutral plane must be flat: click a flat face or a helper plane.</source>
+        <translation>Die neutrale Ebene muss eben sein: Klicke eine ebene Fläche oder eine Hilfsebene an.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This face is tilted by this step. Click a face that is not tilted, or a helper plane.</source>
+        <translation>Diese Fläche neigt der Schritt selbst. Klicke eine Fläche an, die nicht geneigt wird, oder eine Hilfsebene.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Click a face of the body this step works on, or a helper plane.</source>
+        <translation>Klicke eine Fläche des Körpers an, an dem dieser Schritt arbeitet, oder eine Hilfsebene.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This face cannot be used. Choose another one.</source>
+        <translation>Diese Fläche geht nicht. Wähle eine andere.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Draft added. Drag the arc or type an angle: plus makes the body narrower going up.</source>
+        <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
+    </message>
+    <message>
+        <location line="+1266"/>
         <source>Blending between areas</source>
         <translation>Übergang zwischen Bereichen</translation>
     </message>
@@ -3634,37 +3680,37 @@
         <translation>%1 – ein Klick wählt es.</translation>
     </message>
     <message>
-        <location line="-465"/>
+        <location line="-472"/>
         <source>This tool group arrives in a later version.</source>
         <translation>Diese Werkzeuggruppe kommt in einer späteren Version.</translation>
     </message>
     <message>
-        <location line="-2033"/>
+        <location line="-2100"/>
         <source>My printer</source>
         <translation>Mein Drucker</translation>
     </message>
     <message>
-        <location line="+2068"/>
+        <location line="+2135"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
     <message>
-        <location line="-1790"/>
+        <location line="-1831"/>
         <source>Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.</source>
         <translation>Rechte Maustaste ziehen dreht die Ansicht, mittlere Taste verschiebt sie, das Mausrad zoomt.</translation>
     </message>
     <message>
-        <location line="+1097"/>
+        <location line="+1138"/>
         <source>%1 · %2 mm</source>
         <translation>%1 · %2 mm</translation>
     </message>
     <message>
-        <location line="-1227"/>
+        <location line="-1294"/>
         <source>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</source>
         <translation>Loslassen legt die Form hier ab; an einer Wand liegt sie auf ihr (%1 lässt sie aufrecht). Esc nimmt sie zurück.</translation>
     </message>
     <message>
-        <location line="+2099"/>
+        <location line="+2173"/>
         <source>Slot</source>
         <translation>Langloch</translation>
     </message>
@@ -3674,7 +3720,7 @@
         <translation>Polygon</translation>
     </message>
     <message numerus="yes">
-        <location line="-2016"/>
+        <location line="-2064"/>
         <source>%n closed area(s). Click one to choose it.</source>
         <translation>
             <numerusform>%n geschlossener Bereich. Klicke einen an, um ihn zu wählen.</numerusform>
@@ -3700,7 +3746,7 @@
         <translation>Zahl tippen: %1 setzen</translation>
     </message>
     <message>
-        <location line="+2018"/>
+        <location line="+2066"/>
         <source>length</source>
         <translation>Länge</translation>
     </message>
@@ -3730,13 +3776,13 @@
         <translation>Muster</translation>
     </message>
     <message>
-        <location line="-2073"/>
-        <location line="+2078"/>
+        <location line="-2147"/>
+        <location line="+2152"/>
         <source>Helper plane</source>
         <translation>Hilfsebene</translation>
     </message>
     <message>
-        <location line="-1374"/>
+        <location line="-1422"/>
         <source>A helper plane can only start from a flat face.</source>
         <translation>Eine Hilfsebene geht nur von einer ebenen Fläche aus.</translation>
     </message>
@@ -3751,17 +3797,17 @@
         <translation>Hilfsebene 10 mm über dem Druckbett. Einen anderen Abstand trägst du im Feld ein.</translation>
     </message>
     <message>
-        <location line="+1473"/>
+        <location line="+1521"/>
         <source>Helper plane added</source>
         <translation>Hilfsebene hinzugefügt</translation>
     </message>
     <message>
-        <location line="-2178"/>
+        <location line="-2252"/>
         <source>Drill hole</source>
         <translation>Bohren</translation>
     </message>
     <message>
-        <location line="+834"/>
+        <location line="+890"/>
         <source>A hole can only be drilled into a flat face of a body that is not part of another body yet.</source>
         <translation>Eine Bohrung geht nur in eine ebene Fläche eines Körpers, der noch nicht Teil eines anderen Körpers ist.</translation>
     </message>
@@ -3771,7 +3817,7 @@
         <translation>Bohrung in die Mitte der Fläche gesetzt. Durchmesser, Tiefe und Lage trägst du im Feld ein.</translation>
     </message>
     <message>
-        <location line="+1227"/>
+        <location line="+1245"/>
         <source>Drilling a hole</source>
         <translation>Bohren</translation>
     </message>
@@ -3796,13 +3842,13 @@
         <translation>Längs</translation>
     </message>
     <message>
-        <location line="-1461"/>
-        <location line="+1352"/>
+        <location line="-1509"/>
+        <location line="+1400"/>
         <source>This pull starts on the ground plane: there is no body to join or cut.</source>
         <translation>Dieses Ziehen beginnt auf der Grundebene: Es gibt keinen Körper zum Vereinen oder Ausschneiden.</translation>
     </message>
     <message>
-        <location line="-1408"/>
+        <location line="-1456"/>
         <source>This area cannot be turned.</source>
         <translation>Dieser Bereich lässt sich nicht drehen.</translation>
     </message>
@@ -3812,22 +3858,22 @@
         <translation>Um die senkrechte Linie durch die Skizzenmitte zu einem Körper gedreht. Einen anderen Winkel trägst du im Feld ein.</translation>
     </message>
     <message>
-        <location line="-647"/>
+        <location line="-673"/>
         <source>Section view</source>
         <translation>Schnittansicht</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+90"/>
         <source>Section view: drag the slider or type the place. Esc closes it.</source>
         <translation>Schnittansicht: Zieh den Regler oder trage die Lage ein. Esc schließt sie.</translation>
     </message>
     <message>
-        <location line="+1355"/>
+        <location line="+1421"/>
         <source>There is nothing to cut: no body is shown.</source>
         <translation>Es gibt nichts zu schneiden: Kein Körper ist sichtbar.</translation>
     </message>
     <message>
-        <location line="+664"/>
+        <location line="+671"/>
         <source>Sweeping an area along a path</source>
         <translation>Bereich entlang eines Pfads ziehen</translation>
     </message>
@@ -4180,18 +4226,18 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+346"/>
+        <location line="+352"/>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>In dieser Datei ist kein fester Körper, nur Flächen oder Linien. Fission359 kann nur feste Körper benutzen.</translation>
     </message>
     <message>
-        <location line="-343"/>
-        <location line="+341"/>
+        <location line="-349"/>
+        <location line="+347"/>
         <source>This file could not be read. Is it a STEP or IGES file that is not damaged?</source>
         <translation>Diese Datei konnte nicht gelesen werden. Ist es eine STEP- oder IGES-Datei, die nicht beschädigt ist?</translation>
     </message>
     <message numerus="yes">
-        <location line="-332"/>
+        <location line="-338"/>
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
         <translation>
             <numerusform>%n Körper hatte kleine Fehler in der Datei und wurde repariert.</numerusform>
@@ -4320,7 +4366,7 @@
         <translation>Aushöhlen hat nicht sicher geklappt.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+54"/>
         <source>%1 does not work here.</source>
         <translation>%1 geht hier nicht.</translation>
     </message>
@@ -4370,13 +4416,13 @@
         <translation>Das hat nicht geklappt.</translation>
     </message>
     <message>
-        <location line="-224"/>
-        <location line="+235"/>
+        <location line="-227"/>
+        <location line="+238"/>
         <source>I don’t know “%1”.</source>
         <translation>„%1“ kenne ich nicht.</translation>
     </message>
     <message>
-        <location line="-331"/>
+        <location line="-334"/>
         <source>This face cannot be drawn on. Choose another flat face or the ground plane.</source>
         <translation>Auf dieser Fläche kann man nicht zeichnen. Wähle eine andere ebene Fläche oder die Grundebene.</translation>
     </message>
@@ -4497,18 +4543,18 @@
     </message>
     <message>
         <location line="+69"/>
-        <location line="+236"/>
+        <location line="+239"/>
         <source>“%1” has a problem itself.</source>
         <translation>Bei „%1“ gibt es selbst ein Problem.</translation>
     </message>
     <message>
-        <location line="-234"/>
-        <location line="+237"/>
+        <location line="-237"/>
+        <location line="+240"/>
         <source>That divides by zero.</source>
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
-        <location line="-96"/>
+        <location line="-99"/>
         <source>The helper plane is gone.</source>
         <translation>Die Hilfsebene fehlt.</translation>
     </message>
@@ -4516,6 +4562,11 @@
         <location line="+18"/>
         <source>The helper plane does not cut the body.</source>
         <translation>Die Hilfsebene schneidet den Körper nicht.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The neutral plane is not flat.</source>
+        <translation>Die neutrale Ebene ist nicht eben.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -4694,6 +4745,11 @@
     </message>
     <message>
         <location line="+3"/>
+        <source>Choose a flat face or a helper plane as the neutral plane in the panel of this step.</source>
+        <translation>Wähle rechts bei diesem Schritt eine ebene Fläche oder eine Hilfsebene als neutrale Ebene.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Sketches only go on flat faces. Choose a flat face or the ground plane.</source>
         <translation>Skizzen gehen nur auf ebenen Flächen. Wähle eine ebene Fläche oder die Grundebene.</translation>
     </message>
@@ -4783,8 +4839,8 @@
         <translation>Das ist ein Fehler im Programm, nicht deiner. Wenn du die Details kopierst, kannst du ihn melden.</translation>
     </message>
     <message>
-        <location line="-176"/>
-        <location line="+166"/>
+        <location line="-179"/>
+        <location line="+169"/>
         <source>An earlier step has a problem.</source>
         <translation>Ein früherer Schritt hat ein Problem.</translation>
     </message>
@@ -4804,7 +4860,7 @@
         <translation>Die Berechnung wurde durch eine neuere Änderung ersetzt.</translation>
     </message>
     <message>
-        <location line="-482"/>
+        <location line="-488"/>
         <source>A polygon has a whole number of sides from 3 to 64. The number before stays.</source>
         <translation>Ein Polygon hat eine ganze Zahl von Seiten, von 3 bis 64. Die Zahl davor bleibt.</translation>
     </message>
@@ -4834,7 +4890,7 @@
         <translation>Die geschlossenen Bereiche dieser Skizze ließen sich nicht berechnen. Verschiebe einen Punkt ein wenig oder nimm das letzte Element weg. Du kannst weiterzeichnen.</translation>
     </message>
     <message>
-        <location line="+273"/>
+        <location line="+276"/>
         <source>The line to turn about is gone.</source>
         <translation>Die Linie, um die gedreht wird, ist weg.</translation>
     </message>
@@ -5366,7 +5422,7 @@
 <context>
     <name>RightPanel</name>
     <message>
-        <location filename="../qml/RightPanel.qml" line="+310"/>
+        <location filename="../qml/RightPanel.qml" line="+346"/>
         <source>Object</source>
         <translation>Objekt</translation>
     </message>
@@ -5391,7 +5447,7 @@
         <translation>Ändere einen Wert oder tippe eine Formel.</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+174"/>
         <source>Cut</source>
         <translation>Schnitt</translation>
     </message>
@@ -5431,7 +5487,7 @@
         <translation>Text</translation>
     </message>
     <message numerus="yes">
-        <location line="-541"/>
+        <location line="-576"/>
         <source>%n body(ies) selected</source>
         <translation>
             <numerusform>%n Körper ausgewählt</numerusform>
@@ -5454,7 +5510,7 @@
         <translation>Farbe</translation>
     </message>
     <message>
-        <location line="+523"/>
+        <location line="+558"/>
         <source>Words</source>
         <translation>Worte</translation>
     </message>
@@ -5474,13 +5530,13 @@
         <translation>Kursiv</translation>
     </message>
     <message>
-        <location line="-537"/>
-        <location line="+547"/>
+        <location line="-572"/>
+        <location line="+582"/>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
     <message numerus="yes">
-        <location line="-855"/>
+        <location line="-921"/>
         <source>Sketch %1 – %n line(s)</source>
         <translation>
             <numerusform>Skizze %1 – %n Linie</numerusform>
@@ -5503,7 +5559,7 @@
         <translation>Skizze %1 – Bereich fehlt</translation>
     </message>
     <message>
-        <location line="+284"/>
+        <location line="+315"/>
         <source>Facts</source>
         <translation>Eckdaten</translation>
     </message>
@@ -5564,7 +5620,42 @@
         <translation>Im Slicer wird es meist weniger: Füllung und Wände bestimmen das echte Gewicht.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+10"/>
+        <source>Neutral plane</source>
+        <translation>Neutrale Ebene</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The helper plane is gone. Choose a face or another helper plane.</source>
+        <translation>Die Hilfsebene ist weg. Wähle eine Fläche oder eine andere Hilfsebene.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A face of the body: the faces tilt about it.</source>
+        <translation>Eine Fläche des Körpers: Um sie neigen sich die Flächen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A helper plane: the faces tilt about it.</source>
+        <translation>Eine Hilfsebene: Um sie neigen sich die Flächen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The bottom of the body: the faces tilt about it.</source>
+        <translation>Der Boden des Körpers: Um ihn neigen sich die Flächen.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Choose in the view</source>
+        <translation>In der Ansicht wählen</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Back to the bottom</source>
+        <translation>Zurück zum Boden</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <location line="+4"/>
         <source>Plane</source>
         <translation>Ebene</translation>
@@ -5812,7 +5903,7 @@
         <translation>Ziehen</translation>
     </message>
     <message>
-        <location line="-734"/>
+        <location line="-769"/>
         <source>What the pull does</source>
         <translation>Was das Ziehen macht</translation>
     </message>
@@ -5837,7 +5928,7 @@
         <translation>Macht einen neuen Körper</translation>
     </message>
     <message>
-        <location line="+750"/>
+        <location line="+785"/>
         <source>All the way through the body</source>
         <translation>Ganz durch den Körper</translation>
     </message>
@@ -5863,7 +5954,7 @@
         <translation>Eine Linie der Skizze</translation>
     </message>
     <message>
-        <location line="-483"/>
+        <location line="-549"/>
         <source>Line %1</source>
         <translation>Linie %1</translation>
     </message>

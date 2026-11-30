@@ -32,7 +32,11 @@ Window {
     onToolChanged: if (tool !== "size") shelling = false
     onSeatingChanged: if (seating) shelling = false
     readonly property bool sketchEngaged: Sketch.engaged
-    onSketchEngagedChanged: if (sketchEngaged) shelling = false
+    onSketchEngagedChanged: if (sketchEngaged) { shelling = false; neutralStep = -1 }
+    // Choosing the neutral plane of the draft step `neutralStep` in the view (AP-2.6b): the next
+    // click on a flat face or a helper plane (Esc leaves it). -1: not choosing.
+    property int neutralStep: -1
+    readonly property bool pickingNeutral: neutralStep >= 0
     // Developer option --simulate "filtermenu": opens the menu "Choose: ..." of the 3D view.
     property bool filterMenuOpen: false
     onFilterMenuOpenChanged: if (filterMenuOpen) viewOverlay.openFilterMenu()
@@ -211,6 +215,7 @@ Window {
             : Handles.editing ? qsTr("Enter accepts, Tab goes to the next size, Esc leaves everything as it was.")
             : Handles.armed ? qsTr("Type a size (Tab for the next one, Enter to finish) or drag the dots.")
             : root.transientHint !== "" && hintTimer.running ? root.transientHint
+            : root.pickingNeutral ? qsTr("Click a flat face or a helper plane: the faces tilt about it. Esc cancels.")
             : root.shelling ? (root.shellStarted
                 ? qsTr("Click a face to leave it open, Shift+click for more than one. Drag the grip or type the wall. Esc ends.")
                 : qsTr("Click the body to hollow. Esc ends."))
@@ -239,13 +244,28 @@ Window {
         property: "editsEdges"
         value: !Measure.enabled && !DocumentModel.repairing && !Sketch.engaged && !root.seating
     }
-    Binding { target: Selection; property: "picksFaces"; value: root.shelling }
+    Binding { target: Selection; property: "picksFaces"; value: root.shelling || root.pickingNeutral }
+    Binding { target: Selection; property: "picksPlanes"; value: root.pickingNeutral }
     Connections {
         target: Selection
 
         function onFacePicked(bodyId, faceNumber, extend) {
-            if (root.shelling) {
+            if (root.pickingNeutral) {
+                root.neutralFaceClick(bodyId, faceNumber)
+            } else if (root.shelling) {
                 root.shellClick(bodyId, faceNumber, extend)
+            }
+        }
+
+        function onHelperPlanePicked(step) {
+            if (!root.pickingNeutral) {
+                return
+            }
+            if (DocumentModel.setDraftNeutralPlane(root.neutralStep, step)) {
+                root.neutralStep = -1
+                root.showHint(qsTr("The faces tilt about this helper plane now. Drag the arc or type the angle."))
+            } else {
+                root.showHint(qsTr("Only a helper plane that comes before the draft in the recipe can be used."))
             }
         }
     }
@@ -255,13 +275,23 @@ Window {
         function onEnabledChanged() {
             if (Measure.enabled) {
                 root.shelling = false
+                root.neutralStep = -1
             }
         }
+    }
+    // Another step chosen: the choosing of a neutral plane is over.
+    Connections {
+        target: DocumentModel
+
+        function onCurrentStepChanged() { root.neutralStep = -1 }
     }
     Connections {
         target: Files
 
-        function onCurrentTabChanged() { root.shelling = false }
+        function onCurrentTabChanged() {
+            root.shelling = false
+            root.neutralStep = -1
+        }
     }
     Connections {
         target: Selection
@@ -931,6 +961,7 @@ Window {
         }
         root.flyout = ""
         root.shellTarget = ""
+        root.neutralStep = -1
         root.tool = "size" // the grip on the wall is shown by this tool
         if (faces.length > 0) {
             const made = DocumentModel.shellBody(body, faces.map(item => item.number))
@@ -976,6 +1007,34 @@ Window {
         }
     }
 
+    // From now on the clicks choose the neutral plane of the chosen draft step.
+    function pickNeutral() {
+        Measure.enabled = false
+        root.seating = false
+        root.shelling = false
+        root.flyout = ""
+        hintTimer.stop()
+        root.neutralStep = DocumentModel.currentStep
+    }
+
+    function neutralFaceClick(body, number) {
+        switch (DocumentModel.setDraftNeutralFace(root.neutralStep, body, number)) {
+        case "set":
+            root.neutralStep = -1
+            showHint(qsTr("The faces tilt about this face now. Drag the arc or type the angle."))
+            break
+        case "same":
+            root.neutralStep = -1
+            showHint(qsTr("This face is the neutral plane already."))
+            break
+        case "curved": showHint(qsTr("The neutral plane must be flat: click a flat face or a helper plane.")); break
+        case "tilted": showHint(qsTr("This face is tilted by this step. Click a face that is not tilted, or a helper plane.")); break
+        case "other": showHint(qsTr("Click a face of the body this step works on, or a helper plane.")); break
+        case "busy": showHint(qsTr("One moment, still calculating.")); break
+        default: showHint(qsTr("This face cannot be used. Choose another one."))
+        }
+    }
+
     // Tilts the chosen faces (the sides of a chosen body) a little, 3° to start with.
     function draftChosen() {
         const faces = chosenFaceItems()
@@ -987,7 +1046,8 @@ Window {
         }
         root.flyout = ""
         Selection.chooseBodies([made])
-        showHint(qsTr("Draft added. Type an angle in the panel: plus makes the body narrower going up."))
+        root.tool = "size" // the arc that sets the angle is shown by this tool
+        showHint(qsTr("Draft added. Drag the arc or type an angle: plus makes the body narrower going up."))
     }
 
     // Turns the chosen flat face about its lowest edge: 10° to start with.
@@ -1197,7 +1257,7 @@ Window {
     Shortcut {
         sequence: "Escape"
         enabled: SectionView.enabled && !Measure.enabled && !root.seating && !Sketch.engaged && !root.typing
-                 && !root.shelling
+                 && !root.shelling && !root.pickingNeutral
         onActivated: SectionView.enabled = false
     }
     Shortcut {
@@ -1205,10 +1265,20 @@ Window {
         enabled: DocumentModel.repairing && !Measure.enabled && !root.seating && !Sketch.engaged
         onActivated: DocumentModel.cancelRepair()
     }
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.pickingNeutral && !root.typing && !Handles.editing && !Gizmo.editing
+                 && !Rotate.editing && !Scale.editing && !Placement.active && !root.seating
+                 && !Sketch.engaged && !Measure.enabled && !DocumentModel.repairing
+        onActivated: {
+            root.neutralStep = -1
+            hintTimer.stop()
+        }
+    }
     // The tool "Hollow out": Esc leaves it (typing a wall is cancelled first).
     Shortcut {
         sequence: "Escape"
-        enabled: root.shelling && !root.typing && !Handles.editing && !Gizmo.editing && !Rotate.editing
+        enabled: root.shelling && !root.pickingNeutral && !root.typing && !Handles.editing && !Gizmo.editing && !Rotate.editing
                  && !Scale.editing && !Placement.active && !root.seating && !Sketch.engaged
                  && !Measure.enabled && !DocumentModel.repairing
         onActivated: {
@@ -1240,6 +1310,7 @@ Window {
         function onRepairChanged() {
             if (DocumentModel.repairing) {
                 root.shelling = false
+                root.neutralStep = -1
                 root.filterBeforeRepair = Selection.filter
                 Selection.clear()
                 Selection.filter = DocumentModel.repairKind
@@ -1291,7 +1362,7 @@ Window {
         sequence: "Escape"
         enabled: Selection.count > 0 && !root.typing && !Measure.enabled && !DocumentModel.repairing
                  && !Handles.editing && !Gizmo.editing && !Rotate.editing && !Scale.editing && !root.seating
-                 && !Sketch.engaged && !root.shelling
+                 && !Sketch.engaged && !root.shelling && !root.pickingNeutral
         onActivated: root.run("selectnone")
     }
     Shortcut { sequence: "Ctrl+M"; enabled: !root.isMac && !root.typing; onActivated: root.run("measures") }
@@ -2163,6 +2234,13 @@ Window {
             reachFaces: { DocumentModel.stepTexts; return DocumentModel.extrudeReachFaces(DocumentModel.currentStep) }
             datumChoices: { DocumentModel.stepTexts; return DocumentModel.datumChoices(DocumentModel.currentStep) }
             onDatumChosen: number => DocumentModel.setDatum(DocumentModel.currentStep, number)
+            neutralKind: { DocumentModel.stepTexts; return DocumentModel.draftNeutralKind(DocumentModel.currentStep) }
+            pickingNeutral: root.pickingNeutral
+            onNeutralPickRequested: root.pickingNeutral ? root.neutralStep = -1 : root.pickNeutral()
+            onNeutralReset: {
+                root.neutralStep = -1
+                DocumentModel.setDatum(DocumentModel.currentStep, -1)
+            }
             revolveAxes: { DocumentModel.stepTexts; return DocumentModel.revolveAxes(DocumentModel.currentStep) }
             sweepPaths: { DocumentModel.stepTexts; return DocumentModel.sweepPaths(DocumentModel.currentStep) }
             noSweepPathText: messageCatalog.sketchNotice("noSweepPath", 0)

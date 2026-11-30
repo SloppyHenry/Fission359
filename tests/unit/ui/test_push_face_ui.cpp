@@ -273,6 +273,57 @@ double volumeOf(const Pull& f, const QString& body) {
 
 } // namespace
 
+TEST_CASE("draft: the neutral plane is chosen by a face or a helper plane, one undo step",
+          "[ui][draft]") {
+    Pull f;
+    f.model->addHelperPlane(QString(), 0);
+    f.model->waitForCalculation();
+    REQUIRE(f.model->setStepValue(1, QStringLiteral("distance"), QStringLiteral("10")));
+    f.model->waitForCalculation();
+    const QString helper = f.model->recipe().at(1).toMap().value("id").toString();
+    const QString made = f.model->draftFaces(f.body, {});
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->draftNeutralKind(2) == "values");
+    CHECK(f.model->draftNeutralKind(0).isEmpty());
+    const double fromBottom = volumeOf(f, made);
+    CHECK(fromBottom < 8000.0);
+    const int before = f.model->historyPosition();
+
+    // A tilted side cannot be the neutral plane; neither can a face of something else.
+    CHECK(f.model->setDraftNeutralFace(2, made, faceLooking(f, made, 1, 0, 0)) == "tilted");
+    CHECK(f.model->setDraftNeutralFace(2, QStringLiteral("nobody"), 1) == "other");
+    CHECK(f.model->setDraftNeutralFace(0, made, 1) == "failed");
+    CHECK(f.model->historyPosition() == before);
+
+    // The top: now the top keeps its 20 x 20 and the body gets narrower downwards.
+    REQUIRE(f.model->setDraftNeutralFace(2, made, faceLooking(f, made, 0, 0, 1)) == "set");
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.model->draftNeutralKind(2) == "face");
+    CHECK(f.step(2).value("state").toString() == "ok");
+    CHECK(volumeOf(f, made) == Approx(fromBottom).epsilon(1e-6));
+    CHECK(f.model->setDraftNeutralFace(2, made, faceLooking(f, made, 0, 0, 1)) == "same");
+
+    // The helper plane at half the height takes the place of the face.
+    REQUIRE(f.model->setDraftNeutralPlane(2, helper));
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 2);
+    CHECK(f.model->draftNeutralKind(2) == "plane");
+    CHECK(f.step(2).value("state").toString() == "ok");
+    CHECK(volumeOf(f, made) > 8000.0);
+    CHECK_FALSE(f.model->setDraftNeutralPlane(2, QStringLiteral("nobody")));
+
+    // Back to the bottom, then undo brings the helper plane again.
+    REQUIRE(f.model->setDatum(2, -1));
+    f.model->waitForCalculation();
+    CHECK(f.model->draftNeutralKind(2) == "values");
+    CHECK(volumeOf(f, made) == Approx(fromBottom).epsilon(1e-6));
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->draftNeutralKind(2) == "plane");
+}
+
 TEST_CASE("shell tool: a click hollows the body, clicks on faces choose the openings",
           "[ui][hollow]") {
     Pull f;

@@ -36,6 +36,7 @@ void SelectionController::attach(Viewport3D* viewport) {
     if (viewport == nullptr) {
         return;
     }
+    connect(viewport, &Viewport3D::leftClicked, this, &SelectionController::onLeftClicked);
     connect(viewport, &Viewport3D::picked, this, &SelectionController::onPicked);
     connect(viewport, &Viewport3D::hoverChanged, this, &SelectionController::onHover);
     connect(viewport, &Viewport3D::rubberBandFinished, this, &SelectionController::onRubberBand);
@@ -160,11 +161,39 @@ std::optional<core::SelectionItem> SelectionController::itemFor(const QString& b
     return item;
 }
 
+void SelectionController::onLeftClicked(double x, double y) {
+    m_planeTaken = false;
+    if (!m_picksFaces || !m_picksPlanes || m_filterOverride || !m_viewport || !m_model) {
+        return;
+    }
+    const auto ray = m_viewport->rayAt(x, y);
+    if (!ray) {
+        return;
+    }
+    const auto plane =
+        m_model->helperPlaneHit({ray->origin.x(), ray->origin.y(), ray->origin.z()},
+                                {ray->direction.x(), ray->direction.y(), ray->direction.z()});
+    if (!plane) {
+        return;
+    }
+    // A body in front of the plane hides it: the click is on the face then.
+    if (const auto body = m_viewport->bodyPointAt(x, y)) {
+        if (static_cast<double>((body->point - ray->origin).length()) < plane->distance) {
+            return;
+        }
+    }
+    m_planeTaken = true;
+    emit helperPlanePicked(plane->step);
+}
+
 void SelectionController::onPicked(int intent, bool extend, const QString& body, int kind,
                                    int number) {
     const auto what = static_cast<Viewport3D::PickIntent>(intent);
     if (what == Viewport3D::PickIntent::hover) {
         return;
+    }
+    if (m_planeTaken) {
+        return; // the click went to a helper plane (the next click clears this)
     }
     const std::optional<core::SelectionItem> hit =
         itemFor(body, kindOf(kind), static_cast<std::uint32_t>(number));

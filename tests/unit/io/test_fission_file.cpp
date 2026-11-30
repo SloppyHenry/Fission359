@@ -792,6 +792,39 @@ TEST_CASE("a revolve step with a chosen axis survives saving and opening", "[io]
           Approx(3.14159265358979 * (15.0 * 15.0 - 5.0 * 5.0) * 30.0).epsilon(1e-6));
 }
 
+// AP-2.6b: the neutral plane of a draft is a reference, to a helper plane or to a face. Files
+// written before have neither and open as they were.
+TEST_CASE("the neutral plane of a draft survives saving and opening", "[io][draft]") {
+    World world;
+    TempFolder folder;
+    Document document(1008);
+    FeatureDraft plane = defaultDraft(*world.registry.find("helperPlane"));
+    const FeatureId helper = *document.addFeature(std::move(plane));
+    const FeatureId box = *document.addFeature(defaultDraft(*world.registry.find("box")));
+    FeatureDraft draft = defaultDraft(*world.registry.find("draft"));
+    draft.inputs = {document.findFeature(box)->outputs.front()};
+    draft.newBodies = 1;
+    draft.refs[std::string(kDatumSlot)] = {datumRefTo(*document.findFeature(helper))};
+    const FeatureId onPlane = *document.addFeature(std::move(draft));
+    const fs::path file = folder.path / "draft.fission";
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-30T12:00:00Z"}).ok);
+    const OpenResult opened = open(file);
+    REQUIRE(opened.document);
+    const Feature* again = opened.document->findFeature(onPlane);
+    REQUIRE(again != nullptr);
+    CHECK(again->refs == document.findFeature(onPlane)->refs);
+
+    PersistentRef face = datumRefTo(*document.findFeature(helper));
+    face.name = "F2/box/top";
+    REQUIRE(document.setFeatureRefs(onPlane, std::string(kDatumSlot), {}));
+    REQUIRE(document.setFeatureRefs(onPlane, "neutral", {face}));
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-30T12:00:00Z"}).ok);
+    const OpenResult withFace = open(file);
+    REQUIRE(withFace.document);
+    CHECK(withFace.document->findFeature(onPlane)->refs == document.findFeature(onPlane)->refs);
+    CHECK(datumRefOf(*withFace.document->findFeature(onPlane)) == nullptr);
+}
+
 TEST_CASE("a sketch on a helper plane survives saving and opening", "[io][helperplane]") {
     World world;
     TempFolder folder;

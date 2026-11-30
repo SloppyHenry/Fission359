@@ -342,6 +342,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | User Parameter | Benanntes Maß | Named Measure | Ein Maß mit Namen, nutzbar in Formeln |
 | Body | Körper | Body | Ein festes Teil |
 | Construction Plane | Hilfsebene | Helper Plane | Unsichtbare Fläche zum Zeichnen, Teilen und Spiegeln |
+| Neutral Plane | Neutrale Ebene | Neutral Plane | Fläche, an der eine Schräge ihr Maß behält |
 | Offset | Versetzen | Offset | Parallel verschieben |
 | Draft | Schräge | Taper Face | Fläche leicht neigen |
 | Clearance | Spiel | Play / Gap | Luft zwischen Teilen, damit sie passen |

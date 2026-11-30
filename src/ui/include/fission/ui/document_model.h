@@ -723,6 +723,17 @@ public:
     /// round walls around the vertical). Returns the id of the new body, empty when nothing can be
     /// done.
     Q_INVOKABLE QString draftFaces(const QString& bodyId, const QVariantList& faceNumbers);
+    /// A face was clicked as the neutral plane of the draft step at `index`: the faces then tilt
+    /// about that face, the mould pulled square to it into the body (one undo step). Returns
+    /// "set", "same", "curved" (not flat), "tilted" (one of the faces the step tilts), "other"
+    /// (not a face of the body the step works on), "busy" or "failed".
+    Q_INVOKABLE QString setDraftNeutralFace(int index, const QString& bodyId, int faceNumber);
+    /// The same with the helper plane made by the step `helperStep`, which must come before the
+    /// draft. `setDatum(index, -1)` brings back the plane the step was made with.
+    Q_INVOKABLE bool setDraftNeutralPlane(int index, const QString& helperStep);
+    /// What the draft step at `index` tilts about: "values" (as made: the bottom of the body),
+    /// "face" or "plane"; empty for any other step.
+    Q_INVOKABLE QString draftNeutralKind(int index) const;
     /// "Round all vertical edges" of a body. A fresh box (made by a box step, not turned, with
     /// square corners) gets its corner radius set, which keeps it a basic shape; any other body
     /// gets a rounding step on its vertical edges. One undo step either way. Returns the id of
@@ -877,6 +888,8 @@ private:
     QVariantList buildStepValues() const;
     QVariantList buildStepTexts() const;
     QVariantList buildStepHandles() const;
+    /// The arc grip for the angle of a draft step, placed on the first face it tilts.
+    QVariantList draftHandles(const core::Feature& feature, const core::FeatureState& state) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);

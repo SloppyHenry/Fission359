@@ -336,6 +336,9 @@ QtObject {
             if (problem.field === "datum") {
                 return qsTr("The helper plane does not cut the body.")
             }
+            if (problem.field === "neutral") {
+                return qsTr("The neutral plane is not flat.")
+            }
             if (problem.field === "basePlane" || problem.field === "plane" || problem.field === "sketch") {
                 return qsTr("This sketch has no plane.")
             }
@@ -513,6 +516,9 @@ QtObject {
             }
             if (problem.field === "face") {
                 return qsTr("This face cannot be moved this way. Choose another face or another tool.")
+            }
+            if (problem.field === "neutral") {
+                return qsTr("Choose a flat face or a helper plane as the neutral plane in the panel of this step.")
             }
             if (problem.field === "plane") {
                 return qsTr("Sketches only go on flat faces. Choose a flat face or the ground plane.")

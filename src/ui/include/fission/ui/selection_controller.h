@@ -46,6 +46,9 @@ class SelectionController : public QObject {
     /// A tool asks for faces (hollowing, the neutral plane of a draft): only faces can be picked,
     /// a click on one is handed over with `facePicked` and the choice stays as it is.
     Q_PROPERTY(bool picksFaces READ picksFaces WRITE setPicksFaces NOTIFY picksFacesChanged)
+    /// With `picksFaces`: a click on a helper plane that nothing of a body hides is handed over
+    /// with `helperPlanePicked` (the neutral plane of a draft).
+    Q_PROPERTY(bool picksPlanes MEMBER m_picksPlanes NOTIFY picksPlanesChanged)
 
 public:
     explicit SelectionController(DocumentModel* model, QObject* parent = nullptr);
@@ -86,6 +89,9 @@ signals:
     void picksFacesChanged();
     /// A face was clicked while `picksFaces` is set; `extend` is Shift+click.
     void facePicked(const QString& bodyId, int faceNumber, bool extend);
+    void picksPlanesChanged();
+    /// A helper plane was clicked while `picksPlanes` is set; `step` made it.
+    void helperPlanePicked(const QString& step);
     /// A Shift+click was about the edges of the chosen rounding or bevel; see
     /// `DocumentModel::editBlendEdges` for `outcome`.
     void blendEdgesEdited(const QString& outcome);
@@ -93,6 +99,7 @@ signals:
     void emptyClicked();
 
 private:
+    void onLeftClicked(double x, double y);
     void onPicked(int intent, bool extend, const QString& body, int kind, int number);
     void onHover(const QString& body, int kind, int number);
     void onRubberBand(const QRectF& area, bool extend);
@@ -115,6 +122,8 @@ private:
     QVariantMap m_hover;
     bool m_editsEdges = true;
     bool m_picksFaces = false;
+    bool m_picksPlanes = false;
+    bool m_planeTaken = false;    ///< the last click was a helper plane: its pick says nothing
     bool m_followingStep = false; ///< the recipe's step is being set from here (no echo)
 };
 
