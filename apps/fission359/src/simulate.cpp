@@ -1682,6 +1682,15 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     placement->add(shape, kind == QLatin1String("puthole"));
                     return;
                 }
+                // clickmm:-10,0,20 / shiftclickmm:... - a click at the place of the view where
+                // that point of the room (mm) is shown.
+                if ((kind == QLatin1String("clickmm") || kind == QLatin1String("shiftclickmm")) &&
+                    numbers.size() >= 3) {
+                    viewport->requestPick(Viewport3D::PickIntent::click,
+                                          viewport->project(numbers[0], numbers[1], numbers[2]),
+                                          kind.startsWith(QLatin1String("shift")));
+                    return;
+                }
                 if (numbers.size() >= 2) {
                     const QPointF at(numbers[0], numbers[1]);
                     if (kind == QLatin1String("hover")) {

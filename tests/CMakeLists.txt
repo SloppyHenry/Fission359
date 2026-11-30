@@ -289,6 +289,15 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "menu:helperPlane;recipe:box,helperPlane;value:distance,0;menu:sketch;expectsketch:picking;expecthint:helper plane;sketchpickplane:2;expectsketch:active;expectsketchplane:helper;menu:sketchtool.rectangle;sketchclickmm:-10,-10;sketchclickmm:10,10;key:Escape;expectsketchregions:1,none;menu:sketchdone;expectsketch:idle;recipe:box,helperPlane,sketch;recipestep:1;value:distance,25;expectundo:setValue")
   set_tests_properties(app_sketch_on_helper_plane PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-2.5b: an upright view of a box; its left top edge is chosen and rounded, then, with the
+  # step chosen in the recipe, Shift+click on the right top edge takes that one in (one undo
+  # step "editEdges"), and undo takes it out again.
+  add_test(NAME app_fillet_edit_edges
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-fillet-edit-edges.png" --language en --size 1280x800
+            --camera=0,90,120 --simulate "put:box;clickmm:-10,0,20;menu:round;recipe:box,fillet;recipestep:1;shiftclickmm:10,0,20;expecthint:Edge added;expectundo:editEdges;menu:undo;expectundo:roundEdges")
+  set_tests_properties(app_fillet_edit_edges PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.12c: a helper plane is made from the menu (a step without a body); its switch hides the
   # square in the view (one undo step).
   add_test(NAME app_helper_plane
