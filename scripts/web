@@ -60,7 +60,8 @@ case "$cmd" in
         gzip -9 -k "$out/page/fission359.wasm" "$out/page/fission359.js" "$out/page/qtloader.js"
         cp "$REPO_ROOT/packaging/web/Dockerfile" "$REPO_ROOT/packaging/web/nginx.conf" \
            "$REPO_ROOT/packaging/web/HOSTING.md" "$REPO_ROOT/LICENSE" "$out/"
-        tar -C "$REPO_ROOT/build" -czf "$REPO_ROOT/build/fission359-web-selfhost.tar.gz" fission359-web-selfhost
+        # COPYFILE_DISABLE: no ._ files from macOS in the package.
+        COPYFILE_DISABLE=1 tar -C "$REPO_ROOT/build" -czf "$REPO_ROOT/build/fission359-web-selfhost.tar.gz" fission359-web-selfhost
         ok "Paket: build/fission359-web-selfhost.tar.gz (Anleitung darin: HOSTING.md)"
         ;;
     deploy-preview)
