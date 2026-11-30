@@ -96,7 +96,9 @@ Item {
         objectName: "sketchBar"
         visible: root.sketchActive
         x: Math.round((root.width - width) / 2)
-        y: 12
+        // The display and filter bars at the top left lie above this one: where the view is too
+        // narrow for all of them side by side, it goes into a second row so no button is covered.
+        y: x < filterBar.x + filterBar.width + 8 ? displayBar.y + displayBar.height + 8 : 12
         width: sketchRow.implicitWidth + 16
         height: 38
 
