@@ -6,6 +6,9 @@
 #
 #   scripts/web build            Web-Version bauen (Preset web-release)
 #   scripts/web serve [Ordner]   Web-Version lokal ausliefern auf http://localhost:8359
+#   scripts/web package [Ordner] Paket zum Selbst-Hosten bauen (Docker/nginx, siehe packaging/web/HOSTING.md)
+#   scripts/web deploy-preview <ssh-host> [paket.tar.gz]
+#                                Vorschau im eigenen Netz: Container fission3d-web auf <ssh-host>
 #
 # Ohne die COOP/COEP-Header von scripts/lib/web_server.py gibt es kein SharedArrayBuffer,
 # die Threads der Web-Version starten nicht. Deshalb immer über scripts/web serve öffnen,
@@ -24,6 +27,10 @@ usage() {
     say "  build            Web-Version bauen (cmake --preset web-release)"
     say "  serve [Ordner]   Web-Version ausliefern auf http://localhost:$PORT"
     say "                   (Standardordner: $DEFAULT_DIR)"
+    say "  package [Ordner] Paket zum Selbst-Hosten: build/fission359-web-selfhost.tar.gz"
+    say "  deploy-preview <ssh-host> [paket.tar.gz]"
+    say "                   Startet/ersetzt den Container fission3d-web (Port $PORT) auf <ssh-host>."
+    say "                   Ohne Paket wird das neueste aus der CI von main geholt (gh)."
     say ""
 }
 
@@ -40,6 +47,49 @@ case "$cmd" in
         step "Liefere '$dir' lokal aus"
         ok "Öffne http://localhost:$PORT im Browser (127.0.0.1, mit COOP/COEP)"
         exec python3 "$REPO_ROOT/scripts/lib/web_server.py" "$dir" "$PORT"
+        ;;
+    package)
+        dir="${1:-$REPO_ROOT/$DEFAULT_DIR}"
+        for f in index.html qtloader.js fission359.js fission359.wasm; do
+            [ -f "$dir/$f" ] || die "In '$dir' fehlt $f. Erst bauen: scripts/web build"
+        done
+        out="$REPO_ROOT/build/fission359-web-selfhost"
+        rm -rf "$out" && mkdir -p "$out/page"
+        cp "$dir/index.html" "$dir/qtloader.js" "$dir/fission359.js" "$dir/fission359.wasm" "$out/page/"
+        # Vorkomprimiert für nginx gzip_static (die Originale bleiben für Browser ohne gzip).
+        gzip -9 -k "$out/page/fission359.wasm" "$out/page/fission359.js" "$out/page/qtloader.js"
+        cp "$REPO_ROOT/packaging/web/Dockerfile" "$REPO_ROOT/packaging/web/nginx.conf" \
+           "$REPO_ROOT/packaging/web/HOSTING.md" "$REPO_ROOT/LICENSE" "$out/"
+        tar -C "$REPO_ROOT/build" -czf "$REPO_ROOT/build/fission359-web-selfhost.tar.gz" fission359-web-selfhost
+        ok "Paket: build/fission359-web-selfhost.tar.gz (Anleitung darin: HOSTING.md)"
+        ;;
+    deploy-preview)
+        host="${1:-}"
+        [ -n "$host" ] || die "Es fehlt der Rechner: scripts/web deploy-preview <ssh-host> [paket.tar.gz]"
+        pkg="${2:-}"
+        need_command ssh
+        if [ -z "$pkg" ]; then
+            need_command gh
+            tmp="$(mktemp -d)"
+            step "Hole das neueste Paket aus der CI von main"
+            run_id="$(gh run list --branch main --workflow ci.yml --status success -L 1 --json databaseId -q '.[0].databaseId')"
+            [ -n "$run_id" ] || die "Kein erfolgreicher CI-Lauf auf main gefunden."
+            gh run download "$run_id" -n fission359-web-selfhost -D "$tmp" || die "Das Paket fehlt im CI-Lauf $run_id."
+            pkg="$(ls "$tmp"/*.tar.gz | head -n 1)"
+        fi
+        [ -f "$pkg" ] || die "Paket '$pkg' fehlt."
+        step "Spiele die Vorschau auf $host ein (Container fission3d-web, Port $PORT)"
+        # Nur der eigene Container fission3d-web wird ersetzt; andere Container bleiben unberührt.
+        ssh "$host" 'rm -rf ~/fission3d-web && mkdir -p ~/fission3d-web' || die "Keine Verbindung zu $host."
+        scp -q "$pkg" "$host:fission3d-web/paket.tar.gz" || die "Kopieren nach $host ist fehlgeschlagen."
+        ssh "$host" 'set -e; cd ~/fission3d-web && tar -xzf paket.tar.gz && cd fission359-web-selfhost &&
+            nice -n 19 docker build -q -t fission3d-web:latest . &&
+            (docker rm -f fission3d-web >/dev/null 2>&1 || true) &&
+            docker run -d --name fission3d-web --restart unless-stopped -p '"$PORT"':8080 fission3d-web:latest' \
+            || die "Der Container ließ sich auf $host nicht starten."
+        ok "Vorschau läuft: http://$host:$PORT"
+        note "Ohne HTTPS gilt die Isolation nur für localhost. Im Netz: über einen Rechnernamen mit HTTPS"
+        note "oder im Browser die Adresse als sicher markieren (siehe packaging/web/HOSTING.md)."
         ;;
     build)
         need_command cmake
