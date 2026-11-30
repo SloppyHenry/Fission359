@@ -99,6 +99,32 @@ struct HoleToolSpec {
     Point3d up{0, 0, 1}; ///< Direction of the tool's Z axis: the face's outward normal.
 };
 
+/// The facts about a round face that a thread needs (AP-2.7e): its axis, its radius, how far it
+/// reaches along the axis and whether it is the outside of a pin or the wall of a hole.
+struct RoundFace {
+    Point3d base;        ///< Point on the axis where the face starts (mm).
+    Point3d axis;        ///< Unit vector along the axis, from `base` towards the other end.
+    double radius = 0.0; ///< Radius of the face (mm).
+    double length = 0.0; ///< Extent of the face along the axis (mm).
+    bool outside = true; ///< true: the face looks away from the axis (a pin, a bolt).
+};
+
+/// The cutting tool of a metric thread (AP-2.7e), ISO 68-1 profile (60 degrees). It is built in
+/// world coordinates along the round face it is meant for: for `outside` a bolt thread whose
+/// grooves are cut into a pin of `radius`, else a nut thread cut into the wall of a hole. The
+/// `clearance` (mm, radial) is taken off the bolt or added to the nut so that printed parts fit:
+/// the bolt shrinks by it all round (crests and flanks), the nut grows by it.
+struct ThreadToolSpec {
+    Point3d base{0, 0, 0};
+    Point3d axis{0, 0, 1};
+    double radius = 4.0;    ///< Radius of the round face (mm).
+    double length = 10.0;   ///< Threaded length from `base` along `axis` (mm).
+    double nominal = 8.0;   ///< Nominal diameter d of the thread (mm).
+    double pitch = 1.25;    ///< Pitch P (mm).
+    double clearance = 0.2; ///< Radial play for printing (mm), 0 for the exact profile.
+    bool outside = true;
+};
+
 /// A point a dragged body can catch on (pflege P7), exact from the kernel.
 enum class SnapPointKind { corner, circleCentre, edgeMiddle, faceMiddle };
 struct SnapPointGal {
@@ -280,6 +306,25 @@ public:
     virtual NamedSolid makeHoleTool(const HoleToolSpec& spec) const {
         (void)spec;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot make holes");
+    }
+
+    /// The facts of a cylindrical face (see `RoundFace`). Throws `GeometryError` with
+    /// `invalidInput` (subject "round") when the face is not there or not a cylinder. The default
+    /// refuses.
+    virtual RoundFace roundFace(const Solid& solid, std::uint32_t faceId) const {
+        (void)solid;
+        (void)faceId;
+        throw GeometryError(GeometryErrorCode::kernelFailure,
+                            "this kernel cannot read round faces");
+    }
+
+    /// The cutting tool of a thread (see `ThreadToolSpec`), to be subtracted from the body that
+    /// carries the round face. It never reaches past the two ends of the threaded length. Face
+    /// roles: `flank`, `crest` (the cylinder that takes the clearance), `end`. Throws
+    /// `GeometryError` with `invalidInput` for sizes that do not fit. The default refuses.
+    virtual NamedSolid makeThreadTool(const ThreadToolSpec& spec) const {
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot make threads");
     }
 
     /// Turns a flat face by `degrees` around the line through `pivot` along `axis` (both in the

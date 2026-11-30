@@ -694,6 +694,10 @@ public:
     /// Drills an M3 hole (3.4 mm, 10 mm deep) into the middle of a flat face: a new step.
     /// Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString drillHole(const QString& bodyId, int faceNumber);
+    /// Cuts a real metric thread into a round face (AP-2.7e): the outside of a pin becomes a
+    /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
+    /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
+    Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
     /// Sets a drilled hole (step `index`) for a metric screw from the tables: `size` like "M3",
     /// `kind` one of plain (clearance hole), counterbore, countersink, nutTrap, tapDrill. One
     /// step of the history. False when the step is no hole or size or kind are unknown.
@@ -871,7 +875,8 @@ private:
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
-                        bool allowNone = false);
+                        bool allowNone = false,
+                        const std::map<std::string, std::string>& texts = {});
     void setCalculating(bool calculating);
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).

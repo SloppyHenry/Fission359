@@ -330,6 +330,12 @@ QtObject {
             }
         case "parameterOutOfRange":
         case "kernelRejected":
+            if (problem.field === "threadSize") {
+                return qsTr("The thread size does not fit the face.")
+            }
+            if (problem.field === "round") {
+                return qsTr("A thread needs a round face.")
+            }
             if (problem.field === "unsure") {
                 return qsTr("Hollowing did not work for sure.")
             }
@@ -456,6 +462,7 @@ QtObject {
             case "sides":
             case "points": return qsTr("Use a whole number from 3 to 64.")
             case "wall": return qsTr("The wall must be thinner than the radius.")
+            case "clearance": return qsTr("The play of a thread lies between 0 and 0.5 mm.")
             case "tubeRadius": return qsTr("The tube must be thinner than the ring radius.")
             case "innerRadius": return qsTr("The notches must lie closer to the middle than the tips.")
             case "topRadius": return qsTr("The top radius cannot be negative.")
@@ -465,6 +472,22 @@ QtObject {
             default: return qsTr("%1 must be bigger than zero.").arg(valueLabel(problem.field))
             }
         case "kernelRejected":
+            if (problem.field === "threadSize") {
+                const nums = problem.numbers || {}
+                const across = nums.diameter !== undefined ? Number(nums.diameter).toLocaleString(Qt.locale(), "f", 2) : "?"
+                const better = nums.suggestedNominal !== undefined ? "M" + Number(nums.suggestedNominal).toLocaleString(Qt.locale("C"), "g", 3) : ""
+                if (nums.fits === 1) {
+                    return nums.nut === 1
+                        ? qsTr("This hole is %1 mm wide. That suits a nut thread %2: choose %2 in the panel.").arg(across).arg(better)
+                        : qsTr("This pin is %1 mm thick. That suits a bolt thread %2: choose %2 in the panel.").arg(across).arg(better)
+                }
+                return nums.nut === 1
+                    ? qsTr("This hole is %1 mm wide, no size from M2 to M12 fits. The nearest is %2: make the hole as wide as its core hole.").arg(across).arg(better)
+                    : qsTr("This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.").arg(across).arg(better)
+            }
+            if (problem.field === "round") {
+                return qsTr("A thread can only be cut into a round face: the outside of a pin or the wall of a hole. Choose such a face again.")
+            }
             if (problem.field === "pathMissing") {
                 return qsTr("A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.")
             }

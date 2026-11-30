@@ -179,6 +179,7 @@ Window {
             { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
             { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
+            { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
             { separator: true },
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
             { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
@@ -697,6 +698,7 @@ Window {
         case "patternCircular": patternChosen("circular"); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
+        case "cutThread": cutThreadChosen(); break
         case "shell": shellChosen(); break
         case "draft": draftChosen(); break
         case "merge":
@@ -1074,6 +1076,19 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Hole drilled into the middle of the face. Type the diameter, the depth and the place in the panel."))
+    }
+
+    // Cuts a real thread into the chosen round face: a pin becomes a bolt, a hole a nut.
+    function cutThreadChosen() {
+        const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
+        const made = item !== undefined ? DocumentModel.cutThread(item.body, item.number) : ""
+        if (made === "") {
+            showHint(qsTr("A thread needs a round face: the outside of a pin for a bolt, the wall of a hole for a nut."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(qsTr("Thread cut with 0.2 mm play for printing. Choose another size or play in the panel."))
     }
 
     function roundVerticalChosen() {
@@ -2319,6 +2334,7 @@ Window {
         if (type === "offsetFaces") { return qsTr("Moving faces") }
         if (type === "tiltFace") { return qsTr("Tilting a face") }
         if (type === "hole") { return qsTr("Drilling a hole") }
+        if (type === "thread") { return qsTr("Cutting a thread") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
@@ -2355,6 +2371,7 @@ Window {
         case "tubeRadius": return qsTr("Tube radius")
         case "innerRadius": return qsTr("Inner radius")
         case "wall": return qsTr("Wall")
+        case "clearance": return qsTr("Play")
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
         case "size": return qsTr("Letter size")
@@ -2435,6 +2452,7 @@ Window {
         case "mirror": return qsTr("Mirrored")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
+        case "cutThread": return qsTr("Thread cut")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "draftFaces": return qsTr("Draft added")

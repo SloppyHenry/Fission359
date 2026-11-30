@@ -927,8 +927,8 @@ void DocumentModel::rebuildLists() {
             (type == "combine" || type == "place" || type == "split" || type == "fillet" ||
              type == "chamfer" || type == "pushFace" || type == "stretch" ||
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
-             type == "hole" || type == "shell" || type == "draft" || type == "pattern" ||
-             type == "mirror") &&
+             type == "hole" || type == "thread" || type == "shell" || type == "draft" ||
+             type == "pattern" || type == "mirror") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             const Origin& started = origin.at(maker->inputs.front().value);
@@ -1144,6 +1144,7 @@ QVariantList DocumentModel::buildStepTexts() const {
             : spec.name == "keepTools" || spec.name == "fuzzy" || spec.name == "shown"
                 ? QStringLiteral("flag")
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
+                    spec.name == "threadSize" ||
                     (feature.type == "pattern" && spec.name == "skip") || spec.name == "sketch" ||
                     spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -4301,7 +4302,8 @@ bool alongAnAxis(const geo::Point3d& way) {
 QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& type,
                                    const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                                    const std::map<std::string, double>& values,
-                                   const std::string& transaction, bool allowNone) {
+                                   const std::string& transaction, bool allowNone,
+                                   const std::map<std::string, std::string>& texts) {
     const core::FeatureType* stepType = m_registry.find(type);
     const core::Body* target = findBody(bodyId);
     if (stepType == nullptr || target == nullptr || (faceNumbers.empty() && !allowNone) ||
@@ -4338,6 +4340,9 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
     core::FeatureDraft draft = core::defaultDraft(*stepType);
     for (const auto& [name, number] : values) {
         draft.params.at(name).expression = digits(number);
+    }
+    for (const auto& [name, text] : texts) {
+        draft.texts[name] = text;
     }
     draft.inputs = {target->id};
     if (!refs.empty()) {
@@ -6310,6 +6315,30 @@ QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
                        {{"diameter", 3.4}, {"depth", 10.0}}, "drillHole");
 }
 
+QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    std::string size;
+    try {
+        const geo::RoundFace face =
+            m_kernel->roundFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        const features::ThreadSide side =
+            face.outside ? features::ThreadSide::bolt : features::ThreadSide::nut;
+        size = std::string(features::nearestThread(2.0 * face.radius, side).size);
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+    return addFaceStep(bodyId, "thread", {static_cast<std::uint32_t>(faceNumber)}, "face",
+                       {{"clearance", features::kThreadClearance}}, "cutThread", false,
+                       {{"threadSize", size}});
+}
+
 namespace {
 
 /// What a hole of one kind takes from the table row of a screw (AP-2.7c, decision 4): the word of
@@ -6792,8 +6821,8 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
         const bool combined = type == "combine" || type == "place" || type == "split" ||
                               type == "fillet" || type == "chamfer" || type == "pushFace" ||
                               type == "stretch" || type == "removeFaces" || type == "offsetFaces" ||
-                              type == "tiltFace" || type == "hole" || type == "shell" ||
-                              type == "draft";
+                              type == "tiltFace" || type == "hole" || type == "thread" ||
+                              type == "shell" || type == "draft";
         anchor[QStringLiteral("arrow")] = combined && !m_history.document().consumerOf(body->id);
     } catch (const geo::GeometryError&) {
         anchor[QStringLiteral("valid")] = false;
