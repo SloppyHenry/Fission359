@@ -36,7 +36,7 @@ Float {
         Txt {
             text: root.step === 0 ? qsTr("Welcome to Fission359! Which language do you prefer?")
                 : root.step === 1 ? qsTr("Which printer do you have?")
-                : qsTr("How do you like to move the view?")
+                : qsTr("Which mouse controls are you used to?")
             color: Theme.fg
             font.pixelSize: Theme.fontSizeTitle
             font.weight: Font.DemiBold
@@ -94,8 +94,8 @@ Float {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             text: Preferences.mouseStyle === "fusion" || Preferences.mouseStyle === "blender" || Preferences.mouseStyle === "sketchup"
-                ? qsTr("The middle mouse button moves or turns the view, the wheel zooms.")
-                : qsTr("The right mouse button turns the view, the middle button moves it, the wheel zooms.")
+                ? qsTr("Middle mouse button: turn and move the view. Wheel: zoom.")
+                : qsTr("Right mouse button: turn the view. Middle button: move it. Wheel: zoom.")
         }
 
         Txt {
