@@ -48,8 +48,11 @@ Float {
         Segmented {
             visible: root.step === 0
             accessibleName: qsTr("Language")
-            current: Preferences.language
-            model: [{ value: "system", text: qsTr("Like the computer") }, { value: "de", text: "Deutsch" }, { value: "en", text: "English" }]
+            // Only the two languages; until one is picked, the one of the computer is shown.
+            current: Preferences.language === "de" || Preferences.language === "en"
+                ? Preferences.language
+                : (Qt.locale().name.startsWith("de") ? "de" : "en")
+            model: [{ value: "de", text: "Deutsch" }, { value: "en", text: "English" }]
             onActivated: value => Preferences.language = value
         }
 
@@ -58,13 +61,15 @@ Float {
             width: parent.width
             spacing: 6
 
+            // Only real printers: the unnamed entry ("My printer") is the blank one that is set up
+            // by hand in the settings, not something to pick here.
             Repeater {
-                model: DocumentModel.printers
+                model: DocumentModel.printers.filter(printer => printer.name !== "")
 
                 Btn {
                     required property var modelData
 
-                    text: modelData.name !== "" ? modelData.name : qsTr("My printer")
+                    text: modelData.name
                     small: true
                     variant: DocumentModel.printerId === modelData.id ? "primary" : "default"
                     onClicked: {
