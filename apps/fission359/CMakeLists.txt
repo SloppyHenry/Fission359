@@ -132,17 +132,18 @@ FISSION_MACDEPLOYQT='${_qt_deploy_tool}'
 
 if(EMSCRIPTEN)
   # Browser version (AP-6.7b4, ADR-0014, Festlegung 4 of AP-6.7): memory may grow up to 4 GB, a
-  # fixed pool of 4 threads (the recalculation needs at most 4). Qt writes fission359.js,
+  # pool of 8 threads made ready before the start (the recalculation needs at most 4, Qt and
+  # the save worker some more; a thread beyond the pool only starts while the page is idle). Qt writes fission359.js,
   # fission359.wasm, qtloader.js and its own fission359.html next to the program; our start
   # page (packaging/web/index.html: loading bar, checks for isolation and WebGL 2) goes there too.
   set_target_properties(fission359 PROPERTIES
-    QT_WASM_PTHREAD_POOL_SIZE 4
+    QT_WASM_PTHREAD_POOL_SIZE 8
     QT_WASM_MAXIMUM_MEMORY 4GB
     QT_WASM_INITIAL_MEMORY 256MB)
   # AP-6.7c: the browser's storage for settings and rescued work (IDBFS), and the helpers the
   # file chooser and the download in src/services/src/browser_files.cpp use.
-  target_link_options(fission359 PRIVATE -sALLOW_MEMORY_GROWTH=1 -lidbfs.js
-    "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=[$stringToNewUTF8,$UTF8ToString]")
+  target_link_options(fission359 PRIVATE -sALLOW_MEMORY_GROWTH=1 -sPTHREAD_POOL_SIZE_STRICT=0
+    -lidbfs.js "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=[$stringToNewUTF8,$UTF8ToString]")
   add_custom_command(TARGET fission359 POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${FISSION_PACKAGING_DIR}/web/index.html" "$<TARGET_FILE_DIR:fission359>/index.html"
