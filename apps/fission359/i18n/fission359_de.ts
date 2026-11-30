@@ -779,8 +779,8 @@
     </message>
     <message>
         <location line="+6"/>
-        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together.</source>
-        <translation>Rundet die gewählten Kanten ab. Kanten, die ohne Ecke weiterlaufen, werden mit abgerundet.</translation>
+        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
+        <translation>Rundet die gewählten Kanten ab. Kanten, die ohne Ecke weiterlaufen, werden mit gerundet. Später den Schritt im Rezept wählen und mit Umschalt+Klick Kanten dazunehmen oder wegnehmen.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1926,12 +1926,12 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1259"/>
+        <location line="+1289"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location line="-1258"/>
+        <location line="-1288"/>
         <source>Save as…</source>
         <translation>Speichern unter …</translation>
     </message>
@@ -1961,7 +1961,7 @@
         <translation>Bearbeiten</translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+185"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
@@ -1971,7 +1971,7 @@
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location line="-155"/>
+        <location line="-185"/>
         <source>Ctrl+Shift+Z</source>
         <translation>Strg+Umschalt+Z</translation>
     </message>
@@ -2172,12 +2172,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1976"/>
+        <location line="+2006"/>
         <source>Body</source>
         <translation>Körper</translation>
     </message>
     <message>
-        <location line="-1975"/>
+        <location line="-2005"/>
         <source>As hole</source>
         <translation>Als Loch</translation>
     </message>
@@ -2208,12 +2208,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1945"/>
+        <location line="+1975"/>
         <source>Split</source>
         <translation>Teilen</translation>
     </message>
     <message>
-        <location line="-1943"/>
+        <location line="-1973"/>
         <source>Round edges</source>
         <translation>Kanten abrunden</translation>
     </message>
@@ -2259,23 +2259,23 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1949"/>
+        <location line="+1979"/>
         <source>Mirror</source>
         <translation>Spiegeln</translation>
     </message>
     <message>
-        <location line="-1946"/>
+        <location line="-1976"/>
         <source>Hollow out</source>
         <translation>Aushöhlen</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1943"/>
+        <location line="+1973"/>
         <source>Draft</source>
         <translation>Schräge</translation>
     </message>
     <message>
-        <location line="-1941"/>
+        <location line="-1971"/>
         <source>Window</source>
         <translation>Fenster</translation>
     </message>
@@ -2330,12 +2330,47 @@
         <translation>Klicke eine ebene Fläche, eine Hilfsebene oder die Grundebene an. Esc bricht ab.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+16"/>
+        <source>Shift+click an edge to round it too, or a rounding to take it away.</source>
+        <translation>Umschalt+Klick auf eine Kante rundet sie mit ab, auf eine Rundung nimmt sie weg.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shift+click an edge to bevel it too, or a bevel to take it away.</source>
+        <translation>Umschalt+Klick auf eine Kante schrägt sie mit ab, auf eine Fase nimmt sie weg.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Start with a shape: open “Shapes” in the toolbar, or press %1 and say what you want to build.</source>
         <translation>Fang mit einer Form an: Öffne „Formen“ in der Werkzeugleiste oder drücke %1 und sag, was du bauen willst.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+20"/>
+        <source>Edge added. Undo takes it back.</source>
+        <translation>Kante dazugenommen. Rückgängig nimmt sie zurück.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Edge taken away. Undo brings it back.</source>
+        <translation>Kante weggenommen. Rückgängig holt sie zurück.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Two edges meet here. Click the strip of the one you mean.</source>
+        <translation>Hier treffen sich zwei Kanten. Klicke auf den Streifen der gemeinten.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Still calculating. Click again in a moment.</source>
+        <translation>Es wird noch gerechnet. Klicke gleich noch einmal.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This edge cannot be added to this step.</source>
+        <translation>Diese Kante kann nicht in diesen Schritt aufgenommen werden.</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <location line="+1306"/>
         <source>Undo: %1</source>
         <translation>Rückgängig: %1</translation>
@@ -2715,7 +2750,7 @@
         <translation>%1 × %2 mm</translation>
     </message>
     <message>
-        <location line="-1801"/>
+        <location line="-1831"/>
         <source>Click the face the body should lie on. Esc cancels.</source>
         <translation>Klicke auf die Fläche, auf die der Körper soll. Esc bricht ab.</translation>
     </message>
@@ -2775,7 +2810,7 @@
         <translation>Ziehe eine Form aufs Druckbett oder auf eine Fläche, oder klicke sie an; auf dem Bett fängt sie an Ecken und Mitten. Mit gehaltener Umschalt-Taste ist das Fangen aus. Mit „Als Loch“ wird sie zum Loch.</translation>
     </message>
     <message>
-        <location line="+1860"/>
+        <location line="+1890"/>
         <source>Unit: %1</source>
         <translation>Einheit: %1</translation>
     </message>
@@ -3073,8 +3108,13 @@
         <source>%1 moved in the recipe</source>
         <translation>%1 im Rezept verschoben</translation>
     </message>
+    <message>
+        <location line="-1995"/>
+        <source>The last edge stays. To remove the whole step, delete it in the recipe.</source>
+        <translation>Die letzte Kante bleibt. Um den ganzen Schritt zu entfernen, lösche ihn im Rezept.</translation>
+    </message>
     <message numerus="yes">
-        <location line="-1978"/>
+        <location line="+17"/>
         <source>%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</source>
         <translation>
             <numerusform>%n geschlossener Bereich. Er ist gewählt: Enter oder „Ziehen“ macht daraus einen Körper, „Drehen“ dreht ihn, „Entlang Pfad“ zieht ihn an einer anderen Skizze entlang, „Übergang“ verbindet ihn mit Bereichen anderer Skizzen, Esc oder ein Klick daneben lässt los.</numerusform>
@@ -3422,6 +3462,11 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>%1 step: edges changed</source>
+        <translation>%1-Schritt: Kanten geändert</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Body renamed to “%1”</source>
         <translation>Körper umbenannt in „%1“</translation>
     </message>
@@ -3528,17 +3573,17 @@
         <translation>%1 – ein Klick wählt es.</translation>
     </message>
     <message>
-        <location line="-463"/>
+        <location line="-464"/>
         <source>This tool group arrives in a later version.</source>
         <translation>Diese Werkzeuggruppe kommt in einer späteren Version.</translation>
     </message>
     <message>
-        <location line="-1911"/>
+        <location line="-1941"/>
         <source>My printer</source>
         <translation>Mein Drucker</translation>
     </message>
     <message>
-        <location line="+1946"/>
+        <location line="+1976"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
@@ -3553,12 +3598,12 @@
         <translation>%1 · %2 mm</translation>
     </message>
     <message>
-        <location line="-1105"/>
+        <location line="-1135"/>
         <source>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</source>
         <translation>Loslassen legt die Form hier ab; an einer Wand liegt sie auf ihr (%1 lässt sie aufrecht). Esc nimmt sie zurück.</translation>
     </message>
     <message>
-        <location line="+1977"/>
+        <location line="+2007"/>
         <source>Slot</source>
         <translation>Langloch</translation>
     </message>
@@ -3624,8 +3669,8 @@
         <translation>Muster</translation>
     </message>
     <message>
-        <location line="-1951"/>
-        <location line="+1956"/>
+        <location line="-1981"/>
+        <location line="+1986"/>
         <source>Helper plane</source>
         <translation>Hilfsebene</translation>
     </message>
@@ -3650,12 +3695,12 @@
         <translation>Hilfsebene hinzugefügt</translation>
     </message>
     <message>
-        <location line="-2056"/>
+        <location line="-2086"/>
         <source>Drill hole</source>
         <translation>Bohren</translation>
     </message>
     <message>
-        <location line="+729"/>
+        <location line="+759"/>
         <source>A hole can only be drilled into a flat face of a body that is not part of another body yet.</source>
         <translation>Eine Bohrung geht nur in eine ebene Fläche eines Körpers, der noch nicht Teil eines anderen Körpers ist.</translation>
     </message>
@@ -3706,7 +3751,7 @@
         <translation>Um die senkrechte Linie durch die Skizzenmitte zu einem Körper gedreht. Einen anderen Winkel trägst du im Feld ein.</translation>
     </message>
     <message>
-        <location line="-587"/>
+        <location line="-617"/>
         <source>Section view</source>
         <translation>Schnittansicht</translation>
     </message>
@@ -3716,7 +3761,7 @@
         <translation>Schnittansicht: Zieh den Regler oder trage die Lage ein. Esc schließt sie.</translation>
     </message>
     <message>
-        <location line="+1236"/>
+        <location line="+1266"/>
         <source>There is nothing to cut: no body is shown.</source>
         <translation>Es gibt nichts zu schneiden: Kein Körper ist sichtbar.</translation>
     </message>

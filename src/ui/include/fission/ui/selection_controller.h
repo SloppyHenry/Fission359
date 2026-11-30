@@ -40,6 +40,9 @@ class SelectionController : public QObject {
     Q_PROPERTY(QVariantMap hover READ hover NOTIFY hoverChanged)
     /// True if exactly one face is chosen (the view can look at it squarely).
     Q_PROPERTY(bool singleFaceChosen READ singleFaceChosen NOTIFY changed)
+    /// Shift+click may change the edges of the rounding or bevel chosen in the recipe (false
+    /// while a click means something else: measuring, choosing again).
+    Q_PROPERTY(bool editsEdges MEMBER m_editsEdges NOTIFY editsEdgesChanged)
 
 public:
     explicit SelectionController(DocumentModel* model, QObject* parent = nullptr);
@@ -74,6 +77,10 @@ signals:
     void changed();
     void filterChanged();
     void hoverChanged();
+    void editsEdgesChanged();
+    /// A Shift+click was about the edges of the chosen rounding or bevel; see
+    /// `DocumentModel::editBlendEdges` for `outcome`.
+    void blendEdgesEdited(const QString& outcome);
     /// A plain click on nothing (the bed, the background): the view lets go of what is open.
     void emptyClicked();
 
@@ -97,6 +104,7 @@ private:
     std::optional<core::SelectionFilter> m_filterOverride;
     core::Selection m_selection;
     QVariantMap m_hover;
+    bool m_editsEdges = true;
     bool m_followingStep = false; ///< the recipe's step is being set from here (no echo)
 };
 

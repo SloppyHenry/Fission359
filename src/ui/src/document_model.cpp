@@ -1199,7 +1199,11 @@ QVariantList DocumentModel::buildStepHandles() const {
             return handles;
         }
     }
-    for (const core::HandleSpec& spec : type->placedHandles(state->params)) {
+    core::ResolvedParams params = state->params;
+    if (feature.type == "fillet" || feature.type == "chamfer") {
+        followBlendEdge(feature, *state, params);
+    }
+    for (const core::HandleSpec& spec : type->placedHandles(params)) {
         const auto value = state->params.find(spec.parameter);
         if (value == state->params.end() || (noDistance && spec.parameter == "distance")) {
             continue;
@@ -4030,6 +4034,148 @@ EdgeAnchor edgeAnchorOf(const geo::BodySignatures& signs, std::uint32_t id) {
     return result;
 }
 } // namespace
+
+// The grip of a rounding or a bevel stands on its first edge as that edge is now, not where it
+// was when the step was made. Only for showing: the values of the step stay as they are.
+void DocumentModel::followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
+                                    core::ResolvedParams& params) const {
+    const auto found = state.refs.find("edges");
+    if (found == state.refs.end() || feature.inputs.size() != 1 || !m_result) {
+        return;
+    }
+    const auto first = std::find_if(found->second.begin(), found->second.end(),
+                                    [](const core::ResolvedRef& ref) { return ref.id != 0; });
+    const auto body = m_result->bodies.find(feature.inputs.front());
+    if (first == found->second.end() || body == m_result->bodies.end()) {
+        return;
+    }
+    EdgeAnchor spot;
+    try {
+        spot = edgeAnchorOf(m_kernel->signatures(body->second.solid), first->id);
+    } catch (const geo::GeometryError&) {
+        return; // the grip stays where the step was made
+    }
+    if (std::hypot(spot.way.x, spot.way.y, spot.way.z) < 0.5) {
+        return;
+    }
+    const std::pair<const char*, double> values[]{
+        {"anchorX", spot.point.x}, {"anchorY", spot.point.y}, {"anchorZ", spot.point.z},
+        {"anchorDx", spot.way.x},  {"anchorDy", spot.way.y},  {"anchorDz", spot.way.z}};
+    for (const auto& [name, value] : values) {
+        const auto param = params.find(name);
+        if (param != params.end()) {
+            param->second.value = value;
+        }
+    }
+}
+
+// Shift+click while a rounding or a bevel is chosen in the recipe: an edge of the body the step
+// works on is taken along, a rounding of this step (its strip or an edge beside it) is taken out.
+// The empty answer means that the click is not about this step and chooses as usual.
+QString DocumentModel::editBlendEdges(const QString& bodyId, const QString& kind, int number) {
+    const auto& features = m_history.document().features();
+    if (m_currentStep < 0 || m_currentStep >= static_cast<int>(features.size()) || !m_result ||
+        number <= 0 || (kind != QLatin1String("edge") && kind != QLatin1String("face"))) {
+        return {};
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(m_currentStep)];
+    if ((step.type != "fillet" && step.type != "chamfer") || step.suppressed ||
+        step.inputs.size() != 1 || step.outputs.empty()) {
+        return {};
+    }
+    // The clicked body must be what the step made, or what later steps made of that.
+    const core::BodyId shown{bodyId.toStdString()};
+    core::BodyId made = step.outputs.front();
+    while (made != shown) {
+        const auto consumer = m_history.document().consumerOf(made);
+        const core::Feature* next =
+            consumer ? m_history.document().findFeature(*consumer) : nullptr;
+        if (next == nullptr || next->outputs.empty()) {
+            return {};
+        }
+        made = next->outputs.front();
+    }
+    if (m_calculating) {
+        return QStringLiteral("busy"); // the numbers of the elements may be about to change
+    }
+    const core::FeatureState* state = m_result->state(step.id);
+    const auto slot = step.refs.find("edges");
+    const auto input = m_result->bodies.find(step.inputs.front());
+    const auto clicked = m_result->bodies.find(shown);
+    if (state == nullptr || state->status == core::FeatureStatus::warning ||
+        slot == step.refs.end() || input == m_result->bodies.end() ||
+        clicked == m_result->bodies.end()) {
+        return {};
+    }
+    const auto resolved = state->refs.find("edges");
+    if (resolved == state->refs.end() || resolved->second.size() != slot->second.size()) {
+        return {};
+    }
+    std::vector<core::PersistentRef> refs = slot->second;
+    QString outcome;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(clicked->second.faces, m_kernel->signatures(clicked->second.solid));
+        const core::ElementKind what =
+            kind == QLatin1String("edge") ? core::ElementKind::edge : core::ElementKind::face;
+        const auto& list = what == core::ElementKind::edge ? now.edges : now.faces;
+        const auto hit = std::find_if(list.begin(), list.end(), [&](const core::NamedLook& entry) {
+            return entry.id == static_cast<std::uint32_t>(number);
+        });
+        if (hit == list.end() || hit->name.empty()) {
+            return {};
+        }
+        const core::BodyLooks before =
+            core::describeBody(input->second.faces, m_kernel->signatures(input->second.solid));
+        const auto old = std::find_if(
+            before.edges.begin(), before.edges.end(), [&](const core::NamedLook& edge) {
+                return what == core::ElementKind::edge && edge.name == hit->name;
+            });
+        // The strips of this step are named after their edge: "F2/fillet/round[<edge>]".
+        const std::string prefix =
+            core::elementName(step, step.type == "fillet" ? "round[" : "bevel[");
+        std::vector<std::size_t> touched;
+        for (std::size_t i = 0; i < resolved->second.size(); ++i) {
+            const std::string& edge = resolved->second[i].element;
+            if (!edge.empty() &&
+                (hit->name == edge || hit->name.find(prefix + edge + "]") != std::string::npos)) {
+                touched.push_back(i);
+            }
+        }
+        if (touched.size() > 1) {
+            return QStringLiteral("ambiguous");
+        }
+        if (touched.size() == 1) {
+            if (refs.size() == 1) {
+                return QStringLiteral("last");
+            }
+            refs.erase(refs.begin() + static_cast<std::ptrdiff_t>(touched.front()));
+            outcome = QStringLiteral("removed");
+        } else if (old != before.edges.end()) {
+            auto ref = core::makeRef(
+                before, core::ElementKind::edge, old->id,
+                core::placementOf(m_history.document(), m_registry, m_result->features, old->name));
+            if (!ref) {
+                return QStringLiteral("unknown");
+            }
+            refs.push_back(std::move(*ref));
+            outcome = QStringLiteral("added");
+        } else {
+            return what == core::ElementKind::edge ? QStringLiteral("unknown") : QString();
+        }
+    } catch (const geo::GeometryError&) {
+        return QStringLiteral("unknown");
+    }
+    const core::FeatureId id = step.id;
+    core::CommandDescription label{"editEdges",
+                                   {{"type", step.type}, {"count", std::to_string(refs.size())}}};
+    if (!executeWithCuts(core::makeSetFeatureRefs(id, "edges", std::move(refs)),
+                         std::move(label))) {
+        return QStringLiteral("unknown");
+    }
+    documentChanged();
+    return outcome;
+}
 
 QString DocumentModel::blendEdges(const QString& bodyId, const QVariantList& edgeNumbers,
                                   const QString& kind) {

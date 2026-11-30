@@ -779,8 +779,8 @@
     </message>
     <message>
         <location line="+6"/>
-        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together.</source>
-        <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together.</translation>
+        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
+        <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1926,12 +1926,12 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1259"/>
+        <location line="+1289"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location line="-1258"/>
+        <location line="-1288"/>
         <source>Save as…</source>
         <translation>Save as…</translation>
     </message>
@@ -1961,7 +1961,7 @@
         <translation>Edit</translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+185"/>
         <source>Undo</source>
         <translation>Undo</translation>
     </message>
@@ -1971,7 +1971,7 @@
         <translation>Redo</translation>
     </message>
     <message>
-        <location line="-155"/>
+        <location line="-185"/>
         <source>Ctrl+Shift+Z</source>
         <translation>Ctrl+Shift+Z</translation>
     </message>
@@ -2172,12 +2172,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1976"/>
+        <location line="+2006"/>
         <source>Body</source>
         <translation>Body</translation>
     </message>
     <message>
-        <location line="-1975"/>
+        <location line="-2005"/>
         <source>As hole</source>
         <translation>As hole</translation>
     </message>
@@ -2208,12 +2208,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1945"/>
+        <location line="+1975"/>
         <source>Split</source>
         <translation>Split</translation>
     </message>
     <message>
-        <location line="-1943"/>
+        <location line="-1973"/>
         <source>Round edges</source>
         <translation>Round edges</translation>
     </message>
@@ -2259,23 +2259,23 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1949"/>
+        <location line="+1979"/>
         <source>Mirror</source>
         <translation>Mirror</translation>
     </message>
     <message>
-        <location line="-1946"/>
+        <location line="-1976"/>
         <source>Hollow out</source>
         <translation>Hollow out</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1943"/>
+        <location line="+1973"/>
         <source>Draft</source>
         <translation>Draft</translation>
     </message>
     <message>
-        <location line="-1941"/>
+        <location line="-1971"/>
         <source>Window</source>
         <translation>Window</translation>
     </message>
@@ -2330,12 +2330,47 @@
         <translation>Click a flat face, a helper plane or the ground plane. Esc cancels.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+16"/>
+        <source>Shift+click an edge to round it too, or a rounding to take it away.</source>
+        <translation>Shift+click an edge to round it too, or a rounding to take it away.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shift+click an edge to bevel it too, or a bevel to take it away.</source>
+        <translation>Shift+click an edge to bevel it too, or a bevel to take it away.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Start with a shape: open “Shapes” in the toolbar, or press %1 and say what you want to build.</source>
         <translation>Start with a shape: open “Shapes” in the toolbar, or press %1 and say what you want to build.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+20"/>
+        <source>Edge added. Undo takes it back.</source>
+        <translation>Edge added. Undo takes it back.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Edge taken away. Undo brings it back.</source>
+        <translation>Edge taken away. Undo brings it back.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Two edges meet here. Click the strip of the one you mean.</source>
+        <translation>Two edges meet here. Click the strip of the one you mean.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Still calculating. Click again in a moment.</source>
+        <translation>Still calculating. Click again in a moment.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This edge cannot be added to this step.</source>
+        <translation>This edge cannot be added to this step.</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <location line="+1306"/>
         <source>Undo: %1</source>
         <translation>Undo: %1</translation>
@@ -2715,7 +2750,7 @@
         <translation>%1 × %2 mm</translation>
     </message>
     <message>
-        <location line="-1801"/>
+        <location line="-1831"/>
         <source>Click the face the body should lie on. Esc cancels.</source>
         <translation>Click the face the body should lie on. Esc cancels.</translation>
     </message>
@@ -2775,7 +2810,7 @@
         <translation>Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.</translation>
     </message>
     <message>
-        <location line="+1860"/>
+        <location line="+1890"/>
         <source>Unit: %1</source>
         <translation>Unit: %1</translation>
     </message>
@@ -3073,8 +3108,13 @@
         <source>%1 moved in the recipe</source>
         <translation>%1 moved in the recipe</translation>
     </message>
+    <message>
+        <location line="-1995"/>
+        <source>The last edge stays. To remove the whole step, delete it in the recipe.</source>
+        <translation>The last edge stays. To remove the whole step, delete it in the recipe.</translation>
+    </message>
     <message numerus="yes">
-        <location line="-1978"/>
+        <location line="+17"/>
         <source>%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</source>
         <translation>
             <numerusform>%n closed area. One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</numerusform>
@@ -3427,6 +3467,11 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>%1 step: edges changed</source>
+        <translation>%1 step: edges changed</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Body renamed to “%1”</source>
         <translation>Body renamed to “%1”</translation>
     </message>
@@ -3533,17 +3578,17 @@
         <translation>%1 – click chooses it.</translation>
     </message>
     <message>
-        <location line="-463"/>
+        <location line="-464"/>
         <source>This tool group arrives in a later version.</source>
         <translation>This tool group arrives in a later version.</translation>
     </message>
     <message>
-        <location line="-1911"/>
+        <location line="-1941"/>
         <source>My printer</source>
         <translation>My printer</translation>
     </message>
     <message>
-        <location line="+1946"/>
+        <location line="+1976"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
@@ -3558,12 +3603,12 @@
         <translation>%1 · %2 mm</translation>
     </message>
     <message>
-        <location line="-1105"/>
+        <location line="-1135"/>
         <source>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</source>
         <translation>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</translation>
     </message>
     <message>
-        <location line="+1977"/>
+        <location line="+2007"/>
         <source>Slot</source>
         <translation>Slot</translation>
     </message>
@@ -3624,8 +3669,8 @@
         <translation>angle</translation>
     </message>
     <message>
-        <location line="-2025"/>
-        <location line="+1956"/>
+        <location line="-2055"/>
+        <location line="+1986"/>
         <source>Helper plane</source>
         <translation>Helper plane</translation>
     </message>
@@ -3650,12 +3695,12 @@
         <translation>Helper plane added</translation>
     </message>
     <message>
-        <location line="-2056"/>
+        <location line="-2086"/>
         <source>Drill hole</source>
         <translation>Drill hole</translation>
     </message>
     <message>
-        <location line="+729"/>
+        <location line="+759"/>
         <source>A hole can only be drilled into a flat face of a body that is not part of another body yet.</source>
         <translation>A hole can only be drilled into a flat face of a body that is not part of another body yet.</translation>
     </message>
@@ -3706,7 +3751,7 @@
         <translation>Turned into a body about the vertical line through the sketch&apos;s middle. Type another angle in the panel.</translation>
     </message>
     <message>
-        <location line="-587"/>
+        <location line="-617"/>
         <source>Section view</source>
         <translation>Section view</translation>
     </message>
@@ -3716,7 +3761,7 @@
         <translation>Section view: drag the slider or type the place. Esc closes it.</translation>
     </message>
     <message>
-        <location line="+1236"/>
+        <location line="+1266"/>
         <source>There is nothing to cut: no body is shown.</source>
         <translation>There is nothing to cut: no body is shown.</translation>
     </message>

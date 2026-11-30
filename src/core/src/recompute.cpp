@@ -610,6 +610,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     }
                 }
             }
+            state.refs = resolvedRefs;
             if (help) {
                 fail(std::move(*help), FeatureStatus::warning);
                 continue;
