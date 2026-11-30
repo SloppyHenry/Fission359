@@ -118,6 +118,10 @@ Rectangle {
     // DocumentModel.revolveAxes) and the one that is chosen ("auto", "x", "line:L3" ...).
     signal revolveAxisChosen(string axis)
     property var revolveAxes: []
+    // The helper planes a split or mirror can lie on (AP-2.12c): see `DocumentModel.datumChoices`.
+    property var datumChoices: ({ current: -1, missing: false, planes: [] })
+    readonly property bool datumInUse: datumChoices.current >= 0 || datumChoices.missing
+    signal datumChosen(int number)
     readonly property bool isRevolve: stepTexts.some(t => t.name === "axis")
     readonly property string revolveAxis: stepTexts.find(t => t.name === "axis")?.value ?? "auto"
     function revolveAxisLabel(entry) {
@@ -497,7 +501,31 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.axisValue !== undefined
+                visible: root.showsStep && (root.axisValue !== undefined || root.isMirror)
+                         && root.datumChoices.planes.length > 0
+                heading: qsTr("Plane")
+
+                Segmented {
+                    objectName: "datumChoice"
+                    accessibleName: qsTr("Plane")
+                    current: root.datumChoices.current
+                    model: [{ value: -1, text: qsTr("Axis") }].concat(
+                        root.datumChoices.planes.map(p => ({ value: p.value, text: qsTr("Helper plane %1").arg(p.position) })))
+                    onActivated: value => root.datumChosen(value)
+                }
+
+                Txt {
+                    visible: root.datumChoices.missing
+                    width: parent.width
+                    text: qsTr("The helper plane is gone. Choose another one or the axis.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.axisValue !== undefined && !root.datumInUse
                 heading: qsTr("Cut")
 
                 Segmented {
@@ -545,7 +573,7 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.isMirror
+                visible: root.showsStep && root.isMirror && !root.datumInUse
                 heading: qsTr("Mirror")
 
                 Txt {

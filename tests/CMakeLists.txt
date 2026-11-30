@@ -279,6 +279,16 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "expectsection:off;menu:section;expectsection:x;clickitem:sectionFlip;expectsection:-x;menu:section;expectsection:off")
   set_tests_properties(app_section PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-2.12c: a sketch on a helper plane. The helper plane (a step after the box) is chosen for a
+  # new sketch (the plane is first put on the bed, so that the drawing clicks by millimetres land
+  # on it), a rectangle is drawn; then the distance of the helper plane is typed (one undo step
+  # "setValue"): the sketch holds the plane as a reference, so it follows.
+  add_test(NAME app_sketch_on_helper_plane
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-sketch-on-helper-plane.png" --language en --size 1280x800
+            --camera=35,35,200 --simulate "menu:helperPlane;recipe:box,helperPlane;value:distance,0;menu:sketch;expectsketch:picking;expecthint:helper plane;sketchpickplane:2;expectsketch:active;expectsketchplane:helper;menu:sketchtool.rectangle;sketchclickmm:-10,-10;sketchclickmm:10,10;key:Escape;expectsketchregions:1,none;menu:sketchdone;expectsketch:idle;recipe:box,helperPlane,sketch;recipestep:1;value:distance,25;expectundo:setValue")
+  set_tests_properties(app_sketch_on_helper_plane PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.12c: a helper plane is made from the menu (a step without a body); its switch hides the
   # square in the view (one undo step).
   add_test(NAME app_helper_plane

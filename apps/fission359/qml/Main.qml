@@ -189,7 +189,7 @@ Window {
             ? (DocumentModel.repairKind === "edge" ? qsTr("Click the edge that was meant. Esc cancels.")
                                                     : qsTr("Click the face that was meant. Esc cancels."))
             : root.seating ? qsTr("Click the face the body should lie on. Esc cancels.")
-            : Sketch.picking ? qsTr("Click a flat face or the ground plane. Esc cancels.")
+            : Sketch.picking ? qsTr("Click a flat face, a helper plane or the ground plane. Esc cancels.")
             // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
             : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
             : Placement.active ? qsTr("Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.").arg(Qt.platform.os === "osx" ? "⌥" : "Alt")
@@ -2027,6 +2027,8 @@ Window {
                 DocumentModel.setExtrudeReach(DocumentModel.currentStep, "toFace", number)
             }
             reachFaces: { DocumentModel.stepTexts; return DocumentModel.extrudeReachFaces(DocumentModel.currentStep) }
+            datumChoices: { DocumentModel.stepTexts; return DocumentModel.datumChoices(DocumentModel.currentStep) }
+            onDatumChosen: number => DocumentModel.setDatum(DocumentModel.currentStep, number)
             revolveAxes: { DocumentModel.stepTexts; return DocumentModel.revolveAxes(DocumentModel.currentStep) }
             sweepPaths: { DocumentModel.stepTexts; return DocumentModel.sweepPaths(DocumentModel.currentStep) }
             noSweepPathText: messageCatalog.sketchNotice("noSweepPath", 0)
@@ -2217,6 +2219,7 @@ Window {
         case "offsetFaces": return qsTr("%n face(s) moved", "", Number(step.count))
         case "tiltFace": return qsTr("Face tilted")
         case "helperPlane": return qsTr("Helper plane added")
+        case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
