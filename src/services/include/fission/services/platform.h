@@ -17,4 +17,9 @@ constexpr bool isBrowser() noexcept {
 #endif
 }
 
+/// Ends the program with `code` once control is back in the event loop (QCoreApplication::exit on
+/// the desktop). In the browser Qt's event loop cannot return, so the program ends there directly
+/// and the page's loader gets the code.
+void endProgram(int code);
+
 } // namespace fission::services
