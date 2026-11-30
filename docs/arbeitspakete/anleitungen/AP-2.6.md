@@ -62,9 +62,18 @@ Gebaut:
 - Oberfläche: Menü „Körper ▸ Aushöhlen / Schräge“, Befehlssuche mit Synonymen, Rezeptsätze. Aushöhlen mit nur einem gewählten Körper lässt die Oberseite offen, mit gewählten Flächen diese; ohne Auswahl der Seiten gewinnt bei „Schräge“ der Körper (alle Seitenflächen), 3° zum Start.
 - Tests: `tests/unit/geometry/test_plausibility.cpp`, `test_hollow.cpp`, `test_draft.cpp`, `tests/unit/features/test_shell_draft.cpp`, `tests/unit/ui/test_push_face_ui.cpp`.
 
+Offen (Stand 2026-11-04): siehe „Stand 2026-11-30“.
+
+## Stand 2026-11-30 (AP-2.6b)
+Gebaut:
+- **Innenkörper für gerade Extrusionen** (`src/geometry/occt/src/shell_prism.cpp`): Ein gerades Prisma wird an seiner Form erkannt (zwei gleiche, gegenüberliegende ebene Flächen, Körper gleich dem Prisma daraus), nicht am Rezept; das gilt auch nach späteren Änderungen. Die Endfläche wird um die Wand nach innen versetzt (`BRepOffsetAPI_MakeOffset`), kürzer neu gezogen und an offenen Enden darüber hinaus verlängert; geprüft gegen das exakte Volumen. Innere Ecken, die ins Material zeigen, werden mit Radius = Wand gerundet, damit die Wand überall gleich stark ist. Nur nach innen und nur mit offenen Endflächen; sonst Bibliotheks-Weg mit Prüfung. Zu dicke Wand: Meldung mit der größten möglichen Wand.
+- **Quader mit gerundeten senkrechten Kanten aus `fillet`**: gleich gerundete vier Kanten erkennt der Quader-Weg, ungleiche oder einzelne der Prisma-Weg (Akzeptanztest 40×40×20, R5, Oberseite offen, Wand 2 und 6).
+- **Werkzeug „Aushöhlen“** als Modus: Klick auf einen Körper höhlt ihn mit offener Oberseite aus, Klick auf eine Fläche verlegt die Öffnung, Umschalt+Klick nimmt eine dazu oder weg (auch am Rand einer Öffnung); jeder Klick ein Undo-Schritt; Griff und Tippen für die Wand; Esc beendet (`DocumentModel::shellToolClick`, `SelectionController::picksFaces`).
+- **Schräge:** Bogen-Griff für den Winkel (ganze Grad, Umschalt frei, bis ±44°, Tippen ersetzt Ziehen; bleibt auch bei Problem sichtbar; aus der Geometrie berechnet, auch für alte Dateien). Neutrale Ebene wählbar: ebene Fläche (Verweis `neutral`) oder Hilfsebene (Verweis `datum`), in der Leiste „In der Ansicht wählen“ / „Zurück zum Boden“. Zugrichtung = deren Normale, von der Ebene in den Körper (bei einer Hilfsebene mitten im Körper deren Normale). Ohne Verweis wie bisher: Boden, nach oben. Die technischen Zahlen der Ebene stehen nicht mehr in der Leiste.
+- Tests: `test_hollow.cpp`, `test_shell_draft.cpp`, `test_fission_file.cpp`, `test_push_face_ui.cpp`, `test_handles.cpp`; Fenster-Tests `app_shell_tool`, `app_draft_angle_grip` (laufen in der CI).
+
 Offen:
-- **Je Fläche andere Stärke** (▸ Mehr), Schnittansicht zum Prüfen der Wand (AP-2.11).
-- **`insetParams`** (Innenkörper aus dem Rezept des Eingangs neu bauen) ist nicht gebaut: der Kern erkennt Quader und Zylinder an ihrer Form, nicht am Rezept. Körper mit Rundungen aus `fillet`/`chamfer`, Extrusionen und aus Verbinden entstandene Körper laufen über den Bibliotheks-Weg mit Prüfung und kommen oft mit „nicht sicher“ zurück. Der klassische Fall (Quader mit allen Kanten gerundet) ist als Test festgehalten: Ergebnis entweder geprüft oder abgelehnt, nie falsch.
-- **Geschlossener Hohlkörper** nur für Quader und Zylinder; die Oberfläche bietet ihn nicht an (ohne Auswahl bleibt die Oberseite offen).
-- **Werkzeug „Aushöhlen“** als eigener Modus (Klick auf Körper, dann Flächen anklicken) fehlt: heute wählt man Fläche(n) oder Körper und ruft den Befehl auf; dann steht der Griff der Wand. Schräge: Griff/Bogen für den Winkel fehlt (Winkel wird in der Leiste getippt), neutrale Ebene und Zugrichtung sind fest (Boden, nach oben) und nicht wählbar.
-- Fenster-Test der Griffe, Schnittbild zum Prüfen (AP-2.11).
+- **Je Fläche andere Stärke** (▸ Mehr), Schnittbild zum Prüfen der Wand (AP-2.11).
+- **Andere Körper** (Rundungen an waagerechten Kanten, Verbundenes, Extrusionen mit Schräge, „außen“, offene Seitenflächen eines Prismas) laufen über den Bibliotheks-Weg mit Prüfung und kommen oft mit „nicht sicher“ zurück; nie falsch.
+- **Geschlossener Hohlkörper** nur für Quader und Zylinder; die Oberfläche bietet ihn nicht an.
+- **Zugrichtung** unabhängig von der neutralen Ebene ist nicht wählbar.
