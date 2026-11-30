@@ -63,6 +63,22 @@ inline const Key<double> snapStep{"snapStep", 0.0,
                                   [](const double& v) { return v >= 0.0 && v <= 1000.0; }};
 inline const Key<bool> snapGridShown{"snapGridShown", true, [](const bool&) { return true; }};
 inline const Key<bool> softShadows{"softShadows", true, [](const bool&) { return true; }};
+/// Widths of the side columns in interface pixels; 0 = the standard width of the layout. The
+/// limits keep the 3D view usable; a dragged width is clamped to them (panelWidth below).
+inline constexpr int kLeftPanelMin = 200;
+inline constexpr int kLeftPanelMax = 420;
+inline constexpr int kRightPanelMin = 240;
+inline constexpr int kRightPanelMax = 480;
+inline const Key<int> leftPanelWidth{"leftPanelWidth", 0, [](const int& v) {
+                                         return v == 0 ||
+                                                (v >= kLeftPanelMin && v <= kLeftPanelMax);
+                                     }};
+inline const Key<int> rightPanelWidth{"rightPanelWidth", 0, [](const int& v) {
+                                          return v == 0 ||
+                                                 (v >= kRightPanelMin && v <= kRightPanelMax);
+                                      }};
+/// false: the right column is folded to a narrow strip.
+inline const Key<bool> rightPanelOpen{"rightPanelOpen", true, [](const bool&) { return true; }};
 /// "mm" or "in": the unit of new documents.
 inline const Key<QString> units{"units", QStringLiteral("mm"),
                                 [](const QString& v) { return anyOf(v, {"mm", "in"}); }};
@@ -74,6 +90,14 @@ inline const Key<int> autosaveMinutes{"autosaveMinutes", 1,
 inline const Key<bool> firstRunDone{"firstRunDone", false, [](const bool&) { return true; }};
 
 } // namespace keys
+
+/// A width asked for by dragging, inside [low, high]; 0 or less means "the standard width" (0).
+constexpr int panelWidth(int wanted, int low, int high) noexcept {
+    if (wanted <= 0) {
+        return 0;
+    }
+    return wanted < low ? low : (wanted > high ? high : wanted);
+}
 
 /// What the person set up: language, look, mouse, printer, units. Kept in the user's settings
 /// file; one place for the names and the defaults (docs: AP-1.11a).

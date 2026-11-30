@@ -279,6 +279,14 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "expectsection:off;menu:section;expectsection:x;clickitem:sectionFlip;expectsection:-x;menu:section;expectsection:off")
   set_tests_properties(app_section PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # pflege P24: the side columns are dragged wider, the right one is folded away and brought back
+  # (button in its head, button on the strip, menu entry); all of it lands in the settings.
+  add_test(NAME app_side_columns
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-side-columns.png" --language en --size 1280x800
+            --camera=35,35,200 --simulate "setpref:leftPanelWidth,0;setpref:rightPanelWidth,0;setpref:rightPanelOpen,true;dragitem:leftPanelGrip,80;expectpref:leftPanelWidth,328;dragitem:rightPanelGrip,-60;expectpref:rightPanelWidth,360;clickitem:rightPanelCollapse;expectpref:rightPanelOpen,false;clickitem:rightPanelExpand;expectpref:rightPanelOpen,true;menu:rightpanel;expectpref:rightPanelOpen,false;menu:rightpanel;expectpref:rightPanelOpen,true")
+  set_tests_properties(app_side_columns PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-2.12c: a helper plane is made from the menu (a step without a body); its switch hides the
   # square in the view (one undo step).
   add_test(NAME app_helper_plane
