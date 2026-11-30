@@ -342,6 +342,12 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         const QString kind = action.left(colon).trimmed();
         QList<double> numbers;
         QString shape; // drop:sphere,x,y and put:sphere start with the name of a shape
+        if (kind == QLatin1String("wait")) {
+            // wait:3000 - nothing happens for so many milliseconds (a file chosen from outside,
+            // e.g. by a browser test, needs that time).
+            delay += std::clamp(action.mid(colon + 1).trimmed().toInt(), 0, 60000);
+            continue;
+        }
         if (kind == QLatin1String("expect")) {
             // expect:width,40 - the chosen step has at least this value, and no drag is left
             // hanging. Otherwise the program ends with an error (for the tests).

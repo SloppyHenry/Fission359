@@ -106,6 +106,21 @@ Alle entschieden (Festlegungen 1–8). Neue Fragen: anhalten und berichten.
 4. Hinweiskarte (Festlegung 6), Texte DE/EN.
 5. Playwright-Tests: speichern → Download enthält gültige `.fission`; Tab neu laden → Wiederherstellung angeboten; Datei hochladen → Körper da.
 
+**6.7c – gebaut (2026-11-30):**
+- `services::BrowserFiles` (QML-Singleton `BrowserFiles`): Datei-Auswahl des Browsers (Datei landet unter `/upload/`), Download aus
+  `/download/`, IDBFS unter `/persist` für Einstellungen, zuletzt geöffnete Dateien und Wiederherstellung. Alle `__EMSCRIPTEN__`-Zweige
+  nur in `src/services/src/browser_files.cpp`; auf dem Desktop tut die Klasse nichts (Unit-Test `[browser]`).
+- Statt `QFileDialog::getOpenFileContent` (Widgets) ein verstecktes `<input type=file>` per `EM_JS`; das Programm fragt das Ergebnis
+  alle 200 ms ab (kein Aufruf aus JavaScript in C++ nötig).
+- `Main.qml`: Öffnen, Importieren, Speichern, Speichern unter und Export gehen im Browser über `BrowserFiles`; nach dem Speichern bzw.
+  Export wird die Datei heruntergeladen.
+- Der Speicher wird nach dem Laden der Seite eingelesen; die Wiederherstellung wartet darauf. Danach alle 5 s und beim Beenden
+  zurückgeschrieben (`FS.syncfs`).
+- Simulationsschritt `wait:<ms>` für Browser-Tests. Playwright: `tests/web/files.spec.mjs` (Download → wieder öffnen → zwei Würfel;
+  Autosave liegt in IndexedDB; Neuladen startet sauber).
+- Offen: Hinweiskarte (Punkt 4), Einstellungen werden vor dem Einlesen des Speichers gelesen (beim ersten Start nach Neuladen gelten
+  noch die Standardwerte), Import weiterer Formate (STL, 3MF, SVG, Bilder) folgt mit dem jeweiligen Desktop-Import.
+
 ## Teil 6.7d – Veröffentlichung
 0. Vorschau auf Testrechner B (Festlegung 8): `scripts/web deploy-preview <host>` holt das CI-Artefakt und startet/ersetzt den Container
    `fission3d-web` (Caddy oder Python mit COOP/COEP). Der Host kommt als Argument, nie aus dem Repo.

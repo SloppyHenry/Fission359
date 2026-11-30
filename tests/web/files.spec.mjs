@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: Fission359 contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Files in the browser (AP-6.7c): saving hands the project over as a download, the downloaded file
+// opens again through the browser's file chooser, and autosave keeps the work in the browser's own
+// storage (IndexedDB), where a reload finds it.
+
+import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+
+const base = process.env.FISSION_WEB_URL ?? "http://127.0.0.1:8359";
+const shots = process.env.FISSION_WEB_SHOTS ?? "web-shots";
+const started = { timeout: 180_000 };
+
+function collect(page) {
+    const lines = [];
+    page.on("console", (message) => lines.push(message.text()));
+    page.on("pageerror", (error) => lines.push("pageerror: " + error.message));
+    return lines;
+}
+
+async function waitFor(lines, text, timeout = 180_000) {
+    await expect.poll(() => lines.some((line) => line.includes(text)), {
+        timeout,
+        message: `no "${text}" in:\n` + lines.join("\n"),
+    }).toBe(true);
+}
+
+test("saving downloads the project and the download opens again", async ({ page }, info) => {
+    const lines = collect(page);
+    // The program starts with a box; a second one is put down, then "Save" is chosen.
+    const steps = "put:box;menu:save;wait:2000;expectmodified:false;wait:2000";
+    const download = page.waitForEvent("download", started);
+    await page.goto(`${base}/index.html?language=en&smoke-test=/tmp/save.png&simulate=${encodeURIComponent(steps)}`);
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("Fission359.fission");
+    const saved = info.outputPath("Fission359.fission");
+    await file.saveAs(saved);
+    expect(fs.statSync(saved).size).toBeGreaterThan(200);
+    expect(fs.readFileSync(saved).subarray(0, 2).toString()).toBe("PK"); // a zip container
+
+    // Open it again: the program asks for a file with the browser's own chooser, and the two
+    // boxes of the saved project are back.
+    const opened = collect(page);
+    const chooser = page.waitForEvent("filechooser", started);
+    const again = "menu:open;wait:8000;recipe:box,box";
+    await page.goto(`${base}/index.html?language=en&smoke-test=/tmp/open.png&simulate=${encodeURIComponent(again)}`);
+    await (await chooser).setFiles(saved);
+    await waitFor(opened, "fission: file ready /upload/Fission359.fission");
+    await expect.poll(() => page.evaluate(() => window.fissionExit), {
+        timeout: 60_000,
+        message: "the run did not end:\n" + opened.join("\n"),
+    }).not.toBeUndefined();
+    await page.screenshot({ path: `${shots}/opened.png` });
+    expect(await page.evaluate(() => window.fissionExit), opened.join("\n")).toBe(0);
+    expect(lines.concat(opened).filter((line) => line.startsWith("pageerror"))).toEqual([]);
+});
+
+test("autosave keeps the work in the browser's storage", async ({ page }) => {
+    const lines = collect(page);
+    await page.goto(
+        `${base}/index.html?language=en&smoke-test=/tmp/autosave.png&simulate=${encodeURIComponent("put:box;autosave:;wait:6000")}`);
+    await waitFor(lines, "fission: browser storage ready");
+    await waitFor(lines, "fission: browser storage written", 60_000);
+    const stored = await page.evaluate(
+        () =>
+            new Promise((resolve) => {
+                const request = indexedDB.open("/persist");
+                request.onerror = () => resolve([]);
+                request.onsuccess = () => {
+                    const db = request.result;
+                    const keys = db.transaction("FILE_DATA").objectStore("FILE_DATA").getAllKeys();
+                    keys.onsuccess = () => resolve(keys.result.map(String));
+                    keys.onerror = () => resolve([]);
+                };
+            }));
+    expect(stored.some((key) => key.startsWith("/persist/recovery/")), stored.join("\n")).toBe(true);
+
+    // After a reload the program finds the storage again and starts cleanly.
+    const again = collect(page);
+    await page.reload();
+    await waitFor(again, "fission: browser storage ready");
+    await waitFor(again, "start time:");
+    await page.screenshot({ path: `${shots}/after-reload.png` });
+    expect(lines.concat(again).filter((line) => line.startsWith("pageerror"))).toEqual([]);
+});

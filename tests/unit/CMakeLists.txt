@@ -78,6 +78,7 @@ set(_core_tests
 set(_app_tests
   services/test_settings.cpp
   services/test_platform.cpp
+  services/test_browser_files.cpp
   render/test_camera.cpp
   render/test_navigation.cpp
   render/test_picking.cpp

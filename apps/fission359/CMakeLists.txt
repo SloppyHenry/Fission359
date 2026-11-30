@@ -139,7 +139,10 @@ if(EMSCRIPTEN)
     QT_WASM_PTHREAD_POOL_SIZE 4
     QT_WASM_MAXIMUM_MEMORY 4GB
     QT_WASM_INITIAL_MEMORY 256MB)
-  target_link_options(fission359 PRIVATE -sALLOW_MEMORY_GROWTH=1)
+  # AP-6.7c: the browser's storage for settings and rescued work (IDBFS), and the helpers the
+  # file chooser and the download in src/services/src/browser_files.cpp use.
+  target_link_options(fission359 PRIVATE -sALLOW_MEMORY_GROWTH=1 -lidbfs.js
+    "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=[$stringToNewUTF8,$UTF8ToString]")
   add_custom_command(TARGET fission359 POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${FISSION_PACKAGING_DIR}/web/index.html" "$<TARGET_FILE_DIR:fission359>/index.html"
