@@ -5447,7 +5447,7 @@
         <translation>Change a value or type a formula.</translation>
     </message>
     <message>
-        <location line="+174"/>
+        <location line="+139"/>
         <source>Cut</source>
         <translation>Cut</translation>
     </message>
@@ -5457,7 +5457,7 @@
         <translation>Cut across</translation>
     </message>
     <message>
-        <location line="+680"/>
+        <location line="+715"/>
         <source>Hole</source>
         <translation>Hole</translation>
     </message>
@@ -5482,12 +5482,12 @@
         <translation>Make flush (closes gaps under 0.001 mm)</translation>
     </message>
     <message>
-        <location line="-296"/>
+        <location line="-331"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message numerus="yes">
-        <location line="-576"/>
+        <location line="-541"/>
         <source>%n body(ies) selected</source>
         <translation>
             <numerusform>%n body selected</numerusform>
@@ -5510,7 +5510,7 @@
         <translation>Colour</translation>
     </message>
     <message>
-        <location line="+558"/>
+        <location line="+523"/>
         <source>Words</source>
         <translation>Words</translation>
     </message>
@@ -5530,7 +5530,7 @@
         <translation>Italic</translation>
     </message>
     <message>
-        <location line="-572"/>
+        <location line="-537"/>
         <location line="+582"/>
         <source>Size</source>
         <translation>Size</translation>
@@ -5620,7 +5620,7 @@
         <translation>The slicer uses less: infill and walls decide the real weight.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+502"/>
         <source>Neutral plane</source>
         <translation>Neutral plane</translation>
     </message>
@@ -5655,7 +5655,7 @@
         <translation>Back to the bottom</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="-518"/>
         <location line="+4"/>
         <source>Plane</source>
         <translation>Plane</translation>
@@ -5764,7 +5764,7 @@
         <translation>Straight edges</translation>
     </message>
     <message>
-        <location line="+146"/>
+        <location line="+181"/>
         <source>Position</source>
         <translation>Position</translation>
     </message>
@@ -5858,7 +5858,7 @@
         <translation>Yellow</translation>
     </message>
     <message>
-        <location line="-628"/>
+        <location line="-663"/>
         <source>Helper plane</source>
         <translation>Helper plane</translation>
     </message>
@@ -5903,7 +5903,7 @@
         <translation>Pull</translation>
     </message>
     <message>
-        <location line="-769"/>
+        <location line="-734"/>
         <source>What the pull does</source>
         <translation>What the pull does</translation>
     </message>
@@ -5928,7 +5928,7 @@
         <translation>Makes a new body</translation>
     </message>
     <message>
-        <location line="+785"/>
+        <location line="+750"/>
         <source>All the way through the body</source>
         <translation>All the way through the body</translation>
     </message>
@@ -5954,7 +5954,7 @@
         <translation>A line of the sketch</translation>
     </message>
     <message>
-        <location line="-549"/>
+        <location line="-514"/>
         <source>Line %1</source>
         <translation>Line %1</translation>
     </message>

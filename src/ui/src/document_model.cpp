@@ -1064,18 +1064,17 @@ QVariantList DocumentModel::buildStepValues() const {
     // numbers for the place have no effect and are not shown.
     const bool placed =
         core::datumRefOf(feature) != nullptr && feature.type != "split" && feature.type != "draft";
-    // A draft that names a face or a helper plane does not use its numbers for the neutral plane.
-    const bool neutralNamed = feature.type == "draft" &&
-                              (core::datumRefOf(feature) != nullptr || namesNeutralFace(feature));
     for (const core::ParamSpec& spec : type->parameters()) {
         const auto given = feature.params.find(spec.name);
         const std::string& text =
             given != feature.params.end() ? given->second.expression : spec.defaultExpression;
+        // The numbers of a draft's neutral plane are not for typing: the plane is chosen in the
+        // panel (AP-2.6b).
         QVariantMap entry;
         entry[QStringLiteral("name")] = toQString(spec.name);
         const bool turn = spec.name == "rotX" || spec.name == "rotY" || spec.name == "rotZ";
         entry[QStringLiteral("group")] =
-            placed || (neutralNamed && spec.name != "angle") ? QStringLiteral("hidden")
+            placed || (feature.type == "draft" && spec.name != "angle") ? QStringLiteral("hidden")
             : (spec.name == "x" || spec.name == "y" || spec.name == "z")
                 ? QStringLiteral("position")
             : turn                                    ? QStringLiteral("rotation")

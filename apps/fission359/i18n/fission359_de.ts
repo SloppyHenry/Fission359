@@ -5447,7 +5447,7 @@
         <translation>Ändere einen Wert oder tippe eine Formel.</translation>
     </message>
     <message>
-        <location line="+174"/>
+        <location line="+139"/>
         <source>Cut</source>
         <translation>Schnitt</translation>
     </message>
@@ -5457,7 +5457,7 @@
         <translation>Quer schneiden</translation>
     </message>
     <message>
-        <location line="+680"/>
+        <location line="+715"/>
         <source>Hole</source>
         <translation>Loch</translation>
     </message>
@@ -5482,12 +5482,12 @@
         <translation>Bündig machen (schließt Spalten unter 0,001 mm)</translation>
     </message>
     <message>
-        <location line="-296"/>
+        <location line="-331"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message numerus="yes">
-        <location line="-576"/>
+        <location line="-541"/>
         <source>%n body(ies) selected</source>
         <translation>
             <numerusform>%n Körper ausgewählt</numerusform>
@@ -5510,7 +5510,7 @@
         <translation>Farbe</translation>
     </message>
     <message>
-        <location line="+558"/>
+        <location line="+523"/>
         <source>Words</source>
         <translation>Worte</translation>
     </message>
@@ -5530,7 +5530,7 @@
         <translation>Kursiv</translation>
     </message>
     <message>
-        <location line="-572"/>
+        <location line="-537"/>
         <location line="+582"/>
         <source>Size</source>
         <translation>Größe</translation>
@@ -5620,7 +5620,7 @@
         <translation>Im Slicer wird es meist weniger: Füllung und Wände bestimmen das echte Gewicht.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+502"/>
         <source>Neutral plane</source>
         <translation>Neutrale Ebene</translation>
     </message>
@@ -5655,7 +5655,7 @@
         <translation>Zurück zum Boden</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="-518"/>
         <location line="+4"/>
         <source>Plane</source>
         <translation>Ebene</translation>
@@ -5764,7 +5764,7 @@
         <translation>Gerade Kanten</translation>
     </message>
     <message>
-        <location line="+146"/>
+        <location line="+181"/>
         <source>Position</source>
         <translation>Lage</translation>
     </message>
@@ -5858,7 +5858,7 @@
         <translation>Gelb</translation>
     </message>
     <message>
-        <location line="-628"/>
+        <location line="-663"/>
         <source>Helper plane</source>
         <translation>Hilfsebene</translation>
     </message>
@@ -5903,7 +5903,7 @@
         <translation>Ziehen</translation>
     </message>
     <message>
-        <location line="-769"/>
+        <location line="-734"/>
         <source>What the pull does</source>
         <translation>Was das Ziehen macht</translation>
     </message>
@@ -5928,7 +5928,7 @@
         <translation>Macht einen neuen Körper</translation>
     </message>
     <message>
-        <location line="+785"/>
+        <location line="+750"/>
         <source>All the way through the body</source>
         <translation>Ganz durch den Körper</translation>
     </message>
@@ -5954,7 +5954,7 @@
         <translation>Eine Linie der Skizze</translation>
     </message>
     <message>
-        <location line="-549"/>
+        <location line="-514"/>
         <source>Line %1</source>
         <translation>Linie %1</translation>
     </message>

@@ -537,41 +537,6 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.neutralKind !== ""
-                heading: qsTr("Neutral plane")
-
-                Txt {
-                    width: parent.width
-                    text: root.datumChoices.missing ? qsTr("The helper plane is gone. Choose a face or another helper plane.")
-                          : root.neutralKind === "face" ? qsTr("A face of the body: the faces tilt about it.")
-                          : root.neutralKind === "plane" ? qsTr("A helper plane: the faces tilt about it.")
-                          : qsTr("The bottom of the body: the faces tilt about it.")
-                    color: Theme.fg2
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
-
-                Flow {
-                    width: parent.width
-                    spacing: 8
-
-                    WordButton {
-                        objectName: "neutralPick"
-                        text: qsTr("Choose in the view")
-                        checked: root.pickingNeutral
-                        onClicked: root.neutralPickRequested()
-                    }
-
-                    WordButton {
-                        objectName: "neutralReset"
-                        visible: root.neutralKind !== "values"
-                        text: qsTr("Back to the bottom")
-                        onClicked: root.neutralReset()
-                    }
-                }
-            }
-
-            Section {
                 visible: root.showsStep && (root.axisValue !== undefined || root.isMirror)
                          && root.datumChoices.planes.length > 0
                 heading: qsTr("Plane")
@@ -1059,6 +1024,41 @@ Rectangle {
                         checked: root.isItalic
                         enabled: root.fontStyles.indexOf(root.styleWith(root.isBold, !root.isItalic)) >= 0
                         onClicked: root.textCommitted("style", root.styleWith(root.isBold, !root.isItalic))
+                    }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.neutralKind !== ""
+                heading: qsTr("Neutral plane")
+
+                Txt {
+                    width: parent.width
+                    text: root.datumChoices.missing ? qsTr("The helper plane is gone. Choose a face or another helper plane.")
+                          : root.neutralKind === "face" ? qsTr("A face of the body: the faces tilt about it.")
+                          : root.neutralKind === "plane" ? qsTr("A helper plane: the faces tilt about it.")
+                          : qsTr("The bottom of the body: the faces tilt about it.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    WordButton {
+                        objectName: "neutralPick"
+                        text: qsTr("Choose in the view")
+                        checked: root.pickingNeutral
+                        onClicked: root.neutralPickRequested()
+                    }
+
+                    WordButton {
+                        objectName: "neutralReset"
+                        visible: root.neutralKind !== "values"
+                        text: qsTr("Back to the bottom")
+                        onClicked: root.neutralReset()
                     }
                 }
             }
