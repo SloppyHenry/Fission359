@@ -40,7 +40,7 @@ void SelectionController::attach(Viewport3D* viewport) {
     connect(viewport, &Viewport3D::hoverChanged, this, &SelectionController::onHover);
     connect(viewport, &Viewport3D::rubberBandFinished, this, &SelectionController::onRubberBand);
     connect(viewport, &Viewport3D::regionPicked, this, &SelectionController::onRegionPicked);
-    viewport->setSelectionFilter(m_filterOverride.value_or(m_selection.filter()));
+    viewport->setSelectionFilter(viewportFilter());
     showInView();
 }
 
@@ -99,7 +99,7 @@ void SelectionController::setFilter(const QString& name) {
     }
     const bool changedChoice = m_selection.setFilter(next);
     if (m_viewport) {
-        m_viewport->setSelectionFilter(m_filterOverride.value_or(next));
+        m_viewport->setSelectionFilter(viewportFilter());
     }
     emit filterChanged();
     if (changedChoice) {
@@ -110,8 +110,27 @@ void SelectionController::setFilter(const QString& name) {
 void SelectionController::overrideViewportFilter(std::optional<core::SelectionFilter> filter) {
     m_filterOverride = filter;
     if (m_viewport) {
-        m_viewport->setSelectionFilter(filter.value_or(m_selection.filter()));
+        m_viewport->setSelectionFilter(viewportFilter());
     }
+}
+
+core::SelectionFilter SelectionController::viewportFilter() const {
+    if (m_filterOverride) {
+        return *m_filterOverride;
+    }
+    return m_picksFaces ? core::SelectionFilter::only(core::SelectableKind::face)
+                        : m_selection.filter();
+}
+
+void SelectionController::setPicksFaces(bool picks) {
+    if (picks == m_picksFaces) {
+        return;
+    }
+    m_picksFaces = picks;
+    if (m_viewport) {
+        m_viewport->setSelectionFilter(viewportFilter());
+    }
+    emit picksFacesChanged();
 }
 
 bool SelectionController::singleFaceChosen() const {
@@ -149,6 +168,13 @@ void SelectionController::onPicked(int intent, bool extend, const QString& body,
     }
     const std::optional<core::SelectionItem> hit =
         itemFor(body, kindOf(kind), static_cast<std::uint32_t>(number));
+    if (m_picksFaces && !m_filterOverride) {
+        if (what == Viewport3D::PickIntent::click && hit &&
+            hit->kind == core::SelectableKind::face) {
+            emit facePicked(body, number, extend);
+        }
+        return; // the tool keeps its body chosen
+    }
     if (what == Viewport3D::PickIntent::click && extend && hit && m_editsEdges &&
         !m_filterOverride && m_model &&
         (hit->kind == core::SelectableKind::edge || hit->kind == core::SelectableKind::face)) {

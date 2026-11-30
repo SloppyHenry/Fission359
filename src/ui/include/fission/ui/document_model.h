@@ -708,6 +708,16 @@ public:
     /// are left open; none given leaves the top open (the most common wish; a body without a flat
     /// top is hollowed closed). Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString shellBody(const QString& bodyId, const QVariantList& openFaces);
+    /// A click on a face while the tool "Hollow out" is on. `target` is the body of the hollowing
+    /// step worked on ("" if none yet). A click on that body chooses what is left open: alone the
+    /// clicked face, with `extend` it is added or taken away (anywhere on the rim of an opening);
+    /// one undo step each. A click on another body hollows it with the top open, a hollowed body
+    /// is only taken over. Returns { outcome, body }: `body` is the new target, `outcome` is
+    /// "made", "chosen", "set", "added", "removed", "same", "last" (the only opening stays),
+    /// "inner" (not a face of the outside), "help" (the step needs help first), "busy" or
+    /// "failed".
+    Q_INVOKABLE QVariantMap shellToolClick(const QString& target, const QString& bodyId,
+                                           int faceNumber, bool extend);
     /// Drafts faces by 3 degrees about a neutral plane at the bottom of the body, the mould pulled
     /// upwards: a new step. No faces given means the sides (flat faces that stand upright and
     /// round walls around the vertical). Returns the id of the new body, empty when nothing can be

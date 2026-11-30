@@ -43,6 +43,9 @@ class SelectionController : public QObject {
     /// Shift+click may change the edges of the rounding or bevel chosen in the recipe (false
     /// while a click means something else: measuring, choosing again).
     Q_PROPERTY(bool editsEdges MEMBER m_editsEdges NOTIFY editsEdgesChanged)
+    /// A tool asks for faces (hollowing, the neutral plane of a draft): only faces can be picked,
+    /// a click on one is handed over with `facePicked` and the choice stays as it is.
+    Q_PROPERTY(bool picksFaces READ picksFaces WRITE setPicksFaces NOTIFY picksFacesChanged)
 
 public:
     explicit SelectionController(DocumentModel* model, QObject* parent = nullptr);
@@ -57,6 +60,8 @@ public:
     void setFilter(const QString& name);
     QVariantMap hover() const { return m_hover; }
     bool singleFaceChosen() const;
+    bool picksFaces() const noexcept { return m_picksFaces; }
+    void setPicksFaces(bool picks);
 
     /// Narrows what the 3D view hands over to `filter`, whatever the person chose to select
     /// (the sketch mode: only faces, or nothing). Without a value the chosen filter is back.
@@ -78,6 +83,9 @@ signals:
     void filterChanged();
     void hoverChanged();
     void editsEdgesChanged();
+    void picksFacesChanged();
+    /// A face was clicked while `picksFaces` is set; `extend` is Shift+click.
+    void facePicked(const QString& bodyId, int faceNumber, bool extend);
     /// A Shift+click was about the edges of the chosen rounding or bevel; see
     /// `DocumentModel::editBlendEdges` for `outcome`.
     void blendEdgesEdited(const QString& outcome);
@@ -95,6 +103,7 @@ private:
     /// After every change of the choice: light it up, and follow it with the recipe's step.
     void choiceChanged();
     void showInView();
+    core::SelectionFilter viewportFilter() const;
     std::optional<core::SelectionItem> itemFor(const QString& body, core::SelectableKind kind,
                                                std::uint32_t number) const;
     static QString kindName(core::SelectableKind kind);
@@ -105,6 +114,7 @@ private:
     core::Selection m_selection;
     QVariantMap m_hover;
     bool m_editsEdges = true;
+    bool m_picksFaces = false;
     bool m_followingStep = false; ///< the recipe's step is being set from here (no echo)
 };
 

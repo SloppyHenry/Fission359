@@ -21,6 +21,18 @@ Window {
     readonly property string sketchToolName: Sketch.active ? Sketch.tool : ""
     // "Lay on face": the next click on a face puts the chosen body on it (Esc leaves it).
     property bool seating: false
+    // The tool "Hollow out" (AP-2.6b): clicks on faces choose what the hollow body leaves open
+    // (Esc leaves it). `shellTarget` is the body of the hollowing step worked on, "" before one.
+    property bool shelling: false
+    property string shellTarget: ""
+    // True while the step worked on is there: Undo may have taken it away.
+    readonly property bool shellStarted: shellTarget !== ""
+                                         && Selection.items.some(item => item.body === shellTarget)
+    // Whatever else wants the clicks ends the tool.
+    onToolChanged: if (tool !== "size") shelling = false
+    onSeatingChanged: if (seating) shelling = false
+    readonly property bool sketchEngaged: Sketch.engaged
+    onSketchEngagedChanged: if (sketchEngaged) shelling = false
     // Developer option --simulate "filtermenu": opens the menu "Choose: ..." of the 3D view.
     property bool filterMenuOpen: false
     onFilterMenuOpenChanged: if (filterMenuOpen) viewOverlay.openFilterMenu()
@@ -164,7 +176,7 @@ Window {
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
             { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
             { separator: true },
-            { id: "shell", text: qsTr("Hollow out"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+            { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
             { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
         ] },
         { title: qsTr("Window"), items: [
@@ -199,6 +211,9 @@ Window {
             : Handles.editing ? qsTr("Enter accepts, Tab goes to the next size, Esc leaves everything as it was.")
             : Handles.armed ? qsTr("Type a size (Tab for the next one, Enter to finish) or drag the dots.")
             : root.transientHint !== "" && hintTimer.running ? root.transientHint
+            : root.shelling ? (root.shellStarted
+                ? qsTr("Click a face to leave it open, Shift+click for more than one. Drag the grip or type the wall. Esc ends.")
+                : qsTr("Click the body to hollow. Esc ends."))
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
@@ -223,6 +238,30 @@ Window {
         target: Selection
         property: "editsEdges"
         value: !Measure.enabled && !DocumentModel.repairing && !Sketch.engaged && !root.seating
+    }
+    Binding { target: Selection; property: "picksFaces"; value: root.shelling }
+    Connections {
+        target: Selection
+
+        function onFacePicked(bodyId, faceNumber, extend) {
+            if (root.shelling) {
+                root.shellClick(bodyId, faceNumber, extend)
+            }
+        }
+    }
+    Connections {
+        target: Measure
+
+        function onEnabledChanged() {
+            if (Measure.enabled) {
+                root.shelling = false
+            }
+        }
+    }
+    Connections {
+        target: Files
+
+        function onCurrentTabChanged() { root.shelling = false }
     }
     Connections {
         target: Selection
@@ -352,6 +391,9 @@ Window {
             break
         case "faces":
             if (!facesChosen) { return qsTr("Choose one or more faces first.") }
+            break
+        case "anyBody":
+            if (DocumentModel.bodies.length < 1) { return qsTr("Start with a shape first.") }
             break
         case "facesOrBody":
             if (!facesChosen && chosenBodies.length !== 1) { return qsTr("Choose faces or one body first.") }
@@ -873,20 +915,65 @@ Window {
         return faces.length > 0 ? faces[0].body : (root.chosenBodies.length === 1 ? root.chosenBodies[0] : "")
     }
 
-    // Hollows the body: the chosen faces are left open, with only a body chosen the top is.
+    // The tool "Hollow out": a chosen body is hollowed right away (the chosen faces are left
+    // open, with only a body chosen the top is), without one the next click on a body does it.
+    // The tool stays on: clicks on faces move the openings.
     function shellChosen() {
-        const faces = chosenFaceItems()
-        const body = bodyOfChoice()
-        const made = body !== "" ? DocumentModel.shellBody(body, faces.map(item => item.number)) : ""
-        if (made === "") {
-            showHint(qsTr("This body cannot be hollowed: it may already be part of another body."))
+        if (Sketch.engaged) {
             return
         }
+        const faces = chosenFaceItems()
+        const body = bodyOfChoice()
+        Measure.enabled = false
+        root.seating = false
+        if (DocumentModel.repairing) {
+            DocumentModel.cancelRepair()
+        }
         root.flyout = ""
-        Selection.chooseBodies([made])
+        root.shellTarget = ""
         root.tool = "size" // the grip on the wall is shown by this tool
-        showHint(faces.length > 0 ? qsTr("Hollowed. Drag the grip or type a wall thickness.")
-                                  : qsTr("Hollowed with the top open. Drag the grip or type a wall thickness. To leave another face open, choose it first."))
+        if (faces.length > 0) {
+            const made = DocumentModel.shellBody(body, faces.map(item => item.number))
+            if (made === "") {
+                showHint(qsTr("This body cannot be hollowed: it may already be part of another body."))
+                return
+            }
+            root.shelling = true
+            root.shellTarget = made
+            Selection.chooseBodies([made])
+            showHint(qsTr("Hollowed. Drag the grip or type a wall thickness."))
+            return
+        }
+        root.shelling = true
+        if (body !== "") {
+            shellClick(body, 1, false) // the whole body: the number of the face does not matter
+        } else {
+            Selection.clear()
+            hintTimer.stop()
+        }
+    }
+
+    function shellClick(body, number, extend) {
+        const done = DocumentModel.shellToolClick(root.shellTarget, body, number, extend)
+        if (done.outcome === "made" || done.outcome === "chosen") {
+            root.shellTarget = done.body
+        }
+        if (root.shellTarget !== "") {
+            Selection.chooseBodies([root.shellTarget])
+        }
+        switch (done.outcome) {
+        case "made": showHint(qsTr("Hollowed with the top open. Drag the grip or type a wall thickness. Click a face to leave that one open instead.")); break
+        case "set": showHint(qsTr("This face is left open now. Undo takes it back.")); break
+        case "added": showHint(qsTr("Face opened too. Undo closes it again.")); break
+        case "removed": showHint(qsTr("Face closed again. Undo opens it again.")); break
+        case "same": showHint(qsTr("This face is open already. Shift+click another face to open it too.")); break
+        case "last": showHint(qsTr("The last opening stays. Click another face to move it.")); break
+        case "inner": showHint(qsTr("Click a face on the outside, or the rim of an opening.")); break
+        case "help": showHint(qsTr("This step needs help first: see the recipe.")); break
+        case "busy": showHint(qsTr("One moment, still calculating.")); break
+        case "failed": showHint(qsTr("This body cannot be hollowed: it may already be part of another body.")); break
+        default: hintTimer.stop() // "chosen": the hint line says what comes next
+        }
     }
 
     // Tilts the chosen faces (the sides of a chosen body) a little, 3° to start with.
@@ -1110,12 +1197,28 @@ Window {
     Shortcut {
         sequence: "Escape"
         enabled: SectionView.enabled && !Measure.enabled && !root.seating && !Sketch.engaged && !root.typing
+                 && !root.shelling
         onActivated: SectionView.enabled = false
     }
     Shortcut {
         sequence: "Escape"
         enabled: DocumentModel.repairing && !Measure.enabled && !root.seating && !Sketch.engaged
         onActivated: DocumentModel.cancelRepair()
+    }
+    // The tool "Hollow out": Esc leaves it (typing a wall is cancelled first).
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.shelling && !root.typing && !Handles.editing && !Gizmo.editing && !Rotate.editing
+                 && !Scale.editing && !Placement.active && !root.seating && !Sketch.engaged
+                 && !Measure.enabled && !DocumentModel.repairing
+        onActivated: {
+            if (Handles.armed) {
+                Handles.armed = false
+            } else {
+                root.shelling = false
+                hintTimer.stop()
+            }
+        }
     }
     // The sketch mode (AP-2.1b): Esc ends a tool, then the sketch, or the choosing of the plane.
     // The other Esc shortcuts are off meanwhile: two active shortcuts on one key fire neither.
@@ -1136,6 +1239,7 @@ Window {
 
         function onRepairChanged() {
             if (DocumentModel.repairing) {
+                root.shelling = false
                 root.filterBeforeRepair = Selection.filter
                 Selection.clear()
                 Selection.filter = DocumentModel.repairKind
@@ -1187,7 +1291,7 @@ Window {
         sequence: "Escape"
         enabled: Selection.count > 0 && !root.typing && !Measure.enabled && !DocumentModel.repairing
                  && !Handles.editing && !Gizmo.editing && !Rotate.editing && !Scale.editing && !root.seating
-                 && !Sketch.engaged
+                 && !Sketch.engaged && !root.shelling
         onActivated: root.run("selectnone")
     }
     Shortcut { sequence: "Ctrl+M"; enabled: !root.isMac && !root.typing; onActivated: root.run("measures") }
@@ -2254,6 +2358,7 @@ Window {
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "shellBody": return qsTr("Body hollowed out")
+        case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "draftFaces": return qsTr("Draft added")
         case "combineBodies":
             switch (step.mode) {

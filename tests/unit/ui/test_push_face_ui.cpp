@@ -248,6 +248,114 @@ TEST_CASE("shell: a body is hollowed with the top open, one step and one undo", 
     CHECK(f.model->shellBody(QStringLiteral("nobody"), {}).isEmpty());
 }
 
+namespace {
+
+/// The number of the face of `body` whose middle looks along `way`, the outermost one.
+int faceLooking(const Pull& f, const QString& body, double x, double y, double z) {
+    const auto& made = f.model->result()->bodies.at({body.toStdString()});
+    const auto looks = f.kernel->signatures(made.solid);
+    int best = 0;
+    double furthest = -1e300;
+    for (const auto& face : looks.faces) {
+        const double along = face.direction.x * x + face.direction.y * y + face.direction.z * z;
+        const double at = face.centroid.x * x + face.centroid.y * y + face.centroid.z * z;
+        if (face.shape == fission::geo::SignatureShape::plane && along > 0.9 && at > furthest) {
+            furthest = at;
+            best = static_cast<int>(face.id);
+        }
+    }
+    return best;
+}
+
+double volumeOf(const Pull& f, const QString& body) {
+    return f.kernel->measure(f.model->result()->bodies.at({body.toStdString()}).solid).volume;
+}
+
+} // namespace
+
+TEST_CASE("shell tool: a click hollows the body, clicks on faces choose the openings",
+          "[ui][hollow]") {
+    Pull f;
+    const int before = f.model->historyPosition();
+    QVariantMap done = f.model->shellToolClick(QString(), f.body, 1, false);
+    REQUIRE(done.value("outcome").toString() == "made");
+    const QString hollow = done.value("body").toString();
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    // 20 mm box, 2 mm wall, top open: the cavity is 16 x 16 x 18.
+    CHECK(volumeOf(f, hollow) == Approx(8000.0 - 16.0 * 16.0 * 18.0).epsilon(1e-6));
+
+    // A plain click moves the opening to the clicked face.
+    done = f.model->shellToolClick(hollow, hollow, faceLooking(f, hollow, 1, 0, 0), false);
+    REQUIRE(done.value("outcome").toString() == "set");
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 2);
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(volumeOf(f, hollow) == Approx(8000.0 - 16.0 * 16.0 * 18.0).epsilon(1e-6));
+    CHECK(faceLooking(f, hollow, 0, 0, 1) > 0); // the top is closed again
+
+    // The same face again changes nothing.
+    done = f.model->shellToolClick(hollow, hollow, faceLooking(f, hollow, 1, 0, 0), false);
+    CHECK(done.value("outcome").toString() == "same");
+    CHECK(f.model->historyPosition() == before + 2);
+    done = f.model->shellToolClick(hollow, hollow, faceLooking(f, hollow, 1, 0, 0), true);
+    CHECK(done.value("outcome").toString() == "last");
+    CHECK(f.model->historyPosition() == before + 2);
+
+    // Shift+click opens a second face, and takes it away again.
+    done = f.model->shellToolClick(hollow, hollow, faceLooking(f, hollow, -1, 0, 0), true);
+    REQUIRE(done.value("outcome").toString() == "added");
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(volumeOf(f, hollow) == Approx(8000.0 - 20.0 * 16.0 * 16.0).epsilon(1e-6));
+    done = f.model->shellToolClick(hollow, hollow, faceLooking(f, hollow, -1, 0, 0), true);
+    REQUIRE(done.value("outcome").toString() == "removed");
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 4);
+    CHECK(volumeOf(f, hollow) == Approx(8000.0 - 16.0 * 16.0 * 18.0).epsilon(1e-6));
+
+    // One click is one undo step.
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(volumeOf(f, hollow) == Approx(8000.0 - 20.0 * 16.0 * 16.0).epsilon(1e-6));
+    REQUIRE(f.model->redo());
+    f.model->waitForCalculation();
+    CHECK(volumeOf(f, hollow) == Approx(8000.0 - 16.0 * 16.0 * 18.0).epsilon(1e-6));
+}
+
+TEST_CASE("shell tool: a hollowed body is taken over, bad clicks change nothing", "[ui][hollow]") {
+    Pull f;
+    const QString hollow = f.model->shellBody(f.body, {});
+    f.model->waitForCalculation();
+    const int before = f.model->historyPosition();
+    QVariantMap done = f.model->shellToolClick(QString(), hollow, 1, false);
+    CHECK(done.value("outcome").toString() == "chosen");
+    CHECK(done.value("body").toString() == hollow);
+    // A face of the cavity: the floor looks up and lies lower than the rim.
+    const auto& made = f.model->result()->bodies.at({hollow.toStdString()});
+    int floor = 0;
+    for (const auto& face : f.kernel->signatures(made.solid).faces) {
+        if (face.direction.z > 0.9 && face.centroid.z < 10.0) {
+            floor = static_cast<int>(face.id);
+        }
+    }
+    REQUIRE(floor > 0);
+    done = f.model->shellToolClick(hollow, hollow, floor, false);
+    CHECK(done.value("outcome").toString() == "inner");
+    CHECK(f.model->shellToolClick(hollow, hollow, 0, false).value("outcome").toString() ==
+          "failed");
+    CHECK(f.model->shellToolClick(hollow, QStringLiteral("nobody"), 1, false)
+              .value("outcome")
+              .toString() == "failed");
+    CHECK(f.model->historyPosition() == before);
+
+    // After undo the target is gone: a click hollows anew.
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    done = f.model->shellToolClick(hollow, f.body, 1, false);
+    CHECK(done.value("outcome").toString() == "made");
+}
+
 TEST_CASE("draft: no faces given drafts the sides of the body", "[ui][draft]") {
     Pull f;
     const QString made = f.model->draftFaces(f.body, {});

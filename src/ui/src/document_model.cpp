@@ -6240,6 +6240,160 @@ QString DocumentModel::shellBody(const QString& bodyId, const QVariantList& open
     return addFaceStep(bodyId, "shell", open, "openFaces", values, "shellBody", true);
 }
 
+QVariantMap DocumentModel::shellToolClick(const QString& target, const QString& bodyId,
+                                          int faceNumber, bool extend) {
+    QString body = target;
+    const auto answer = [&](const char* outcome) {
+        return QVariantMap{{QStringLiteral("outcome"), QString::fromLatin1(outcome)},
+                           {QStringLiteral("body"), body}};
+    };
+    if (!m_result || faceNumber < 1) {
+        return answer("failed");
+    }
+    if (m_calculating) {
+        return answer("busy"); // the numbers of the faces may be about to change
+    }
+    const core::Document& document = m_history.document();
+    const auto shellMaking = [&](const core::BodyId& made) -> const core::Feature* {
+        for (const core::Feature& feature : document.features()) {
+            if (feature.type == "shell" && !feature.suppressed && feature.inputs.size() == 1 &&
+                !feature.outputs.empty() && feature.outputs.front() == made) {
+                return &feature;
+            }
+        }
+        return nullptr;
+    };
+    const core::BodyId shown{bodyId.toStdString()};
+    const core::Feature* step = shellMaking(core::BodyId{target.toStdString()});
+    bool onStep = false;
+    if (step != nullptr) {
+        // The clicked body is what the step made, or what later steps made of that.
+        core::BodyId made = step->outputs.front();
+        while (made != shown) {
+            const auto consumer = document.consumerOf(made);
+            const core::Feature* next = consumer ? document.findFeature(*consumer) : nullptr;
+            if (next == nullptr || next->outputs.empty()) {
+                break;
+            }
+            made = next->outputs.front();
+        }
+        // A step that failed shows the body it works on instead.
+        onStep = made == shown || (shown == step->inputs.front() &&
+                                   !m_result->bodies.contains(step->outputs.front()));
+    }
+    if (!onStep) {
+        if (shellMaking(shown) != nullptr) {
+            body = bodyId;
+            return answer("chosen");
+        }
+        const QString made = shellBody(bodyId, {});
+        if (made.isEmpty()) {
+            return answer("failed");
+        }
+        body = made;
+        return answer("made");
+    }
+
+    const core::FeatureState* state = m_result->state(step->id);
+    const auto input = m_result->bodies.find(step->inputs.front());
+    const auto clicked = m_result->bodies.find(shown);
+    if (state == nullptr || input == m_result->bodies.end() || clicked == m_result->bodies.end()) {
+        return answer("failed");
+    }
+    if (state->status == core::FeatureStatus::warning) {
+        return answer("help");
+    }
+    const auto slot = step->refs.find("openFaces");
+    std::vector<core::PersistentRef> refs;
+    if (slot != step->refs.end()) {
+        refs = slot->second;
+    }
+    const auto resolved = state->refs.find("openFaces");
+    if (!refs.empty() &&
+        (resolved == state->refs.end() || resolved->second.size() != refs.size())) {
+        return answer("help");
+    }
+    std::vector<std::uint32_t> numbers; // of the open faces on the body the step works on
+    for (std::size_t i = 0; i < refs.size(); ++i) {
+        numbers.push_back(resolved->second[i].id);
+    }
+    const char* outcome = "failed";
+    std::map<std::string, double> anchorValues;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(clicked->second.faces, m_kernel->signatures(clicked->second.solid));
+        const auto hit =
+            std::find_if(now.faces.begin(), now.faces.end(), [&](const core::NamedLook& face) {
+                return face.id == static_cast<std::uint32_t>(faceNumber);
+            });
+        if (hit == now.faces.end() || hit->name.empty()) {
+            return answer("inner");
+        }
+        const core::BodyLooks before =
+            core::describeBody(input->second.faces, m_kernel->signatures(input->second.solid));
+        // A face of the outside, and the rim of an opening, carry the name of the face of the
+        // body the step works on.
+        const auto old =
+            std::find_if(before.faces.begin(), before.faces.end(),
+                         [&](const core::NamedLook& face) { return face.name == hit->name; });
+        if (old == before.faces.end()) {
+            return answer("inner");
+        }
+        const auto at = std::find(numbers.begin(), numbers.end(), old->id);
+        const bool isOpen = at != numbers.end();
+        const auto makeOpening = [&]() {
+            return core::makeRef(
+                before, core::ElementKind::face, old->id,
+                core::placementOf(document, m_registry, m_result->features, old->name));
+        };
+        if (isOpen && (extend || numbers.size() == 1)) {
+            if (numbers.size() == 1) {
+                return answer(extend ? "last" : "same");
+            }
+            refs.erase(refs.begin() + (at - numbers.begin()));
+            numbers.erase(at);
+            outcome = "removed";
+        } else {
+            auto ref = makeOpening();
+            if (!ref) {
+                return answer("failed");
+            }
+            if (!extend) {
+                refs.clear();
+                numbers.clear();
+            }
+            refs.push_back(std::move(*ref));
+            numbers.push_back(old->id);
+            outcome = extend ? "added" : "set";
+        }
+        // The grip stands on the first open face and points into the body.
+        const geo::FaceAnchor anchor = m_kernel->faceAnchor(input->second.solid, numbers.front());
+        anchorValues = {{"anchorX", anchor.point.x}, {"anchorY", anchor.point.y},
+                        {"anchorZ", anchor.point.z}, {"anchorDx", -anchor.way.x},
+                        {"anchorDy", -anchor.way.y}, {"anchorDz", -anchor.way.z}};
+    } catch (const geo::GeometryError&) {
+        return answer("failed");
+    }
+    const core::FeatureId id = step->id;
+    m_history.beginTransaction({"editOpenFaces", {{"count", std::to_string(refs.size())}}});
+    bool done = m_history.execute(core::makeSetFeatureRefs(id, "openFaces", std::move(refs)));
+    for (const auto& [name, value] : anchorValues) {
+        // A value that already stands there is no change.
+        const core::Feature* feature = document.findFeature(id);
+        const std::string text = digits(value);
+        if (done && feature != nullptr && feature->params.at(name).expression != text) {
+            done = m_history.execute(core::makeSetFeatureValue(id, name, text));
+        }
+    }
+    if (!done) {
+        m_history.cancelTransaction();
+        return answer("failed");
+    }
+    finishTransaction();
+    documentChanged();
+    return answer(outcome);
+}
+
 QString DocumentModel::draftFaces(const QString& bodyId, const QVariantList& faceNumbers) {
     const core::Body* target = findBody(bodyId);
     if (target == nullptr || !m_result) {
