@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <numbers>
 #include <set>
 #include <string>
 #include <utility>
@@ -56,6 +57,11 @@ NamedSolid blendEdgesNamed(const NamedSolid& solid, const std::vector<BlendEdge>
         throw GeometryError(GeometryErrorCode::invalidInput,
                             "blend: needs a positive size and at least one edge");
     }
+    if (!(spec.angle >= 0.0 && spec.angle < 90.0) || (spec.angle > 0.0 && spec.size2 > 0.0)) {
+        throw GeometryError(GeometryErrorCode::invalidInput,
+                            "blend: the angle of a bevel lies below 90 degrees and replaces the "
+                            "second distance");
+    }
     const TopoDS_Shape& shape = shapeOf(solid.solid);
     ShapeMap edges;
     TopExp::MapShapes(shape, TopAbs_EDGE, edges);
@@ -82,18 +88,22 @@ NamedSolid blendEdgesNamed(const NamedSolid& solid, const std::vector<BlendEdge>
             maker = std::move(fillet);
         } else {
             auto chamfer = std::make_unique<BRepFilletAPI_MakeChamfer>(shape);
+            NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>,
+                                       TopTools_ShapeMapHasher>
+                ancestors;
+            TopExp::MapShapesAndAncestors(shape, TopAbs_EDGE, TopAbs_FACE, ancestors);
             for (const BlendEdge& edge : blendEdges) {
                 const TopoDS_Edge picked = edgeOf(edges, edge.id);
-                if (spec.size2 > 0.0) {
-                    // The distance `size` is measured on a face next to the edge.
-                    NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>,
-                                               TopTools_ShapeMapHasher>
-                        ancestors;
-                    TopExp::MapShapesAndAncestors(shape, TopAbs_EDGE, TopAbs_FACE, ancestors);
-                    const auto& next = ancestors.FindFromKey(picked);
-                    chamfer->Add(spec.size, spec.size2, picked, TopoDS::Face(next.First()));
-                } else {
+                if (spec.size2 <= 0.0 && spec.angle <= 0.0) {
                     chamfer->Add(spec.size, picked);
+                    continue;
+                }
+                // The distance `size` (and the angle) is measured on a face next to the edge.
+                const TopoDS_Face face = TopoDS::Face(ancestors.FindFromKey(picked).First());
+                if (spec.angle > 0.0) {
+                    chamfer->AddDA(spec.size, spec.angle * std::numbers::pi / 180.0, picked, face);
+                } else {
+                    chamfer->Add(spec.size, spec.size2, picked, face);
                 }
             }
             maker = std::move(chamfer);

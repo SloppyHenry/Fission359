@@ -417,7 +417,12 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
-        <location line="+345"/>
+        <location line="+170"/>
+        <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
+        <translation>Schneidet die gewählten Kanten flach ab. Zweiter Abstand oder Winkel stehen unter „Mehr“.</translation>
+    </message>
+    <message>
+        <location line="+175"/>
         <source>Pull area</source>
         <translation>Bereich ziehen</translation>
     </message>
@@ -783,12 +788,7 @@
         <translation>Wähle eine oder mehrere Kanten, tippe dann einen Radius oder ändere ihn im Panel.</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Cuts the chosen edges off flat.</source>
-        <translation>Schneidet die gewählten Kanten flach ab.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+7"/>
         <source>Choose one or more edges, then type a distance or change it in the panel.</source>
         <translation>Wähle eine oder mehrere Kanten, tippe dann einen Abstand oder ändere ihn im Panel.</translation>
     </message>
@@ -4074,18 +4074,18 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+341"/>
+        <location line="+346"/>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>In dieser Datei ist kein fester Körper, nur Flächen oder Linien. Fission359 kann nur feste Körper benutzen.</translation>
     </message>
     <message>
-        <location line="-338"/>
-        <location line="+336"/>
+        <location line="-343"/>
+        <location line="+341"/>
         <source>This file could not be read. Is it a STEP or IGES file that is not damaged?</source>
         <translation>Diese Datei konnte nicht gelesen werden. Ist es eine STEP- oder IGES-Datei, die nicht beschädigt ist?</translation>
     </message>
     <message numerus="yes">
-        <location line="-327"/>
+        <location line="-332"/>
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
         <translation>
             <numerusform>%n Körper hatte kleine Fehler in der Datei und wurde repariert.</numerusform>
@@ -4482,6 +4482,16 @@
         <translation>Die Schrift „%1“ gibt es auf diesem Rechner nicht. Wähle eine andere Schrift.</translation>
     </message>
     <message>
+        <location line="+4"/>
+        <source>A bevel takes either a second distance or an angle. Set one of the two to 0.</source>
+        <translation>Eine Fase nimmt entweder einen zweiten Abstand oder einen Winkel. Setze einen der beiden auf 0.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.</source>
+        <translation>Der Winkel einer Fase liegt zwischen 0 und 90 Grad. 0 heißt: kein Winkel.</translation>
+    </message>
+    <message>
         <location line="+3"/>
         <source>Type some text.</source>
         <translation>Gib einen Text ein.</translation>
@@ -4667,8 +4677,8 @@
         <translation>Das ist ein Fehler im Programm, nicht deiner. Wenn du die Details kopierst, kannst du ihn melden.</translation>
     </message>
     <message>
-        <location line="-171"/>
-        <location line="+161"/>
+        <location line="-176"/>
+        <location line="+166"/>
         <source>An earlier step has a problem.</source>
         <translation>Ein früherer Schritt hat ein Problem.</translation>
     </message>
@@ -4688,7 +4698,7 @@
         <translation>Die Berechnung wurde durch eine neuere Änderung ersetzt.</translation>
     </message>
     <message>
-        <location line="-477"/>
+        <location line="-482"/>
         <source>A polygon has a whole number of sides from 3 to 64. The number before stays.</source>
         <translation>Ein Polygon hat eine ganze Zahl von Seiten, von 3 bis 64. Die Zahl davor bleibt.</translation>
     </message>
@@ -4733,7 +4743,7 @@
         <translation>Der Bereich liegt auf beiden Seiten der Achse.</translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+116"/>
         <source>The line this turn is about was removed from the sketch. Choose another line or an axis.</source>
         <translation>Die Linie, um die sich diese Drehung dreht, wurde aus der Skizze entfernt. Wähle eine andere Linie oder eine Achse.</translation>
     </message>
@@ -4748,7 +4758,7 @@
         <translation>Der Bereich liegt auf beiden Seiten der Achse. Lege den Bereich auf eine Seite der Achse oder wähle eine andere Achse.</translation>
     </message>
     <message>
-        <location line="-153"/>
+        <location line="-158"/>
         <source>A line of the path is gone.</source>
         <translation>Eine Linie des Pfads ist weg.</translation>
     </message>
@@ -4778,7 +4788,7 @@
         <translation>Dieser Bereich hat ein Loch.</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+105"/>
         <source>A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.</source>
         <translation>Eine Linie des Pfads wurde aus ihrer Skizze entfernt, oder die Skizze ist weg. Wähle den Pfad neu.</translation>
     </message>

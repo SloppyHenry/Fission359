@@ -442,6 +442,11 @@ QtObject {
         case "fontNotFound":
             return qsTr("The font “%1” is not on this computer. Choose another font.").arg(problem.field)
         case "parameterOutOfRange":
+            if (step && step.type === "chamfer" && problem.field === "angle") {
+                return problem.numbers && problem.numbers.secondDistance !== undefined
+                    ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
+                    : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
+            }
             switch (problem.field) {
             case "text": return qsTr("Type some text.")
             case "cornerRadius": return qsTr("The corners are too round for this size.")

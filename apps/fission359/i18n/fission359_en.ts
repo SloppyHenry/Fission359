@@ -417,7 +417,12 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
-        <location line="+345"/>
+        <location line="+170"/>
+        <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
+        <translation>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</translation>
+    </message>
+    <message>
+        <location line="+175"/>
         <source>Pull area</source>
         <translation>Pull area</translation>
     </message>
@@ -783,12 +788,7 @@
         <translation>Choose one or more edges, then type a radius or change it in the panel.</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Cuts the chosen edges off flat.</source>
-        <translation>Cuts the chosen edges off flat.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+7"/>
         <source>Choose one or more edges, then type a distance or change it in the panel.</source>
         <translation>Choose one or more edges, then type a distance or change it in the panel.</translation>
     </message>
@@ -4074,18 +4074,18 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+341"/>
+        <location line="+346"/>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
     </message>
     <message>
-        <location line="-338"/>
-        <location line="+336"/>
+        <location line="-343"/>
+        <location line="+341"/>
         <source>This file could not be read. Is it a STEP or IGES file that is not damaged?</source>
         <translation>This file could not be read. Is it a STEP or IGES file that is not damaged?</translation>
     </message>
     <message numerus="yes">
-        <location line="-327"/>
+        <location line="-332"/>
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
         <translation>
             <numerusform>%n body had small flaws in the file and was repaired.</numerusform>
@@ -4482,6 +4482,16 @@
         <translation>The font “%1” is not on this computer. Choose another font.</translation>
     </message>
     <message>
+        <location line="+4"/>
+        <source>A bevel takes either a second distance or an angle. Set one of the two to 0.</source>
+        <translation>A bevel takes either a second distance or an angle. Set one of the two to 0.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.</source>
+        <translation>The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.</translation>
+    </message>
+    <message>
         <location line="+3"/>
         <source>Type some text.</source>
         <translation>Type some text.</translation>
@@ -4667,8 +4677,8 @@
         <translation>This is a fault in the program, not yours. If you copy the details, you can report it.</translation>
     </message>
     <message>
-        <location line="-171"/>
-        <location line="+161"/>
+        <location line="-176"/>
+        <location line="+166"/>
         <source>An earlier step has a problem.</source>
         <translation>An earlier step has a problem.</translation>
     </message>
@@ -4688,7 +4698,7 @@
         <translation>The calculation was replaced by a newer change.</translation>
     </message>
     <message>
-        <location line="-477"/>
+        <location line="-482"/>
         <source>A polygon has a whole number of sides from 3 to 64. The number before stays.</source>
         <translation>A polygon has a whole number of sides from 3 to 64. The number before stays.</translation>
     </message>
@@ -4733,7 +4743,7 @@
         <translation>The area lies on both sides of the axis.</translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+116"/>
         <source>The line this turn is about was removed from the sketch. Choose another line or an axis.</source>
         <translation>The line this turn is about was removed from the sketch. Choose another line or an axis.</translation>
     </message>
@@ -4748,7 +4758,7 @@
         <translation>The area lies on both sides of the axis. Put the area on one side of the axis, or choose another axis.</translation>
     </message>
     <message>
-        <location line="-153"/>
+        <location line="-158"/>
         <source>A line of the path is gone.</source>
         <translation>A line of the path is gone.</translation>
     </message>
@@ -4778,7 +4788,7 @@
         <translation>This area has a hole.</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+105"/>
         <source>A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.</source>
         <translation>A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.</translation>
     </message>
