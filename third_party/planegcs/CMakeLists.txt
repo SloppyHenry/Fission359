@@ -29,3 +29,9 @@ target_compile_features(planegcs PUBLIC cxx_std_20)
 # Third-party code: no -Werror, and no warnings noise in our own build output.
 target_compile_options(planegcs PRIVATE -w)
 set_property(TARGET planegcs PROPERTY POSITION_INDEPENDENT_CODE ON)
+
+# In the browser a thread started from the main thread cannot run while the main thread waits for
+# it: the diagnosis runs its helper work in the same thread there (see shim/FCConfig.h).
+if(EMSCRIPTEN)
+  target_compile_definitions(planegcs PRIVATE FISSION_PLANEGCS_DEFERRED_ASYNC)
+endif()
