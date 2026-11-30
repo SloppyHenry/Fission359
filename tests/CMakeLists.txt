@@ -295,7 +295,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_fillet_edit_edges
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-fillet-edit-edges.png" --language en --size 1280x800
-            --camera=0,90,120 --simulate "put:box;clickmm:-10,0,20;menu:round;recipe:box,fillet;recipestep:1;shiftclickmm:10,0,20;expecthint:Edge added;expectundo:editEdges;menu:undo;expectundo:roundEdges")
+            --camera=0,90,120 --simulate "clickmm:-10,0,20;menu:round;recipe:box,fillet;recipestep:1;shiftclickmm:10,0,20;expecthint:Edge added;expectundo:editEdges;menu:undo;expectundo:roundEdges")
   set_tests_properties(app_fillet_edit_edges PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.12c: a helper plane is made from the menu (a step without a body); its switch hides the
