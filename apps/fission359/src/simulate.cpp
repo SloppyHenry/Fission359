@@ -1107,9 +1107,32 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                         g_simulationFailure = 5;
                         return;
                     }
-                    const QPointF scene =
-                        item->mapToScene(QPointF(item->width() / 3, item->height() / 2));
                     const bool press = type == QEvent::MouseButtonPress;
+                    const QPointF inItem(item->width() / 3, item->height() / 2);
+                    // Further down in a list that scrolls (the panel on the right): scroll there
+                    // first, as a hand would, or the click would land outside the window.
+                    for (QQuickItem* list = item->parentItem(); press && list != nullptr;
+                         list = list->parentItem()) {
+                        if (!list->inherits("QQuickFlickable")) {
+                            continue;
+                        }
+                        const double y = item->mapToItem(list, inItem).y();
+                        if (y < 0 || y > list->height()) {
+                            const double end = std::max(
+                                0.0, list->property("contentHeight").toDouble() - list->height());
+                            list->setProperty("contentY",
+                                              std::clamp(list->property("contentY").toDouble() + y -
+                                                             list->height() / 2,
+                                                         0.0, end));
+                        }
+                    }
+                    const QPointF scene = item->mapToScene(inItem);
+                    if (!QRectF(0, 0, window->width(), window->height()).contains(scene)) {
+                        qWarning().noquote()
+                            << QStringLiteral("item %1 lies outside the window").arg(name);
+                        g_simulationFailure = 5;
+                        return;
+                    }
                     const auto send = [&](QEvent::Type kindOfEvent, Qt::MouseButton changed,
                                           Qt::MouseButtons held) {
                         QMouseEvent event(kindOfEvent, scene, window->mapToGlobal(scene.toPoint()),
