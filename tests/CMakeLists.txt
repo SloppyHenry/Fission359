@@ -295,7 +295,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_shell_tool
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-shell-tool.png" --language en --size 1280x800
-            --camera=-35,35,120 --simulate "put:box;menu:selectnone;menu:shell;expecthint:Click the body to hollow;clickmm:0,0,20;recipe:box,shell;expectundo:shellBody;near:thickness,2;clickmm:0,-10,10;expecthint:left open now;expectundo:editOpenFaces;shiftclickmm:10,0,10;expecthint:opened too;expectundo:editOpenFaces;type:3,enter;near:thickness,3;expectundo:setValue;key:Escape;clickmm:10,0,2;expectundo:setValue")
+            --camera=-35,35,120 --simulate "menu:selectnone;menu:shell;expecthint:Click the body to hollow;clickmm:0,0,20;recipe:box,shell;expectundo:shellBody;near:thickness,2;clickmm:0,-10,10;expecthint:left open now;expectundo:editOpenFaces;shiftclickmm:10,0,10;expecthint:opened too;expectundo:editOpenFaces;type:3,enter;near:thickness,3;expectundo:setValue;key:Escape;clickmm:10,0,2;expectundo:setValue")
   set_tests_properties(app_shell_tool PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.6b: the front face of a box is drafted; the arc grip is pulled, a typed angle takes its
@@ -303,7 +303,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_draft_angle_grip
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-draft-angle-grip.png" --language en --size 1280x800
-            --camera=0,50,120 --simulate "put:box;menu:selectnone;clickmm:0,-10,10;menu:draft;recipe:box,draft;near:angle,3;grab:angle,0,-40;least:angle,5;expectundo:setValue;type:7,enter;near:angle,7;clickitem:neutralPick;expecthint:Click a flat face;clickmm:0,0,20;expecthint:tilt about this face;expectundo:setDatum;near:angle,7")
+            --camera=0,50,120 --simulate "menu:selectnone;clickmm:0,-10,10;menu:draft;recipe:box,draft;near:angle,3;grab:angle,0,-40;least:angle,5;expectundo:setValue;type:7,enter;near:angle,7;clickitem:neutralPick;expecthint:Click a flat face;clickmm:0,0,20;expecthint:tilt about this face;expectundo:setDatum;near:angle,7")
   set_tests_properties(app_draft_angle_grip PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.5b: an upright view of a box; its left top edge is chosen and rounded, then, with the
@@ -312,7 +312,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_fillet_edit_edges
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-fillet-edit-edges.png" --language en --size 1280x800
-            --camera=0,90,120 --simulate "put:box;clickmm:-10,0,20;menu:round;recipe:box,fillet;recipestep:1;shiftclickmm:10,0,20;expecthint:Edge added;expectundo:editEdges;menu:undo;expectundo:roundEdges")
+            --camera=0,90,120 --simulate "clickmm:-10,0,20;menu:round;recipe:box,fillet;recipestep:1;shiftclickmm:10,0,20;expecthint:Edge added;expectundo:editEdges;menu:undo;expectundo:roundEdges")
   set_tests_properties(app_fillet_edit_edges PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.12c: a helper plane is made from the menu (a step without a body); its switch hides the
@@ -576,13 +576,14 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "menu:sketch;expectsketch:picking;click:366,341;expectsketch:active;expectsketchplane:face;menu:sketchtool.rectangle;sketchclickmm:-5,-5;sketchclickmm:5,5;key:Escape;expectsketchregions:1,none;sketchclickmm:0,0;expectsketchregions:1,selected;key:Return;expectsketch:idle;recipe:box,sketch,extrude;clickitem:pullModeChip;expectundo:setText")
   set_tests_properties(app_sketch_pull_mode PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
-  # AP-2.3f: a path on the ground that leaves the right side of the box, a circle on that side;
+  # AP-2.3f: a path on the ground that leaves the right side of the starting box (x = 10), a
+  # circle on that side;
   # "Along Path" sweeps the circle along the line. The panel has the path and the mode (one undo
   # step "setText"); undo takes the sweep away again.
   add_test(NAME app_sketch_sweep
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-sketch-sweep.png" --language en --size 1280x800
-            --camera=0,90,260 --simulate "put:box;menu:sketch;click:60,60;expectsketch:active;expectsketchplane:ground;menu:sketchtool.line;sketchclickmm:10,0;sketchclickmm:40,0;key:Escape;key:Escape;expectsketchelements:line=1;menu:sketchdone;expectsketch:idle;menu:sketch;expectsketch:picking;sketchpick:F1/box/right;expectsketch:active;expectsketchplane:face;menu:sketchtool.circle;sketchclick:400,300;sketchclick:480,300;key:Escape;expectsketchregions:1,none;sketchclick:400,300;expectsketchregions:1,selected;clickitem:sketchSweep;expectsketch:idle;recipe:box,sketch,sketch,sweep;expectundo:sweep;clickitem:sweepPath0;clickitem:sweepModeButton;expectundo:setText;menu:undo;expectundo:sweep;menu:undo;recipe:box,sketch,sketch")
+            --camera=0,90,260 --simulate "menu:sketch;click:60,60;expectsketch:active;expectsketchplane:ground;grid:1;menu:sketchtool.line;sketchclickmm:10,0;sketchclickmm:40,0;key:Escape;key:Escape;expectsketchelements:line=1;expectsketchsize:30,0;menu:sketchdone;expectsketch:idle;menu:sketch;expectsketch:picking;sketchpick:F1/box/right;expectsketch:active;expectsketchplane:face;menu:sketchtool.circle;sketchclick:400,300;sketchclick:480,300;key:Escape;expectsketchregions:1,none;sketchclick:400,300;expectsketchregions:1,selected;clickitem:sketchSweep;expecthint:Swept along a path;expectsketch:idle;recipe:box,sketch,sketch,sweep;expectundo:sweep;clickitem:sweepPath0;clickitem:sweepModeButton;expectundo:setText;menu:undo;expectundo:sweep;menu:undo;recipe:box,sketch,sketch")
   set_tests_properties(app_sketch_sweep PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.3g: a circle in a sketch moved 30 mm up, a square on the ground below it. "Blend Between"
