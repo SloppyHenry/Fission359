@@ -22,6 +22,7 @@ set(_core_tests
   core/test_resolve.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
+  naming/test_blend_scenarios.cpp
   naming/test_random.cpp
   naming/test_sensitivity.cpp
   features/test_primitives.cpp
@@ -56,6 +57,7 @@ set(_core_tests
   geometry/test_rotation.cpp
   geometry/test_booleans_gal.cpp
   geometry/test_signatures.cpp
+  geometry/test_blend_cases.cpp
   geometry/test_blends.cpp
   geometry/test_faces.cpp
   geometry/test_stretch.cpp

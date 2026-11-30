@@ -4,8 +4,9 @@
 // The scenario suite of persistent references with the product code (AP-2.10d): every change a
 // person can make today to a model that holds a reference, judged against the geometry. Silent
 // mistakes must be 0 (rule 6), and at least 90 % of the references with a right answer must be
-// found without help. The scenarios with fillets, holes and sketches are added with the tools
-// that make them (AP-2.5, AP-2.7, AP-2.3). Never weaken these tests.
+// found without help. Roundings and bevels hold their references themselves in
+// test_blend_scenarios.cpp; scenarios with holes and sketches are added with their tools (AP-2.7,
+// AP-2.3). Never weaken these tests.
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
