@@ -33,6 +33,9 @@ if(EMSCRIPTEN)
   # The project uses no C++ modules; the module scanner does not know Emscripten's -s settings.
   set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 endif()
+if(FISSION_WEB_APP AND NOT EMSCRIPTEN)
+  message(FATAL_ERROR "FISSION_WEB_APP needs the Emscripten toolchain (preset web-release).")
+endif()
 
 # Qt is only allowed in the layers listed in cmake/FissionLayers.cmake.
 # (Where it comes from - system or vcpkg - is decided in cmake/FissionVcpkg.cmake.)

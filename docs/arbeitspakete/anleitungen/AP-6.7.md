@@ -87,6 +87,16 @@ Alle entschieden (Festlegungen 1–8). Neue Fragen: anhalten und berichten.
 - Offen: Preset `web-release` (nächstes Paket), Playwright-Test im Web-Job, weitere Ausblendungen, sobald die
   Funktionen im Browser umgesetzt sind (Dateizugriff, Autosave im Browser-Speicher – siehe Teil 6.7c).
 
+**6.7b4 – gebaut (2026-11-30):**
+- Preset `web-release` (`FISSION_WEB_APP=ON`, ohne Tests): Bibliotheken aus vcpkg mit dem Triplet `fission-wasm32-emscripten`,
+  Qt aus einer Qt-für-WebAssembly-Installation (`QT_WASM_DIR`, 6.12.0 `wasm_multithread`) plus Host-Qt 6.12 (`QT_HOST_PATH`);
+  vcpkg lädt Qts `qt.toolchain.cmake` nach, das Emscripten lädt.
+- App: `QT_WASM_PTHREAD_POOL_SIZE 4`, `QT_WASM_MAXIMUM_MEMORY 4GB`, Speicherwachstum an; `packaging/web/index.html` liegt neben
+  `fission359.js`/`.wasm`/`qtloader.js` und lädt über den Qt-6-Loader. URL-Parameter werden Programmargumente
+  (`?simulate=…&smoke-test=…`), das Ende eines Laufs steht in `window.fissionExit`.
+- CI-Job „Web (program in the browser)“: aqtinstall, Bau, Artefakt `fission359-web` (die fertige Seite), Playwright (`tests/web`).
+- Lokal (Mac): baut in ~25 min auf vorhandenem vcpkg-Zwischenspeicher; `fission359.wasm` ≈ 79 MB unkomprimiert.
+
 ## Teil 6.7c – Dateien und „Nichts geht verloren“ im Browser
 1. Öffnen (`.fission`, STL, 3MF, STEP, SVG, Bilder) über `QFileDialog::getOpenFileContent`; Speichern und Export über `saveFileContent`
    (Download). Alles hinter einer Schnittstelle in `src/services/` (z. B. `FileAccess`), Desktop-Umsetzung unverändert.

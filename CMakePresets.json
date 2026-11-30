@@ -76,6 +76,18 @@
       "displayName": "WebAssembly core (no Qt)",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FISSION_WEB_CORE": "ON" }
+    },
+    {
+      "name": "web-release",
+      "displayName": "WebAssembly program (Qt for WebAssembly, multithread)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "FISSION_WEB_APP": "ON",
+        "FISSION_BUILD_TESTS": "OFF",
+        "FISSION_QT_WASM_DIR": "$env{QT_WASM_DIR}",
+        "QT_HOST_PATH": "$env{QT_HOST_PATH}"
+      }
     }
   ],
   "buildPresets": [
@@ -87,7 +99,8 @@
     { "name": "linux-release", "configurePreset": "linux-release" },
     { "name": "linux-asan", "configurePreset": "linux-asan" },
     { "name": "linux-coverage", "configurePreset": "linux-coverage" },
-    { "name": "web-core", "configurePreset": "web-core" }
+    { "name": "web-core", "configurePreset": "web-core" },
+    { "name": "web-release", "configurePreset": "web-release" }
   ],
   "testPresets": [
     {

@@ -34,7 +34,7 @@ case "$cmd" in
     serve)
         dir="${1:-$REPO_ROOT/$DEFAULT_DIR}"
         if [ ! -d "$dir" ]; then
-            die "Der Ordner '$dir' fehlt. Erst bauen: scripts/web build (Preset web-release, kommt in einem späteren Paket)."
+            die "Der Ordner '$dir' fehlt. Erst bauen: scripts/web build"
         fi
         need_command python3
         step "Liefere '$dir' lokal aus"
@@ -45,9 +45,12 @@ case "$cmd" in
         need_command cmake
         cd "$REPO_ROOT" || exit 1
         step "Baue die Web-Version (Preset web-release)"
-        if ! cmake --list-presets=all 2>/dev/null | grep -q '"web-release"'; then
-            die "Das Preset 'web-release' gibt es noch nicht (es kommt in einem späteren Paket, siehe CMakePresets.json)."
-        fi
+        # Emscripten (emsdk 5.0.5, aktiviert) und Qt 6.12 für WebAssembly (wasm_multithread) samt
+        # passendem Qt für diesen Rechner (QT_HOST_PATH) müssen da sein, siehe docs/arbeitspakete/anleitungen/AP-6.7.md.
+        [ -n "${EMSDK:-}" ] || die "Emscripten ist nicht aktiviert: zuerst 'source <emsdk>/emsdk_env.sh' (Version 5.0.5)."
+        [ -n "${QT_WASM_DIR:-}" ] || die "QT_WASM_DIR fehlt, z. B. export QT_WASM_DIR=~/Qt/6.12.0/wasm_multithread"
+        [ -n "${QT_HOST_PATH:-}" ] || die "QT_HOST_PATH fehlt: ein Qt 6.12 für diesen Rechner, z. B. /opt/homebrew oder ~/Qt/6.12.0/gcc_64"
+        export EMSCRIPTEN_ROOT="${EMSCRIPTEN_ROOT:-$EMSDK/upstream/emscripten}"
         if ! { cmake --preset web-release && cmake --build --preset web-release; }; then
             die "Das Bauen der Web-Version ist fehlgeschlagen. Siehe scripts/run --help für die Voraussetzungen."
         fi
