@@ -114,6 +114,7 @@
                         document.getElementById("overlay").classList.add("hidden");
                     },
                     onExit: function (exit) {
+                        console.log("fission: program ended " + JSON.stringify(exit));
                         // Read by the browser tests (tests/web): 0 when a --simulate run passed.
                         window.fissionExit = exit && exit.crashed ? -1 : (exit && exit.code) || 0;
                         if (exit && (exit.crashed || exit.code)) {
@@ -122,7 +123,10 @@
                         }
                     }
                 }
-            }).catch(function () { stopWith(text.failed); });
+            }).catch(function (error) {
+                console.error("fission: start failed: " + error);
+                stopWith(text.failed);
+            });
         });
     });
 })();
