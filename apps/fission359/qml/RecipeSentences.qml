@@ -69,6 +69,23 @@ QtObject {
                 ? qsTr("Text “%1” (%2), letters %3 mm, height %4 mm").arg(step.texts.text).arg(root.styleLabel(style)).arg(len(v[0])).arg(len(v[1]))
                 : qsTr("Text “%1”, letters %2 mm, height %3 mm").arg(step.texts.text).arg(len(v[0])).arg(len(v[1]))
         }
+        if (step.helperPlane !== undefined && step.helperPlane >= 0
+                && (step.type === "split" || step.type === "mirror" || step.type === "sketch")) {
+            // On a helper plane (AP-2.12c); 0 means the helper plane is gone.
+            const plane = step.helperPlane > 0 ? qsTr("helper plane %1").arg(step.helperPlane)
+                                               : qsTr("a helper plane that is gone")
+            if (step.type === "split") {
+                return qsTr("Split at %1").arg(plane)
+            }
+            if (step.type === "sketch") {
+                return qsTr("Sketch on %1").arg(plane)
+            }
+            switch (step.texts.mode) {
+            case "merge": return qsTr("Mirrored at %1 and joined with the original").arg(plane)
+            case "only": return qsTr("Mirrored at %1, only the mirror image kept").arg(plane)
+            default: return qsTr("Mirrored at %1, the original stays").arg(plane)
+            }
+        }
         if (step.type === "split" && v.length === 2) {
             return qsTr("Split across %1 at %2 mm").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
         }

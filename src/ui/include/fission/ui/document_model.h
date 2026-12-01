@@ -666,6 +666,26 @@ public:
     Q_INVOKABLE bool setMirrorAxis(int index, int axis);
     /// The four corners (mm) of every helper plane that is calculated and shown, for the view.
     std::vector<std::array<geo::Point3d, 4>> helperPlaneCorners() const;
+    /// The nearest shown helper plane that the ray meets inside its square (AP-2.12c): the id of
+    /// its step and how far along the ray (mm), nothing when it meets none.
+    struct HelperPlaneHit {
+        QString step;
+        double distance = 0.0;
+    };
+    std::optional<HelperPlaneHit> helperPlaneHit(const geo::Point3d& origin,
+                                                 const geo::Point3d& direction) const;
+    /// Starts a sketch on the helper plane of the step `stepId` (AP-2.12c): the sketch holds the
+    /// step as a reference, no coordinates. Returns the id of the sketch step, empty when that
+    /// step is no helper plane that is calculated and switched on.
+    Q_INVOKABLE QString addSketchOnHelperPlane(const QString& stepId);
+    /// The helper planes a split or mirror step can lie on (AP-2.12c): `planes` (earlier helper
+    /// planes: `value` = number of the step, `position` = place in the recipe, 1-based, and
+    /// `distance`), `current` (the number of the chosen one, -1 for the axes) and `missing` (a
+    /// chosen helper plane that is gone).
+    Q_INVOKABLE QVariantMap datumChoices(int index) const;
+    /// Puts a split or mirror step on the helper plane with this step number, or back on the axes
+    /// (number < 0): one step of the history.
+    Q_INVOKABLE bool setDatum(int index, int number);
     /// Drills an M3 hole (3.4 mm, 10 mm deep) into the middle of a flat face: a new step.
     /// Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString drillHole(const QString& bodyId, int faceNumber);

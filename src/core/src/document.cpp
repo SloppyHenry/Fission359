@@ -7,6 +7,7 @@
 #include <cmath>
 #include <utility>
 
+#include "fission/core/datum_ref.h"
 #include "fission/core/loft_sections.h"
 
 namespace fission::core {
@@ -566,6 +567,14 @@ std::vector<FeatureId> Document::dependentsOf(const FeatureId& id) const {
     }
     std::vector<std::string> steps{id.value};
     std::vector<FeatureId> result;
+    // Whether a step lies on one of the helper planes among `steps` (AP-2.12c).
+    const auto liesOn = [this](const Feature& step, const std::vector<std::string>& planes) {
+        const PersistentRef* datum = datumRefOf(step);
+        return datum != nullptr && std::ranges::any_of(planes, [&](const std::string& plane) {
+                   const Feature* helper = findFeature(FeatureId{plane});
+                   return helper != nullptr && namesDatumOf(*datum, *helper);
+               });
+    };
     for (const Feature& other : features_) {
         if (other.id == id) {
             continue;
@@ -592,7 +601,7 @@ std::vector<FeatureId> Document::dependentsOf(const FeatureId& id) const {
              std::find(steps.begin(), steps.end(), read->second) != steps.end()) ||
             (readPath != other.texts.end() &&
              std::find(steps.begin(), steps.end(), readPath->second) != steps.end()) ||
-            readsSection;
+            readsSection || liesOn(other, steps);
         if (uses) {
             result.push_back(other.id);
             bodies.insert(bodies.end(), other.outputs.begin(), other.outputs.end());

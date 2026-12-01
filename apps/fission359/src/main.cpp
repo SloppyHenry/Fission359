@@ -211,6 +211,7 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "choose "
             "a tool; type:40,tab,25,enter types the numbers of the element being drawn), "
             "sketchpick:F1/box/right (choose the face of that name for a new sketch), "
+            "sketchpickplane:2 (choose the helper plane at that place of the recipe, from 1), "
             "recipestep:0 (choose that step of the recipe), "
             "sketchtake:F1/box/top (the tool takeover takes over the face or edge of that name), "
             "expectsketchlinked:4 (that many sketch elements follow an edge), "

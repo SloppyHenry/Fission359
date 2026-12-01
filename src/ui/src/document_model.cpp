@@ -26,6 +26,7 @@
 #include "fission/core/body_looks.h"
 #include "fission/core/commands.h"
 #include "fission/core/cuts.h"
+#include "fission/core/datum_ref.h"
 #include "fission/core/expression.h"
 #include "fission/core/loft_sections.h"
 #include "fission/core/resolve.h"
@@ -823,6 +824,18 @@ void DocumentModel::rebuildLists() {
         entry[QStringLiteral("state")] = feature.suppressed ? QStringLiteral("off")
                                          : beyond           ? QStringLiteral("pending")
                                                             : stateName(state);
+        // The helper plane a sketch, split or mirror lies on (AP-2.12c): its place in the recipe
+        // (1-based), 0 when it is gone, -1 when the step lies on no helper plane.
+        int helperAt = -1;
+        if (const core::PersistentRef* named = core::datumRefOf(feature)) {
+            helperAt = 0;
+            for (std::size_t earlier = 0; earlier < i; ++earlier) {
+                if (core::namesDatumOf(*named, features[earlier])) {
+                    helperAt = static_cast<int>(earlier) + 1;
+                }
+            }
+        }
+        entry[QStringLiteral("helperPlane")] = helperAt;
         QVariantList values;
         if (state != nullptr && state->description) {
             for (const core::Quantity& value : state->description->values) {
@@ -1036,6 +1049,9 @@ QVariantList DocumentModel::buildStepValues() const {
     const core::FeatureState* state = m_result ? m_result->state(feature.id) : nullptr;
     // A pull up to a face or through the body has no distance of its own to type (AP-2.3).
     const bool noDistance = feature.type == "extrude" && pullIgnoresDistance(feature);
+    // A sketch or mirror on a helper plane (AP-2.12c) takes its place from that plane: its own
+    // numbers for the place have no effect and are not shown.
+    const bool placed = core::datumRefOf(feature) != nullptr && feature.type != "split";
     for (const core::ParamSpec& spec : type->parameters()) {
         const auto given = feature.params.find(spec.name);
         const std::string& text =
@@ -1044,12 +1060,14 @@ QVariantList DocumentModel::buildStepValues() const {
         entry[QStringLiteral("name")] = toQString(spec.name);
         const bool turn = spec.name == "rotX" || spec.name == "rotY" || spec.name == "rotZ";
         entry[QStringLiteral("group")] =
-            (spec.name == "x" || spec.name == "y" || spec.name == "z") ? QStringLiteral("position")
-            : turn                                                     ? QStringLiteral("rotation")
-            : spec.name == "through"                                   ? QStringLiteral("through")
-            : spec.name == "axis"                                      ? QStringLiteral("axis")
-            : spec.name == "position"                                  ? QStringLiteral("cut")
-            : spec.name.rfind("anchor", 0) == 0                        ? QStringLiteral("hidden")
+            placed ? QStringLiteral("hidden")
+            : (spec.name == "x" || spec.name == "y" || spec.name == "z")
+                ? QStringLiteral("position")
+            : turn                                    ? QStringLiteral("rotation")
+            : spec.name == "through"                  ? QStringLiteral("through")
+            : spec.name == "axis"                     ? QStringLiteral("axis")
+            : spec.name == "position"                 ? QStringLiteral("cut")
+            : spec.name.rfind("anchor", 0) == 0       ? QStringLiteral("hidden")
             : feature.type == "pattern"               ? patternGroup(feature, spec.name)
             : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
@@ -1138,6 +1156,40 @@ QVariantList DocumentModel::buildStepHandles() const {
         state->status == core::FeatureStatus::error ||
         state->status == core::FeatureStatus::suppressed || !state->description) {
         return handles;
+    }
+    if (feature.type == core::kHelperPlaneType) {
+        // The arrow stands on the plane and moves it along its normal (AP-2.12c). Only the
+        // offset mode exists, so there is no arc for an angle yet.
+        const auto plane = m_result->sketches.find(feature.id);
+        const auto distance = state->params.find("distance");
+        if (plane == m_result->sketches.end() || !plane->second.plane ||
+            distance == state->params.end()) {
+            return handles;
+        }
+        const core::SketchPlane& there = *plane->second.plane;
+        QVariantMap entry;
+        entry[QStringLiteral("parameter")] = QStringLiteral("distance");
+        entry[QStringLiteral("kind")] = QStringLiteral("distance");
+        entry[QStringLiteral("role")] = QStringLiteral("size");
+        entry[QStringLiteral("x")] = there.origin().x;
+        entry[QStringLiteral("y")] = there.origin().y;
+        entry[QStringLiteral("z")] = there.origin().z;
+        entry[QStringLiteral("dx")] = there.normal().x;
+        entry[QStringLiteral("dy")] = there.normal().y;
+        entry[QStringLiteral("dz")] = there.normal().z;
+        entry[QStringLiteral("sign")] = 1.0;
+        entry[QStringLiteral("travel")] = 1.0;
+        entry[QStringLiteral("rise")] = 0.0;
+        entry[QStringLiteral("riseDx")] = 0.0;
+        entry[QStringLiteral("riseDy")] = 0.0;
+        entry[QStringLiteral("riseDz")] = 1.0;
+        entry[QStringLiteral("extent")] = 0.0;
+        entry[QStringLiteral("value")] = distance->second.value;
+        handles.push_back(entry);
+        return handles;
+    }
+    if (core::datumRefOf(feature) != nullptr) {
+        return handles; // the helper plane gives the plane: its arrow is the one to pull
     }
     const bool noDistance = feature.type == "extrude" && pullIgnoresDistance(feature);
     // A circle has no arrow (the way of a row is the only handle of a pattern).
@@ -3654,8 +3706,9 @@ bool DocumentModel::startRepair(int stepIndex) {
         return false;
     }
     const auto slot = step.refs.find(state->issue->subject);
-    if (slot == step.refs.end() || state->issue->refIndex >= slot->second.size()) {
-        return false;
+    if (slot == step.refs.end() || state->issue->refIndex >= slot->second.size() ||
+        state->issue->subject == core::kDatumSlot) {
+        return false; // a helper plane is chosen in the panel, not by a click on a body
     }
     m_repairFeature = step.id;
     m_repairSlot = state->issue->subject;
@@ -3767,8 +3820,8 @@ QVariantMap DocumentModel::splitPlane() const {
     const core::FeatureState* state = m_result->state(step.id);
     const auto input =
         step.inputs.empty() ? m_result->bodies.end() : m_result->bodies.find(step.inputs.front());
-    if (step.type != "split" || state == nullptr || !state->description ||
-        input == m_result->bodies.end() || state->params.empty()) {
+    if (step.type != "split" || core::datumRefOf(step) != nullptr || state == nullptr ||
+        !state->description || input == m_result->bodies.end() || state->params.empty()) {
         return plane;
     }
     geo::Bounds box;
@@ -5666,34 +5719,179 @@ bool DocumentModel::setPatternDirection(int index, bool circular, int axis, int 
     return ok;
 }
 
-std::vector<std::array<geo::Point3d, 4>> DocumentModel::helperPlaneCorners() const {
-    std::vector<std::array<geo::Point3d, 4>> planes;
-    if (!m_result) {
-        return planes;
-    }
-    constexpr double half = 40.0; // mm: the square drawn for a plane
-    for (const core::Feature& feature : m_history.document().features()) {
-        if (feature.type != "helperPlane" || feature.suppressed) {
+namespace {
+
+constexpr double kHelperPlaneHalf = 40.0; // mm: half the side of the square drawn for a plane
+
+struct ShownHelperPlane {
+    core::FeatureId id;
+    core::SketchPlane plane;
+};
+
+} // namespace
+
+// The helper planes that are calculated, switched on and not hidden (AP-2.12c).
+static std::vector<ShownHelperPlane> shownHelperPlanes(const core::Document& document,
+                                                       const core::RecomputeResult& result) {
+    std::vector<ShownHelperPlane> planes;
+    for (const core::Feature& feature : document.features()) {
+        if (feature.type != core::kHelperPlaneType || feature.suppressed) {
             continue;
         }
         const auto shown = feature.texts.find("shown");
         if (shown != feature.texts.end() && shown->second == "no") {
             continue;
         }
-        const auto made = m_result->sketches.find(feature.id);
-        if (made == m_result->sketches.end() || !made->second.plane) {
+        const auto made = result.sketches.find(feature.id);
+        if (made == result.sketches.end() || !made->second.plane) {
             continue;
         }
-        const core::SketchPlane& plane = *made->second.plane;
+        planes.push_back({feature.id, *made->second.plane});
+    }
+    return planes;
+}
+
+std::vector<std::array<geo::Point3d, 4>> DocumentModel::helperPlaneCorners() const {
+    std::vector<std::array<geo::Point3d, 4>> planes;
+    if (!m_result) {
+        return planes;
+    }
+    for (const ShownHelperPlane& shown : shownHelperPlanes(m_history.document(), *m_result)) {
         std::array<geo::Point3d, 4> corners;
         const double signs[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         for (int i = 0; i < 4; ++i) {
-            corners[static_cast<std::size_t>(i)] =
-                plane.toWorld({signs[i][0] * half, signs[i][1] * half});
+            corners[static_cast<std::size_t>(i)] = shown.plane.toWorld(
+                {signs[i][0] * kHelperPlaneHalf, signs[i][1] * kHelperPlaneHalf});
         }
         planes.push_back(corners);
     }
     return planes;
+}
+
+std::optional<DocumentModel::HelperPlaneHit>
+DocumentModel::helperPlaneHit(const geo::Point3d& origin, const geo::Point3d& direction) const {
+    if (!m_result) {
+        return std::nullopt;
+    }
+    std::optional<HelperPlaneHit> nearest;
+    for (const ShownHelperPlane& shown : shownHelperPlanes(m_history.document(), *m_result)) {
+        const geo::Point3d& n = shown.plane.normal();
+        const double along = n.x * direction.x + n.y * direction.y + n.z * direction.z;
+        if (std::abs(along) < 1e-9) {
+            continue; // the ray runs along the plane
+        }
+        const double t = -shown.plane.heightOf(origin) / along;
+        if (t <= 0.0) {
+            continue; // behind the eye
+        }
+        const core::SketchPoint at = shown.plane.toPlane(
+            {origin.x + t * direction.x, origin.y + t * direction.y, origin.z + t * direction.z});
+        if (std::abs(at.u) > kHelperPlaneHalf || std::abs(at.v) > kHelperPlaneHalf) {
+            continue;
+        }
+        if (!nearest || t < nearest->distance) {
+            nearest = HelperPlaneHit{toQString(shown.id.value), t};
+        }
+    }
+    return nearest;
+}
+
+QString DocumentModel::addSketchOnHelperPlane(const QString& stepId) {
+    const core::FeatureType* type = m_registry.find("sketch");
+    const core::Feature* helper =
+        m_history.document().findFeature(core::FeatureId{stepId.toStdString()});
+    if (type == nullptr || helper == nullptr || !m_result ||
+        helper->type != core::kHelperPlaneType || helper->suppressed ||
+        m_result->sketches.find(helper->id) == m_result->sketches.end()) {
+        return {};
+    }
+    const core::FeatureState* state = m_result->state(helper->id);
+    if (state == nullptr || state->status != core::FeatureStatus::ok) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.refs[std::string(core::kDatumSlot)] = {core::datumRefTo(*helper)};
+    const auto id = m_history.addFeature(std::move(draft));
+    if (!id) {
+        return {};
+    }
+    documentChanged();
+    emit historyChanged();
+    return toQString(id->value);
+}
+
+QVariantMap DocumentModel::datumChoices(int index) const {
+    QVariantMap answer;
+    QVariantList planes;
+    answer[QStringLiteral("current")] = -1;
+    answer[QStringLiteral("missing")] = false;
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        answer[QStringLiteral("planes")] = planes;
+        return answer;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    if (step.type != "split" && step.type != "mirror") {
+        answer[QStringLiteral("planes")] = planes;
+        return answer;
+    }
+    const core::PersistentRef* chosen = core::datumRefOf(step);
+    bool found = false;
+    for (int i = 0; i < index; ++i) {
+        const core::Feature& earlier = features[static_cast<std::size_t>(i)];
+        if (earlier.type != core::kHelperPlaneType) {
+            continue;
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("value")] = earlier.number;
+        entry[QStringLiteral("position")] = i + 1;
+        const auto distance = earlier.params.find("distance");
+        entry[QStringLiteral("distance")] =
+            distance != earlier.params.end() ? toQString(distance->second.expression) : QString();
+        planes.push_back(entry);
+        if (chosen != nullptr && core::namesDatumOf(*chosen, earlier)) {
+            answer[QStringLiteral("current")] = earlier.number;
+            found = true;
+        }
+    }
+    answer[QStringLiteral("missing")] = chosen != nullptr && !found;
+    answer[QStringLiteral("planes")] = planes;
+    return answer;
+}
+
+bool DocumentModel::setDatum(int index, int number) {
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    if (step.type != "split" && step.type != "mirror") {
+        return false;
+    }
+    std::vector<core::PersistentRef> refs;
+    if (number >= 0) {
+        const auto helper = std::find_if(
+            features.begin(), features.begin() + index, [&](const core::Feature& earlier) {
+                return earlier.type == core::kHelperPlaneType && earlier.number == number;
+            });
+        if (helper == features.begin() + index) {
+            return false; // only a helper plane that comes before the step
+        }
+        refs.push_back(core::datumRefTo(*helper));
+    }
+    const core::PersistentRef* now = core::datumRefOf(step);
+    if ((refs.empty() && now == nullptr) ||
+        (!refs.empty() && now != nullptr && *now == refs.front())) {
+        return true; // nothing to change
+    }
+    const bool ok = executeWithCuts(
+        core::makeSetFeatureRefs(step.id, std::string(core::kDatumSlot), std::move(refs)),
+        {"setDatum", {{"type", step.type}}});
+    if (ok) {
+        documentChanged();
+        emit historyChanged();
+    }
+    return ok;
 }
 
 QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {

@@ -74,7 +74,7 @@ QtObject {
     /// never as a dialog.
     function sketchNotice(code, number) {
         switch (code) {
-        case "curvedFace": return qsTr("Sketches only go on flat faces. Tip: helper planes come later.")
+        case "curvedFace": return qsTr("Sketches only go on flat faces. Tip: a helper plane gives you any plane you need.")
         case "faceUnusable": return qsTr("This face cannot be drawn on. Choose another flat face or the ground plane.")
         case "needsHelp": return qsTr("This sketch has no plane at the moment. Its face may be gone: choose it again in the recipe.")
         case "collinear": return qsTr("These points lie on one straight line, so no circle or arc fits through them. Click another point.")
@@ -270,7 +270,8 @@ QtObject {
             return []
         }
         const entry = entries[problem.code]
-        const ids = entry ? entry.actions : ["hideStep"]
+        // A helper plane that is gone is replaced in the panel of the step, not by a click.
+        const ids = problem.field === "datum" ? ["hideStep"] : entry ? entry.actions : ["hideStep"]
         const largest = problem.numbers ? problem.numbers.maxValue : undefined
         const extra = []
         if (largest !== undefined && largest > 0 && problem.field !== "") {
@@ -314,6 +315,9 @@ QtObject {
         }
         switch (problem.code) {
         case "referenceNeedsHelp":
+            if (problem.field === "datum") {
+                return qsTr("The helper plane is gone.")
+            }
             switch (problem.reason) {
             case "consumed":
                 return problem.step !== undefined
@@ -328,6 +332,9 @@ QtObject {
         case "kernelRejected":
             if (problem.field === "unsure") {
                 return qsTr("Hollowing did not work for sure.")
+            }
+            if (problem.field === "datum") {
+                return qsTr("The helper plane does not cut the body.")
             }
             if (problem.field === "basePlane" || problem.field === "plane" || problem.field === "sketch") {
                 return qsTr("This sketch has no plane.")
@@ -491,6 +498,9 @@ QtObject {
             if (problem.field === "axis") {
                 return qsTr("The area lies on both sides of the axis. Put the area on one side of the axis, or choose another axis.")
             }
+            if (problem.field === "datum") {
+                return qsTr("The helper plane does not touch the body, so there is nothing to split. Change its distance in the panel so that it passes through the body, or choose another plane.")
+            }
             if (problem.field === "position") {
                 return step && step.type === "stretch"
                     ? qsTr("There is no place here without a rounding or a hole. Choose the place yourself: move the cutting plane to a flat stretch.")
@@ -510,6 +520,9 @@ QtObject {
             }
             return qsTr("The shape cannot be built with these values. Try changing a value a little.")
         case "referenceNeedsHelp": {
+            if (problem.field === "datum") {
+                return qsTr("The helper plane this step lies on is gone or switched off. Switch it on again, undo its removal, or choose another plane in the panel of this step.")
+            }
             const what = problem.kind === "edge" ? qsTr("edge") : qsTr("face")
             switch (problem.reason) {
             case "split": return qsTr("The %1 was split into pieces, so I cannot tell which one you meant. Choose it again.").arg(what)

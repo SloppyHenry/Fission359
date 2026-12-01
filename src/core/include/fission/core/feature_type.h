@@ -195,6 +195,9 @@ struct ExecuteInput {
     /// The sketch steps calculated so far (AP-2.3), for a step that reads a sketch
     /// (`readsSketch`); null where nobody passes them.
     const std::map<FeatureId, SketchResult>* sketches = nullptr;
+    /// The plane of the helper plane the step lies on (AP-2.12c, `datumRefOf`), as that step
+    /// calculated it just now; null for a step without such a reference.
+    const SketchPlane* datum = nullptr;
 };
 
 struct ExecuteContext {
