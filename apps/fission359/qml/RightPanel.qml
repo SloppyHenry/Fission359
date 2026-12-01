@@ -830,6 +830,7 @@ Rectangle {
 
             Section {
                 visible: root.showsStep && root.isLoft
+                onVisibleChanged: console.warn("DBG loftSection", visible, root.showsStep, root.isLoft, parent.visible, root.visible, y, height)
                 heading: qsTr("Blend Between")
 
                 ModeButton {
@@ -864,6 +865,8 @@ Rectangle {
 
                 Toggle {
                     objectName: "loftRuled"
+                    Component.onCompleted: console.warn("DBG loftRuled made", visible, enabled)
+                    onVisibleChanged: console.warn("DBG loftRuled visible", visible, enabled, parent, parent.visible)
                     text: qsTr("Straight edges")
                     checked: root.loftRuled
                     onClicked: {
