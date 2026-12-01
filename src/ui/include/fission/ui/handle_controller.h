@@ -125,6 +125,8 @@ public:
     /// No length of a shape is taken beyond this (mm): a slip of the hand must not make a body
     /// the size of a house.
     static constexpr double kLargestMillimetres = 2000.0;
+    /// An arc grip stops here (degrees, either way): a draft is only possible below 45.
+    static constexpr double kSteepestAngle = 44.0;
     /// A handle whose axis is closer than this (sine of the angle, 0.5 = 30 degrees) to the line
     /// of sight cannot be dragged: the pointer would have to go ever so far for a little change.
     /// (Typing and turning the view still work.)
@@ -219,6 +221,7 @@ private:
     double m_dragStartValue = 0.0;
     double m_dragSign = 1.0;
     double m_dragTravel = 1.0;
+    double m_dragRadius = 0.0; ///< of an arc grip (0: a straight handle)
     double m_dragValue = 0.0;
     QString m_dragParameter;
 

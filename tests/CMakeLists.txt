@@ -289,6 +289,23 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "menu:helperPlane;recipe:box,helperPlane;value:distance,0;menu:sketch;expectsketch:picking;expecthint:helper plane;sketchpickplane:2;expectsketch:active;expectsketchplane:helper;menu:sketchtool.rectangle;sketchclickmm:-10,-10;sketchclickmm:10,10;key:Escape;expectsketchregions:1,none;menu:sketchdone;expectsketch:idle;recipe:box,helperPlane,sketch;recipestep:1;value:distance,25;expectundo:setValue")
   set_tests_properties(app_sketch_on_helper_plane PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-2.6b: the tool "Hollow out" with nothing chosen: a click on the box hollows it with the
+  # top open, a click on the front face moves the opening there, Shift+click opens the right face
+  # too (one undo step each), the wall is typed, and after Esc a click changes nothing.
+  add_test(NAME app_shell_tool
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-shell-tool.png" --language en --size 1280x800
+            --camera=-35,35,120 --simulate "menu:selectnone;menu:shell;expecthint:Click the body to hollow;clickmm:0,0,20;recipe:box,shell;expectundo:shellBody;near:thickness,2;clickmm:0,-10,10;expecthint:left open now;expectundo:editOpenFaces;shiftclickmm:10,0,10;expecthint:opened too;expectundo:editOpenFaces;type:3,enter;near:thickness,3;expectundo:setValue;key:Escape;clickmm:10,0,2;expectundo:setValue")
+  set_tests_properties(app_shell_tool PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-2.6b: the front face of a box is drafted; the arc grip is pulled, a typed angle takes its
+  # place, and the top face becomes the neutral plane (chosen in the panel, then in the view).
+  add_test(NAME app_draft_angle_grip
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-draft-angle-grip.png" --language en --size 1280x800
+            --camera=0,50,120 --simulate "menu:selectnone;clickmm:0,-10,10;menu:draft;recipe:box,draft;near:angle,3;grab:angle,0,-40;least:angle,5;expectundo:setValue;type:7,enter;near:angle,7;clickitem:neutralPick;expecthint:Click a flat face;clickmm:0,0,20;expecthint:tilt about this face;expectundo:setDatum;near:angle,7")
+  set_tests_properties(app_draft_angle_grip PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.5b: an upright view of a box; its left top edge is chosen and rounded, then, with the
   # step chosen in the recipe, Shift+click on the right top edge takes that one in (one undo
   # step "editEdges"), and undo takes it out again.

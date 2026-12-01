@@ -708,11 +708,32 @@ public:
     /// are left open; none given leaves the top open (the most common wish; a body without a flat
     /// top is hollowed closed). Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString shellBody(const QString& bodyId, const QVariantList& openFaces);
+    /// A click on a face while the tool "Hollow out" is on. `target` is the body of the hollowing
+    /// step worked on ("" if none yet). A click on that body chooses what is left open: alone the
+    /// clicked face, with `extend` it is added or taken away (anywhere on the rim of an opening);
+    /// one undo step each. A click on another body hollows it with the top open, a hollowed body
+    /// is only taken over. Returns { outcome, body }: `body` is the new target, `outcome` is
+    /// "made", "chosen", "set", "added", "removed", "same", "last" (the only opening stays),
+    /// "inner" (not a face of the outside), "help" (the step needs help first), "busy" or
+    /// "failed".
+    Q_INVOKABLE QVariantMap shellToolClick(const QString& target, const QString& bodyId,
+                                           int faceNumber, bool extend);
     /// Drafts faces by 3 degrees about a neutral plane at the bottom of the body, the mould pulled
     /// upwards: a new step. No faces given means the sides (flat faces that stand upright and
     /// round walls around the vertical). Returns the id of the new body, empty when nothing can be
     /// done.
     Q_INVOKABLE QString draftFaces(const QString& bodyId, const QVariantList& faceNumbers);
+    /// A face was clicked as the neutral plane of the draft step at `index`: the faces then tilt
+    /// about that face, the mould pulled square to it into the body (one undo step). Returns
+    /// "set", "same", "curved" (not flat), "tilted" (one of the faces the step tilts), "other"
+    /// (not a face of the body the step works on), "busy" or "failed".
+    Q_INVOKABLE QString setDraftNeutralFace(int index, const QString& bodyId, int faceNumber);
+    /// The same with the helper plane made by the step `helperStep`, which must come before the
+    /// draft. `setDatum(index, -1)` brings back the plane the step was made with.
+    Q_INVOKABLE bool setDraftNeutralPlane(int index, const QString& helperStep);
+    /// What the draft step at `index` tilts about: "values" (as made: the bottom of the body),
+    /// "face" or "plane"; empty for any other step.
+    Q_INVOKABLE QString draftNeutralKind(int index) const;
     /// "Round all vertical edges" of a body. A fresh box (made by a box step, not turned, with
     /// square corners) gets its corner radius set, which keeps it a basic shape; any other body
     /// gets a rounding step on its vertical edges. One undo step either way. Returns the id of
@@ -867,6 +888,8 @@ private:
     QVariantList buildStepValues() const;
     QVariantList buildStepTexts() const;
     QVariantList buildStepHandles() const;
+    /// The arc grip for the angle of a draft step, placed on the first face it tilts.
+    QVariantList draftHandles(const core::Feature& feature, const core::FeatureState& state) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);

@@ -123,6 +123,11 @@ Rectangle {
     property var datumChoices: ({ current: -1, missing: false, planes: [] })
     readonly property bool datumInUse: datumChoices.current >= 0 || datumChoices.missing
     signal datumChosen(int number)
+    // The neutral plane of a draft (AP-2.6b): "" (no draft), "values", "face" or "plane".
+    property string neutralKind: ""
+    property bool pickingNeutral: false
+    signal neutralPickRequested()
+    signal neutralReset()
     readonly property bool isRevolve: stepTexts.some(t => t.name === "axis")
     readonly property string revolveAxis: stepTexts.find(t => t.name === "axis")?.value ?? "auto"
     function revolveAxisLabel(entry) {
@@ -159,6 +164,37 @@ Rectangle {
         const entry = stepTexts.find(t => t.name === "mode")
         return entry !== undefined ? entry.value : "new"
     }
+    // A button with a few words, as wide as they are.
+    component WordButton: AbstractButton {
+        id: wordButton
+
+        height: 30
+        implicitWidth: wordButtonLabel.implicitWidth + 24
+        hoverEnabled: true
+        Accessible.name: text
+
+        contentItem: Txt {
+            id: wordButtonLabel
+
+            text: wordButton.text
+            color: wordButton.checked ? Theme.accentFg : Theme.fg
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideNone
+        }
+        background: Rectangle {
+            radius: Theme.radius
+            color: wordButton.checked ? Theme.accent : wordButton.hovered ? Theme.field2 : Theme.field
+            border.width: 1
+            border.color: wordButton.checked ? Theme.accent : Theme.line
+
+            Focusring {
+                visible: wordButton.visualFocus
+            }
+        }
+    }
+
     // What a pull, a sweep or a loft does with the body (new, joined, cut): a click goes round.
     component ModeButton: AbstractButton {
         id: pullModeButton
@@ -989,6 +1025,41 @@ Rectangle {
                         checked: root.isItalic
                         enabled: root.fontStyles.indexOf(root.styleWith(root.isBold, !root.isItalic)) >= 0
                         onClicked: root.textCommitted("style", root.styleWith(root.isBold, !root.isItalic))
+                    }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.neutralKind !== ""
+                heading: qsTr("Neutral plane")
+
+                Txt {
+                    width: parent.width
+                    text: root.datumChoices.missing ? qsTr("The helper plane is gone. Choose a face or another helper plane.")
+                          : root.neutralKind === "face" ? qsTr("A face of the body: the faces tilt about it.")
+                          : root.neutralKind === "plane" ? qsTr("A helper plane: the faces tilt about it.")
+                          : qsTr("The bottom of the body: the faces tilt about it.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    WordButton {
+                        objectName: "neutralPick"
+                        text: qsTr("Choose in the view")
+                        checked: root.pickingNeutral
+                        onClicked: root.neutralPickRequested()
+                    }
+
+                    WordButton {
+                        objectName: "neutralReset"
+                        visible: root.neutralKind !== "values"
+                        text: qsTr("Back to the bottom")
+                        onClicked: root.neutralReset()
                     }
                 }
             }

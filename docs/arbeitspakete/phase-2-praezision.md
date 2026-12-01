@@ -123,7 +123,7 @@
 ---
 
 ### AP-2.6 Aushöhlen und Schräge
-**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #98; Kern mit Plausibilitätsprüfung, Schritte, Befehle, Meldungen gebaut; Rezept-Neubau des Innenkörpers, Wand je Fläche, Winkel-Griff, Fenster-Test offen) · **Größe:** M · **Abhängigkeiten:** AP-2.4, AP-2.10
+**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #98; AP-2.6b vom 2026-11-30: Extrusionen und gerundete Quader, Werkzeug „Aushöhlen“, Bogen-Griff und neutrale Ebene der Schräge; offen: Wand je Fläche) · **Größe:** M · **Abhängigkeiten:** AP-2.4, AP-2.10
 **Bauanleitung:** [anleitungen/AP-2.6.md](anleitungen/AP-2.6.md)
 
 **Umfang:**
@@ -131,7 +131,7 @@
 - Schräge (Draft) an Flächen; Anwendungsbeispiel „Formen, die sich leicht lösen“
 
 **Akzeptanzkriterien:**
-- [ ] Aushöhlen eines abgerundeten Quaders mit offener Oberseite funktioniert (klassischer Problemfall)
+- [x] Aushöhlen eines abgerundeten Quaders mit offener Oberseite funktioniert (klassischer Problemfall) – belegt für gerundete senkrechte Kanten (Eck-Radius und `fillet`, `test_hollow.cpp`); mit allen Kanten gerundet gilt: geprüft oder abgelehnt, nie falsch
 
 ---
 

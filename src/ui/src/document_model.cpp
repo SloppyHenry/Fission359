@@ -34,6 +34,7 @@
 #include "fission/core/sketch_solve.h"
 #include "fission/core/version.h"
 #include "fission/features/builtin.h"
+#include "fission/features/draft_neutral.h"
 #include "fission/features/hole_tables.h"
 #include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
@@ -190,6 +191,16 @@ QClipboard* systemClipboard() {
                ? QGuiApplication::clipboard()
                : nullptr;
 }
+} // namespace
+
+namespace {
+
+/// Whether a draft step names a face as its neutral plane (a cleared slot stays empty).
+bool namesNeutralFace(const core::Feature& step) {
+    const auto slot = step.refs.find(std::string(features::kNeutralSlot));
+    return slot != step.refs.end() && !slot->second.empty();
+}
+
 } // namespace
 
 DocumentModel::DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel, QObject* parent,
@@ -1051,16 +1062,19 @@ QVariantList DocumentModel::buildStepValues() const {
     const bool noDistance = feature.type == "extrude" && pullIgnoresDistance(feature);
     // A sketch or mirror on a helper plane (AP-2.12c) takes its place from that plane: its own
     // numbers for the place have no effect and are not shown.
-    const bool placed = core::datumRefOf(feature) != nullptr && feature.type != "split";
+    const bool placed =
+        core::datumRefOf(feature) != nullptr && feature.type != "split" && feature.type != "draft";
     for (const core::ParamSpec& spec : type->parameters()) {
         const auto given = feature.params.find(spec.name);
         const std::string& text =
             given != feature.params.end() ? given->second.expression : spec.defaultExpression;
+        // The numbers of a draft's neutral plane are not for typing: the plane is chosen in the
+        // panel (AP-2.6b).
         QVariantMap entry;
         entry[QStringLiteral("name")] = toQString(spec.name);
         const bool turn = spec.name == "rotX" || spec.name == "rotY" || spec.name == "rotZ";
         entry[QStringLiteral("group")] =
-            placed ? QStringLiteral("hidden")
+            placed || (feature.type == "draft" && spec.name != "angle") ? QStringLiteral("hidden")
             : (spec.name == "x" || spec.name == "y" || spec.name == "z")
                 ? QStringLiteral("position")
             : turn                                    ? QStringLiteral("rotation")
@@ -1152,6 +1166,10 @@ QVariantList DocumentModel::buildStepHandles() const {
     const core::Feature& feature = features[static_cast<std::size_t>(m_currentStep)];
     const core::FeatureType* type = m_registry.find(feature.type);
     const core::FeatureState* state = m_result->state(feature.id);
+    // The arc of a draft stays while the angle does not work, so that it can be pulled back.
+    if (feature.type == "draft" && state != nullptr && !feature.suppressed) {
+        return draftHandles(feature, *state);
+    }
     if (type == nullptr || state == nullptr || feature.suppressed ||
         state->status == core::FeatureStatus::error ||
         state->status == core::FeatureStatus::suppressed || !state->description) {
@@ -5977,7 +5995,7 @@ QVariantMap DocumentModel::datumChoices(int index) const {
         return answer;
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "split" && step.type != "mirror") {
+    if (step.type != "split" && step.type != "mirror" && step.type != "draft") {
         answer[QStringLiteral("planes")] = planes;
         return answer;
     }
@@ -6011,7 +6029,7 @@ bool DocumentModel::setDatum(int index, int number) {
         return false;
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "split" && step.type != "mirror") {
+    if (step.type != "split" && step.type != "mirror" && step.type != "draft") {
         return false;
     }
     std::vector<core::PersistentRef> refs;
@@ -6026,18 +6044,247 @@ bool DocumentModel::setDatum(int index, int number) {
         refs.push_back(core::datumRefTo(*helper));
     }
     const core::PersistentRef* now = core::datumRefOf(step);
-    if ((refs.empty() && now == nullptr) ||
-        (!refs.empty() && now != nullptr && *now == refs.front())) {
+    // A draft may name a face instead: choosing a plane here lets go of it.
+    const bool face = namesNeutralFace(step);
+    if (!face && ((refs.empty() && now == nullptr) ||
+                  (!refs.empty() && now != nullptr && *now == refs.front()))) {
         return true; // nothing to change
     }
-    const bool ok = executeWithCuts(
-        core::makeSetFeatureRefs(step.id, std::string(core::kDatumSlot), std::move(refs)),
-        {"setDatum", {{"type", step.type}}});
-    if (ok) {
+    const core::FeatureId id = step.id;
+    m_history.beginTransaction({"setDatum", {{"type", step.type}}});
+    bool ok = m_history.execute(
+        core::makeSetFeatureRefs(id, std::string(core::kDatumSlot), std::move(refs)));
+    if (ok && face) {
+        ok = m_history.execute(
+            core::makeSetFeatureRefs(id, std::string(features::kNeutralSlot), {}));
+    }
+    if (!ok) {
+        m_history.cancelTransaction();
+    } else {
+        finishTransaction();
         documentChanged();
         emit historyChanged();
     }
     return ok;
+}
+
+QString DocumentModel::draftNeutralKind(int index) const {
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size()) ||
+        features[static_cast<std::size_t>(index)].type != "draft") {
+        return {};
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    if (core::datumRefOf(step) != nullptr) {
+        return QStringLiteral("plane");
+    }
+    return namesNeutralFace(step) ? QStringLiteral("face") : QStringLiteral("values");
+}
+
+bool DocumentModel::setDraftNeutralPlane(int index, const QString& helperStep) {
+    const core::Feature* helper =
+        m_history.document().findFeature(core::FeatureId{helperStep.toStdString()});
+    if (draftNeutralKind(index).isEmpty() || helper == nullptr) {
+        return false;
+    }
+    return setDatum(index, helper->number);
+}
+
+QString DocumentModel::setDraftNeutralFace(int index, const QString& bodyId, int faceNumber) {
+    if (draftNeutralKind(index).isEmpty() || !m_result || faceNumber < 1) {
+        return QStringLiteral("failed");
+    }
+    if (m_calculating) {
+        return QStringLiteral("busy");
+    }
+    const core::Document& document = m_history.document();
+    const core::Feature& step = document.features()[static_cast<std::size_t>(index)];
+    if (step.inputs.size() != 1 || step.outputs.empty()) {
+        return QStringLiteral("failed");
+    }
+    // The clicked body must be what the step made, or what later steps made of that; a step that
+    // failed shows the body it works on instead.
+    const core::BodyId shown{bodyId.toStdString()};
+    core::BodyId made = step.outputs.front();
+    while (made != shown) {
+        const auto consumer = document.consumerOf(made);
+        const core::Feature* next = consumer ? document.findFeature(*consumer) : nullptr;
+        if (next == nullptr || next->outputs.empty()) {
+            break;
+        }
+        made = next->outputs.front();
+    }
+    const auto input = m_result->bodies.find(step.inputs.front());
+    const auto clicked = m_result->bodies.find(shown);
+    const core::FeatureState* state = m_result->state(step.id);
+    if ((made != shown && shown != step.inputs.front()) || input == m_result->bodies.end() ||
+        clicked == m_result->bodies.end() || state == nullptr) {
+        return QStringLiteral("other");
+    }
+    std::vector<core::PersistentRef> refs;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(clicked->second.faces, m_kernel->signatures(clicked->second.solid));
+        const auto hit =
+            std::find_if(now.faces.begin(), now.faces.end(), [&](const core::NamedLook& face) {
+                return face.id == static_cast<std::uint32_t>(faceNumber);
+            });
+        const geo::BodySignatures signatures = m_kernel->signatures(input->second.solid);
+        const core::BodyLooks before = core::describeBody(input->second.faces, signatures);
+        const auto old = hit == now.faces.end()
+                             ? before.faces.end()
+                             : std::find_if(before.faces.begin(), before.faces.end(),
+                                            [&](const core::NamedLook& face) {
+                                                return !hit->name.empty() && face.name == hit->name;
+                                            });
+        if (old == before.faces.end()) {
+            return QStringLiteral("other");
+        }
+        if (old->id > signatures.faces.size() ||
+            signatures.faces[old->id - 1].shape != geo::SignatureShape::plane) {
+            return QStringLiteral("curved");
+        }
+        const auto tilted = state->refs.find("faces");
+        if (tilted != state->refs.end() &&
+            std::any_of(tilted->second.begin(), tilted->second.end(),
+                        [&](const core::ResolvedRef& ref) { return ref.id == old->id; })) {
+            return QStringLiteral("tilted");
+        }
+        auto ref =
+            core::makeRef(before, core::ElementKind::face, old->id,
+                          core::placementOf(document, m_registry, m_result->features, old->name));
+        if (!ref) {
+            return QStringLiteral("failed");
+        }
+        refs.push_back(std::move(*ref));
+    } catch (const geo::GeometryError&) {
+        return QStringLiteral("failed");
+    }
+    const std::string slot(features::kNeutralSlot);
+    const auto present = step.refs.find(slot);
+    if (present != step.refs.end() && present->second == refs &&
+        core::datumRefOf(step) == nullptr) {
+        return QStringLiteral("same");
+    }
+    const core::FeatureId id = step.id;
+    const bool plane = core::datumRefOf(step) != nullptr;
+    m_history.beginTransaction({"setDatum", {{"type", "draft"}}});
+    bool ok = m_history.execute(core::makeSetFeatureRefs(id, slot, std::move(refs)));
+    if (ok && plane) {
+        ok = m_history.execute(core::makeSetFeatureRefs(id, std::string(core::kDatumSlot), {}));
+    }
+    if (!ok) {
+        m_history.cancelTransaction();
+        return QStringLiteral("failed");
+    }
+    finishTransaction();
+    documentChanged();
+    emit historyChanged();
+    return QStringLiteral("set");
+}
+
+QVariantList DocumentModel::draftHandles(const core::Feature& feature,
+                                         const core::FeatureState& state) const {
+    QVariantList handles;
+    const auto angle = state.params.find("angle");
+    const auto tilted = state.refs.find("faces");
+    if (angle == state.params.end() || tilted == state.refs.end() || feature.inputs.size() != 1) {
+        return handles;
+    }
+    const auto body = m_result->bodies.find(feature.inputs.front());
+    const auto first = std::find_if(tilted->second.begin(), tilted->second.end(),
+                                    [](const core::ResolvedRef& ref) { return ref.id != 0; });
+    if (body == m_result->bodies.end() || first == tilted->second.end()) {
+        return handles;
+    }
+    const core::SketchPlane* datum = nullptr;
+    if (const core::PersistentRef* named = core::datumRefOf(feature)) {
+        for (const core::Feature& helper : m_history.document().features()) {
+            const auto plane = m_result->sketches.find(helper.id);
+            if (core::namesDatumOf(*named, helper) && plane != m_result->sketches.end() &&
+                plane->second.plane) {
+                datum = &*plane->second.plane;
+            }
+        }
+        if (datum == nullptr) {
+            return handles;
+        }
+    }
+    std::optional<std::uint32_t> flat;
+    const auto neutralFace = state.refs.find(std::string(features::kNeutralSlot));
+    if (neutralFace != state.refs.end() && !neutralFace->second.empty()) {
+        flat = neutralFace->second.front().id;
+    }
+    geo::Point3d pivot;
+    geo::Point3d zero;   // from the pivot to the dot at an angle of 0: along the face
+    geo::Point3d inward; // the way a growing angle takes the dot
+    double radius = 0.0;
+    try {
+        const features::DraftNeutral neutral =
+            features::draftNeutral(*m_kernel, body->second.solid, state.params, datum, flat);
+        const geo::FaceAnchor face = m_kernel->faceAnchor(body->second.solid, first->id);
+        const geo::Bounds box = m_kernel->bounds(body->second.solid);
+        const geo::Point3d u = neutral.pull;
+        const geo::Point3d n = face.way;
+        const double square = u.x * n.x + u.y * n.y + u.z * n.z;
+        zero = {u.x - square * n.x, u.y - square * n.y, u.z - square * n.z};
+        const double length = std::hypot(zero.x, zero.y, zero.z);
+        if (length < 1e-6) {
+            return handles; // the face stands square to the pull
+        }
+        zero = {zero.x / length, zero.y / length, zero.z / length};
+        inward = {-n.x, -n.y, -n.z};
+        const auto height = [&](const geo::Point3d& p) {
+            return (p.x - neutral.point.x) * u.x + (p.y - neutral.point.y) * u.y +
+                   (p.z - neutral.point.z) * u.z;
+        };
+        // How far the body reaches along the pull, or against it if it lies behind the plane.
+        double above = 0.0;
+        double below = 0.0;
+        for (int i = 0; i < 8; ++i) {
+            const double at =
+                height({(i & 1) != 0 ? box.max.x : box.min.x, (i & 2) != 0 ? box.max.y : box.min.y,
+                        (i & 4) != 0 ? box.max.z : box.min.z});
+            above = std::max(above, at);
+            below = std::min(below, at);
+        }
+        const double reach = above > -below ? above : below;
+        const double along = zero.x * u.x + zero.y * u.y + zero.z * u.z; // positive: = length
+        const double down = height(face.point) / along;
+        pivot = {face.point.x - down * zero.x, face.point.y - down * zero.y,
+                 face.point.z - down * zero.z};
+        radius = reach / along;
+        if (radius < 0.0) {
+            radius = -radius;
+            zero = {-zero.x, -zero.y, -zero.z};
+            inward = {-inward.x, -inward.y, -inward.z};
+        }
+    } catch (const geo::GeometryError&) {
+        return handles; // the angle can still be typed
+    }
+    if (!(radius > 1e-6)) {
+        return handles;
+    }
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("angle");
+    entry[QStringLiteral("kind")] = QStringLiteral("angle");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = pivot.x;
+    entry[QStringLiteral("y")] = pivot.y;
+    entry[QStringLiteral("z")] = pivot.z;
+    entry[QStringLiteral("dx")] = zero.x;
+    entry[QStringLiteral("dy")] = zero.y;
+    entry[QStringLiteral("dz")] = zero.z;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = inward.x;
+    entry[QStringLiteral("riseDy")] = inward.y;
+    entry[QStringLiteral("riseDz")] = inward.z;
+    entry[QStringLiteral("extent")] = radius;
+    entry[QStringLiteral("value")] = angle->second.value;
+    handles.push_back(entry);
+    return handles;
 }
 
 QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
@@ -6238,6 +6485,160 @@ QString DocumentModel::shellBody(const QString& bodyId, const QVariantList& open
         values.clear(); // no grip, the wall can still be typed
     }
     return addFaceStep(bodyId, "shell", open, "openFaces", values, "shellBody", true);
+}
+
+QVariantMap DocumentModel::shellToolClick(const QString& target, const QString& bodyId,
+                                          int faceNumber, bool extend) {
+    QString body = target;
+    const auto answer = [&](const char* outcome) {
+        return QVariantMap{{QStringLiteral("outcome"), QString::fromLatin1(outcome)},
+                           {QStringLiteral("body"), body}};
+    };
+    if (!m_result || faceNumber < 1) {
+        return answer("failed");
+    }
+    if (m_calculating) {
+        return answer("busy"); // the numbers of the faces may be about to change
+    }
+    const core::Document& document = m_history.document();
+    const auto shellMaking = [&](const core::BodyId& made) -> const core::Feature* {
+        for (const core::Feature& feature : document.features()) {
+            if (feature.type == "shell" && !feature.suppressed && feature.inputs.size() == 1 &&
+                !feature.outputs.empty() && feature.outputs.front() == made) {
+                return &feature;
+            }
+        }
+        return nullptr;
+    };
+    const core::BodyId shown{bodyId.toStdString()};
+    const core::Feature* step = shellMaking(core::BodyId{target.toStdString()});
+    bool onStep = false;
+    if (step != nullptr) {
+        // The clicked body is what the step made, or what later steps made of that.
+        core::BodyId made = step->outputs.front();
+        while (made != shown) {
+            const auto consumer = document.consumerOf(made);
+            const core::Feature* next = consumer ? document.findFeature(*consumer) : nullptr;
+            if (next == nullptr || next->outputs.empty()) {
+                break;
+            }
+            made = next->outputs.front();
+        }
+        // A step that failed shows the body it works on instead.
+        onStep = made == shown || (shown == step->inputs.front() &&
+                                   !m_result->bodies.contains(step->outputs.front()));
+    }
+    if (!onStep) {
+        if (shellMaking(shown) != nullptr) {
+            body = bodyId;
+            return answer("chosen");
+        }
+        const QString made = shellBody(bodyId, {});
+        if (made.isEmpty()) {
+            return answer("failed");
+        }
+        body = made;
+        return answer("made");
+    }
+
+    const core::FeatureState* state = m_result->state(step->id);
+    const auto input = m_result->bodies.find(step->inputs.front());
+    const auto clicked = m_result->bodies.find(shown);
+    if (state == nullptr || input == m_result->bodies.end() || clicked == m_result->bodies.end()) {
+        return answer("failed");
+    }
+    if (state->status == core::FeatureStatus::warning) {
+        return answer("help");
+    }
+    const auto slot = step->refs.find("openFaces");
+    std::vector<core::PersistentRef> refs;
+    if (slot != step->refs.end()) {
+        refs = slot->second;
+    }
+    const auto resolved = state->refs.find("openFaces");
+    if (!refs.empty() &&
+        (resolved == state->refs.end() || resolved->second.size() != refs.size())) {
+        return answer("help");
+    }
+    std::vector<std::uint32_t> numbers; // of the open faces on the body the step works on
+    for (std::size_t i = 0; i < refs.size(); ++i) {
+        numbers.push_back(resolved->second[i].id);
+    }
+    const char* outcome = "failed";
+    std::map<std::string, double> anchorValues;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(clicked->second.faces, m_kernel->signatures(clicked->second.solid));
+        const auto hit =
+            std::find_if(now.faces.begin(), now.faces.end(), [&](const core::NamedLook& face) {
+                return face.id == static_cast<std::uint32_t>(faceNumber);
+            });
+        if (hit == now.faces.end() || hit->name.empty()) {
+            return answer("inner");
+        }
+        const core::BodyLooks before =
+            core::describeBody(input->second.faces, m_kernel->signatures(input->second.solid));
+        // A face of the outside, and the rim of an opening, carry the name of the face of the
+        // body the step works on.
+        const auto old =
+            std::find_if(before.faces.begin(), before.faces.end(),
+                         [&](const core::NamedLook& face) { return face.name == hit->name; });
+        if (old == before.faces.end()) {
+            return answer("inner");
+        }
+        const auto at = std::find(numbers.begin(), numbers.end(), old->id);
+        const bool isOpen = at != numbers.end();
+        const auto makeOpening = [&]() {
+            return core::makeRef(
+                before, core::ElementKind::face, old->id,
+                core::placementOf(document, m_registry, m_result->features, old->name));
+        };
+        if (isOpen && (extend || numbers.size() == 1)) {
+            if (numbers.size() == 1) {
+                return answer(extend ? "last" : "same");
+            }
+            refs.erase(refs.begin() + (at - numbers.begin()));
+            numbers.erase(at);
+            outcome = "removed";
+        } else {
+            auto ref = makeOpening();
+            if (!ref) {
+                return answer("failed");
+            }
+            if (!extend) {
+                refs.clear();
+                numbers.clear();
+            }
+            refs.push_back(std::move(*ref));
+            numbers.push_back(old->id);
+            outcome = extend ? "added" : "set";
+        }
+        // The grip stands on the first open face and points into the body.
+        const geo::FaceAnchor anchor = m_kernel->faceAnchor(input->second.solid, numbers.front());
+        anchorValues = {{"anchorX", anchor.point.x}, {"anchorY", anchor.point.y},
+                        {"anchorZ", anchor.point.z}, {"anchorDx", -anchor.way.x},
+                        {"anchorDy", -anchor.way.y}, {"anchorDz", -anchor.way.z}};
+    } catch (const geo::GeometryError&) {
+        return answer("failed");
+    }
+    const core::FeatureId id = step->id;
+    m_history.beginTransaction({"editOpenFaces", {{"count", std::to_string(refs.size())}}});
+    bool done = m_history.execute(core::makeSetFeatureRefs(id, "openFaces", std::move(refs)));
+    for (const auto& [name, value] : anchorValues) {
+        // A value that already stands there is no change.
+        const core::Feature* feature = document.findFeature(id);
+        const std::string text = digits(value);
+        if (done && feature != nullptr && feature->params.at(name).expression != text) {
+            done = m_history.execute(core::makeSetFeatureValue(id, name, text));
+        }
+    }
+    if (!done) {
+        m_history.cancelTransaction();
+        return answer("failed");
+    }
+    finishTransaction();
+    documentChanged();
+    return answer(outcome);
 }
 
 QString DocumentModel::draftFaces(const QString& bodyId, const QVariantList& faceNumbers) {
