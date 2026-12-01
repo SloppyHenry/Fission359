@@ -76,7 +76,7 @@ test("saving downloads the project and the download opens again", async ({ page 
 test("autosave keeps the work in the browser's storage", async ({ page }) => {
     const lines = collect(page);
     await page.goto(
-        `${base}/index.html?language=en&smoke-test=/tmp/autosave.png&simulate=${encodeURIComponent("put:box;autosave:;wait:6000")}`);
+        `${base}/index.html?language=en&smoke-test=/tmp/autosave.png&simulate=${encodeURIComponent("put:box;autosave:;wait:120000")}`);
     await waitFor(lines, "fission: browser storage ready");
     await waitFor(lines, "fission: browser storage written", 60_000);
     const stored = await page.evaluate(
@@ -93,7 +93,8 @@ test("autosave keeps the work in the browser's storage", async ({ page }) => {
             }));
     expect(stored.some((key) => key.startsWith("/persist/recovery/")), stored.join("\n")).toBe(true);
 
-    // After a reload the program finds the storage again and starts cleanly.
+    // The page is reloaded while the program still runs (no clean end, like a closed tab): the
+    // next start finds the storage again and offers the rescued work.
     const again = collect(page);
     await page.reload();
     await waitFor(again, "fission: browser storage ready");
