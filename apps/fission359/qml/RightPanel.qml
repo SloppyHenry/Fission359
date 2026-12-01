@@ -9,6 +9,8 @@ import Fission359.Ui
 Rectangle {
     id: root
 
+    signal collapseRequested
+
     property string stepTitle: ""
     // What is chosen: none | body (one body, or a step picked in the recipe) | bodies | part
     // (a face, an edge or a corner of one body). Each has its own set of sections.
@@ -390,6 +392,16 @@ Rectangle {
                     }
                 }
             }
+        }
+
+        IconBtn {
+            objectName: "rightPanelCollapse"
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "right"
+            tip: qsTr("Fold the right column away (%1)").arg(Qt.platform.os === "osx" ? "⌥⌘P" : qsTr("Ctrl+Alt+P"))
+            onClicked: root.collapseRequested()
         }
 
         Rectangle {

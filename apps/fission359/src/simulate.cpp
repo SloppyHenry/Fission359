@@ -1189,6 +1189,52 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             continue;
         }
+        if (kind == QLatin1String("dragitem")) {
+            // dragitem:leftPanelGrip,80 - press in the middle of the item with that object name,
+            // pull it 80 pixels to the right (negative: left) in 6 moves, let go.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const QString name = spec.value(0).trimmed();
+            const double dx = spec.value(1).toDouble();
+            delay += 350;
+            scheduleAction(delay, viewport, [window, name, dx] {
+                std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                    if (item->objectName() == name && item->isVisible()) {
+                        return item;
+                    }
+                    for (QQuickItem* child : item->childItems()) {
+                        if (QQuickItem* found = find(child)) {
+                            return found;
+                        }
+                    }
+                    return static_cast<QQuickItem*>(nullptr);
+                };
+                QQuickItem* item = find(window->contentItem());
+                if (item == nullptr) {
+                    qWarning().noquote() << QStringLiteral("no item %1 to drag").arg(name);
+                    g_simulationFailure = 5;
+                    return;
+                }
+                const QPointF start =
+                    item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                const auto send = [&](QEvent::Type type, QPointF at, Qt::MouseButton changed,
+                                      Qt::MouseButtons held) {
+                    QMouseEvent event(type, at, window->mapToGlobal(at.toPoint()), changed, held,
+                                      Qt::NoModifier);
+                    event.setTimestamp(static_cast<quint64>(QDateTime::currentMSecsSinceEpoch()));
+                    QCoreApplication::sendEvent(window, &event);
+                };
+                send(QEvent::MouseMove, start, Qt::NoButton, Qt::NoButton);
+                send(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+                constexpr int kMoves = 6;
+                for (int i = 1; i <= kMoves; ++i) {
+                    send(QEvent::MouseMove, start + QPointF(dx * i / kMoves, 0), Qt::NoButton,
+                         Qt::LeftButton);
+                }
+                send(QEvent::MouseButtonRelease, start + QPointF(dx, 0), Qt::LeftButton,
+                     Qt::NoButton);
+            });
+            continue;
+        }
         if (kind == QLatin1String("markerdrag")) {
             // markerdrag:-150,8 - press on the time marker at the end of the recipe, pull it 150
             // view pixels up in 8 moves, let go: real mouse events, as a hand would do.

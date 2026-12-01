@@ -81,7 +81,17 @@ Druckermaße bleiben in mm.
 
 ---
 
+## P25 Linke Spalte einklappen
+Die linke Spalte (Teile, Rezept) lässt sich bisher nur in der Breite ändern. Einklappen wie rechts: Knopf im Kopf, schmale
+Leiste mit Knopf zum Aufklappen, Eintrag im Menü „Ansicht“ und in der Befehlssuche, Zustand in den Einstellungen
+(`leftPanelOpen`, wie `rightPanelOpen`). Vorbereitet: `PanelGrip.qml`, `Main.qml` `columnWidth()`.
+
 ## Erledigt
+- **P24** Seitenspalten in der Breite verstellbar, rechte Spalte einklappbar (2026-11-30): Ziehgriff an der Innenkante
+  (Doppelklick = Standardbreite), Grenzen links 200–420, rechts 240–480 Pixel und höchstens ein Drittel des Fensters.
+  Rechts: Knopf im Spaltenkopf, ⌥⌘P bzw. Strg+Alt+P, „Ansicht ▸ Rechte Spalte zeigen“, Befehlssuche; eingeklappt bleibt
+  eine schmale Leiste mit Knopf, die kurz aufleuchtet, wenn etwas gewählt wird. Breiten und Zustand stehen in den
+  Einstellungen (je Benutzer, auch im Browser), nicht in der Datei. Linke Spalte einklappen: P25.
 - **P19 (Teil)** „Wert ändern“ unter einem Problem setzt den Cursor in das betroffene Feld, Text markiert (2026-11-11).
 - **P20 (Teil)** „Zuletzt geöffnet“ ist ein Untermenü, im Systemmenü und in den Menüs im Fenster (2026-11-11).
 - **P8** Lage beim Tippen nach dem Ablegen an einer Wand (2026-11-11): solange nichts anderes geschah, hält ein getipptes Maß die Unterseite an der Wand, im selben Schritt; mit benannten Maßen im Wert wird nicht nachgeführt.
