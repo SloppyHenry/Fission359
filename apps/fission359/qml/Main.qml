@@ -2428,7 +2428,9 @@ Window {
         if (items.length > 0 && items.every(item => item.kind !== "body") && items[0].bodyIndex >= 0) {
             return "part"
         }
-        return DocumentModel.stepValues.length > 0 ? "body" : "none"
+        // A step with only texts and switches (a loft: its sections and "straight edges") is
+        // shown as well, not only one with numbers.
+        return DocumentModel.stepValues.length > 0 || DocumentModel.stepTexts.length > 0 ? "body" : "none"
     }
     // What the context bar next to the selection is for: body | bodies | face | none.
     // Edges are chosen, all of one body.
