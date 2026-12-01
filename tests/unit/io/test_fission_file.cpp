@@ -11,8 +11,8 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <random>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 #include "fission/core/body_looks.h"
@@ -34,9 +34,12 @@ namespace {
 struct TempFolder {
     fs::path path;
     TempFolder() {
+        // A random number, not the process number: under WebAssembly every process has the same
+        // one, and the tests run side by side on the real disk.
         static int counter = 0;
-        path = fs::temp_directory_path() / ("fission-file-test-" + std::to_string(::getpid()) +
-                                            "-" + std::to_string(++counter));
+        path = fs::temp_directory_path() /
+               ("fission-file-test-" + std::to_string(std::random_device{}()) + "-" +
+                std::to_string(++counter));
         fs::create_directories(path);
     }
     ~TempFolder() {

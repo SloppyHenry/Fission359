@@ -14,8 +14,8 @@
 #include <fstream>
 #include <iterator>
 #include <numbers>
+#include <random>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 #include "fission/core/feature_type.h"
@@ -37,8 +37,9 @@ struct Folder {
     fs::path path;
     Folder() {
         static int counter = 0;
-        path = fs::temp_directory_path() / ("fission-export-test-" + std::to_string(::getpid()) +
-                                            "-" + std::to_string(++counter));
+        path = fs::temp_directory_path() /
+               ("fission-export-test-" + std::to_string(std::random_device{}()) + "-" +
+                std::to_string(++counter));
         fs::create_directories(path);
     }
     ~Folder() {
