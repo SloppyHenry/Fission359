@@ -11,6 +11,8 @@
 #include <cmath>
 #include <numbers>
 #include <set>
+#include <string>
+#include <vector>
 
 #include "fission/geo/occt/kernel.h"
 
@@ -42,6 +44,22 @@ std::set<std::string> rolesOf(const geo::NamedSolid& body) {
         roles.insert(face.role);
     }
     return roles;
+}
+
+// The outline through `corners`, drawn `height` up from the ground.
+geo::NamedSolid pulled(const geo::GeometryKernel& kernel, const std::vector<geo::Point2d>& corners,
+                       geo::Point2d inside, double height) {
+    std::vector<geo::SketchCurve> lines;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        lines.push_back(
+            {geo::SketchCurveKind::line, {corners[i], corners[(i + 1) % corners.size()]}});
+    }
+    return kernel.extrudeRegion(lines, inside, {}, {height, geo::ExtrudeExtent::distance, 0.0, {}});
+}
+
+// An L of 30 x 20: the lower arm 8 deep, the upright one 10 wide.
+geo::NamedSolid lShape(const geo::GeometryKernel& kernel) {
+    return pulled(kernel, {{0, 0}, {30, 0}, {30, 8}, {10, 8}, {10, 20}, {0, 20}}, {5, 4}, 10.0);
 }
 
 // Footprint of a box with round corners (mm²).
@@ -154,9 +172,9 @@ TEST_CASE("hollow: a wall that is too thick names the thinnest place and the lar
 TEST_CASE("hollow: a body that cannot be rebuilt is hollowed with a check, or refused as not sure",
           "[geometry][hollow]") {
     const auto kernel = geo::occt::makeKernel();
-    // A plate with a round hole is no box any more: the kernel's own call is used.
+    // A plate with a blind hole is no box and no extrusion: the kernel's own call is used.
     const geo::NamedSolid plate = kernel->makeBox(40, 40, 20, {0, 0, 0}, 0.0);
-    const geo::NamedSolid pin = kernel->makeCylinder(5.0, 30.0, {20, 20, -5});
+    const geo::NamedSolid pin = kernel->makeCylinder(5.0, 15.0, {20, 20, -5});
     const geo::NamedSolid holed = kernel->boolean(geo::BooleanOp::subtract, plate, {pin});
     const std::uint32_t top = flatFace(*kernel, holed, {0, 0, 1});
     try {
@@ -218,5 +236,148 @@ TEST_CASE("hollow: a box with all edges rounded never gives a valid but wrong bo
             CHECK(error.code() == geo::GeometryErrorCode::invalidInput);
             CHECK(error.subject() == "unsure");
         }
+    }
+}
+
+TEST_CASE("hollow: an L-shaped extrusion with an open top takes the formula's volume",
+          "[geometry][hollow][golden]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid body = lShape(*kernel);
+    const std::uint32_t top = flatFace(*kernel, body, {0, 0, 1});
+    const geo::NamedSolid made = kernel->hollow(body, {top}, 2.0, false, "F3/shell/inner");
+    const geo::SolidReport report = kernel->measure(made.solid);
+    CHECK(report.valid);
+    CHECK(report.solids == 1);
+    CHECK(report.shells == 1);
+    // Outline area 30*8 + 10*12 = 360. The cavity's outline: 26*4 + 6*12 = 176, plus the corner
+    // where the L turns inwards, rounded with the wall as radius: 4 - pi. It is 8 deep.
+    const double cavity = 180.0 - kPi;
+    CHECK(report.volume == Approx(360.0 * 10.0 - cavity * 8.0).epsilon(1e-9));
+    CHECK(report.boxMax.x == Approx(30.0));
+    CHECK(report.boxMax.z == Approx(10.0));
+    // Eight faces outside (the top stays as the rim) and eight of the cavity: floor, six sides,
+    // one round corner.
+    CHECK(report.faces == 16);
+    const std::set<std::string> roles = rolesOf(made);
+    CHECK(roles.size() == made.faces.size());
+    for (const geo::NamedFace& face : body.faces) {
+        CHECK(roles.count(face.role) == 1);
+    }
+}
+
+TEST_CASE("hollow: an extrusion can be closed, open at both ends or too thin for the wall",
+          "[geometry][hollow]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid body = lShape(*kernel);
+    const std::uint32_t top = flatFace(*kernel, body, {0, 0, 1});
+    const std::uint32_t bottom = flatFace(*kernel, body, {0, 0, -1});
+    const double cavity = 180.0 - kPi;
+
+    const geo::SolidReport closed =
+        kernel->measure(kernel->hollow(body, {}, 2.0, false, "F3/shell/inner").solid);
+    CHECK(closed.shells == 2);
+    CHECK(closed.volume == Approx(3600.0 - cavity * 6.0).epsilon(1e-9));
+
+    const geo::SolidReport tube =
+        kernel->measure(kernel->hollow(body, {top, bottom}, 2.0, false, "F3/shell/inner").solid);
+    CHECK(tube.shells == 1);
+    CHECK(tube.volume == Approx(3600.0 - cavity * 10.0).epsilon(1e-9));
+
+    // The lower arm is 8 deep: a wall of 5 leaves nothing of it and of the upright one.
+    try {
+        (void)kernel->hollow(body, {top}, 6.0, false, "F3/shell/inner");
+        FAIL("a wall of 6 does not fit into arms of 8 and 10");
+    } catch (const geo::GeometryError& error) {
+        CHECK(error.subject() == "thickness");
+        const double largest = error.numbers().at("maxValue");
+        CHECK(largest < 6.0);
+        CHECK(largest >= 3.9);
+        CHECK(kernel->measure(kernel->hollow(body, {top}, largest, false, "F3/shell/inner").solid)
+                  .valid);
+    }
+    // The height limits the wall of a closed body: 10 high takes less than 5.
+    const geo::NamedSolid low =
+        pulled(*kernel, {{0, 0}, {30, 0}, {30, 30}, {20, 30}, {20, 15}, {0, 15}}, {5, 5}, 4.0);
+    try {
+        (void)kernel->hollow(low, {}, 3.0, false, "F3/shell/inner");
+        FAIL("a closed body 4 high cannot take a wall of 3 below and above");
+    } catch (const geo::GeometryError& error) {
+        CHECK(error.subject() == "thickness");
+        CHECK(error.numbers().at("maxValue") == Approx(1.9));
+    }
+}
+
+TEST_CASE("hollow: a plate with a round hole keeps a wall around the hole", "[geometry][hollow]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid plate = kernel->makeBox(40, 40, 20, {0, 0, 0}, 0.0);
+    const geo::NamedSolid pin = kernel->makeCylinder(5.0, 30.0, {20, 20, -5});
+    const geo::NamedSolid holed = kernel->boolean(geo::BooleanOp::subtract, plate, {pin});
+    const std::uint32_t top = flatFace(*kernel, holed, {0, 0, 1});
+    const geo::SolidReport report =
+        kernel->measure(kernel->hollow(holed, {top}, 1.0, false, "F3/shell/inner").solid);
+    CHECK(report.valid);
+    CHECK(report.shells == 1);
+    CHECK(report.volume ==
+          Approx((1600.0 - kPi * 25.0) * 20.0 - (38.0 * 38.0 - kPi * 36.0) * 19.0).epsilon(1e-9));
+}
+
+// The acceptance case with the roundings made by the step "fillet" instead of the box's own corner
+// radius, with a wall thinner and one thicker than the radius.
+TEST_CASE("hollow: a box with its upright edges rounded takes the formula's volume",
+          "[geometry][hollow][golden]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid box = kernel->makeBox(40, 40, 20, {0, 0, 0}, 0.0);
+    std::vector<geo::BlendEdge> upright;
+    for (const geo::ElementSignature& edge : kernel->signatures(box.solid).edges) {
+        if (edge.id != 0 && std::abs(edge.direction.z) > 0.9) {
+            upright.push_back({edge.id, "e" + std::to_string(edge.id)});
+        }
+    }
+    REQUIRE(upright.size() == 4);
+    const geo::NamedSolid rounded =
+        kernel->blendEdges(box, upright, {geo::BlendKind::round, 5.0, 0.0}, "F2/fillet/round");
+    const std::uint32_t top = flatFace(*kernel, rounded, {0, 0, 1});
+    for (const double wall : {2.0, 6.0}) {
+        const geo::NamedSolid made = kernel->hollow(rounded, {top}, wall, false, "F3/shell/inner");
+        const geo::SolidReport report = kernel->measure(made.solid);
+        const double side = 40.0 - 2.0 * wall;
+        CHECK(report.valid);
+        CHECK(report.solids == 1);
+        CHECK(report.shells == 1);
+        CHECK(report.volume ==
+              Approx(footprint(40, 40, 5) * 20.0 -
+                     footprint(side, side, std::max(0.0, 5.0 - wall)) * (20.0 - wall))
+                  .epsilon(1e-6));
+        CHECK(report.faces == (wall < 5.0 ? 19 : 15));
+        CHECK(rolesOf(made).size() == made.faces.size());
+    }
+}
+
+// Only two of the corners rounded: no box with equal corners, but still an extrusion.
+TEST_CASE("hollow: two rounded corners shrink by the wall, down to sharp ones",
+          "[geometry][hollow]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid box = kernel->makeBox(40, 30, 20, {0, 0, 0}, 0.0);
+    std::vector<geo::BlendEdge> front;
+    for (const geo::ElementSignature& edge : kernel->signatures(box.solid).edges) {
+        if (edge.id != 0 && std::abs(edge.direction.z) > 0.9 && edge.centroid.y < 1.0) {
+            front.push_back({edge.id, "e" + std::to_string(edge.id)});
+        }
+    }
+    REQUIRE(front.size() == 2);
+    const geo::NamedSolid rounded =
+        kernel->blendEdges(box, front, {geo::BlendKind::round, 5.0, 0.0}, "F2/fillet/round");
+    const std::uint32_t top = flatFace(*kernel, rounded, {0, 0, 1});
+    const double corner = 1.0 - kPi / 4.0;
+    for (const double wall : {2.0, 6.0}) {
+        const geo::SolidReport report =
+            kernel->measure(kernel->hollow(rounded, {top}, wall, false, "F3/shell/inner").solid);
+        const double inner = std::max(0.0, 5.0 - wall);
+        CHECK(report.valid);
+        CHECK(report.volume ==
+              Approx((1200.0 - 2.0 * corner * 25.0) * 20.0 -
+                     ((40.0 - 2.0 * wall) * (30.0 - 2.0 * wall) - 2.0 * corner * inner * inner) *
+                         (20.0 - wall))
+                  .epsilon(1e-6));
     }
 }

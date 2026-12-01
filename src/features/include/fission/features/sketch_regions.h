@@ -40,6 +40,9 @@ struct SketchCurves {
     std::vector<std::string> ids; ///< id of curve i
 };
 
+/// One element (not a point) as the kernel takes its curve; helper lines are taken too.
+geo::SketchCurve sketchCurveOfElement(const core::SketchElement& element);
+
 /// The curves of the elements (helper lines and points are left out; the others are as the
 /// kernel gets them).
 SketchCurves sketchCurvesOf(const std::vector<core::SketchElement>& elements);

@@ -178,6 +178,9 @@ public:
     /// sketch step was made and the sketch mode is on.
     Q_INVOKABLE bool pickFace(const QString& body, int number);
     Q_INVOKABLE bool pickGround();
+    /// The click on a helper plane (AP-2.12c): the sketch lies on the plane of the helper plane
+    /// step `step` (an id) and follows it when it moves.
+    Q_INVOKABLE bool pickHelperPlane(const QString& step);
     /// "Done": ends the sketch mode. An empty sketch disappears.
     Q_INVOKABLE void finish();
     /// Esc: ends a tool, else the sketch, else the choosing of the plane.

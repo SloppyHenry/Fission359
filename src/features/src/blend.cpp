@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <vector>
 
 #include "fission/features/builtin.h"
 
@@ -19,8 +22,9 @@ namespace {
 
 using namespace fission::core;
 
-constexpr int kMaxTries = 20;     // halvings when looking for the largest size
-constexpr double kSizeStep = 0.1; // the largest size is rounded down to this (mm)
+constexpr int kMaxTries = 20;           // halvings when looking for the largest size
+constexpr double kSizeStep = 0.1;       // the largest size is rounded down to this (mm)
+constexpr std::size_t kKeptAnswers = 8; // largest sizes remembered per step type
 
 class BlendType final : public FeatureType {
 public:
@@ -35,6 +39,9 @@ public:
         if (kind_ == geo::BlendKind::chamfer) {
             // 0: the same distance on both sides.
             own.push_back({"distance2", QuantityKind::length, "0", true});
+            // The other way to say how steep the bevel is: the angle against the face the
+            // distance is measured on. 0: not used. Not together with a second distance.
+            own.push_back({"angle", QuantityKind::angle, "0", true});
         }
         // Where the handle stands: a point on the first edge and the way into the body between
         // its two faces (a unit vector, all 0 = no handle). Set when the step is made; the
@@ -60,6 +67,23 @@ public:
             issue.subject = "distance2";
             return issue;
         }
+        const auto angle = params.find("angle");
+        if (angle != params.end()) {
+            const double degrees = angle->second.value;
+            if (!std::isfinite(degrees) || degrees < 0.0 || degrees >= 90.0) {
+                FeatureIssue issue;
+                issue.code = FeatureIssueCode::parameterOutOfRange;
+                issue.subject = "angle";
+                return issue;
+            }
+            if (degrees > 0.0 && second != params.end() && second->second.value > 0.0) {
+                FeatureIssue issue;
+                issue.code = FeatureIssueCode::parameterOutOfRange;
+                issue.subject = "angle";
+                issue.numbers["secondDistance"] = second->second.value;
+                return issue;
+            }
+        }
         return std::nullopt;
     }
 
@@ -80,6 +104,8 @@ public:
         spec.size = valueOf(input.params, sizeName_.c_str());
         const auto second = input.params.find("distance2");
         spec.size2 = second != input.params.end() ? second->second.value : 0.0;
+        const auto angle = input.params.find("angle");
+        spec.angle = angle != input.params.end() ? angle->second.value : 0.0;
         const std::string prefix =
             elementName(input.feature, kind_ == geo::BlendKind::round ? "round" : "bevel");
         try {
@@ -152,15 +178,29 @@ private:
         }
     }
 
-    // The error to report: the size that failed, the largest that works (found by halving, as
-    // far as it is at least one step), where it is, and the edges concerned.
-    geo::GeometryError tooLarge(const geo::GeometryError& failed, const geo::NamedSolid& whole,
-                                const std::vector<geo::BlendEdge>& edges,
-                                const geo::BlendSpec& spec, const std::string& prefix,
-                                const ExecuteContext& context) const {
-        geo::GeometryError report(geo::GeometryErrorCode::blendTooLarge, failed.what(), sizeName_);
-        report.withNumber("given", spec.size);
-        report.withPreview(failed.preview());
+    // The largest size below `spec.size` that works, as far as it is at least one step. The
+    // search asks the kernel some twenty times, so its answer is kept: the same body, edges and
+    // other values give the same answer without asking again.
+    std::optional<double> largestSize(const geo::NamedSolid& whole,
+                                      const std::vector<geo::BlendEdge>& edges,
+                                      const geo::BlendSpec& spec, const std::string& prefix,
+                                      const ExecuteContext& context) const {
+        std::vector<std::uint32_t> ids;
+        for (const geo::BlendEdge& edge : edges) {
+            ids.push_back(edge.id);
+        }
+        const auto same = [&](const Largest& known) {
+            return known.body.data() == whole.solid.data() && known.edges == ids &&
+                   known.size2 == spec.size2 && known.angle == spec.angle;
+        };
+        {
+            const std::scoped_lock lock(mutex_);
+            const auto known = std::find_if(largest_.begin(), largest_.end(), same);
+            // A size below the kept answer failing means the answer is not the whole truth.
+            if (known != largest_.end() && known->size < spec.size) {
+                return known->size;
+            }
+        }
         double low = 0.0;
         double high = spec.size;
         for (int attempt = 0; attempt < kMaxTries && !context.cancel.stop_requested(); ++attempt) {
@@ -171,9 +211,35 @@ private:
                 high = middle;
             }
         }
-        const double largest = std::floor(low / kSizeStep) * kSizeStep;
-        if (largest >= kSizeStep && works(whole, edges, spec, largest, prefix, context)) {
-            report.withNumber("maxValue", largest);
+        const double rounded = std::floor(low / kSizeStep) * kSizeStep;
+        std::optional<double> found;
+        if (rounded >= kSizeStep && works(whole, edges, spec, rounded, prefix, context)) {
+            found = rounded;
+        }
+        // A search that was cut short knows nothing; "nothing works" depends on where it began.
+        if (found && !context.cancel.stop_requested()) {
+            const std::scoped_lock lock(mutex_);
+            std::erase_if(largest_, same);
+            if (largest_.size() >= kKeptAnswers) {
+                largest_.erase(largest_.begin());
+            }
+            largest_.push_back({whole.solid, std::move(ids), spec.size2, spec.angle, *found});
+        }
+        return found;
+    }
+
+    // The error to report: the size that failed, the largest that works (found by halving, as
+    // far as it is at least one step), where it is, and the edges concerned.
+    geo::GeometryError tooLarge(const geo::GeometryError& failed, const geo::NamedSolid& whole,
+                                const std::vector<geo::BlendEdge>& edges,
+                                const geo::BlendSpec& spec, const std::string& prefix,
+                                const ExecuteContext& context) const {
+        geo::GeometryError report(geo::GeometryErrorCode::blendTooLarge, failed.what(), sizeName_);
+        report.withNumber("given", spec.size);
+        report.withPreview(failed.preview());
+        if (const std::optional<double> largest =
+                largestSize(whole, edges, spec, prefix, context)) {
+            report.withNumber("maxValue", *largest);
         }
         std::vector<std::string> names;
         try {
@@ -195,6 +261,16 @@ private:
     std::string id_;
     geo::BlendKind kind_;
     std::string sizeName_;
+    // Answers of `largestSize`. The body is held, so its address cannot be used again meanwhile.
+    struct Largest {
+        geo::Solid body;
+        std::vector<std::uint32_t> edges;
+        double size2 = 0.0;
+        double angle = 0.0;
+        double size = 0.0;
+    };
+    mutable std::mutex mutex_; ///< Steps may be calculated off the thread that made the type.
+    mutable std::vector<Largest> largest_;
 };
 
 } // namespace

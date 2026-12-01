@@ -50,8 +50,9 @@ Rectangle {
     property string bodyColor: ""
     signal colorChosen(string color)
     // The values of one step: shown for one body and for a part of it.
+    // A step with only switches counts as well (a loft has no number, only "straight edges").
     readonly property bool showsStep: tab === "object" && (mode === "body" || mode === "part")
-                                      && stepValues.length > 0
+                                      && (stepValues.length > 0 || isLoft)
     // "More": what is rarely changed stays folded away until asked for.
     property bool moreOpen: false
     property var stepValues: []        // [{ name, label, group, expression, value, kind, error }]
@@ -100,6 +101,9 @@ Rectangle {
     signal holeScrewChosen(string size, string kind)
     // A drilled hole (AP-2.7c): the screw it is for, and what the hole is to take.
     readonly property bool isDrill: stepTexts.some(t => t.name === "kind")
+    // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
+    readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
+    readonly property bool isThread: threadSizeText !== undefined
     // What the numbers of the step say: { size, kind }, size is "" when they match no table row.
     property var holeScrew: ({ size: "", kind: "plain" })
     readonly property string drillKind: holeScrew.kind
@@ -118,6 +122,15 @@ Rectangle {
     // DocumentModel.revolveAxes) and the one that is chosen ("auto", "x", "line:L3" ...).
     signal revolveAxisChosen(string axis)
     property var revolveAxes: []
+    // The helper planes a split or mirror can lie on (AP-2.12c): see `DocumentModel.datumChoices`.
+    property var datumChoices: ({ current: -1, missing: false, planes: [] })
+    readonly property bool datumInUse: datumChoices.current >= 0 || datumChoices.missing
+    signal datumChosen(int number)
+    // The neutral plane of a draft (AP-2.6b): "" (no draft), "values", "face" or "plane".
+    property string neutralKind: ""
+    property bool pickingNeutral: false
+    signal neutralPickRequested()
+    signal neutralReset()
     readonly property bool isRevolve: stepTexts.some(t => t.name === "axis")
     readonly property string revolveAxis: stepTexts.find(t => t.name === "axis")?.value ?? "auto"
     function revolveAxisLabel(entry) {
@@ -129,11 +142,98 @@ Rectangle {
         }
         return qsTr("Upright")
     }
+    // A sweep (AP-2.3f): the paths to choose from (see DocumentModel.sweepPaths).
+    signal sweepPathChosen(string sketch, string elements)
+    property var sweepPaths: []        // [{ sketch, sketchNumber, elements, lines, closed, chosen }]
+    property string noSweepPathText: ""
+    readonly property bool isSweep: stepTexts.some(t => t.name === "pathElements")
+    function sweepPathLabel(entry) {
+        const words = qsTr("Sketch %1 – %n line(s)", "", entry.lines).arg(entry.sketchNumber)
+        return entry.closed ? qsTr("%1, closed").arg(words) : words
+    }
+    // A loft (AP-2.3g): the areas to blend (see DocumentModel.loftProfiles).
+    signal loftProfileToggled(string sketch, bool on)
+    property var loftProfiles: []      // [{ sketch, sketchNumber, regionNumber, chosen }]
+    readonly property bool isLoft: stepTexts.some(t => t.name === "sections")
+    readonly property bool loftRuled: stepTexts.some(t => t.name === "ruled" && t.value === "true")
+    function loftProfileLabel(entry) {
+        return entry.regionNumber > 0
+            ? qsTr("Sketch %1 – area %2").arg(entry.sketchNumber).arg(entry.regionNumber)
+            : qsTr("Sketch %1 – area gone").arg(entry.sketchNumber)
+    }
     // The pull of a sketch area (AP-2.3): what it does with the body the sketch lies on.
-    readonly property bool isPull: stepTexts.some(t => t.name === "region")
+    readonly property bool isPull: !isSweep && stepTexts.some(t => t.name === "region")
     readonly property string pullMode: {
         const entry = stepTexts.find(t => t.name === "mode")
         return entry !== undefined ? entry.value : "new"
+    }
+    // A button with a few words, as wide as they are.
+    component WordButton: AbstractButton {
+        id: wordButton
+
+        height: 30
+        implicitWidth: wordButtonLabel.implicitWidth + 24
+        hoverEnabled: true
+        Accessible.name: text
+
+        contentItem: Txt {
+            id: wordButtonLabel
+
+            text: wordButton.text
+            color: wordButton.checked ? Theme.accentFg : Theme.fg
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideNone
+        }
+        background: Rectangle {
+            radius: Theme.radius
+            color: wordButton.checked ? Theme.accent : wordButton.hovered ? Theme.field2 : Theme.field
+            border.width: 1
+            border.color: wordButton.checked ? Theme.accent : Theme.line
+
+            Focusring {
+                visible: wordButton.visualFocus
+            }
+        }
+    }
+
+    // What a pull, a sweep or a loft does with the body (new, joined, cut): a click goes round.
+    component ModeButton: AbstractButton {
+        id: pullModeButton
+
+        // An inline component sees nothing of the panel: the mode comes in, the click goes out.
+        property string mode: "new"
+
+        height: 30
+        implicitWidth: pullModeLabel.implicitWidth + 24
+        hoverEnabled: true
+        Accessible.name: qsTr("What the pull does")
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Click to change: new body, joined to the body, or cut out of it.")
+
+        contentItem: Txt {
+            id: pullModeLabel
+
+            text: pullModeButton.mode === "merge" ? qsTr("Joins the body")
+                  : pullModeButton.mode === "subtract" ? qsTr("Cuts out of the body")
+                  : qsTr("Makes a new body")
+            color: Theme.fg
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        background: Rectangle {
+            radius: 6
+            color: pullModeButton.hovered ? Theme.field : Theme.raise
+            border.width: 1
+            border.color: Theme.line2
+
+            Focusring {
+                visible: pullModeButton.visualFocus
+            }
+        }
     }
     function focusText() {
         wordRepeater.itemAt(0)?.focusAndSelect()
@@ -441,7 +541,31 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.axisValue !== undefined
+                visible: root.showsStep && (root.axisValue !== undefined || root.isMirror)
+                         && root.datumChoices.planes.length > 0
+                heading: qsTr("Plane")
+
+                Segmented {
+                    objectName: "datumChoice"
+                    accessibleName: qsTr("Plane")
+                    current: root.datumChoices.current
+                    model: [{ value: -1, text: qsTr("Axis") }].concat(
+                        root.datumChoices.planes.map(p => ({ value: p.value, text: qsTr("Helper plane %1").arg(p.position) })))
+                    onActivated: value => root.datumChosen(value)
+                }
+
+                Txt {
+                    visible: root.datumChoices.missing
+                    width: parent.width
+                    text: qsTr("The helper plane is gone. Choose another one or the axis.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.axisValue !== undefined && !root.datumInUse
                 heading: qsTr("Cut")
 
                 Segmented {
@@ -489,7 +613,7 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.isMirror
+                visible: root.showsStep && root.isMirror && !root.datumInUse
                 heading: qsTr("Mirror")
 
                 Txt {
@@ -642,6 +766,58 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && root.isThread
+                heading: qsTr("Thread size")
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.drillSizes
+
+                        delegate: AbstractButton {
+                            id: threadButton
+
+                            required property string modelData
+
+                            objectName: "threadSize" + modelData
+                            height: 28
+                            implicitWidth: threadLabel.implicitWidth + 14
+                            checkable: true
+                            checked: root.isThread && root.threadSizeText.value === modelData
+                            hoverEnabled: true
+                            Accessible.name: modelData
+                            onClicked: root.textCommitted("threadSize", modelData)
+
+                            contentItem: Txt {
+                                id: threadLabel
+
+                                text: threadButton.modelData
+                                color: threadButton.checked ? Theme.fg : Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: threadButton.checked ? Theme.accentSoft : (threadButton.hovered ? Theme.field : Theme.raise)
+                                border.width: 1
+                                border.color: threadButton.checked ? Theme.accentLine : Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.")
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.isDrill
                 heading: qsTr("What is the hole for?")
 
@@ -727,43 +903,103 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && root.isSweep
+                heading: qsTr("Along Path")
+
+                ModeButton {
+                    objectName: "sweepModeButton"
+                    mode: root.pullMode
+                    onClicked: root.modeCycleRequested()
+                }
+
+                Txt {
+                    text: qsTr("The path of the area")
+                    color: Theme.fg2
+                }
+
+                Repeater {
+                    model: root.sweepPaths
+
+                    delegate: Toggle {
+                        required property var modelData
+                        required property int index
+
+                        objectName: "sweepPath" + index
+                        text: root.sweepPathLabel(modelData)
+                        checked: modelData.chosen
+                        // A click on the chosen path leaves it chosen.
+                        onClicked: {
+                            checked = Qt.binding(() => modelData.chosen)
+                            root.sweepPathChosen(modelData.sketch, modelData.elements)
+                        }
+                    }
+                }
+
+                Txt {
+                    objectName: "sweepNoPath"
+                    visible: root.sweepPaths.length === 0
+                    width: parent.width
+                    text: root.noSweepPathText
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isLoft
+                heading: qsTr("Blend Between")
+
+                ModeButton {
+                    objectName: "loftModeButton"
+                    mode: root.pullMode
+                    onClicked: root.modeCycleRequested()
+                }
+
+                Txt {
+                    text: qsTr("The areas to blend")
+                    color: Theme.fg2
+                }
+
+                Repeater {
+                    model: root.loftProfiles
+
+                    delegate: Toggle {
+                        required property var modelData
+                        required property int index
+
+                        objectName: "loftProfile" + index
+                        text: root.loftProfileLabel(modelData)
+                        checked: modelData.chosen
+                        // The switch shows what the step says, also when the change is refused.
+                        onClicked: {
+                            const wanted = checked
+                            checked = Qt.binding(() => modelData.chosen)
+                            root.loftProfileToggled(modelData.sketch, wanted)
+                        }
+                    }
+                }
+
+                Toggle {
+                    objectName: "loftRuled"
+                    text: qsTr("Straight edges")
+                    checked: root.loftRuled
+                    onClicked: {
+                        const wanted = checked
+                        checked = Qt.binding(() => root.loftRuled)
+                        root.textCommitted("ruled", wanted ? "true" : "false")
+                    }
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.isPull
                 heading: qsTr("Pull")
 
-                AbstractButton {
-                    id: pullModeButton
-
+                ModeButton {
                     objectName: "pullModeButton"
-                    height: 30
-                    implicitWidth: pullModeLabel.implicitWidth + 24
-                    hoverEnabled: true
-                    Accessible.name: qsTr("What the pull does")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Click to change: new body, joined to the body, or cut out of it.")
+                    mode: root.pullMode
                     onClicked: root.modeCycleRequested()
-
-                    contentItem: Txt {
-                        id: pullModeLabel
-
-                        text: root.pullMode === "merge" ? qsTr("Joins the body")
-                              : root.pullMode === "subtract" ? qsTr("Cuts out of the body")
-                              : qsTr("Makes a new body")
-                        color: Theme.fg
-                        font.weight: Font.Medium
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    background: Rectangle {
-                        radius: 6
-                        color: pullModeButton.hovered ? Theme.field : Theme.raise
-                        border.width: 1
-                        border.color: Theme.line2
-
-                        Focusring {
-                            visible: pullModeButton.visualFocus
-                        }
-                    }
                 }
 
                 Repeater {
@@ -844,6 +1080,41 @@ Rectangle {
                         checked: root.isItalic
                         enabled: root.fontStyles.indexOf(root.styleWith(root.isBold, !root.isItalic)) >= 0
                         onClicked: root.textCommitted("style", root.styleWith(root.isBold, !root.isItalic))
+                    }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.neutralKind !== ""
+                heading: qsTr("Neutral plane")
+
+                Txt {
+                    width: parent.width
+                    text: root.datumChoices.missing ? qsTr("The helper plane is gone. Choose a face or another helper plane.")
+                          : root.neutralKind === "face" ? qsTr("A face of the body: the faces tilt about it.")
+                          : root.neutralKind === "plane" ? qsTr("A helper plane: the faces tilt about it.")
+                          : qsTr("The bottom of the body: the faces tilt about it.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    WordButton {
+                        objectName: "neutralPick"
+                        text: qsTr("Choose in the view")
+                        checked: root.pickingNeutral
+                        onClicked: root.neutralPickRequested()
+                    }
+
+                    WordButton {
+                        objectName: "neutralReset"
+                        visible: root.neutralKind !== "values"
+                        text: qsTr("Back to the bottom")
+                        onClicked: root.neutralReset()
                     }
                 }
             }

@@ -4,6 +4,7 @@
 #include "fission/features/hole_tables.h"
 
 #include <array>
+#include <cmath>
 #include <numbers>
 
 namespace fission::features {
@@ -53,6 +54,37 @@ double clearanceDiameter(const MetricScrew& screw, ClearanceFit fit) {
 
 double hexCornerWidth(double acrossFlats) {
     return acrossFlats / (std::numbers::sqrt3 / 2.0); // s / cos(30°)
+}
+
+double threadMinorDiameter(const MetricScrew& screw) {
+    return screw.nominal - 2.0 * 5.0 / 8.0 * std::sqrt(3.0) / 2.0 * screw.pitch;
+}
+
+double threadFaceDiameter(const MetricScrew& screw, ThreadSide side) {
+    return side == ThreadSide::bolt ? screw.nominal : screw.tapDrill;
+}
+
+bool threadFits(const MetricScrew& screw, double diameter, ThreadSide side) {
+    if (!std::isfinite(diameter)) {
+        return false;
+    }
+    if (side == ThreadSide::bolt) {
+        return diameter >= screw.nominal - 0.4 && diameter <= screw.nominal + 0.2;
+    }
+    return diameter >= threadMinorDiameter(screw) - 0.4 && diameter <= screw.tapDrill + 0.4;
+}
+
+const MetricScrew& nearestThread(double diameter, ThreadSide side) {
+    const MetricScrew* best = &kMetricScrews.front();
+    double gap = std::abs(threadFaceDiameter(*best, side) - diameter);
+    for (const MetricScrew& screw : kMetricScrews) {
+        const double distance = std::abs(threadFaceDiameter(screw, side) - diameter);
+        if (distance < gap) {
+            gap = distance;
+            best = &screw;
+        }
+    }
+    return *best;
 }
 
 } // namespace fission::features
