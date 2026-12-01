@@ -50,8 +50,9 @@ Rectangle {
     property string bodyColor: ""
     signal colorChosen(string color)
     // The values of one step: shown for one body and for a part of it.
+    // A step with only switches counts as well (a loft has no number, only "straight edges").
     readonly property bool showsStep: tab === "object" && (mode === "body" || mode === "part")
-                                      && stepValues.length > 0
+                                      && (stepValues.length > 0 || isLoft)
     // "More": what is rarely changed stays folded away until asked for.
     property bool moreOpen: false
     property var stepValues: []        // [{ name, label, group, expression, value, kind, error }]
