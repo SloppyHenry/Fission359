@@ -474,6 +474,11 @@ public:
     /// keeps the name and colour of the body. Returns the id of the new body, empty when the body
     /// is part of another one, an edge cannot be named again after a change, or the kind is
     /// unknown. A size that does not work is not refused here: the step shows the problem.
+    /// Shift+click while a rounding or bevel is chosen in the recipe: takes the clicked edge
+    /// into the step, or the clicked rounding out of it; one undo step. `kind` is edge | face.
+    /// Returns "added", "removed", "last" (the only edge stays), "ambiguous", "unknown",
+    /// "busy", or nothing when the click is not about the step.
+    Q_INVOKABLE QString editBlendEdges(const QString& bodyId, const QString& kind, int number);
     Q_INVOKABLE QString blendEdges(const QString& bodyId, const QVariantList& edgeNumbers,
                                    const QString& kind);
     /// Pulls a face of one body out (a flat wall) or changes the radius of a round wall (hole or
@@ -501,6 +506,39 @@ public:
     /// Returns the id of the new body, "" when the sketch step has no result.
     Q_INVOKABLE QString addRevolve(const QString& sketchStep, const QString& regionId, double u,
                                    double v);
+    /// Sweeps the region `regionId` of the sketch step `sketchStep` along a path of another sketch
+    /// (AP-2.3f, "Entlang Pfad"): one new step "sweep" and one undo step. The path is the first
+    /// chain of the sketches before the step that the kernel takes (see `sweepPaths`). Returns the
+    /// id of the new body, or "" when there is no sketch step, or no chain that starts in the
+    /// plane of the area and does not run along it.
+    Q_INVOKABLE QString addSweep(const QString& sketchStep, const QString& regionId, double u,
+                                 double v);
+    /// True when `addSweep` would find a path for the area: asked before the sketch is left.
+    Q_INVOKABLE bool canSweep(const QString& sketchStep, const QString& regionId, double u,
+                              double v) const;
+    /// The paths the sweep at `index` can follow: [{ sketch, sketchNumber (1 for the first sketch
+    /// of the recipe), elements (ids joined by ","), lines (how many), closed, chosen }].
+    Q_INVOKABLE QVariantList sweepPaths(int index) const;
+    /// Makes the sweep at `index` follow the elements `elements` (ids joined by ",") of the
+    /// sketch step `sketch`, which comes before it: one undo step (none when it follows that path
+    /// already). False when it is not such a step or no such sketch.
+    Q_INVOKABLE bool setSweepPath(int index, const QString& sketch, const QString& elements);
+    /// Blends the region `regionId` of the sketch step `sketchStep` with an area of each other
+    /// sketch in another plane (AP-2.3g, "Übergang"): one new step "loft" and one undo step. The
+    /// profiles follow the order of the sketches in the recipe; every other sketch gives its first
+    /// area without a hole, and of several sketches in one plane only the first is taken. Returns
+    /// the id of the new body, or "" when the area is not there or no other sketch can be a
+    /// partner.
+    Q_INVOKABLE QString addLoft(const QString& sketchStep, const QString& regionId, double u,
+                                double v);
+    /// True when `addLoft` would find a partner for the area: asked before the sketch is left.
+    Q_INVOKABLE bool canLoft(const QString& sketchStep, const QString& regionId) const;
+    /// The profiles the loft at `index` can blend: [{ sketch, sketchNumber (1 for the first sketch
+    /// of the recipe), regionNumber, chosen }], one for every sketch before the step with an area.
+    Q_INVOKABLE QVariantList loftProfiles(int index) const;
+    /// Takes the sketch step `sketch` into the loft at `index`, or out of it: one undo step (none
+    /// when nothing changes). At least two profiles stay. False when it cannot be done.
+    Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Removes the sketch step when nothing was drawn in it (a normal command, so that undo
@@ -633,9 +671,33 @@ public:
     Q_INVOKABLE bool setMirrorAxis(int index, int axis);
     /// The four corners (mm) of every helper plane that is calculated and shown, for the view.
     std::vector<std::array<geo::Point3d, 4>> helperPlaneCorners() const;
+    /// The nearest shown helper plane that the ray meets inside its square (AP-2.12c): the id of
+    /// its step and how far along the ray (mm), nothing when it meets none.
+    struct HelperPlaneHit {
+        QString step;
+        double distance = 0.0;
+    };
+    std::optional<HelperPlaneHit> helperPlaneHit(const geo::Point3d& origin,
+                                                 const geo::Point3d& direction) const;
+    /// Starts a sketch on the helper plane of the step `stepId` (AP-2.12c): the sketch holds the
+    /// step as a reference, no coordinates. Returns the id of the sketch step, empty when that
+    /// step is no helper plane that is calculated and switched on.
+    Q_INVOKABLE QString addSketchOnHelperPlane(const QString& stepId);
+    /// The helper planes a split or mirror step can lie on (AP-2.12c): `planes` (earlier helper
+    /// planes: `value` = number of the step, `position` = place in the recipe, 1-based, and
+    /// `distance`), `current` (the number of the chosen one, -1 for the axes) and `missing` (a
+    /// chosen helper plane that is gone).
+    Q_INVOKABLE QVariantMap datumChoices(int index) const;
+    /// Puts a split or mirror step on the helper plane with this step number, or back on the axes
+    /// (number < 0): one step of the history.
+    Q_INVOKABLE bool setDatum(int index, int number);
     /// Drills an M3 hole (3.4 mm, 10 mm deep) into the middle of a flat face: a new step.
     /// Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString drillHole(const QString& bodyId, int faceNumber);
+    /// Cuts a real metric thread into a round face (AP-2.7e): the outside of a pin becomes a
+    /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
+    /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
+    Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
     /// Sets a drilled hole (step `index`) for a metric screw from the tables: `size` like "M3",
     /// `kind` one of plain (clearance hole), counterbore, countersink, nutTrap, tapDrill. One
     /// step of the history. False when the step is no hole or size or kind are unknown.
@@ -650,11 +712,32 @@ public:
     /// are left open; none given leaves the top open (the most common wish; a body without a flat
     /// top is hollowed closed). Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString shellBody(const QString& bodyId, const QVariantList& openFaces);
+    /// A click on a face while the tool "Hollow out" is on. `target` is the body of the hollowing
+    /// step worked on ("" if none yet). A click on that body chooses what is left open: alone the
+    /// clicked face, with `extend` it is added or taken away (anywhere on the rim of an opening);
+    /// one undo step each. A click on another body hollows it with the top open, a hollowed body
+    /// is only taken over. Returns { outcome, body }: `body` is the new target, `outcome` is
+    /// "made", "chosen", "set", "added", "removed", "same", "last" (the only opening stays),
+    /// "inner" (not a face of the outside), "help" (the step needs help first), "busy" or
+    /// "failed".
+    Q_INVOKABLE QVariantMap shellToolClick(const QString& target, const QString& bodyId,
+                                           int faceNumber, bool extend);
     /// Drafts faces by 3 degrees about a neutral plane at the bottom of the body, the mould pulled
     /// upwards: a new step. No faces given means the sides (flat faces that stand upright and
     /// round walls around the vertical). Returns the id of the new body, empty when nothing can be
     /// done.
     Q_INVOKABLE QString draftFaces(const QString& bodyId, const QVariantList& faceNumbers);
+    /// A face was clicked as the neutral plane of the draft step at `index`: the faces then tilt
+    /// about that face, the mould pulled square to it into the body (one undo step). Returns
+    /// "set", "same", "curved" (not flat), "tilted" (one of the faces the step tilts), "other"
+    /// (not a face of the body the step works on), "busy" or "failed".
+    Q_INVOKABLE QString setDraftNeutralFace(int index, const QString& bodyId, int faceNumber);
+    /// The same with the helper plane made by the step `helperStep`, which must come before the
+    /// draft. `setDatum(index, -1)` brings back the plane the step was made with.
+    Q_INVOKABLE bool setDraftNeutralPlane(int index, const QString& helperStep);
+    /// What the draft step at `index` tilts about: "values" (as made: the bottom of the body),
+    /// "face" or "plane"; empty for any other step.
+    Q_INVOKABLE QString draftNeutralKind(int index) const;
     /// "Round all vertical edges" of a body. A fresh box (made by a box step, not turned, with
     /// square corners) gets its corner radius set, which keeps it a basic shape; any other body
     /// gets a rounding step on its vertical edges. One undo step either way. Returns the id of
@@ -792,7 +875,8 @@ private:
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
-                        bool allowNone = false);
+                        bool allowNone = false,
+                        const std::map<std::string, std::string>& texts = {});
     void setCalculating(bool calculating);
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
@@ -809,6 +893,10 @@ private:
     QVariantList buildStepValues() const;
     QVariantList buildStepTexts() const;
     QVariantList buildStepHandles() const;
+    /// The arc grip for the angle of a draft step, placed on the first face it tilts.
+    QVariantList draftHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
+                         core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
     std::pair<double, double> freeSpot() const;
     static std::uint64_t meshKey(const core::BodyResult& body) noexcept;

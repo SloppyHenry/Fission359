@@ -10,6 +10,8 @@
 #include <cmath>
 #include <numbers>
 
+#include "fission/core/datum_ref.h"
+
 #include "../naming/refs_support.h"
 
 using Catch::Approx;
@@ -176,4 +178,103 @@ TEST_CASE("draft: the sides of a box tilted by 5 degrees keep their names", "[dr
 
     REQUIRE(world.document.setFeatureValue(step, "angle", "0"));
     CHECK(world.run().state(step)->status == core::FeatureStatus::error);
+}
+
+namespace {
+
+std::vector<core::PersistentRef> sidesOf(RefWorld& world, const core::RecomputeResult& result,
+                                         const core::FeatureId& box) {
+    std::vector<core::PersistentRef> sides;
+    for (const char* role : {"/left", "/right", "/front", "/back"}) {
+        sides.push_back(
+            world.pick(result, box, core::ElementKind::face, faceNamed(world, result, box, role)));
+    }
+    return sides;
+}
+
+} // namespace
+
+TEST_CASE("draft: a face of the body as the neutral plane keeps its size", "[draft]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("20", "20", "10");
+    const core::RecomputeResult first = world.run();
+    const core::FeatureId step =
+        stepOn(world, "draft", box, "faces", sidesOf(world, first, box), {{"angle", "5"}});
+    REQUIRE(world.document.setFeatureRefs(
+        step, "neutral",
+        {world.pick(first, box, core::ElementKind::face, faceNamed(world, first, box, "/top"))}));
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(step) != nullptr);
+    INFO(why(result, step));
+    REQUIRE(result.state(step)->status == core::FeatureStatus::ok);
+    // The mould is pulled from the top into the body: the top stays, the bottom is narrower.
+    const double bottom = 20.0 - 2.0 * 10.0 * std::tan(5.0 * kPi / 180.0);
+    const auto report = world.kernel->measure(result.bodies.at(world.bodyOf(step)).solid);
+    CHECK(report.volume ==
+          Approx(10.0 / 3.0 * (400.0 + bottom * bottom + 20.0 * bottom)).epsilon(1e-6));
+    double topArea = 0.0;
+    double bottomArea = 0.0;
+    for (const core::NamedLook& face : world.looksOf(result, step).faces) {
+        if (face.name == "F1/box/top") {
+            topArea = face.look.size;
+        } else if (face.name == "F1/box/bottom") {
+            bottomArea = face.look.size;
+        }
+    }
+    CHECK(topArea == Approx(400.0).epsilon(1e-6));
+    CHECK(bottomArea == Approx(bottom * bottom).epsilon(1e-6));
+
+    // The face follows the body: a higher box keeps its top, too.
+    REQUIRE(world.document.setFeatureValue(box, "height", "20"));
+    const core::RecomputeResult higher = world.run();
+    CHECK(higher.state(step)->status == core::FeatureStatus::ok);
+    const double lower = 20.0 - 2.0 * 20.0 * std::tan(5.0 * kPi / 180.0);
+    CHECK(world.kernel->measure(higher.bodies.at(world.bodyOf(step)).solid).volume ==
+          Approx(20.0 / 3.0 * (400.0 + lower * lower + 20.0 * lower)).epsilon(1e-6));
+}
+
+TEST_CASE("draft: a helper plane as the neutral plane, gone it asks for help", "[draft]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("20", "20", "10");
+    core::FeatureDraft plane = core::defaultDraft(*world.registry.find("helperPlane"));
+    plane.params.at("distance").expression = "5";
+    const core::FeatureId helper = *world.document.addFeature(std::move(plane));
+    const core::RecomputeResult first = world.run();
+    const core::FeatureId step =
+        stepOn(world, "draft", box, "faces", sidesOf(world, first, box), {{"angle", "5"}});
+    REQUIRE(world.document.setFeatureRefs(step, std::string(core::kDatumSlot),
+                                          {core::datumRefTo(*world.document.findFeature(helper))}));
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(step) != nullptr);
+    INFO(why(result, step));
+    REQUIRE(result.state(step)->status == core::FeatureStatus::ok);
+    // At half the height the section stays 20 x 20: narrower above, wider below.
+    const double t = std::tan(5.0 * kPi / 180.0);
+    const auto report = world.kernel->measure(result.bodies.at(world.bodyOf(step)).solid);
+    CHECK(report.volume == Approx(4000.0 + 4.0 * t * t * 250.0 / 3.0).epsilon(1e-6));
+    CHECK(report.boxMax.x == Approx(10.0 + 5.0 * t).epsilon(1e-6));
+
+    REQUIRE(world.document.setFeatureSuppressed(helper, true));
+    const core::RecomputeResult gone = world.run();
+    CHECK(gone.state(step)->status == core::FeatureStatus::warning);
+    REQUIRE(gone.state(step)->issue.has_value());
+    CHECK(gone.state(step)->issue->code == core::FeatureIssueCode::referenceNeedsHelp);
+}
+
+TEST_CASE("draft: a curved face is refused as the neutral plane", "[draft]") {
+    RefWorld world;
+    const core::FeatureId box = world.add("cylinder", {{"radius", "8"}, {"height", "10"}});
+    const core::RecomputeResult first = world.run();
+    const core::FeatureId step = stepOn(
+        world, "draft", box, "faces",
+        {world.pick(first, box, core::ElementKind::face, faceNamed(world, first, box, "/side"))},
+        {{"angle", "5"}});
+    REQUIRE(world.document.setFeatureRefs(
+        step, "neutral",
+        {world.pick(first, box, core::ElementKind::face, faceNamed(world, first, box, "/side"))}));
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(step) != nullptr);
+    CHECK(result.state(step)->status == core::FeatureStatus::error);
+    REQUIRE(result.state(step)->issue.has_value());
+    CHECK(result.state(step)->issue->subject == "neutral");
 }

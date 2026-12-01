@@ -78,6 +78,12 @@ NamedSolid offsetFacesNamed(const NamedSolid& solid, const std::vector<std::uint
 /// The cutting tool of a hole (see `GeometryKernel::makeHoleTool`). Throws GeometryError.
 NamedSolid makeHoleToolNamed(const HoleToolSpec& spec);
 
+/// The facts of a round face (see `GeometryKernel::roundFace`). Throws GeometryError.
+RoundFace roundFaceOf(const Solid& solid, std::uint32_t faceId);
+
+/// The cutting tool of a thread (see `GeometryKernel::makeThreadTool`). Throws GeometryError.
+NamedSolid makeThreadToolNamed(const ThreadToolSpec& spec);
+
 /// Turns a flat face about a hinge line (see `GeometryKernel::tiltFace`). Throws GeometryError.
 NamedSolid tiltFaceNamed(const NamedSolid& solid, std::uint32_t faceId, Point3d pivot, Point3d axis,
                          double degrees);

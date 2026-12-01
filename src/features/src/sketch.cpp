@@ -6,6 +6,7 @@
 #include <cmath>
 #include <memory>
 
+#include "fission/core/datum_ref.h"
 #include "fission/core/sketch_solve.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/error.h"
@@ -76,7 +77,15 @@ public:
                                      "sketch: the elements are not usable", "sketch");
         }
         const auto onFace = input.feature.refs.find("plane");
-        if (onFace != input.feature.refs.end() && !onFace->second.empty()) {
+        if (datumRefOf(input.feature) != nullptr) {
+            // On a helper plane (AP-2.12c): the sketch lies where that step puts its plane.
+            if (input.datum == nullptr) {
+                throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                         "sketch: the helper plane is not there",
+                                         std::string(kDatumSlot));
+            }
+            sketch.plane = *input.datum;
+        } else if (onFace != input.feature.refs.end() && !onFace->second.empty()) {
             const auto found = input.refs.find("plane");
             if (input.inputs.empty() || found == input.refs.end() || found->second.empty() ||
                 found->second.front().kind != ElementKind::face) {

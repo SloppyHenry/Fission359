@@ -40,6 +40,15 @@ class SelectionController : public QObject {
     Q_PROPERTY(QVariantMap hover READ hover NOTIFY hoverChanged)
     /// True if exactly one face is chosen (the view can look at it squarely).
     Q_PROPERTY(bool singleFaceChosen READ singleFaceChosen NOTIFY changed)
+    /// Shift+click may change the edges of the rounding or bevel chosen in the recipe (false
+    /// while a click means something else: measuring, choosing again).
+    Q_PROPERTY(bool editsEdges MEMBER m_editsEdges NOTIFY editsEdgesChanged)
+    /// A tool asks for faces (hollowing, the neutral plane of a draft): only faces can be picked,
+    /// a click on one is handed over with `facePicked` and the choice stays as it is.
+    Q_PROPERTY(bool picksFaces READ picksFaces WRITE setPicksFaces NOTIFY picksFacesChanged)
+    /// With `picksFaces`: a click on a helper plane that nothing of a body hides is handed over
+    /// with `helperPlanePicked` (the neutral plane of a draft).
+    Q_PROPERTY(bool picksPlanes MEMBER m_picksPlanes NOTIFY picksPlanesChanged)
 
 public:
     explicit SelectionController(DocumentModel* model, QObject* parent = nullptr);
@@ -54,6 +63,8 @@ public:
     void setFilter(const QString& name);
     QVariantMap hover() const { return m_hover; }
     bool singleFaceChosen() const;
+    bool picksFaces() const noexcept { return m_picksFaces; }
+    void setPicksFaces(bool picks);
 
     /// Narrows what the 3D view hands over to `filter`, whatever the person chose to select
     /// (the sketch mode: only faces, or nothing). Without a value the chosen filter is back.
@@ -74,10 +85,21 @@ signals:
     void changed();
     void filterChanged();
     void hoverChanged();
+    void editsEdgesChanged();
+    void picksFacesChanged();
+    /// A face was clicked while `picksFaces` is set; `extend` is Shift+click.
+    void facePicked(const QString& bodyId, int faceNumber, bool extend);
+    void picksPlanesChanged();
+    /// A helper plane was clicked while `picksPlanes` is set; `step` made it.
+    void helperPlanePicked(const QString& step);
+    /// A Shift+click was about the edges of the chosen rounding or bevel; see
+    /// `DocumentModel::editBlendEdges` for `outcome`.
+    void blendEdgesEdited(const QString& outcome);
     /// A plain click on nothing (the bed, the background): the view lets go of what is open.
     void emptyClicked();
 
 private:
+    void onLeftClicked(double x, double y);
     void onPicked(int intent, bool extend, const QString& body, int kind, int number);
     void onHover(const QString& body, int kind, int number);
     void onRubberBand(const QRectF& area, bool extend);
@@ -88,6 +110,7 @@ private:
     /// After every change of the choice: light it up, and follow it with the recipe's step.
     void choiceChanged();
     void showInView();
+    core::SelectionFilter viewportFilter() const;
     std::optional<core::SelectionItem> itemFor(const QString& body, core::SelectableKind kind,
                                                std::uint32_t number) const;
     static QString kindName(core::SelectableKind kind);
@@ -97,6 +120,10 @@ private:
     std::optional<core::SelectionFilter> m_filterOverride;
     core::Selection m_selection;
     QVariantMap m_hover;
+    bool m_editsEdges = true;
+    bool m_picksFaces = false;
+    bool m_picksPlanes = false;
+    bool m_planeTaken = false;    ///< the last click was a helper plane: its pick says nothing
     bool m_followingStep = false; ///< the recipe's step is being set from here (no echo)
 };
 

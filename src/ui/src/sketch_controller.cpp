@@ -349,6 +349,22 @@ bool SketchController::pickGround() {
     return true;
 }
 
+bool SketchController::pickHelperPlane(const QString& step) {
+    if (m_mode != Mode::picking || m_model == nullptr) {
+        return false;
+    }
+    if (m_selection != nullptr) {
+        m_selection->clear();
+    }
+    const QString id = m_model->addSketchOnHelperPlane(step);
+    if (id.isEmpty()) {
+        emit notice(QStringLiteral("faceUnusable"));
+        return false;
+    }
+    beginOn(id);
+    return true;
+}
+
 void SketchController::beginOn(const QString& stepId) {
     m_step = stepId;
     m_mode = Mode::sketching;
@@ -1512,6 +1528,27 @@ void SketchController::applyPickFilter() {
 }
 
 void SketchController::onClicked(double x, double y) {
+    if (m_mode == Mode::picking && m_viewport != nullptr && m_model != nullptr) {
+        // A helper plane is clickable too (AP-2.12c). It counts when nothing of a body is in
+        // front of it; the click on a face behind it goes on to the face.
+        const auto ray = m_viewport->rayAt(x, y);
+        if (!ray) {
+            return;
+        }
+        const auto plane =
+            m_model->helperPlaneHit({ray->origin.x(), ray->origin.y(), ray->origin.z()},
+                                    {ray->direction.x(), ray->direction.y(), ray->direction.z()});
+        if (!plane) {
+            return;
+        }
+        if (const auto body = m_viewport->bodyPointAt(x, y)) {
+            if (static_cast<double>((body->point - ray->origin).length()) < plane->distance) {
+                return;
+            }
+        }
+        pickHelperPlane(plane->step);
+        return;
+    }
     if (m_mode != Mode::sketching || !m_planeReady || m_viewport == nullptr) {
         return;
     }
