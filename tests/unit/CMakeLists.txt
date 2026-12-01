@@ -22,6 +22,7 @@ set(_core_tests
   core/test_resolve.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
+  naming/test_blend_scenarios.cpp
   naming/test_random.cpp
   naming/test_sensitivity.cpp
   features/test_primitives.cpp
@@ -34,24 +35,32 @@ set(_core_tests
   features/test_pattern_step.cpp
   features/test_mirror_step.cpp
   features/test_helper_plane.cpp
+  features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
+  features/test_thread_step.cpp
   features/test_shell_draft.cpp
   features/test_text_feature.cpp
   features/test_import.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
+  features/test_sweep_feature.cpp
+  features/test_sweep_paths.cpp
+  features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
+  io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
   geometry/test_hole_tool.cpp
+  geometry/test_thread_tool.cpp
   geometry/test_rotation.cpp
   geometry/test_booleans_gal.cpp
   geometry/test_signatures.cpp
+  geometry/test_blend_cases.cpp
   geometry/test_blends.cpp
   geometry/test_faces.cpp
   geometry/test_stretch.cpp
@@ -69,6 +78,8 @@ set(_core_tests
   geometry/test_sketch_regions.cpp
   geometry/test_extrude.cpp
   geometry/test_revolve.cpp
+  geometry/test_sweep.cpp
+  geometry/test_loft.cpp
   geometry/test_pattern.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp

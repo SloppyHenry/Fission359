@@ -4,6 +4,7 @@
 #include "fission/ui/handle_controller.h"
 
 #include <QVector3D>
+#include <QtMath>
 
 #include <algorithm>
 #include <array>
@@ -115,6 +116,46 @@ QVector3D riseOf(const QVariantMap& handle) {
            QVector3D(static_cast<float>(handle["riseDx"].toDouble()),
                      static_cast<float>(handle["riseDy"].toDouble()),
                      static_cast<float>(handle["riseDz"].toDouble()));
+}
+
+/// An arc grip (kind "angle"): `x, y, z` is the pivot, `dx..` leads to the dot at an angle of
+/// 0, `riseDx..` is where it goes as the angle grows, `extent` is the radius, the value is in
+/// degrees. The point at `degrees` on that arc.
+QVector3D arcPoint(const QVariantMap& handle, double degrees) {
+    const QVector3D pivot =
+        vectorOf(handle, QStringLiteral("x"), QStringLiteral("y"), QStringLiteral("z"));
+    const QVector3D zero =
+        vectorOf(handle, QStringLiteral("dx"), QStringLiteral("dy"), QStringLiteral("dz"));
+    const QVector3D side = vectorOf(handle, QStringLiteral("riseDx"), QStringLiteral("riseDy"),
+                                    QStringLiteral("riseDz"));
+    const double turned = qDegreesToRadians(degrees);
+    return pivot + static_cast<float>(handle["extent"].toDouble()) *
+                       (static_cast<float>(std::cos(turned)) * zero +
+                        static_cast<float>(std::sin(turned)) * side);
+}
+
+bool isAngle(const QVariantMap& handle) {
+    return handle["kind"].toString() == QLatin1String("angle");
+}
+
+/// The track of an arc grip: the two legs of the angle and the arc a little beyond them.
+void drawArc(render::HandleGraphics& graphics, const QVariantMap& handle, double degrees,
+             const QColor& line, const QColor& halo) {
+    constexpr double kBeyond = 20.0; // degrees the track reaches past both legs
+    constexpr int kPieces = 24;
+    const QVector3D pivot =
+        vectorOf(handle, QStringLiteral("x"), QStringLiteral("y"), QStringLiteral("z"));
+    const double from = std::min(0.0, degrees) - kBeyond;
+    const double to = std::max(0.0, degrees) + kBeyond;
+    for (const double leg : {0.0, degrees}) {
+        graphics.lines.push_back({pivot, arcPoint(handle, leg), 1.0F, line});
+    }
+    for (int i = 0; i < kPieces; ++i) {
+        const QVector3D a = arcPoint(handle, from + (to - from) * i / kPieces);
+        const QVector3D b = arcPoint(handle, from + (to - from) * (i + 1) / kPieces);
+        graphics.lines.push_back({a, b, 3.5F, halo});
+        graphics.lines.push_back({a, b, 1.5F, line});
+    }
 }
 
 double lengthOf(const QPointF& v) {
@@ -331,6 +372,15 @@ void HandleController::refresh() {
                                                               m_dragSign * m_dragTravel);
             }
             raw.startWorld = raw.atWorld - raw.axisWorld * static_cast<float>(extent);
+            if (isAngle(raw.handle)) {
+                // The dot goes round the pivot; it grows along the tangent of the arc.
+                raw.atWorld = arcPoint(raw.handle, raw.value);
+                raw.startWorld = arcPoint(raw.handle, 0.0);
+                raw.axisWorld = (arcPoint(raw.handle, raw.value + 90.0) -
+                                 vectorOf(raw.handle, QStringLiteral("x"), QStringLiteral("y"),
+                                          QStringLiteral("z")))
+                                    .normalized();
+            }
             raw.at = onScreen(raw.atWorld);
             raw.start = onScreen(raw.startWorld);
             const QPointF step = onScreen(raw.atWorld + raw.axisWorld) - raw.at;
@@ -673,6 +723,9 @@ void HandleController::refresh() {
                        place.edgeStartWorld, place.edgeEndWorld, place.bandStartWorld,
                        place.bandEndWorld, place.tick, static_cast<int>(i), axis,
                        entry["role"].toString(), compact);
+            if (isAngle(raw.handle) && m_mode == QLatin1String("size")) {
+                drawArc(graphics, raw.handle, raw.value, m_colours.ink, m_colours.fill);
+            }
         }
     }
     graphics.append(m_snapMarks);
@@ -906,6 +959,16 @@ bool HandleController::beginDrag(int index, double x, double y) {
     m_dragTravel = way.length();
     m_dragParameter = world["parameter"].toString();
     m_dragIndex = index;
+    // An arc grip: the pointer is laid on the way the dot goes as the angle grows; how far it
+    // went across gives the angle.
+    m_dragRadius = isAngle(world) ? world["extent"].toDouble() : 0.0;
+    if (m_dragRadius > 0.0) {
+        m_dragOrigin = arcPoint(world, m_dragStartValue);
+        m_dragAxis = vectorOf(world, QStringLiteral("riseDx"), QStringLiteral("riseDy"),
+                              QStringLiteral("riseDz"))
+                         .normalized();
+        m_dragTravel = 1.0;
+    }
 
     // The pointer is laid on the plane through the axis that faces the viewer most; an axis
     // that points at the viewer is dragged on the screen (AxisDrag).
@@ -929,6 +992,9 @@ bool HandleController::beginDrag(int index, double x, double y) {
 void HandleController::beginSnap(const QVariantMap& world) {
     clearSnap();
     m_snapAxis = -1;
+    if (isAngle(world)) {
+        return; // an angle has only its own steps
+    }
     // Only the size of a shape along a bed axis catches, and only a face that stands still in the
     // other directions: not a turned body, not a sphere (its radius also lifts the handle), not
     // the details (a corner radius, a wall).
@@ -1031,10 +1097,19 @@ double HandleController::dragTo(double x, double y) {
     // The value the pointer asks for: it catches on the points of the others; where it catches on
     // none it rests on the grid of the moment. Shift: free, no catching and no grid.
     const bool free = snappingSuppressed();
-    const double step = free ? 0.0 : m_viewport->snapStepFor(m_dragPixelsPerMillimetre);
+    const bool angle = m_dragRadius > 0.0;
+    // An angle rests on whole degrees.
+    const double step = free    ? 0.0
+                        : angle ? 1.0
+                                : m_viewport->snapStepFor(m_dragPixelsPerMillimetre);
     m_viewport->setSnapGridStep(
-        free ? 0.0 : interaction::snapGridDisplayStep(step, m_dragPixelsPerMillimetre));
-    const double asked = m_dragStartValue + m_dragSign * *moved / m_dragTravel;
+        free || angle ? 0.0 : interaction::snapGridDisplayStep(step, m_dragPixelsPerMillimetre));
+    double asked = m_dragStartValue + m_dragSign * *moved / m_dragTravel;
+    if (angle) {
+        const double across = std::sin(qDegreesToRadians(m_dragStartValue)) + *moved / m_dragRadius;
+        asked = std::clamp(qRadiansToDegrees(std::asin(std::clamp(across, -1.0, 1.0))),
+                           -kSteepestAngle, kSteepestAngle);
+    }
     const std::optional<double> caught = snappedValue(asked);
     if (!caught && !m_snapMarks.empty()) {
         m_snapMarks = {};

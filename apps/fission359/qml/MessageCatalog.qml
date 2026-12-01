@@ -74,7 +74,7 @@ QtObject {
     /// never as a dialog.
     function sketchNotice(code, number) {
         switch (code) {
-        case "curvedFace": return qsTr("Sketches only go on flat faces. Tip: helper planes come later.")
+        case "curvedFace": return qsTr("Sketches only go on flat faces. Tip: a helper plane gives you any plane you need.")
         case "faceUnusable": return qsTr("This face cannot be drawn on. Choose another flat face or the ground plane.")
         case "needsHelp": return qsTr("This sketch has no plane at the moment. Its face may be gone: choose it again in the recipe.")
         case "collinear": return qsTr("These points lie on one straight line, so no circle or arc fits through them. Click another point.")
@@ -96,6 +96,10 @@ QtObject {
         case "edgeTaken": return qsTr("This edge is taken over already.")
         case "edgesSome": return qsTr("Some edges of this face cannot be taken over yet. The others are in the sketch.")
         case "linked": return qsTr("This edge follows the body. Let go of the link to change it.")
+        case "noSweepPath": return qsTr("No path fits this area yet. In another sketch, draw lines, arcs or a curve that start in the plane of the area and leave it at an angle, then use “Along Path”.")
+        case "noLoftPartner": return qsTr("In another plane, draw a second closed shape, then use “Blend Between”.")
+        case "loftKeepTwo": return qsTr("A blend needs at least two areas. Switch on another one first.")
+        case "loftNoArea": return qsTr("This sketch has no closed area without a hole to blend.")
         case "regionsFailed": return qsTr("The closed areas of this sketch could not be worked out. Move a point a little, or take away the last element. You can keep drawing.")
         case "mirrorAxis": return qsTr("Click a line or a helper line as the mirror axis.")
         case "copiesNone": return qsTr("Nothing was added: the copies would lie exactly on elements that are there already.")
@@ -266,7 +270,8 @@ QtObject {
             return []
         }
         const entry = entries[problem.code]
-        const ids = entry ? entry.actions : ["hideStep"]
+        // A helper plane that is gone is replaced in the panel of the step, not by a click.
+        const ids = problem.field === "datum" ? ["hideStep"] : entry ? entry.actions : ["hideStep"]
         const largest = problem.numbers ? problem.numbers.maxValue : undefined
         const extra = []
         if (largest !== undefined && largest > 0 && problem.field !== "") {
@@ -310,6 +315,9 @@ QtObject {
         }
         switch (problem.code) {
         case "referenceNeedsHelp":
+            if (problem.field === "datum") {
+                return qsTr("The helper plane is gone.")
+            }
             switch (problem.reason) {
             case "consumed":
                 return problem.step !== undefined
@@ -322,14 +330,56 @@ QtObject {
             }
         case "parameterOutOfRange":
         case "kernelRejected":
+            if (problem.field === "threadSize") {
+                return qsTr("The thread size does not fit the face.")
+            }
+            if (problem.field === "round") {
+                return qsTr("A thread needs a round face.")
+            }
             if (problem.field === "unsure") {
                 return qsTr("Hollowing did not work for sure.")
+            }
+            if (problem.field === "datum") {
+                return qsTr("The helper plane does not cut the body.")
+            }
+            if (problem.field === "neutral") {
+                return qsTr("The neutral plane is not flat.")
             }
             if (problem.field === "basePlane" || problem.field === "plane" || problem.field === "sketch") {
                 return qsTr("This sketch has no plane.")
             }
             if (problem.field === "edges") {
                 return qsTr("An edge of this sketch cannot be followed.")
+            }
+            if (problem.field === "pathMissing") {
+                return qsTr("A line of the path is gone.")
+            }
+            if (problem.field === "pathBroken") {
+                return qsTr("The path is not one connected line.")
+            }
+            if (problem.field === "pathStart") {
+                return qsTr("The path does not start at the area.")
+            }
+            if (problem.field === "pathParallel") {
+                return qsTr("The path runs along the area.")
+            }
+            if (problem.field === "pathSelfCross") {
+                return qsTr("The body would cut itself.")
+            }
+            if (problem.field === "regionHole") {
+                return qsTr("This area has a hole.")
+            }
+            if (problem.field === "region" && step && step.type === "loft") {
+                return qsTr("An area of the blend is gone.")
+            }
+            if (problem.field === "loftSamePlane") {
+                return qsTr("Two areas lie in the same plane.")
+            }
+            if (problem.field === "loftFailed") {
+                return qsTr("These shapes cannot be joined cleanly.")
+            }
+            if (problem.field === "loftTooFew" || problem.field === "sections") {
+                return qsTr("There are not enough areas to blend.")
             }
             if (problem.field === "axisMissing") {
                 return qsTr("The line to turn about is gone.")
@@ -401,12 +451,18 @@ QtObject {
         case "fontNotFound":
             return qsTr("The font “%1” is not on this computer. Choose another font.").arg(problem.field)
         case "parameterOutOfRange":
+            if (step && step.type === "chamfer" && problem.field === "angle") {
+                return problem.numbers && problem.numbers.secondDistance !== undefined
+                    ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
+                    : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
+            }
             switch (problem.field) {
             case "text": return qsTr("Type some text.")
             case "cornerRadius": return qsTr("The corners are too round for this size.")
             case "sides":
             case "points": return qsTr("Use a whole number from 3 to 64.")
             case "wall": return qsTr("The wall must be thinner than the radius.")
+            case "clearance": return qsTr("The play of a thread lies between 0 and 0.5 mm.")
             case "tubeRadius": return qsTr("The tube must be thinner than the ring radius.")
             case "innerRadius": return qsTr("The notches must lie closer to the middle than the tips.")
             case "topRadius": return qsTr("The top radius cannot be negative.")
@@ -416,6 +472,54 @@ QtObject {
             default: return qsTr("%1 must be bigger than zero.").arg(valueLabel(problem.field))
             }
         case "kernelRejected":
+            if (problem.field === "threadSize") {
+                const nums = problem.numbers || {}
+                const across = nums.diameter !== undefined ? Number(nums.diameter).toLocaleString(Qt.locale(), "f", 2) : "?"
+                const better = nums.suggestedNominal !== undefined ? "M" + Number(nums.suggestedNominal).toLocaleString(Qt.locale("C"), "g", 3) : ""
+                if (nums.fits === 1) {
+                    return nums.nut === 1
+                        ? qsTr("This hole is %1 mm wide. That suits a nut thread %2: choose %2 in the panel.").arg(across).arg(better)
+                        : qsTr("This pin is %1 mm thick. That suits a bolt thread %2: choose %2 in the panel.").arg(across).arg(better)
+                }
+                return nums.nut === 1
+                    ? qsTr("This hole is %1 mm wide, no size from M2 to M12 fits. The nearest is %2: make the hole as wide as its core hole.").arg(across).arg(better)
+                    : qsTr("This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.").arg(across).arg(better)
+            }
+            if (problem.field === "round") {
+                return qsTr("A thread can only be cut into a round face: the outside of a pin or the wall of a hole. Choose such a face again.")
+            }
+            if (problem.field === "pathMissing") {
+                return qsTr("A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.")
+            }
+            if (problem.field === "pathBroken") {
+                return qsTr("The lines of the path do not form one chain: they must meet end to end, without a fork. Join them or leave one out.")
+            }
+            if (problem.field === "pathStart") {
+                return qsTr("The path has to start in the plane of the area, and it is not moved for you. Move the start of the path onto the plane of the area.")
+            }
+            if (problem.field === "pathParallel") {
+                return qsTr("At its start the path runs along the plane of the area, so there is nothing to sweep. Let the path leave the area at an angle.")
+            }
+            if (problem.field === "pathSelfCross") {
+                return qsTr("Along this path the body would run into itself. Make the area smaller, or the bends wider or further apart.")
+            }
+            if (problem.field === "regionHole") {
+                return step && step.type === "loft"
+                    ? qsTr("An area with a hole cannot be blended yet. Choose areas without a hole.")
+                    : qsTr("An area with a hole cannot be swept yet. Choose an area without a hole.")
+            }
+            if (problem.field === "region" && step && step.type === "loft") {
+                return qsTr("A closed area of this blend is no longer in its sketch. Close the shape again, or switch to the areas of other sketches.")
+            }
+            if (problem.field === "loftSamePlane") {
+                return qsTr("Two areas that follow each other lie in the same plane, so there is nothing between them. Move one sketch to another plane or switch it off.")
+            }
+            if (problem.field === "loftFailed") {
+                return qsTr("The shapes cannot be joined cleanly; try shapes with the same number of corners.")
+            }
+            if (problem.field === "loftTooFew" || problem.field === "sections") {
+                return qsTr("A blend needs at least two areas. Switch on another one.")
+            }
             if (problem.field === "axisMissing") {
                 return qsTr("The line this turn is about was removed from the sketch. Choose another line or an axis.")
             }
@@ -425,6 +529,9 @@ QtObject {
             if (problem.field === "axis") {
                 return qsTr("The area lies on both sides of the axis. Put the area on one side of the axis, or choose another axis.")
             }
+            if (problem.field === "datum") {
+                return qsTr("The helper plane does not touch the body, so there is nothing to split. Change its distance in the panel so that it passes through the body, or choose another plane.")
+            }
             if (problem.field === "position") {
                 return step && step.type === "stretch"
                     ? qsTr("There is no place here without a rounding or a hole. Choose the place yourself: move the cutting plane to a flat stretch.")
@@ -432,6 +539,9 @@ QtObject {
             }
             if (problem.field === "face") {
                 return qsTr("This face cannot be moved this way. Choose another face or another tool.")
+            }
+            if (problem.field === "neutral") {
+                return qsTr("Choose a flat face or a helper plane as the neutral plane in the panel of this step.")
             }
             if (problem.field === "plane") {
                 return qsTr("Sketches only go on flat faces. Choose a flat face or the ground plane.")
@@ -444,6 +554,9 @@ QtObject {
             }
             return qsTr("The shape cannot be built with these values. Try changing a value a little.")
         case "referenceNeedsHelp": {
+            if (problem.field === "datum") {
+                return qsTr("The helper plane this step lies on is gone or switched off. Switch it on again, undo its removal, or choose another plane in the panel of this step.")
+            }
             const what = problem.kind === "edge" ? qsTr("edge") : qsTr("face")
             switch (problem.reason) {
             case "split": return qsTr("The %1 was split into pieces, so I cannot tell which one you meant. Choose it again.").arg(what)

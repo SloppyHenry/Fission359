@@ -50,6 +50,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "fission/core/datum_ref.h"
 #include "fission/core/version.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/geo/occt/layer.h"
@@ -560,23 +561,29 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         if (kind == QLatin1String("expectsketchplane")) {
             // expectsketchplane:face - the last sketch step of the recipe lies on a face of a
             // body (it reads the body and points at the face); expectsketchplane:ground - on a
-            // plane of the bed.
+            // plane of the bed; expectsketchplane:helper - on a helper plane (AP-2.12c).
             const QString where = action.mid(colon + 1).trimmed();
             delay += 500;
             scheduleAction(delay, viewport, [model, where] {
                 bool found = false;
                 bool onFace = false;
+                bool onHelper = false;
                 for (const fission::core::Feature& step : model->document().features()) {
                     if (step.type == "sketch") {
                         found = true;
-                        onFace = step.refs.contains("plane") && !step.inputs.empty();
+                        onHelper = fission::core::datumRefOf(step) != nullptr;
+                        onFace = !onHelper && step.refs.contains("plane") && !step.inputs.empty();
                     }
                 }
-                if (!found || onFace != (where == QLatin1String("face"))) {
+                const QString actual = onHelper ? QStringLiteral("helper")
+                                       : onFace ? QStringLiteral("face")
+                                                : QStringLiteral("ground");
+                if (!found || actual != where) {
                     qWarning().noquote()
                         << QStringLiteral("expected a sketch on the %1; found %2")
-                               .arg(where, found ? (onFace ? QStringLiteral("a face")
-                                                           : QStringLiteral("the ground"))
+                               .arg(where, found ? (onHelper ? QStringLiteral("a helper plane")
+                                                    : onFace ? QStringLiteral("a face")
+                                                             : QStringLiteral("the ground"))
                                                  : QStringLiteral("no sketch"));
                     g_simulationFailure = 13;
                 }
@@ -634,6 +641,48 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 if (!hold) {
                     emit viewport->leftReleased(to.x(), to.y(), true);
                 }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("sketchpick")) {
+            // sketchpick:F1/box/right - while a flat face or the ground is being asked for, the
+            // face with this name is chosen, through the same path as a click on it.
+            const QString name = action.mid(colon + 1).trimmed();
+            delay += 500;
+            scheduleAction(delay, viewport, [model, sketch, name] {
+                if (const auto result = model->result(); sketch != nullptr && result) {
+                    for (const auto& [id, body] : result->bodies) {
+                        for (const auto& face : body.faces) {
+                            if (QString::fromStdString(face.name).endsWith(name) &&
+                                sketch->pickFace(QString::fromStdString(id.value),
+                                                 static_cast<int>(face.faceId))) {
+                                return;
+                            }
+                        }
+                    }
+                }
+                qWarning().noquote()
+                    << QStringLiteral("sketchpick: no flat face is named \"%1\"").arg(name);
+                g_simulationFailure = 17;
+            });
+            continue;
+        }
+        if (kind == QLatin1String("sketchpickplane")) {
+            // sketchpickplane:2 - while a plane is being asked for, the helper plane at that
+            // place of the recipe (from 1) is chosen, through the same path as a click on it
+            // (AP-2.12c). Fails when that step is no helper plane that can be used.
+            const int place = action.mid(colon + 1).trimmed().toInt();
+            delay += 500;
+            scheduleAction(delay, viewport, [model, sketch, place] {
+                const auto& features = model->document().features();
+                if (sketch != nullptr && place >= 1 && place <= static_cast<int>(features.size()) &&
+                    sketch->pickHelperPlane(QString::fromStdString(
+                        features[static_cast<std::size_t>(place - 1)].id.value))) {
+                    return;
+                }
+                qWarning().noquote()
+                    << QStringLiteral("sketchpickplane: step %1 is no helper plane").arg(place);
+                g_simulationFailure = 17;
             });
             continue;
         }
@@ -961,6 +1010,19 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("recipestep")) {
+            // recipestep:0 - choose that step of the recipe (from 0), also one without a body.
+            const int step = action.mid(colon + 1).trimmed().toInt();
+            delay += 350;
+            scheduleAction(delay, viewport, [model, step] {
+                model->selectStep(step);
+                if (model->currentStep() != step) {
+                    qWarning().noquote() << QStringLiteral("no step %1 to choose").arg(step);
+                    g_simulationFailure = 4;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("align")) {
             // align:x,min - click the point of the tool Move that lines the chosen bodies up
             // along x (or y, z): min | centre | max.
@@ -1084,9 +1146,32 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                         g_simulationFailure = 5;
                         return;
                     }
-                    const QPointF scene =
-                        item->mapToScene(QPointF(item->width() / 3, item->height() / 2));
                     const bool press = type == QEvent::MouseButtonPress;
+                    const QPointF inItem(item->width() / 3, item->height() / 2);
+                    // Further down in a list that scrolls (the panel on the right): scroll there
+                    // first, as a hand would, or the click would land outside the window.
+                    for (QQuickItem* list = item->parentItem(); press && list != nullptr;
+                         list = list->parentItem()) {
+                        if (!list->inherits("QQuickFlickable")) {
+                            continue;
+                        }
+                        const double y = item->mapToItem(list, inItem).y();
+                        if (y < 0 || y > list->height()) {
+                            const double end = std::max(
+                                0.0, list->property("contentHeight").toDouble() - list->height());
+                            list->setProperty("contentY",
+                                              std::clamp(list->property("contentY").toDouble() + y -
+                                                             list->height() / 2,
+                                                         0.0, end));
+                        }
+                    }
+                    const QPointF scene = item->mapToScene(inItem);
+                    if (!QRectF(0, 0, window->width(), window->height()).contains(scene)) {
+                        qWarning().noquote()
+                            << QStringLiteral("item %1 lies outside the window").arg(name);
+                        g_simulationFailure = 5;
+                        return;
+                    }
                     const auto send = [&](QEvent::Type kindOfEvent, Qt::MouseButton changed,
                                           Qt::MouseButtons held) {
                         QMouseEvent event(kindOfEvent, scene, window->mapToGlobal(scene.toPoint()),
@@ -1664,6 +1749,15 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 }
                 if (kind == QLatin1String("put") || kind == QLatin1String("puthole")) {
                     placement->add(shape, kind == QLatin1String("puthole"));
+                    return;
+                }
+                // clickmm:-10,0,20 / shiftclickmm:... - a click at the place of the view where
+                // that point of the room (mm) is shown.
+                if ((kind == QLatin1String("clickmm") || kind == QLatin1String("shiftclickmm")) &&
+                    numbers.size() >= 3) {
+                    viewport->requestPick(Viewport3D::PickIntent::click,
+                                          viewport->project(numbers[0], numbers[1], numbers[2]),
+                                          kind.startsWith(QLatin1String("shift")));
                     return;
                 }
                 if (numbers.size() >= 2) {
