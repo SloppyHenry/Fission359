@@ -225,6 +225,8 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "choice menu of the 3D view), snap:off (snapping off as "
             "with Shift held; snap:on), grid:0.1 (the step of "
             "snapping in mm, 0 = automatic), "
+            "clickmm:-10,0,20 (click where that point of the room is shown; shiftclickmm: with "
+            "Shift held), "
             "distance:left,5 (type 5 into the distance measure on that side of the chosen "
             "body: left, right, front or back), selectall (choose every body), step:2 (choose the "
             "body of that step, from 0), align:x,min "

@@ -474,6 +474,11 @@ public:
     /// keeps the name and colour of the body. Returns the id of the new body, empty when the body
     /// is part of another one, an edge cannot be named again after a change, or the kind is
     /// unknown. A size that does not work is not refused here: the step shows the problem.
+    /// Shift+click while a rounding or bevel is chosen in the recipe: takes the clicked edge
+    /// into the step, or the clicked rounding out of it; one undo step. `kind` is edge | face.
+    /// Returns "added", "removed", "last" (the only edge stays), "ambiguous", "unknown",
+    /// "busy", or nothing when the click is not about the step.
+    Q_INVOKABLE QString editBlendEdges(const QString& bodyId, const QString& kind, int number);
     Q_INVOKABLE QString blendEdges(const QString& bodyId, const QVariantList& edgeNumbers,
                                    const QString& kind);
     /// Pulls a face of one body out (a flat wall) or changes the radius of a round wall (hole or
@@ -862,6 +867,8 @@ private:
     QVariantList buildStepValues() const;
     QVariantList buildStepTexts() const;
     QVariantList buildStepHandles() const;
+    void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
+                         core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
     std::pair<double, double> freeSpot() const;
     static std::uint64_t meshKey(const core::BodyResult& body) noexcept;

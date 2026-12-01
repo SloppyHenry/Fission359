@@ -11,8 +11,10 @@
 #include <QCoreApplication>
 #include <QVariantMap>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
+#include <vector>
 
 #include "fission/geo/occt/kernel.h"
 #include "fission/ui/document_model.h"
@@ -183,4 +185,146 @@ TEST_CASE("blend edges: the grip over an edge says where it stands", "[ui][blend
     CHECK_FALSE(f.model->edgeAnchor(f.body, 0).value("valid").toBool());
     CHECK_FALSE(f.model->edgeAnchor(f.body, 9999).value("valid").toBool());
     CHECK_FALSE(f.model->edgeAnchor(QStringLiteral("nobody"), 1).value("valid").toBool());
+}
+
+namespace {
+
+struct Spot {
+    int number = 0;
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+};
+
+// The upright edges of `body`, with where they are.
+std::vector<Spot> upright(const Blend& f, const QString& body) {
+    std::vector<Spot> spots;
+    for (const QVariant& number : f.model->edgesOf(body, QStringLiteral("vertical"), 0)) {
+        const QVariantMap at = f.model->edgeAnchor(body, number.toInt());
+        spots.push_back(
+            {number.toInt(), at["x"].toDouble(), at["y"].toDouble(), at["z"].toDouble()});
+    }
+    return spots;
+}
+
+// The upright edges that are still sharp corners of the 20 mm box, and the ones beside a
+// rounding (they are on one side of the box only).
+std::vector<Spot> edgesWith(const Blend& f, const QString& body, int extremes) {
+    const std::vector<Spot> all = upright(f, body);
+    double minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const Spot& s : all) {
+        minX = std::min(minX, s.x);
+        maxX = std::max(maxX, s.x);
+        minY = std::min(minY, s.y);
+        maxY = std::max(maxY, s.y);
+    }
+    std::vector<Spot> found;
+    for (const Spot& s : all) {
+        const int sides = (std::abs(s.x - minX) < 1e-6 || std::abs(s.x - maxX) < 1e-6 ? 1 : 0) +
+                          (std::abs(s.y - minY) < 1e-6 || std::abs(s.y - maxY) < 1e-6 ? 1 : 0);
+        if (sides == extremes) {
+            found.push_back(s);
+        }
+    }
+    return found;
+}
+
+struct Rounded : Blend {
+    Rounded() {
+        const QVariantList edges = model->edgesOf(body, QStringLiteral("vertical"), 0);
+        round = model->blendEdges(body, {edges.first()}, QStringLiteral("fillet"));
+        model->waitForCalculation();
+        model->selectStep(1);
+    }
+    QString edit(int number, const char* kind = "edge") {
+        const QString outcome = model->editBlendEdges(round, QString::fromLatin1(kind), number);
+        model->waitForCalculation();
+        UNSCOPED_INFO("clicked " << kind << " " << number << ": " << outcome.toStdString());
+        return outcome;
+    }
+    QString round;
+};
+
+} // namespace
+
+TEST_CASE("blend edges: Shift+click takes an edge in and a rounding out, one undo step each",
+          "[ui][blend]") {
+    Rounded f;
+    REQUIRE_FALSE(f.round.isEmpty());
+    REQUIRE(edgesWith(f, f.round, 2).size() == 3);
+    const int start = f.model->historyPosition();
+
+    // The only edge of the step stays.
+    const std::vector<Spot> beside = edgesWith(f, f.round, 1);
+    REQUIRE(beside.size() == 2);
+    CHECK(f.edit(beside.front().number) == "last");
+    CHECK(f.model->historyPosition() == start);
+
+    CHECK(f.edit(edgesWith(f, f.round, 2).front().number) == "added");
+    CHECK(f.model->historyPosition() == start + 1);
+    CHECK(f.model->currentStep() == 1);
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(edgesWith(f, f.round, 2).size() == 2);
+    CHECK(edgesWith(f, f.round, 1).size() == 4);
+
+    CHECK(f.edit(edgesWith(f, f.round, 1).front().number) == "removed");
+    CHECK(f.model->historyPosition() == start + 2);
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(edgesWith(f, f.round, 2).size() == 3);
+
+    f.model->undo();
+    f.model->waitForCalculation();
+    CHECK(edgesWith(f, f.round, 2).size() == 2);
+    f.model->undo();
+    f.model->waitForCalculation();
+    CHECK(edgesWith(f, f.round, 2).size() == 3);
+    CHECK(f.model->historyPosition() == start);
+}
+
+TEST_CASE("blend edges: other clicks are left alone", "[ui][blend]") {
+    Rounded f;
+    const std::vector<Spot> corners = edgesWith(f, f.round, 2);
+    REQUIRE_FALSE(corners.empty());
+    const int start = f.model->historyPosition();
+    CHECK(f.edit(99999) == "");
+    CHECK(f.model->editBlendEdges(QStringLiteral("nobody"), QStringLiteral("edge"), 1) == "");
+    CHECK(f.model->editBlendEdges(f.round, QStringLiteral("vertex"), 1) == "");
+    // Another step, or none, chosen in the recipe: Shift+click chooses as usual.
+    f.model->selectStep(0);
+    CHECK(f.edit(corners.front().number) == "");
+    f.model->selectStep(-1);
+    CHECK(f.edit(corners.front().number) == "");
+    CHECK(f.model->historyPosition() == start);
+}
+
+TEST_CASE("blend edges: the grip follows its edge when the body changes", "[ui][blend]") {
+    Rounded f;
+    REQUIRE(f.model->stepHandles().size() == 1);
+    const double before = f.model->stepHandles().first().toMap()["z"].toDouble();
+    const double stored = f.value(1, "anchorZ");
+
+    f.model->selectStep(0);
+    f.model->setStepValue(0, QStringLiteral("height"), QStringLiteral("50"));
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    REQUIRE(f.model->stepHandles().size() == 1);
+    // The middle of an upright edge is half way up: 15 mm higher than before.
+    CHECK(f.model->stepHandles().first().toMap()["z"].toDouble() == Approx(before + 15.0));
+    // Only the showing follows: the values of the step are as they were.
+    CHECK(f.value(1, "anchorZ") == Approx(stored));
+}
+
+TEST_CASE("blend edges: Shift+click on the strip of a rounding takes it out", "[ui][blend]") {
+    Rounded f;
+    REQUIRE(f.edit(edgesWith(f, f.round, 2).front().number) == "added");
+    // Of the eight faces only the two strips are about the step; one of them is enough here.
+    int removed = 0;
+    for (int face = 1; face <= 8 && removed == 0; ++face) {
+        const QString outcome = f.edit(face, "face");
+        const bool expected = outcome.isEmpty() || outcome == "removed";
+        CHECK(expected);
+        removed += outcome == "removed" ? 1 : 0;
+    }
+    CHECK(removed == 1);
+    CHECK(edgesWith(f, f.round, 2).size() == 3);
 }

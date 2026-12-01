@@ -50,11 +50,13 @@ enum class BlendKind {
 };
 
 /// How big the rounding or bevel is (mm). A chamfer with `size2` > 0 is cut `size` into the one
-/// face and `size2` into the other; 0 means the same on both.
+/// face and `size2` into the other; 0 means the same on both. A chamfer with `angle` > 0 (degrees,
+/// below 90) is cut `size` into the one face at that angle to it; not together with `size2`.
 struct BlendSpec {
     BlendKind kind = BlendKind::round;
     double size = 1.0;
     double size2 = 0.0;
+    double angle = 0.0;
 };
 
 /// A place on a face and the way the face looks out of the body there (unit vector): where the

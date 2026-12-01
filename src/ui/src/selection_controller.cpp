@@ -149,6 +149,15 @@ void SelectionController::onPicked(int intent, bool extend, const QString& body,
     }
     const std::optional<core::SelectionItem> hit =
         itemFor(body, kindOf(kind), static_cast<std::uint32_t>(number));
+    if (what == Viewport3D::PickIntent::click && extend && hit && m_editsEdges &&
+        !m_filterOverride && m_model &&
+        (hit->kind == core::SelectableKind::edge || hit->kind == core::SelectableKind::face)) {
+        const QString outcome = m_model->editBlendEdges(body, kindName(hit->kind), number);
+        if (!outcome.isEmpty()) {
+            emit blendEdgesEdited(outcome);
+            return; // the choice stays as it is: the step stays chosen
+        }
+    }
     const bool different = what == Viewport3D::PickIntent::click
                                ? m_selection.click(hit, extend)
                                : m_selection.doubleClick(hit, extend);

@@ -3,8 +3,8 @@
 
 // Helpers for the tests of persistent references (AP-2.10c/d): a document with the built-in
 // steps plus the test step `markFace`, which paints nothing and only checks that its reference
-// is found again. It stands in for the steps that will use references (fillet, drill; AP-2.4,
-// AP-2.5, AP-2.7).
+// is found again. It stands in for any step that uses a reference, so that face references can be
+// judged too; roundings and bevels are judged with the real steps (test_blend_scenarios.cpp).
 
 #pragma once
 

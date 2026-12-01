@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <numbers>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -813,6 +814,42 @@ TEST_CASE("a sketch on a helper plane survives saving and opening", "[io][helper
     REQUIRE(result.has_value());
     REQUIRE(result->bodies.size() == 1);
     CHECK(world.kernel->bounds(result->bodies.begin()->second.solid).min.z == Approx(30.0));
+}
+
+TEST_CASE("the angle of a bevel survives saving and opening", "[io][blend]") {
+    World world;
+    TempFolder folder;
+    Document document(1008);
+    const FeatureId box = *document.addFeature(defaultDraft(*world.registry.find("box")));
+    RecomputeCache cache;
+    const auto first = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(first.has_value());
+    const BodyId body = document.findFeature(box)->outputs.front();
+    const BodyResult& made = first->bodies.at(body);
+    const BodyLooks looks = describeBody(made.faces, world.kernel->signatures(made.solid));
+    const auto ref =
+        makeRef(looks, ElementKind::edge, looks.edges.front().id,
+                placementOf(document, world.registry, first->features, looks.edges.front().name));
+    REQUIRE(ref.has_value());
+    FeatureDraft draft = defaultDraft(*world.registry.find("chamfer"));
+    draft.inputs = {body};
+    draft.refs["edges"] = {*ref};
+    draft.params.at("angle").expression = "30";
+    REQUIRE(document.addFeature(std::move(draft)));
+
+    const fs::path file = folder.path / "bevel.fission";
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-30T12:00:00Z"}).ok);
+    const OpenResult opened = open(file);
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.document->features().back().params.at("angle").expression == "30");
+    RecomputeCache again;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, again);
+    REQUIRE(result.has_value());
+    // A cube of 20 mm, cut 2 mm along one face at 30 degrees along one of its edges.
+    const BodyId bevelled = opened.document->features().back().outputs.front();
+    CHECK(world.kernel->measure(result->bodies.at(bevelled).solid).volume ==
+          Approx(8000.0 - 0.5 * 2.0 * 2.0 * std::tan(std::numbers::pi / 6.0) * 20.0));
 }
 
 TEST_CASE("a loft step survives saving and opening", "[io][loft]") {

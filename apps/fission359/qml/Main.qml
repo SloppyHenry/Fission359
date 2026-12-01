@@ -204,10 +204,40 @@ Window {
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
+            : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
+                ? qsTr("Shift+click an edge to round it too, or a rounding to take it away.")
+                : qsTr("Shift+click an edge to bevel it too, or a bevel to take it away."))
             : root.hoverText !== "" ? root.hoverText
             : Selection.count > 0 ? toolCatalog.find(root.tool).hint
             : DocumentModel.bodies.length === 0 ? qsTr("Start with a shape: open “Shapes” in the toolbar, or press %1 and say what you want to build.").arg(primaryKey + "K")
             : root.navigationText
+
+    // The type of the rounding or bevel chosen in the recipe ("" otherwise): Shift+click in
+    // the view then changes its edges (AP-2.5b).
+    readonly property string chosenBlend: {
+        const step = DocumentModel.currentStep >= 0 ? DocumentModel.recipe[DocumentModel.currentStep] : undefined
+        return step !== undefined && !step.suppressed && (step.type === "fillet" || step.type === "chamfer")
+            ? step.type : ""
+    }
+    Binding {
+        target: Selection
+        property: "editsEdges"
+        value: !Measure.enabled && !DocumentModel.repairing && !Sketch.engaged && !root.seating
+    }
+    Connections {
+        target: Selection
+
+        function onBlendEdgesEdited(outcome) {
+            switch (outcome) {
+            case "added": root.showHint(qsTr("Edge added. Undo takes it back.")); break
+            case "removed": root.showHint(qsTr("Edge taken away. Undo brings it back.")); break
+            case "last": root.showHint(qsTr("The last edge stays. To remove the whole step, delete it in the recipe.")); break
+            case "ambiguous": root.showHint(qsTr("Two edges meet here. Click the strip of the one you mean.")); break
+            case "busy": root.showHint(qsTr("Still calculating. Click again in a moment.")); break
+            default: root.showHint(qsTr("This edge cannot be added to this step."))
+            }
+        }
+    }
 
     // The hint line of the sketch mode: what the tool in use wants next (AP-2.1c1).
     readonly property string sketchHint: {
@@ -2262,6 +2292,7 @@ Window {
         case "suppress": return qsTr("%1 step hidden").arg(typeLabel(step.type))
         case "unsuppress": return qsTr("%1 step shown").arg(typeLabel(step.type))
         case "pickAgain": return qsTr("%1 step: chose again").arg(typeLabel(step.type))
+        case "editEdges": return qsTr("%1 step: edges changed").arg(typeLabel(step.type))
         case "nameBody": return qsTr("Body renamed to “%1”").arg(step.value)
         case "colorBody": return step.count !== undefined ? qsTr("Colour of %n body(ies) changed", "", Number(step.count)) : qsTr("Colour of %1 changed").arg(body)
         case "showBody": return qsTr("%1 shown").arg(body)
