@@ -23,3 +23,13 @@ and is kept as it was written; the test expects format 4 for it.
 
 `v5/mirror.fission` is the first file with a step `mirror` (AP-2.8c): a 10 mm cube mirrored at x = 30
 with the original kept.
+
+`v5/sweep.fission` is the first file with a step `sweep` (AP-2.3, "Entlang Pfad"): a 10 × 4 mm
+rectangle swept along a path of two lines (30 and 20 mm) drawn in a second sketch.
+
+`v5/loft.fission` is the first file with a step `loft` (AP-2.3, "Übergang"): two circles (radius
+10 and 4, 20 mm apart) blended with straight faces.
+
+`v5/helper_plane_use.fission` is the first file with a step that lies on a helper plane (AP-2.12c):
+a helper plane 12 mm above the ground, a 20 × 10 mm rectangle sketched on it (the sketch holds the
+reference `F1/helperPlane/plane` in the slot `datum`, no coordinates) and pulled 15 mm up.

@@ -7,7 +7,9 @@
 #include <cmath>
 #include <memory>
 
+#include "fission/core/datum_ref.h"
 #include "fission/features/builtin.h"
+#include "fission/features/draft_neutral.h"
 
 #include "primitives.h"
 
@@ -118,7 +120,7 @@ public:
 
     std::vector<ParamSpec> parameters() const override {
         // The neutral plane: a point on it and the way the mould is pulled (set when the step is
-        // made). The angle is typed.
+        // made). A face or a helper plane named by the step takes their place (draft_neutral.h).
         std::vector<ParamSpec> own{{"angle", QuantityKind::angle, "3"}};
         for (const char* name : {"neutralX", "neutralY", "neutralZ"}) {
             own.push_back({name, QuantityKind::length, "0"});
@@ -148,13 +150,17 @@ public:
         }
         const FeatureOutput& body = input.inputs.front();
         const geo::NamedSolid whole{body.solid, body.faces};
-        const auto at = [&](const char* x, const char* y, const char* z) {
-            return geo::Point3d{valueOf(input.params, x), valueOf(input.params, y),
-                                valueOf(input.params, z)};
-        };
-        geo::NamedSolid made = context.kernel.draftFaces(
-            whole, faces, at("neutralX", "neutralY", "neutralZ"), at("pullX", "pullY", "pullZ"),
-            valueOf(input.params, "angle"));
+        if (datumRefOf(input.feature) != nullptr && input.datum == nullptr) {
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                     "draft: the helper plane is not there",
+                                     std::string(kDatumSlot));
+        }
+        const std::vector<std::uint32_t> flat = idsOf(input, kNeutralSlot.data());
+        const DraftNeutral neutral =
+            draftNeutral(context.kernel, body.solid, input.params, input.datum,
+                         flat.empty() ? std::nullopt : std::optional<std::uint32_t>(flat.front()));
+        geo::NamedSolid made = context.kernel.draftFaces(whole, faces, neutral.point, neutral.pull,
+                                                         valueOf(input.params, "angle"));
         FeatureResult result;
         result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
                                   std::move(made.faces), std::move(made.history)});
@@ -170,7 +176,8 @@ public:
     }
 
     bool passesOnNames() const override { return true; }
-    // An arc grip for the angle does not exist yet: it is typed in the panel.
+    // The arc grip for the angle stands on a face of the body, which the values do not know: the
+    // interface places it from the geometry.
     std::vector<HandleSpec> handles(const ResolvedParams&) const override { return {}; }
 };
 
@@ -184,5 +191,42 @@ std::unique_ptr<const core::FeatureType> makeDraftType() {
     return std::make_unique<DraftType>();
 }
 } // namespace detail
+
+DraftNeutral draftNeutral(const geo::GeometryKernel& kernel, const geo::Solid& body,
+                          const core::ResolvedParams& params, const core::SketchPlane* datum,
+                          std::optional<std::uint32_t> face) {
+    const auto at = [&](const char* x, const char* y, const char* z) {
+        return geo::Point3d{valueOf(params, x), valueOf(params, y), valueOf(params, z)};
+    };
+    if (datum != nullptr) {
+        const geo::Point3d point = datum->origin();
+        geo::Point3d pull = datum->normal();
+        const geo::Bounds box = kernel.bounds(body);
+        const double towards = (0.5 * (box.min.x + box.max.x) - point.x) * pull.x +
+                               (0.5 * (box.min.y + box.max.y) - point.y) * pull.y +
+                               (0.5 * (box.min.z + box.max.z) - point.z) * pull.z;
+        if (towards < -1e-9) {
+            pull = {-pull.x, -pull.y, -pull.z};
+        }
+        return {point, pull};
+    }
+    if (face) {
+        const geo::BodySignatures looks = kernel.signatures(body);
+        if (*face < 1 || *face > looks.faces.size() ||
+            looks.faces[*face - 1].shape != geo::SignatureShape::plane) {
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                     "draft: the neutral face is not flat",
+                                     std::string(kNeutralSlot));
+        }
+        const geo::FaceAnchor anchor = kernel.faceAnchor(body, *face);
+        return {anchor.point, {-anchor.way.x, -anchor.way.y, -anchor.way.z}};
+    }
+    geo::Point3d pull = at("pullX", "pullY", "pullZ");
+    const double length = std::hypot(pull.x, pull.y, pull.z);
+    if (length > 1e-9) {
+        pull = {pull.x / length, pull.y / length, pull.z / length};
+    }
+    return {at("neutralX", "neutralY", "neutralZ"), pull};
+}
 
 } // namespace fission::features

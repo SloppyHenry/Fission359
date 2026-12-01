@@ -69,6 +69,12 @@ public:
     NamedSolid makeHoleTool(const HoleToolSpec& spec) const override {
         return makeHoleToolNamed(spec);
     }
+    RoundFace roundFace(const Solid& solid, std::uint32_t faceId) const override {
+        return roundFaceOf(solid, faceId);
+    }
+    NamedSolid makeThreadTool(const ThreadToolSpec& spec) const override {
+        return makeThreadToolNamed(spec);
+    }
     NamedSolid tiltFace(const NamedSolid& solid, std::uint32_t faceId, Point3d pivot, Point3d axis,
                         double degrees) const override {
         return tiltFaceNamed(solid, faceId, pivot, axis, degrees);
@@ -134,6 +140,14 @@ public:
     NamedSolid revolveRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                              const SketchFrame& frame, const RevolveSpec& spec) const override {
         return occt::revolveRegion(curves, inside, frame, spec);
+    }
+    NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
+                           const SketchFrame& frame, const std::vector<SketchCurve>& path,
+                           const SketchFrame& pathFrame) const override {
+        return occt::sweepRegion(curves, inside, frame, path, pathFrame);
+    }
+    NamedSolid loftRegions(const std::vector<LoftProfile>& profiles, bool ruled) const override {
+        return occt::loftRegions(profiles, ruled);
     }
     std::vector<SketchCrossing>
     sketchCarrierCrossings(const SketchCurve& carrier,

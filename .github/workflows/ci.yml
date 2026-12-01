@@ -424,7 +424,7 @@ jobs:
     name: Package (${{ matrix.name }})
     needs: libraries
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 100  # the macOS build of all sources takes about an hour by now
     strategy:
       fail-fast: false
       matrix:

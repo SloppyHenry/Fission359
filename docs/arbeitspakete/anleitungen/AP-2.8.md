@@ -56,6 +56,6 @@ Offen:
 - Pfad-Muster und 2D-Reihe (Raster) als Schritt; die Rechnung (`geo::gridPattern`) liegt vor.
 - Muster und Spiegeln von Schritten (Löcher, Rundungen) statt von Körpern.
 - Klick auf ein Exemplar in der Ansicht zum Auslassen; Ring-Griff für Anzahl und Winkel des Kreises.
-- Spiegeln an einer gewählten Fläche oder Hilfsebene; die Ebene steht bisher senkrecht zu X, Y oder Z.
+- Spiegeln an einer gewählten Körperfläche; ohne Hilfsebene (AP-2.12c) steht die Ebene senkrecht zu X, Y oder Z.
 - Der Anker des Pfeils (Körpermitte beim Anlegen) folgt dem Original nicht, wenn es später verschoben wird.
 - Moduswechsel beim Spiegeln nach dem Anlegen; Kreis mit einem Exemplar und Teilwinkel hat keine eigene Meldung.
