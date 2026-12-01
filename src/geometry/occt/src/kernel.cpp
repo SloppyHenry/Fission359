@@ -69,6 +69,12 @@ public:
     NamedSolid makeHoleTool(const HoleToolSpec& spec) const override {
         return makeHoleToolNamed(spec);
     }
+    RoundFace roundFace(const Solid& solid, std::uint32_t faceId) const override {
+        return roundFaceOf(solid, faceId);
+    }
+    NamedSolid makeThreadTool(const ThreadToolSpec& spec) const override {
+        return makeThreadToolNamed(spec);
+    }
     NamedSolid tiltFace(const NamedSolid& solid, std::uint32_t faceId, Point3d pivot, Point3d axis,
                         double degrees) const override {
         return tiltFaceNamed(solid, faceId, pivot, axis, degrees);

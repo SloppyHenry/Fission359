@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <numbers>
+#include <random>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -37,8 +38,11 @@ struct Folder {
     fs::path path;
     Folder() {
         static int counter = 0;
-        path = fs::temp_directory_path() / ("fission-export-test-" + std::to_string(::getpid()) +
-                                            "-" + std::to_string(++counter));
+        // Under WebAssembly (Node) every test process has the same number: add a random part.
+        static const unsigned salt = std::random_device{}();
+        path =
+            fs::temp_directory_path() / ("fission-export-test-" + std::to_string(::getpid()) + "-" +
+                                         std::to_string(salt) + "-" + std::to_string(++counter));
         fs::create_directories(path);
     }
     ~Folder() {

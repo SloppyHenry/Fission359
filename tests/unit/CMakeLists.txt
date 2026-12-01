@@ -37,6 +37,7 @@ set(_core_tests
   features/test_helper_plane.cpp
   features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
+  features/test_thread_step.cpp
   features/test_shell_draft.cpp
   features/test_text_feature.cpp
   features/test_import.cpp
@@ -48,12 +49,14 @@ set(_core_tests
   features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
+  io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
   geometry/test_hole_tool.cpp
+  geometry/test_thread_tool.cpp
   geometry/test_rotation.cpp
   geometry/test_booleans_gal.cpp
   geometry/test_signatures.cpp

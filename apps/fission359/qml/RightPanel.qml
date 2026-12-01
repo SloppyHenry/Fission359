@@ -101,6 +101,9 @@ Rectangle {
     signal holeScrewChosen(string size, string kind)
     // A drilled hole (AP-2.7c): the screw it is for, and what the hole is to take.
     readonly property bool isDrill: stepTexts.some(t => t.name === "kind")
+    // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
+    readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
+    readonly property bool isThread: threadSizeText !== undefined
     // What the numbers of the step say: { size, kind }, size is "" when they match no table row.
     property var holeScrew: ({ size: "", kind: "plain" })
     readonly property string drillKind: holeScrew.kind
@@ -759,6 +762,58 @@ Rectangle {
                     text: qsTr("Show the plane in the view")
                     checked: root.shownText !== undefined && root.shownText.value === "yes"
                     onToggled: root.textCommitted("shown", checked ? "yes" : "no")
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isThread
+                heading: qsTr("Thread size")
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.drillSizes
+
+                        delegate: AbstractButton {
+                            id: threadButton
+
+                            required property string modelData
+
+                            objectName: "threadSize" + modelData
+                            height: 28
+                            implicitWidth: threadLabel.implicitWidth + 14
+                            checkable: true
+                            checked: root.isThread && root.threadSizeText.value === modelData
+                            hoverEnabled: true
+                            Accessible.name: modelData
+                            onClicked: root.textCommitted("threadSize", modelData)
+
+                            contentItem: Txt {
+                                id: threadLabel
+
+                                text: threadButton.modelData
+                                color: threadButton.checked ? Theme.fg : Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: threadButton.checked ? Theme.accentSoft : (threadButton.hovered ? Theme.field : Theme.raise)
+                                border.width: 1
+                                border.color: threadButton.checked ? Theme.accentLine : Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.")
                 }
             }
 

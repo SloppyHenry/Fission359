@@ -12,6 +12,7 @@
 #include <iterator>
 #include <map>
 #include <numbers>
+#include <random>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -37,8 +38,12 @@ struct TempFolder {
     fs::path path;
     TempFolder() {
         static int counter = 0;
-        path = fs::temp_directory_path() / ("fission-file-test-" + std::to_string(::getpid()) +
-                                            "-" + std::to_string(++counter));
+        // The process number alone is not enough: under WebAssembly (Node) every test process
+        // has the same one, and tests running side by side removed each other's folder.
+        static const unsigned salt = std::random_device{}();
+        path =
+            fs::temp_directory_path() / ("fission-file-test-" + std::to_string(::getpid()) + "-" +
+                                         std::to_string(salt) + "-" + std::to_string(++counter));
         fs::create_directories(path);
     }
     ~TempFolder() {
@@ -354,7 +359,7 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
     fs::create_directories(fixtureFolder("v1"));
     for (const std::string& type : world.registry.ids()) {
         if (type == "helperPlane" || type == "pattern" || type == "mirror" || type == "extrude" ||
-            type == "revolve" || type == "sweep" || type == "loft") {
+            type == "revolve" || type == "sweep" || type == "loft" || type == "thread") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -402,8 +407,9 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // Step types that came after format 1 and have no artificial version 1 file (see the README
     // of the fixtures); their files live in the folder of their own format.
     // pattern (AP-2.8b), mirror (AP-2.8c), extrude (AP-2.3b), helperPlane (AP-2.12b), revolve
-    // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang")
-    const std::size_t newer = 7;
+    // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
+    // files are the print test parts in tests/fixtures/print/)
+    const std::size_t newer = 8;
     CHECK(count + newer == world.registry.ids().size());
 }
 

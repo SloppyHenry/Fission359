@@ -69,6 +69,25 @@ an die Feature-Typen gereicht – kein globaler Zustand).
 4. **Druckprüfung (Akzeptanzkriterium 1):** Testteile als `.fission` + 3MF in `tests/fixtures/print/` (M3-Durchgang, M3-Einschmelzmutter, M8 Bolzen
    + Mutter). Testdruck auf P1S und MK4; Fotos in den PR. Bis dahin Kriterium offen lassen.
 
+## Teil 2.7e – Echte Gewinde
+**Gebaut (2026-11-30):** Schritt `thread` (Eingang Körper, `refs["face"]` = Zylinderfläche, Wort `threadSize` M2…M12, Wert
+`clearance`, Standard 0,2 mm radial). Außenfläche eines Zapfens → Bolzen, Wand eines Lochs → Mutter (aus der Flächenrichtung).
+Kern: `GeometryKernel::roundFace` (Achse, Radius, Länge, außen/innen) und `makeThreadTool(ThreadToolSpec)`: Rille des
+ISO-68-1-Grundprofils (60°) als Wendel-Sweep, um das Spiel verschoben; dazu beim Bolzen ein Rohr, das die Spitzen auf
+d/2 − Spiel abdreht, bei der Mutter ein Kern, der das Loch auf D1/2 + Spiel öffnet; an beiden Enden der Fläche flach
+abgeschnitten (greift nie in den restlichen Körper). Flächenrollen `flank[i]`, `crest[i]`, `end[i]`.
+Passt die Fläche nicht zur Größe (Zapfen d − 0,4 … d + 0,2; Loch D1 − 0,4 … Kernloch + 0,4), meldet der Schritt
+`kernelRejected`/`threadSize` mit der passenden Größe (`suggestedNominal`), nie ein Gewinde in die Luft.
+Werkzeug „Gewinde“ im Körper-Menü und in der Befehlssuche, Größenknöpfe im Panel. Golden: M8-Bolzen und M8-Mutter gegen
+die Volumenformel (Pappus, ganze Steigungen, 2e-3). Testteile: `tests/fixtures/print/` (M3-Durchgangsloch, M8-Bolzen,
+M8-Mutter; `.fission` + 3MF, neu schreiben mit `fission_unit_tests "[.generate-print-parts]"`).
+
+**Offen:**
+- Druckprüfung auf P1S und MK4 (Akzeptanzkriterium 1); Testteil Einschmelzmutter M3 folgt mit der Händlertabelle.
+- Gewinde nur auf einem Teil der Fläche (Länge), Gewindeauslauf/Fase am Anfang, kosmetische Darstellung.
+- Ein-Klick-Lösung in der Meldung („M8 nehmen“) statt Hinweis aufs Panel.
+- Berechnung dauert je nach Größe 1–3 s; sie läuft wie jede Neuberechnung im Hintergrund.
+
 ## Abnahme
 So probierst du es aus: Platte, Bohrung ▸ „Schraube M4 ▸ Senkkopf“, zwei Klicks auf die Fläche → zwei Senklöcher; Abstand zum Rand anklicken,
 `10` tippen. Zylinder, Gewinde M8 → nach kurzer Zeit echtes Gewinde.
