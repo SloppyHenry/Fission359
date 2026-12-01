@@ -432,7 +432,18 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchsweep" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand], menuCommands, soonCommands)
+    // "Blend Between" of the sketch mode (AP-2.3g): the chosen closed area is joined with areas of
+    // other sketches.
+    readonly property var sketchLoftCommand: ({
+        id: "sketch.loft", group: "tool", name: qsTr("Blend between areas"),
+        tip: qsTr("Joins the chosen closed area with closed areas of other sketches into one body: a square below a circle becomes a funnel."),
+        hint: qsTr("Choose a closed area, then blend it with areas of sketches in other planes."),
+        synonyms: { de: ["übergang", "loft", "verbinden", "trichter", "überblenden", "formen verbinden"],
+                    en: ["blend between", "loft", "blend", "transition", "funnel", "join shapes"] },
+        needs: "sketch",
+        run: { kind: "menu", id: "sketchloft" } })
+
+    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

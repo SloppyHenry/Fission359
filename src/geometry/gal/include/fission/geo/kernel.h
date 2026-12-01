@@ -105,6 +105,14 @@ struct SnapPointGal {
     bool operator==(const SnapPointGal&) const = default;
 };
 
+/// One profile of a loft: the region of `curves` that contains `inside`, lying in the plane
+/// `frame`.
+struct LoftProfile {
+    std::vector<SketchCurve> curves;
+    Point2d inside;
+    SketchFrame frame;
+};
+
 /// What features may ask of the geometry kernel (docs/03-architektur.md §4). The core and the
 /// feature types only know this interface; the OpenCASCADE implementation is handed in by the
 /// application, tests may hand in another one.
@@ -543,6 +551,23 @@ public:
         (void)path;
         (void)pathFrame;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot sweep");
+    }
+
+    /// Blends between the profiles in the order given into one body (AP-2.3, "Übergang"): the
+    /// region of each profile that contains its point `inside`, placed on its frame, joined by
+    /// `BRepOffsetAPI_ThruSections`, smoothly or, with `ruled`, by straight faces from profile to
+    /// profile. The profiles may have different numbers of edges. Faces are named: each side
+    /// "side[c<i>]" after the curve i of the first profile it starts from (the second and later
+    /// faces of one curve get ":<k>", k = 2, 3, ...), and "capStart" (first profile) and "capEnd"
+    /// (last one). Throws `GeometryError`: `invalidInput` with the subject "loftTooFew" (fewer
+    /// than two profiles), "loftSamePlane" (two neighbouring ones in one plane), "region" (no
+    /// region there), "regionHole" (one with holes), "loftFailed" (the profiles cannot be joined
+    /// into a valid body that does not cut itself); `kernelFailure` / `invalidResult` when the
+    /// kernel cannot calculate or name the result. The default refuses.
+    virtual NamedSolid loftRegions(const std::vector<LoftProfile>& profiles, bool ruled) const {
+        (void)profiles;
+        (void)ruled;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot loft");
     }
 
     /// Measures one element (corner: position; edge: length, radius of a circle or arc; face:

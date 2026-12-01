@@ -43,6 +43,7 @@ set(_core_tests
   features/test_revolve_feature.cpp
   features/test_sweep_feature.cpp
   features/test_sweep_paths.cpp
+  features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
   io/test_export.cpp
@@ -72,6 +73,7 @@ set(_core_tests
   geometry/test_extrude.cpp
   geometry/test_revolve.cpp
   geometry/test_sweep.cpp
+  geometry/test_loft.cpp
   geometry/test_pattern.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp

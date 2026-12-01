@@ -31,6 +31,13 @@ Selbstschnitt von Kurven ungeprüft). Booleans gibt es (`GeometryKernel::boolean
 **Festlegungen (Orchestrierung, 2026-11-11):** Haltepunkt 1 → ein Schritt `extrude` mit Wort `mode`, wie empfohlen. Haltepunkt 2 →
 automatischer Modus wie empfohlen, Vorschlag am Pfeil, ein Klick ändert ihn.
 
+**Übergang (Orchestrierung, 2026-11-29):** Schritt `loft` mit `sections` (Profile in Reihenfolge, je Skizze + Bereich + Punkt im
+Bereich), `mode` (new/merge/subtract) und `ruled` (Vorgabe false = glatt). Keine Führungskurven in diesem Teil. Rechnung mit
+`BRepOffsetAPI_ThruSections` (solid), Prüfung mit `BRepCheck_Analyzer`; mindestens zwei Profile, nicht in derselben Ebene
+(`loftSamePlane`), Bereich mit Loch → `regionHole`, ungültiges Ergebnis → `loftFailed`. Namen `side[<i>]` (weitere `:2`),
+`capStart`/`capEnd`. Der neue Schritt nimmt den gewählten Bereich und je einen Bereich jeder anderen Skizze in anderer Ebene, in der
+Reihenfolge des Rezepts; ohne Partner bleibt die Skizze offen (`noLoftPartner`).
+
 3. **Modus wechseln (2026-11-12):** Ein Zug auf einer Skizze, die auf einem Körper liegt, wechselt per Klick im Feld „Ziehen“ des
    rechten Bereichs reihum: neuer Körper → vereint → ausgeschnitten → neu (`DocumentModel::cycleExtrudeMode`, ein Schritt im Verlauf; das
    Vorzeichen des Abstands folgt dem Modus). Auf der Grundebene gibt es nur „neu“. Der Pfeil in der 3D-Ansicht selbst wird nicht
@@ -122,6 +129,23 @@ Hintergrund legen, Regel 9).
 `loft`: zwei oder mehr Profile (verschiedene Skizzen/Ebenen), optional Führungskurven. `BRepOffsetAPI_ThruSections`. Golden: Quadrat → gleich großes
 Quadrat versetzt = Prisma; Kreis → Kreis anderer Größe = Kegelstumpf (Formel). Ungleich viele Kanten: OCCT verkraftet das meist; testen, sonst
 Fehler mit Erklärung.
+
+**Stand Rechnung und Rezeptschritt (AP-2.3g):** Schritt `loft` mit den Wörtern `sections`
+(`<Skizze>:<Bereich>:<u>:<v>`, mit `;` verbunden, `core/loft_sections`), `ruled` („true“/„false“) und `mode`. Kern
+`GeometryKernel::loftRegions`; `FeatureType::readsSketches` und `Document::dependentsOf` kennen alle Skizzen. Geprüft werden
+benachbarte Profile auf gleiche Ebene (`loftSamePlane`), weniger als zwei (`loftTooFew`), Loch (`regionHole`), ungültiger oder sich
+selbst schneidender Körper (`loftFailed`), Bereich oder Skizze weg (`region`, `sketch`). Seitenflächen heißen nach den Elementen
+des ersten Profils (`side[L3]`, `side[C1:2]`), dazu `capStart`/`capEnd`. Quadrat → Kreis wird gültig verbunden.
+
+**Stand Bedienung:** In der Skizze einen Bereich wählen, dann „Übergang“ (Knopf neben „Entlang Pfad“ oder Befehlssuche: „übergang“,
+„loft“, „trichter“). Jede andere Skizze gibt ihren ersten Bereich ohne Loch; von mehreren Skizzen in einer Ebene nur die erste. Rechts
+beim Schritt: ein Schalter je Skizze („Skizze 2 – Bereich 1“, mindestens zwei bleiben an), „Gerade Kanten“ und der Modus (nur wenn eine
+der Skizzen auf einem Körper liegt; Ziel ist der Körper der ersten solchen Skizze). Jede Änderung ist ein Rückgängig-Schritt. Eine
+Skizze, die man hinzuschaltet, gibt ebenfalls ihren ersten Bereich ohne Loch. Tests: `[loft]` in `tests/unit`, Fenster-Test
+`app_sketch_loft`.
+
+Offen: Führungskurven, Profile mit Löchern, Punkt als Profil (Spitze), anderer Bereich einer Skizze wählbar, Reihenfolge ändern,
+Profil per Klick in der Ansicht, Körperfläche als Profil; die Partnersuche rechnet die Bereiche im Oberflächen-Thread (Regel 9).
 
 ## Für jeden Teil
 Regel 10 (Hinweis, Tooltip, Synonyme: „hochziehen“, „extrudieren“, „pull“, „extrude“; „drehen“, „rotationskörper“, „revolve“, „spin“; …),

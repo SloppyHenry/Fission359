@@ -26,3 +26,6 @@ with the original kept.
 
 `v5/sweep.fission` is the first file with a step `sweep` (AP-2.3, "Entlang Pfad"): a 10 × 4 mm
 rectangle swept along a path of two lines (30 and 20 mm) drawn in a second sketch.
+
+`v5/loft.fission` is the first file with a step `loft` (AP-2.3, "Übergang"): two circles (radius
+10 and 4, 20 mm apart) blended with straight faces.

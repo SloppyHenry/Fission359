@@ -27,12 +27,14 @@
 #include "fission/core/commands.h"
 #include "fission/core/cuts.h"
 #include "fission/core/expression.h"
+#include "fission/core/loft_sections.h"
 #include "fission/core/resolve.h"
 #include "fission/core/scaling.h"
 #include "fission/core/sketch_solve.h"
 #include "fission/core/version.h"
 #include "fission/features/builtin.h"
 #include "fission/features/hole_tables.h"
+#include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
 #include "fission/features/sweep_paths.h"
 #include "fission/geo/error.h"
@@ -1114,7 +1116,8 @@ QVariantList DocumentModel::buildStepTexts() const {
                     spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
                     (feature.type == "sweep" &&
-                     (spec.name == "path" || spec.name == "pathElements"))
+                     (spec.name == "path" || spec.name == "pathElements")) ||
+                    (feature.type == "loft" && (spec.name == "sections" || spec.name == "ruled"))
                 ? QStringLiteral("hidden")
                 : QStringLiteral("text");
         texts.push_back(entry);
@@ -2560,21 +2563,43 @@ bool DocumentModel::setStepText(int index, const QString& name, const QString& t
     return true;
 }
 
+namespace {
+
+/// The sketch whose body a step that makes a body from sketches may join or cut: the one it names
+/// in "sketch", or for a loft the first of its profiles that lies on a body. Null when none does.
+const core::Feature* sketchOnBodyOf(const core::Document& document, const core::Feature& step) {
+    std::vector<core::FeatureId> sketches;
+    if (step.type == "extrude" || step.type == "sweep") {
+        if (const auto word = step.texts.find("sketch"); word != step.texts.end()) {
+            sketches.push_back(core::FeatureId{word->second});
+        }
+    } else if (step.type == "loft") {
+        if (const auto word = step.texts.find("sections"); word != step.texts.end()) {
+            if (const auto sections = core::decodeLoftSections(word->second)) {
+                for (const core::LoftSection& section : *sections) {
+                    sketches.push_back(section.sketch);
+                }
+            }
+        }
+    }
+    for (const core::FeatureId& id : sketches) {
+        const core::Feature* sketch = document.findFeature(id);
+        if (sketch != nullptr && sketch->inputs.size() == 1) {
+            return sketch;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
 bool DocumentModel::canCycleExtrudeMode(int index) const {
     const auto& features = m_history.document().features();
     if (index < 0 || index >= static_cast<int>(features.size())) {
         return false;
     }
-    const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "extrude" && step.type != "sweep") {
-        return false;
-    }
-    const auto sketchWord = step.texts.find("sketch");
-    const core::Feature* sketch =
-        sketchWord == step.texts.end()
-            ? nullptr
-            : m_history.document().findFeature(core::FeatureId{sketchWord->second});
-    return sketch != nullptr && sketch->inputs.size() == 1;
+    return sketchOnBodyOf(m_history.document(), features[static_cast<std::size_t>(index)]) !=
+           nullptr;
 }
 
 QString DocumentModel::cycleExtrudeMode(int index) {
@@ -2583,16 +2608,9 @@ QString DocumentModel::cycleExtrudeMode(int index) {
         return {};
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "extrude" && step.type != "sweep") {
-        return {};
-    }
-    // The body the sketch lies on (the one the pull may join to or cut from), if there is one.
-    const auto sketchWord = step.texts.find("sketch");
-    const core::Feature* sketch =
-        sketchWord == step.texts.end()
-            ? nullptr
-            : m_history.document().findFeature(core::FeatureId{sketchWord->second});
-    if (sketch == nullptr || sketch->inputs.size() != 1) {
+    // The body a sketch lies on (the one the pull may join to or cut from), if there is one.
+    const core::Feature* sketch = sketchOnBodyOf(m_history.document(), step);
+    if (sketch == nullptr) {
         return {};
     }
     const core::BodyId target = sketch->inputs.front();
@@ -4487,6 +4505,212 @@ bool DocumentModel::setSweepPath(int index, const QString& sketch, const QString
         }
     }
     m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return true;
+}
+
+namespace {
+
+/// The sketch steps before position `before` of the recipe as profiles of a loft, in the order of
+/// the recipe: each with its first area without a hole.
+std::vector<features::LoftProfileOption> loftOptionsOf(
+    const core::Document& document, const geo::GeometryKernel& kernel,
+    const std::function<std::optional<core::SketchResult>(const core::FeatureId&)>& sketchOf,
+    std::size_t before) {
+    std::vector<features::LoftProfileOption> options;
+    const auto& features = document.features();
+    for (std::size_t i = 0; i < features.size() && i < before; ++i) {
+        const core::Feature& feature = features[i];
+        if (feature.type != "sketch" || feature.suppressed) {
+            continue;
+        }
+        if (const std::optional<core::SketchResult> made = sketchOf(feature.id)) {
+            if (auto option = features::loftProfileOption(kernel, feature.id, *made)) {
+                options.push_back(std::move(*option));
+            }
+        }
+    }
+    return options;
+}
+
+/// The position of the step `id` in the recipe (its end when there is none).
+std::size_t positionOf(const core::Document& document, const core::FeatureId& id) {
+    const auto& features = document.features();
+    const auto found = std::ranges::find(features, id, &core::Feature::id);
+    return static_cast<std::size_t>(found - features.begin());
+}
+
+/// The profiles a new loft from the area `regionId` of `profileStep` starts with.
+std::vector<features::LoftProfileOption>
+newLoftOf(const core::Document& document, const geo::GeometryKernel& kernel,
+          const std::function<std::optional<core::SketchResult>(const core::FeatureId&)>& sketchOf,
+          const core::FeatureId& profileStep, const std::string& regionId) {
+    const std::optional<core::SketchResult> profile = sketchOf(profileStep);
+    if (!profile || regionId.empty()) {
+        return {};
+    }
+    const std::optional<features::LoftProfileOption> chosen =
+        features::loftProfileOption(kernel, profileStep, *profile, regionId);
+    if (!chosen) {
+        return {};
+    }
+    std::vector<features::LoftProfileOption> others =
+        loftOptionsOf(document, kernel, sketchOf, document.features().size());
+    std::erase_if(others, [&](const features::LoftProfileOption& option) {
+        return option.section.sketch == profileStep;
+    });
+    const std::size_t at = positionOf(document, profileStep);
+    const auto chosenAt = std::ranges::count_if(others, [&](const auto& option) {
+        return positionOf(document, option.section.sketch) < at;
+    });
+    std::vector<features::LoftProfileOption> taken =
+        features::firstLoftProfiles(*chosen, others, static_cast<std::size_t>(chosenAt));
+    return taken.size() < 2 ? std::vector<features::LoftProfileOption>{} : taken;
+}
+
+} // namespace
+
+QString DocumentModel::addLoft(const QString& sketchStep, const QString& regionId, double u,
+                               double v) {
+    const core::FeatureType* type = m_registry.find("loft");
+    if (type == nullptr || !m_result) {
+        return {};
+    }
+    const std::vector<features::LoftProfileOption> profiles = newLoftOf(
+        m_history.document(), *m_kernel,
+        [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); },
+        core::FeatureId{sketchStep.toStdString()}, regionId.toStdString());
+    if (profiles.empty()) {
+        return {};
+    }
+    std::vector<core::LoftSection> sections;
+    for (const features::LoftProfileOption& profile : profiles) {
+        sections.push_back(profile.section);
+        // The chosen area keeps the point the person gave.
+        if (profile.section.sketch.value == sketchStep.toStdString()) {
+            sections.back().inside = {u, v};
+        }
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.texts["sections"] = core::encodeLoftSections(sections);
+    draft.newBodies = 1;
+    m_history.beginTransaction({"loft", {}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.empty()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return toQString(feature->outputs.front().value);
+}
+
+bool DocumentModel::canLoft(const QString& sketchStep, const QString& regionId) const {
+    if (!m_result) {
+        return false;
+    }
+    return !newLoftOf(
+                m_history.document(), *m_kernel,
+                [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); },
+                core::FeatureId{sketchStep.toStdString()}, regionId.toStdString())
+                .empty();
+}
+
+QVariantList DocumentModel::loftProfiles(int index) const {
+    QVariantList list;
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size()) || !m_result) {
+        return list;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    const auto word = step.texts.find("sections");
+    if (step.type != "loft" || word == step.texts.end()) {
+        return list;
+    }
+    const std::vector<core::LoftSection> sections =
+        core::decodeLoftSections(word->second).value_or(std::vector<core::LoftSection>{});
+    const auto sketchOf = [this](const core::FeatureId& id) {
+        return sketchResult(toQString(id.value));
+    };
+    int sketchNumber = 0;
+    for (std::size_t i = 0; i < static_cast<std::size_t>(index); ++i) {
+        const core::Feature& feature = features[i];
+        if (feature.type != "sketch") {
+            continue;
+        }
+        ++sketchNumber;
+        const auto taken = std::ranges::find(sections, feature.id, &core::LoftSection::sketch);
+        const bool chosen = taken != sections.end();
+        std::optional<features::LoftProfileOption> option;
+        if (const std::optional<core::SketchResult> made = sketchOf(feature.id);
+            made && !feature.suppressed) {
+            // The area the step has, or the one it would take.
+            option = features::loftProfileOption(*m_kernel, feature.id, *made,
+                                                 chosen ? taken->region : std::string());
+        }
+        // A chosen sketch is listed even when its area is gone: it can still be taken out.
+        if (!option && !chosen) {
+            continue;
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("sketch")] = toQString(feature.id.value);
+        entry[QStringLiteral("sketchNumber")] = sketchNumber;
+        entry[QStringLiteral("regionNumber")] = option ? static_cast<int>(option->regionNumber) : 0;
+        entry[QStringLiteral("chosen")] = chosen;
+        list.push_back(entry);
+    }
+    return list;
+}
+
+bool DocumentModel::setLoftProfile(int index, const QString& sketch, bool on) {
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    const auto word = step.texts.find("sections");
+    if (step.type != "loft" || word == step.texts.end()) {
+        return false;
+    }
+    auto sections = core::decodeLoftSections(word->second);
+    if (!sections) {
+        return false;
+    }
+    const core::FeatureId sketchId{sketch.toStdString()};
+    const auto taken = std::ranges::find(*sections, sketchId, &core::LoftSection::sketch);
+    if (on == (taken != sections->end())) {
+        return true;
+    }
+    if (!on) {
+        if (sections->size() <= 2) {
+            return false;
+        }
+        sections->erase(taken);
+    } else {
+        // Only a sketch that comes before the loft in the recipe.
+        const std::size_t at = positionOf(m_history.document(), sketchId);
+        const std::optional<core::SketchResult> made = sketchResult(sketch);
+        if (at >= static_cast<std::size_t>(index) || features[at].type != "sketch" || !made) {
+            return false;
+        }
+        const auto option = features::loftProfileOption(*m_kernel, sketchId, *made);
+        if (!option) {
+            return false;
+        }
+        // In front of the first profile that comes later in the recipe.
+        const auto later = std::ranges::find_if(*sections, [&](const core::LoftSection& other) {
+            return positionOf(m_history.document(), other.sketch) > at;
+        });
+        sections->insert(later, option->section);
+    }
+    const core::FeatureId id = step.id;
+    if (!m_history.execute(
+            core::makeSetFeatureText(id, "sections", core::encodeLoftSections(*sections)))) {
+        return false;
+    }
     documentChanged();
     emit historyChanged();
     return true;

@@ -190,7 +190,8 @@ Window {
                                                     : qsTr("Click the face that was meant. Esc cancels."))
             : root.seating ? qsTr("Click the face the body should lie on. Esc cancels.")
             : Sketch.picking ? qsTr("Click a flat face or the ground plane. Esc cancels.")
-            : Sketch.active ? root.sketchHint
+            // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
+            : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
             : Placement.active ? qsTr("Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.").arg(Qt.platform.os === "osx" ? "⌥" : "Alt")
             : Gizmo.editing ? qsTr("Type a distance to move exactly (Tab for the next direction), Enter accepts, Esc puts it back.")
             : Rotate.editing ? qsTr("Type an angle to turn exactly (Tab for the next ring), Enter accepts, Esc puts it back.")
@@ -217,7 +218,7 @@ Window {
         }
         const areas = Sketch.regionCount > 0
             ? " " + (Sketch.selectedRegion !== ""
-                     ? qsTr("%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, Esc or a click beside lets go.", "", Sketch.regionCount)
+                     ? qsTr("%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.", "", Sketch.regionCount)
                      : qsTr("%n closed area(s). Click one to choose it.", "", Sketch.regionCount))
             : ""
         // Elements chosen with no tool on (AP-2.2b): a digit opens the field for a measure of them.
@@ -513,6 +514,7 @@ Window {
         case "sketchpull": pullRegion(); break
         case "sketchspin": spinRegion(); break
         case "sketchsweep": sweepRegion(); break
+        case "sketchloft": loftRegion(); break
         case "sketch":
             root.flyout = ""
             Measure.enabled = false
@@ -722,6 +724,29 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Swept along a path. Choose another path in the panel."))
+    }
+
+    // Blends the chosen closed area of the sketch with areas of other sketches (AP-2.3g): a new
+    // "loft" step. Without a partner in another plane, the sketch stays open and a hint says what
+    // is needed.
+    function loftRegion() {
+        const pull = Sketch.regionPull()
+        if (pull.region === undefined) { return }
+        if (!DocumentModel.canLoft(pull.step, pull.region)) {
+            showHint(DocumentModel.calculating
+                     ? qsTr("The sketches are still being worked out. Try again in a moment.")
+                     : messageCatalog.sketchNotice("noLoftPartner", 0))
+            return
+        }
+        Sketch.finish()
+        const made = DocumentModel.addLoft(pull.step, pull.region, pull.u, pull.v)
+        if (made === "") {
+            showHint(qsTr("These areas cannot be blended."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(qsTr("Blended between the sketches. Choose the areas in the panel."))
     }
 
     // The chip beside the arrow of a pull, or the button of the panel: the next mode.
@@ -1911,6 +1936,7 @@ Window {
                 onPullRequested: root.run("sketchpull")
                 onSpinRequested: root.run("sketchspin")
                 onSweepRequested: root.run("sketchsweep")
+                onLoftRequested: root.run("sketchloft")
                 onSketchToolRequested: (id, variant) => Sketch.chooseTool(id, variant)
                 onSketchHelperToggled: Sketch.toggleHelperLine()
                 onFlyoutCloseRequested: root.flyout = ""
@@ -2005,6 +2031,12 @@ Window {
             sweepPaths: { DocumentModel.stepTexts; return DocumentModel.sweepPaths(DocumentModel.currentStep) }
             noSweepPathText: messageCatalog.sketchNotice("noSweepPath", 0)
             onSweepPathChosen: (sketch, elements) => DocumentModel.setSweepPath(DocumentModel.currentStep, sketch, elements)
+            loftProfiles: { DocumentModel.stepTexts; return DocumentModel.loftProfiles(DocumentModel.currentStep) }
+            onLoftProfileToggled: (sketch, on) => {
+                if (!DocumentModel.setLoftProfile(DocumentModel.currentStep, sketch, on)) {
+                    root.showHint(messageCatalog.sketchNotice(on ? "loftNoArea" : "loftKeepTwo", 0))
+                }
+            }
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -2067,6 +2099,7 @@ Window {
         if (type === "extrude") { return qsTr("Pulling an area") }
         if (type === "revolve") { return qsTr("Turning an area") }
         if (type === "sweep") { return qsTr("Sweeping an area along a path") }
+        if (type === "loft") { return qsTr("Blending between areas") }
         if (type === "stretch") { return qsTr("Stretching") }
         if (type === "removeFaces") { return qsTr("Removing faces") }
         if (type === "offsetFaces") { return qsTr("Moving faces") }
@@ -2395,7 +2428,10 @@ Window {
         if (items.length > 0 && items.every(item => item.kind !== "body") && items[0].bodyIndex >= 0) {
             return "part"
         }
-        return DocumentModel.stepValues.length > 0 ? "body" : "none"
+        // A step with only texts or switches is shown as well, not only one with numbers: a loft
+        // has none but its "straight edges" switch (kept as a hidden text, shown by the panel).
+        const shownTexts = DocumentModel.stepTexts.some(t => t.kind !== "hidden" || t.name === "ruled")
+        return DocumentModel.stepValues.length > 0 || shownTexts ? "body" : "none"
     }
     // What the context bar next to the selection is for: body | bodies | face | none.
     // Edges are chosen, all of one body.
