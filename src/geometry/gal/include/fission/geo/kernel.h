@@ -50,11 +50,13 @@ enum class BlendKind {
 };
 
 /// How big the rounding or bevel is (mm). A chamfer with `size2` > 0 is cut `size` into the one
-/// face and `size2` into the other; 0 means the same on both.
+/// face and `size2` into the other; 0 means the same on both. A chamfer with `angle` > 0 (degrees,
+/// below 90) is cut `size` into the one face at that angle to it; not together with `size2`.
 struct BlendSpec {
     BlendKind kind = BlendKind::round;
     double size = 1.0;
     double size2 = 0.0;
+    double angle = 0.0;
 };
 
 /// A place on a face and the way the face looks out of the body there (unit vector): where the
@@ -103,6 +105,14 @@ struct SnapPointGal {
     Point3d position;
     SnapPointKind kind = SnapPointKind::corner;
     bool operator==(const SnapPointGal&) const = default;
+};
+
+/// One profile of a loft: the region of `curves` that contains `inside`, lying in the plane
+/// `frame`.
+struct LoftProfile {
+    std::vector<SketchCurve> curves;
+    Point2d inside;
+    SketchFrame frame;
 };
 
 /// What features may ask of the geometry kernel (docs/03-architektur.md §4). The core and the
@@ -543,6 +553,23 @@ public:
         (void)path;
         (void)pathFrame;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot sweep");
+    }
+
+    /// Blends between the profiles in the order given into one body (AP-2.3, "Übergang"): the
+    /// region of each profile that contains its point `inside`, placed on its frame, joined by
+    /// `BRepOffsetAPI_ThruSections`, smoothly or, with `ruled`, by straight faces from profile to
+    /// profile. The profiles may have different numbers of edges. Faces are named: each side
+    /// "side[c<i>]" after the curve i of the first profile it starts from (the second and later
+    /// faces of one curve get ":<k>", k = 2, 3, ...), and "capStart" (first profile) and "capEnd"
+    /// (last one). Throws `GeometryError`: `invalidInput` with the subject "loftTooFew" (fewer
+    /// than two profiles), "loftSamePlane" (two neighbouring ones in one plane), "region" (no
+    /// region there), "regionHole" (one with holes), "loftFailed" (the profiles cannot be joined
+    /// into a valid body that does not cut itself); `kernelFailure` / `invalidResult` when the
+    /// kernel cannot calculate or name the result. The default refuses.
+    virtual NamedSolid loftRegions(const std::vector<LoftProfile>& profiles, bool ruled) const {
+        (void)profiles;
+        (void)ruled;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot loft");
     }
 
     /// Measures one element (corner: position; edge: length, radius of a circle or arc; face:

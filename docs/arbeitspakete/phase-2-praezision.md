@@ -107,7 +107,7 @@
 ---
 
 ### AP-2.5 Abrunden und Abschrägen
-**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #97; Kernel, Schritte, Meldung, Befehle, Griff am Schritt und Hover-Knopf gebaut; Tests aus AP-0.5, Namens-Szenarien, Fenster-Test offen) · **Größe:** L · **Abhängigkeiten:** AP-2.10 (Basis)
+**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #97; Teil 2 vom 2026-11-30: 20 Fälle, Namens-Szenarien, Fase mit Winkel, Kanten ändern; offen: variabler Radius, Ziehen aus dem Hover-Knopf) · **Größe:** L · **Abhängigkeiten:** AP-2.10 (Basis)
 **Bauanleitung:** [anleitungen/AP-2.5.md](anleitungen/AP-2.5.md)
 
 **Umfang:**
@@ -117,8 +117,8 @@
 - **Größtmöglicher Radius:** Bei Fehlschlag per Bisektion den maximal möglichen Wert ermitteln und als Lösung anbieten
 
 **Akzeptanzkriterien:**
-- [ ] Fehlschläge zeigen immer den größtmöglichen Wert als Ein-Klick-Lösung
-- [ ] 20 typische Fälle aus AP-0.5 laufen stabil
+- [x] Fehlschläge zeigen immer den größtmöglichen Wert als Ein-Klick-Lösung (geht gar kein Wert ab 0,1 mm, gibt es keinen anzubieten)
+- [x] 20 typische Fälle aus AP-0.5 laufen stabil (`tests/unit/geometry/test_blend_cases.cpp`)
 
 ---
 
@@ -249,7 +249,7 @@
 ---
 
 ### AP-2.12 Hilfsgeometrie
-**Status:** in Arbeit (Hilfsebenen in main seit 2026-11-24, PR #134; offen: Griffe, Skizze auf Hilfsebene, Hilfsachsen und Hilfspunkte) · **Größe:** S · **Abhängigkeiten:** AP-2.1, AP-2.10
+**Status:** in Arbeit (Hilfsebenen in main seit 2026-11-24, PR #134; Skizze, Teilen und Spiegeln auf Hilfsebene mit Abstands-Griff umgesetzt (AP-2.12c); offen: weitere Ebenen-Arten, Hilfsachsen und Hilfspunkte) · **Größe:** S · **Abhängigkeiten:** AP-2.1, AP-2.10
 **Bauanleitung:** [anleitungen/AP-2.12.md](anleitungen/AP-2.12.md)
 
 **Umfang:**

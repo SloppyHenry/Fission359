@@ -26,13 +26,16 @@
 #include "fission/core/body_looks.h"
 #include "fission/core/commands.h"
 #include "fission/core/cuts.h"
+#include "fission/core/datum_ref.h"
 #include "fission/core/expression.h"
+#include "fission/core/loft_sections.h"
 #include "fission/core/resolve.h"
 #include "fission/core/scaling.h"
 #include "fission/core/sketch_solve.h"
 #include "fission/core/version.h"
 #include "fission/features/builtin.h"
 #include "fission/features/hole_tables.h"
+#include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
 #include "fission/features/sweep_paths.h"
 #include "fission/geo/error.h"
@@ -821,6 +824,18 @@ void DocumentModel::rebuildLists() {
         entry[QStringLiteral("state")] = feature.suppressed ? QStringLiteral("off")
                                          : beyond           ? QStringLiteral("pending")
                                                             : stateName(state);
+        // The helper plane a sketch, split or mirror lies on (AP-2.12c): its place in the recipe
+        // (1-based), 0 when it is gone, -1 when the step lies on no helper plane.
+        int helperAt = -1;
+        if (const core::PersistentRef* named = core::datumRefOf(feature)) {
+            helperAt = 0;
+            for (std::size_t earlier = 0; earlier < i; ++earlier) {
+                if (core::namesDatumOf(*named, features[earlier])) {
+                    helperAt = static_cast<int>(earlier) + 1;
+                }
+            }
+        }
+        entry[QStringLiteral("helperPlane")] = helperAt;
         QVariantList values;
         if (state != nullptr && state->description) {
             for (const core::Quantity& value : state->description->values) {
@@ -1034,6 +1049,9 @@ QVariantList DocumentModel::buildStepValues() const {
     const core::FeatureState* state = m_result ? m_result->state(feature.id) : nullptr;
     // A pull up to a face or through the body has no distance of its own to type (AP-2.3).
     const bool noDistance = feature.type == "extrude" && pullIgnoresDistance(feature);
+    // A sketch or mirror on a helper plane (AP-2.12c) takes its place from that plane: its own
+    // numbers for the place have no effect and are not shown.
+    const bool placed = core::datumRefOf(feature) != nullptr && feature.type != "split";
     for (const core::ParamSpec& spec : type->parameters()) {
         const auto given = feature.params.find(spec.name);
         const std::string& text =
@@ -1042,12 +1060,14 @@ QVariantList DocumentModel::buildStepValues() const {
         entry[QStringLiteral("name")] = toQString(spec.name);
         const bool turn = spec.name == "rotX" || spec.name == "rotY" || spec.name == "rotZ";
         entry[QStringLiteral("group")] =
-            (spec.name == "x" || spec.name == "y" || spec.name == "z") ? QStringLiteral("position")
-            : turn                                                     ? QStringLiteral("rotation")
-            : spec.name == "through"                                   ? QStringLiteral("through")
-            : spec.name == "axis"                                      ? QStringLiteral("axis")
-            : spec.name == "position"                                  ? QStringLiteral("cut")
-            : spec.name.rfind("anchor", 0) == 0                        ? QStringLiteral("hidden")
+            placed ? QStringLiteral("hidden")
+            : (spec.name == "x" || spec.name == "y" || spec.name == "z")
+                ? QStringLiteral("position")
+            : turn                                    ? QStringLiteral("rotation")
+            : spec.name == "through"                  ? QStringLiteral("through")
+            : spec.name == "axis"                     ? QStringLiteral("axis")
+            : spec.name == "position"                 ? QStringLiteral("cut")
+            : spec.name.rfind("anchor", 0) == 0       ? QStringLiteral("hidden")
             : feature.type == "pattern"               ? patternGroup(feature, spec.name)
             : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
@@ -1114,7 +1134,8 @@ QVariantList DocumentModel::buildStepTexts() const {
                     spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
                     (feature.type == "sweep" &&
-                     (spec.name == "path" || spec.name == "pathElements"))
+                     (spec.name == "path" || spec.name == "pathElements")) ||
+                    (feature.type == "loft" && (spec.name == "sections" || spec.name == "ruled"))
                 ? QStringLiteral("hidden")
                 : QStringLiteral("text");
         texts.push_back(entry);
@@ -1136,6 +1157,40 @@ QVariantList DocumentModel::buildStepHandles() const {
         state->status == core::FeatureStatus::suppressed || !state->description) {
         return handles;
     }
+    if (feature.type == core::kHelperPlaneType) {
+        // The arrow stands on the plane and moves it along its normal (AP-2.12c). Only the
+        // offset mode exists, so there is no arc for an angle yet.
+        const auto plane = m_result->sketches.find(feature.id);
+        const auto distance = state->params.find("distance");
+        if (plane == m_result->sketches.end() || !plane->second.plane ||
+            distance == state->params.end()) {
+            return handles;
+        }
+        const core::SketchPlane& there = *plane->second.plane;
+        QVariantMap entry;
+        entry[QStringLiteral("parameter")] = QStringLiteral("distance");
+        entry[QStringLiteral("kind")] = QStringLiteral("distance");
+        entry[QStringLiteral("role")] = QStringLiteral("size");
+        entry[QStringLiteral("x")] = there.origin().x;
+        entry[QStringLiteral("y")] = there.origin().y;
+        entry[QStringLiteral("z")] = there.origin().z;
+        entry[QStringLiteral("dx")] = there.normal().x;
+        entry[QStringLiteral("dy")] = there.normal().y;
+        entry[QStringLiteral("dz")] = there.normal().z;
+        entry[QStringLiteral("sign")] = 1.0;
+        entry[QStringLiteral("travel")] = 1.0;
+        entry[QStringLiteral("rise")] = 0.0;
+        entry[QStringLiteral("riseDx")] = 0.0;
+        entry[QStringLiteral("riseDy")] = 0.0;
+        entry[QStringLiteral("riseDz")] = 1.0;
+        entry[QStringLiteral("extent")] = 0.0;
+        entry[QStringLiteral("value")] = distance->second.value;
+        handles.push_back(entry);
+        return handles;
+    }
+    if (core::datumRefOf(feature) != nullptr) {
+        return handles; // the helper plane gives the plane: its arrow is the one to pull
+    }
     const bool noDistance = feature.type == "extrude" && pullIgnoresDistance(feature);
     // A circle has no arrow (the way of a row is the only handle of a pattern).
     if (feature.type == "pattern") {
@@ -1144,7 +1199,11 @@ QVariantList DocumentModel::buildStepHandles() const {
             return handles;
         }
     }
-    for (const core::HandleSpec& spec : type->placedHandles(state->params)) {
+    core::ResolvedParams params = state->params;
+    if (feature.type == "fillet" || feature.type == "chamfer") {
+        followBlendEdge(feature, *state, params);
+    }
+    for (const core::HandleSpec& spec : type->placedHandles(params)) {
         const auto value = state->params.find(spec.parameter);
         if (value == state->params.end() || (noDistance && spec.parameter == "distance")) {
             continue;
@@ -2560,21 +2619,43 @@ bool DocumentModel::setStepText(int index, const QString& name, const QString& t
     return true;
 }
 
+namespace {
+
+/// The sketch whose body a step that makes a body from sketches may join or cut: the one it names
+/// in "sketch", or for a loft the first of its profiles that lies on a body. Null when none does.
+const core::Feature* sketchOnBodyOf(const core::Document& document, const core::Feature& step) {
+    std::vector<core::FeatureId> sketches;
+    if (step.type == "extrude" || step.type == "sweep") {
+        if (const auto word = step.texts.find("sketch"); word != step.texts.end()) {
+            sketches.push_back(core::FeatureId{word->second});
+        }
+    } else if (step.type == "loft") {
+        if (const auto word = step.texts.find("sections"); word != step.texts.end()) {
+            if (const auto sections = core::decodeLoftSections(word->second)) {
+                for (const core::LoftSection& section : *sections) {
+                    sketches.push_back(section.sketch);
+                }
+            }
+        }
+    }
+    for (const core::FeatureId& id : sketches) {
+        const core::Feature* sketch = document.findFeature(id);
+        if (sketch != nullptr && sketch->inputs.size() == 1) {
+            return sketch;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
 bool DocumentModel::canCycleExtrudeMode(int index) const {
     const auto& features = m_history.document().features();
     if (index < 0 || index >= static_cast<int>(features.size())) {
         return false;
     }
-    const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "extrude" && step.type != "sweep") {
-        return false;
-    }
-    const auto sketchWord = step.texts.find("sketch");
-    const core::Feature* sketch =
-        sketchWord == step.texts.end()
-            ? nullptr
-            : m_history.document().findFeature(core::FeatureId{sketchWord->second});
-    return sketch != nullptr && sketch->inputs.size() == 1;
+    return sketchOnBodyOf(m_history.document(), features[static_cast<std::size_t>(index)]) !=
+           nullptr;
 }
 
 QString DocumentModel::cycleExtrudeMode(int index) {
@@ -2583,16 +2664,9 @@ QString DocumentModel::cycleExtrudeMode(int index) {
         return {};
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "extrude" && step.type != "sweep") {
-        return {};
-    }
-    // The body the sketch lies on (the one the pull may join to or cut from), if there is one.
-    const auto sketchWord = step.texts.find("sketch");
-    const core::Feature* sketch =
-        sketchWord == step.texts.end()
-            ? nullptr
-            : m_history.document().findFeature(core::FeatureId{sketchWord->second});
-    if (sketch == nullptr || sketch->inputs.size() != 1) {
+    // The body a sketch lies on (the one the pull may join to or cut from), if there is one.
+    const core::Feature* sketch = sketchOnBodyOf(m_history.document(), step);
+    if (sketch == nullptr) {
         return {};
     }
     const core::BodyId target = sketch->inputs.front();
@@ -3636,8 +3710,9 @@ bool DocumentModel::startRepair(int stepIndex) {
         return false;
     }
     const auto slot = step.refs.find(state->issue->subject);
-    if (slot == step.refs.end() || state->issue->refIndex >= slot->second.size()) {
-        return false;
+    if (slot == step.refs.end() || state->issue->refIndex >= slot->second.size() ||
+        state->issue->subject == core::kDatumSlot) {
+        return false; // a helper plane is chosen in the panel, not by a click on a body
     }
     m_repairFeature = step.id;
     m_repairSlot = state->issue->subject;
@@ -3749,8 +3824,8 @@ QVariantMap DocumentModel::splitPlane() const {
     const core::FeatureState* state = m_result->state(step.id);
     const auto input =
         step.inputs.empty() ? m_result->bodies.end() : m_result->bodies.find(step.inputs.front());
-    if (step.type != "split" || state == nullptr || !state->description ||
-        input == m_result->bodies.end() || state->params.empty()) {
+    if (step.type != "split" || core::datumRefOf(step) != nullptr || state == nullptr ||
+        !state->description || input == m_result->bodies.end() || state->params.empty()) {
         return plane;
     }
     geo::Bounds box;
@@ -3959,6 +4034,148 @@ EdgeAnchor edgeAnchorOf(const geo::BodySignatures& signs, std::uint32_t id) {
     return result;
 }
 } // namespace
+
+// The grip of a rounding or a bevel stands on its first edge as that edge is now, not where it
+// was when the step was made. Only for showing: the values of the step stay as they are.
+void DocumentModel::followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
+                                    core::ResolvedParams& params) const {
+    const auto found = state.refs.find("edges");
+    if (found == state.refs.end() || feature.inputs.size() != 1 || !m_result) {
+        return;
+    }
+    const auto first = std::find_if(found->second.begin(), found->second.end(),
+                                    [](const core::ResolvedRef& ref) { return ref.id != 0; });
+    const auto body = m_result->bodies.find(feature.inputs.front());
+    if (first == found->second.end() || body == m_result->bodies.end()) {
+        return;
+    }
+    EdgeAnchor spot;
+    try {
+        spot = edgeAnchorOf(m_kernel->signatures(body->second.solid), first->id);
+    } catch (const geo::GeometryError&) {
+        return; // the grip stays where the step was made
+    }
+    if (std::hypot(spot.way.x, spot.way.y, spot.way.z) < 0.5) {
+        return;
+    }
+    const std::pair<const char*, double> values[]{
+        {"anchorX", spot.point.x}, {"anchorY", spot.point.y}, {"anchorZ", spot.point.z},
+        {"anchorDx", spot.way.x},  {"anchorDy", spot.way.y},  {"anchorDz", spot.way.z}};
+    for (const auto& [name, value] : values) {
+        const auto param = params.find(name);
+        if (param != params.end()) {
+            param->second.value = value;
+        }
+    }
+}
+
+// Shift+click while a rounding or a bevel is chosen in the recipe: an edge of the body the step
+// works on is taken along, a rounding of this step (its strip or an edge beside it) is taken out.
+// The empty answer means that the click is not about this step and chooses as usual.
+QString DocumentModel::editBlendEdges(const QString& bodyId, const QString& kind, int number) {
+    const auto& features = m_history.document().features();
+    if (m_currentStep < 0 || m_currentStep >= static_cast<int>(features.size()) || !m_result ||
+        number <= 0 || (kind != QLatin1String("edge") && kind != QLatin1String("face"))) {
+        return {};
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(m_currentStep)];
+    if ((step.type != "fillet" && step.type != "chamfer") || step.suppressed ||
+        step.inputs.size() != 1 || step.outputs.empty()) {
+        return {};
+    }
+    // The clicked body must be what the step made, or what later steps made of that.
+    const core::BodyId shown{bodyId.toStdString()};
+    core::BodyId made = step.outputs.front();
+    while (made != shown) {
+        const auto consumer = m_history.document().consumerOf(made);
+        const core::Feature* next =
+            consumer ? m_history.document().findFeature(*consumer) : nullptr;
+        if (next == nullptr || next->outputs.empty()) {
+            return {};
+        }
+        made = next->outputs.front();
+    }
+    if (m_calculating) {
+        return QStringLiteral("busy"); // the numbers of the elements may be about to change
+    }
+    const core::FeatureState* state = m_result->state(step.id);
+    const auto slot = step.refs.find("edges");
+    const auto input = m_result->bodies.find(step.inputs.front());
+    const auto clicked = m_result->bodies.find(shown);
+    if (state == nullptr || state->status == core::FeatureStatus::warning ||
+        slot == step.refs.end() || input == m_result->bodies.end() ||
+        clicked == m_result->bodies.end()) {
+        return {};
+    }
+    const auto resolved = state->refs.find("edges");
+    if (resolved == state->refs.end() || resolved->second.size() != slot->second.size()) {
+        return {};
+    }
+    std::vector<core::PersistentRef> refs = slot->second;
+    QString outcome;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(clicked->second.faces, m_kernel->signatures(clicked->second.solid));
+        const core::ElementKind what =
+            kind == QLatin1String("edge") ? core::ElementKind::edge : core::ElementKind::face;
+        const auto& list = what == core::ElementKind::edge ? now.edges : now.faces;
+        const auto hit = std::find_if(list.begin(), list.end(), [&](const core::NamedLook& entry) {
+            return entry.id == static_cast<std::uint32_t>(number);
+        });
+        if (hit == list.end() || hit->name.empty()) {
+            return {};
+        }
+        const core::BodyLooks before =
+            core::describeBody(input->second.faces, m_kernel->signatures(input->second.solid));
+        const auto old = std::find_if(
+            before.edges.begin(), before.edges.end(), [&](const core::NamedLook& edge) {
+                return what == core::ElementKind::edge && edge.name == hit->name;
+            });
+        // The strips of this step are named after their edge: "F2/fillet/round[<edge>]".
+        const std::string prefix =
+            core::elementName(step, step.type == "fillet" ? "round[" : "bevel[");
+        std::vector<std::size_t> touched;
+        for (std::size_t i = 0; i < resolved->second.size(); ++i) {
+            const std::string& edge = resolved->second[i].element;
+            if (!edge.empty() &&
+                (hit->name == edge || hit->name.find(prefix + edge + "]") != std::string::npos)) {
+                touched.push_back(i);
+            }
+        }
+        if (touched.size() > 1) {
+            return QStringLiteral("ambiguous");
+        }
+        if (touched.size() == 1) {
+            if (refs.size() == 1) {
+                return QStringLiteral("last");
+            }
+            refs.erase(refs.begin() + static_cast<std::ptrdiff_t>(touched.front()));
+            outcome = QStringLiteral("removed");
+        } else if (old != before.edges.end()) {
+            auto ref = core::makeRef(
+                before, core::ElementKind::edge, old->id,
+                core::placementOf(m_history.document(), m_registry, m_result->features, old->name));
+            if (!ref) {
+                return QStringLiteral("unknown");
+            }
+            refs.push_back(std::move(*ref));
+            outcome = QStringLiteral("added");
+        } else {
+            return what == core::ElementKind::edge ? QStringLiteral("unknown") : QString();
+        }
+    } catch (const geo::GeometryError&) {
+        return QStringLiteral("unknown");
+    }
+    const core::FeatureId id = step.id;
+    core::CommandDescription label{"editEdges",
+                                   {{"type", step.type}, {"count", std::to_string(refs.size())}}};
+    if (!executeWithCuts(core::makeSetFeatureRefs(id, "edges", std::move(refs)),
+                         std::move(label))) {
+        return QStringLiteral("unknown");
+    }
+    documentChanged();
+    return outcome;
+}
 
 QString DocumentModel::blendEdges(const QString& bodyId, const QVariantList& edgeNumbers,
                                   const QString& kind) {
@@ -4487,6 +4704,212 @@ bool DocumentModel::setSweepPath(int index, const QString& sketch, const QString
         }
     }
     m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return true;
+}
+
+namespace {
+
+/// The sketch steps before position `before` of the recipe as profiles of a loft, in the order of
+/// the recipe: each with its first area without a hole.
+std::vector<features::LoftProfileOption> loftOptionsOf(
+    const core::Document& document, const geo::GeometryKernel& kernel,
+    const std::function<std::optional<core::SketchResult>(const core::FeatureId&)>& sketchOf,
+    std::size_t before) {
+    std::vector<features::LoftProfileOption> options;
+    const auto& features = document.features();
+    for (std::size_t i = 0; i < features.size() && i < before; ++i) {
+        const core::Feature& feature = features[i];
+        if (feature.type != "sketch" || feature.suppressed) {
+            continue;
+        }
+        if (const std::optional<core::SketchResult> made = sketchOf(feature.id)) {
+            if (auto option = features::loftProfileOption(kernel, feature.id, *made)) {
+                options.push_back(std::move(*option));
+            }
+        }
+    }
+    return options;
+}
+
+/// The position of the step `id` in the recipe (its end when there is none).
+std::size_t positionOf(const core::Document& document, const core::FeatureId& id) {
+    const auto& features = document.features();
+    const auto found = std::ranges::find(features, id, &core::Feature::id);
+    return static_cast<std::size_t>(found - features.begin());
+}
+
+/// The profiles a new loft from the area `regionId` of `profileStep` starts with.
+std::vector<features::LoftProfileOption>
+newLoftOf(const core::Document& document, const geo::GeometryKernel& kernel,
+          const std::function<std::optional<core::SketchResult>(const core::FeatureId&)>& sketchOf,
+          const core::FeatureId& profileStep, const std::string& regionId) {
+    const std::optional<core::SketchResult> profile = sketchOf(profileStep);
+    if (!profile || regionId.empty()) {
+        return {};
+    }
+    const std::optional<features::LoftProfileOption> chosen =
+        features::loftProfileOption(kernel, profileStep, *profile, regionId);
+    if (!chosen) {
+        return {};
+    }
+    std::vector<features::LoftProfileOption> others =
+        loftOptionsOf(document, kernel, sketchOf, document.features().size());
+    std::erase_if(others, [&](const features::LoftProfileOption& option) {
+        return option.section.sketch == profileStep;
+    });
+    const std::size_t at = positionOf(document, profileStep);
+    const auto chosenAt = std::ranges::count_if(others, [&](const auto& option) {
+        return positionOf(document, option.section.sketch) < at;
+    });
+    std::vector<features::LoftProfileOption> taken =
+        features::firstLoftProfiles(*chosen, others, static_cast<std::size_t>(chosenAt));
+    return taken.size() < 2 ? std::vector<features::LoftProfileOption>{} : taken;
+}
+
+} // namespace
+
+QString DocumentModel::addLoft(const QString& sketchStep, const QString& regionId, double u,
+                               double v) {
+    const core::FeatureType* type = m_registry.find("loft");
+    if (type == nullptr || !m_result) {
+        return {};
+    }
+    const std::vector<features::LoftProfileOption> profiles = newLoftOf(
+        m_history.document(), *m_kernel,
+        [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); },
+        core::FeatureId{sketchStep.toStdString()}, regionId.toStdString());
+    if (profiles.empty()) {
+        return {};
+    }
+    std::vector<core::LoftSection> sections;
+    for (const features::LoftProfileOption& profile : profiles) {
+        sections.push_back(profile.section);
+        // The chosen area keeps the point the person gave.
+        if (profile.section.sketch.value == sketchStep.toStdString()) {
+            sections.back().inside = {u, v};
+        }
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.texts["sections"] = core::encodeLoftSections(sections);
+    draft.newBodies = 1;
+    m_history.beginTransaction({"loft", {}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.empty()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return toQString(feature->outputs.front().value);
+}
+
+bool DocumentModel::canLoft(const QString& sketchStep, const QString& regionId) const {
+    if (!m_result) {
+        return false;
+    }
+    return !newLoftOf(
+                m_history.document(), *m_kernel,
+                [this](const core::FeatureId& id) { return sketchResult(toQString(id.value)); },
+                core::FeatureId{sketchStep.toStdString()}, regionId.toStdString())
+                .empty();
+}
+
+QVariantList DocumentModel::loftProfiles(int index) const {
+    QVariantList list;
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size()) || !m_result) {
+        return list;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    const auto word = step.texts.find("sections");
+    if (step.type != "loft" || word == step.texts.end()) {
+        return list;
+    }
+    const std::vector<core::LoftSection> sections =
+        core::decodeLoftSections(word->second).value_or(std::vector<core::LoftSection>{});
+    const auto sketchOf = [this](const core::FeatureId& id) {
+        return sketchResult(toQString(id.value));
+    };
+    int sketchNumber = 0;
+    for (std::size_t i = 0; i < static_cast<std::size_t>(index); ++i) {
+        const core::Feature& feature = features[i];
+        if (feature.type != "sketch") {
+            continue;
+        }
+        ++sketchNumber;
+        const auto taken = std::ranges::find(sections, feature.id, &core::LoftSection::sketch);
+        const bool chosen = taken != sections.end();
+        std::optional<features::LoftProfileOption> option;
+        if (const std::optional<core::SketchResult> made = sketchOf(feature.id);
+            made && !feature.suppressed) {
+            // The area the step has, or the one it would take.
+            option = features::loftProfileOption(*m_kernel, feature.id, *made,
+                                                 chosen ? taken->region : std::string());
+        }
+        // A chosen sketch is listed even when its area is gone: it can still be taken out.
+        if (!option && !chosen) {
+            continue;
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("sketch")] = toQString(feature.id.value);
+        entry[QStringLiteral("sketchNumber")] = sketchNumber;
+        entry[QStringLiteral("regionNumber")] = option ? static_cast<int>(option->regionNumber) : 0;
+        entry[QStringLiteral("chosen")] = chosen;
+        list.push_back(entry);
+    }
+    return list;
+}
+
+bool DocumentModel::setLoftProfile(int index, const QString& sketch, bool on) {
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    const auto word = step.texts.find("sections");
+    if (step.type != "loft" || word == step.texts.end()) {
+        return false;
+    }
+    auto sections = core::decodeLoftSections(word->second);
+    if (!sections) {
+        return false;
+    }
+    const core::FeatureId sketchId{sketch.toStdString()};
+    const auto taken = std::ranges::find(*sections, sketchId, &core::LoftSection::sketch);
+    if (on == (taken != sections->end())) {
+        return true;
+    }
+    if (!on) {
+        if (sections->size() <= 2) {
+            return false;
+        }
+        sections->erase(taken);
+    } else {
+        // Only a sketch that comes before the loft in the recipe.
+        const std::size_t at = positionOf(m_history.document(), sketchId);
+        const std::optional<core::SketchResult> made = sketchResult(sketch);
+        if (at >= static_cast<std::size_t>(index) || features[at].type != "sketch" || !made) {
+            return false;
+        }
+        const auto option = features::loftProfileOption(*m_kernel, sketchId, *made);
+        if (!option) {
+            return false;
+        }
+        // In front of the first profile that comes later in the recipe.
+        const auto later = std::ranges::find_if(*sections, [&](const core::LoftSection& other) {
+            return positionOf(m_history.document(), other.sketch) > at;
+        });
+        sections->insert(later, option->section);
+    }
+    const core::FeatureId id = step.id;
+    if (!m_history.execute(
+            core::makeSetFeatureText(id, "sections", core::encodeLoftSections(*sections)))) {
+        return false;
+    }
     documentChanged();
     emit historyChanged();
     return true;
@@ -5442,34 +5865,179 @@ bool DocumentModel::setPatternDirection(int index, bool circular, int axis, int 
     return ok;
 }
 
-std::vector<std::array<geo::Point3d, 4>> DocumentModel::helperPlaneCorners() const {
-    std::vector<std::array<geo::Point3d, 4>> planes;
-    if (!m_result) {
-        return planes;
-    }
-    constexpr double half = 40.0; // mm: the square drawn for a plane
-    for (const core::Feature& feature : m_history.document().features()) {
-        if (feature.type != "helperPlane" || feature.suppressed) {
+namespace {
+
+constexpr double kHelperPlaneHalf = 40.0; // mm: half the side of the square drawn for a plane
+
+struct ShownHelperPlane {
+    core::FeatureId id;
+    core::SketchPlane plane;
+};
+
+} // namespace
+
+// The helper planes that are calculated, switched on and not hidden (AP-2.12c).
+static std::vector<ShownHelperPlane> shownHelperPlanes(const core::Document& document,
+                                                       const core::RecomputeResult& result) {
+    std::vector<ShownHelperPlane> planes;
+    for (const core::Feature& feature : document.features()) {
+        if (feature.type != core::kHelperPlaneType || feature.suppressed) {
             continue;
         }
         const auto shown = feature.texts.find("shown");
         if (shown != feature.texts.end() && shown->second == "no") {
             continue;
         }
-        const auto made = m_result->sketches.find(feature.id);
-        if (made == m_result->sketches.end() || !made->second.plane) {
+        const auto made = result.sketches.find(feature.id);
+        if (made == result.sketches.end() || !made->second.plane) {
             continue;
         }
-        const core::SketchPlane& plane = *made->second.plane;
+        planes.push_back({feature.id, *made->second.plane});
+    }
+    return planes;
+}
+
+std::vector<std::array<geo::Point3d, 4>> DocumentModel::helperPlaneCorners() const {
+    std::vector<std::array<geo::Point3d, 4>> planes;
+    if (!m_result) {
+        return planes;
+    }
+    for (const ShownHelperPlane& shown : shownHelperPlanes(m_history.document(), *m_result)) {
         std::array<geo::Point3d, 4> corners;
         const double signs[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         for (int i = 0; i < 4; ++i) {
-            corners[static_cast<std::size_t>(i)] =
-                plane.toWorld({signs[i][0] * half, signs[i][1] * half});
+            corners[static_cast<std::size_t>(i)] = shown.plane.toWorld(
+                {signs[i][0] * kHelperPlaneHalf, signs[i][1] * kHelperPlaneHalf});
         }
         planes.push_back(corners);
     }
     return planes;
+}
+
+std::optional<DocumentModel::HelperPlaneHit>
+DocumentModel::helperPlaneHit(const geo::Point3d& origin, const geo::Point3d& direction) const {
+    if (!m_result) {
+        return std::nullopt;
+    }
+    std::optional<HelperPlaneHit> nearest;
+    for (const ShownHelperPlane& shown : shownHelperPlanes(m_history.document(), *m_result)) {
+        const geo::Point3d& n = shown.plane.normal();
+        const double along = n.x * direction.x + n.y * direction.y + n.z * direction.z;
+        if (std::abs(along) < 1e-9) {
+            continue; // the ray runs along the plane
+        }
+        const double t = -shown.plane.heightOf(origin) / along;
+        if (t <= 0.0) {
+            continue; // behind the eye
+        }
+        const core::SketchPoint at = shown.plane.toPlane(
+            {origin.x + t * direction.x, origin.y + t * direction.y, origin.z + t * direction.z});
+        if (std::abs(at.u) > kHelperPlaneHalf || std::abs(at.v) > kHelperPlaneHalf) {
+            continue;
+        }
+        if (!nearest || t < nearest->distance) {
+            nearest = HelperPlaneHit{toQString(shown.id.value), t};
+        }
+    }
+    return nearest;
+}
+
+QString DocumentModel::addSketchOnHelperPlane(const QString& stepId) {
+    const core::FeatureType* type = m_registry.find("sketch");
+    const core::Feature* helper =
+        m_history.document().findFeature(core::FeatureId{stepId.toStdString()});
+    if (type == nullptr || helper == nullptr || !m_result ||
+        helper->type != core::kHelperPlaneType || helper->suppressed ||
+        m_result->sketches.find(helper->id) == m_result->sketches.end()) {
+        return {};
+    }
+    const core::FeatureState* state = m_result->state(helper->id);
+    if (state == nullptr || state->status != core::FeatureStatus::ok) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.refs[std::string(core::kDatumSlot)] = {core::datumRefTo(*helper)};
+    const auto id = m_history.addFeature(std::move(draft));
+    if (!id) {
+        return {};
+    }
+    documentChanged();
+    emit historyChanged();
+    return toQString(id->value);
+}
+
+QVariantMap DocumentModel::datumChoices(int index) const {
+    QVariantMap answer;
+    QVariantList planes;
+    answer[QStringLiteral("current")] = -1;
+    answer[QStringLiteral("missing")] = false;
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        answer[QStringLiteral("planes")] = planes;
+        return answer;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    if (step.type != "split" && step.type != "mirror") {
+        answer[QStringLiteral("planes")] = planes;
+        return answer;
+    }
+    const core::PersistentRef* chosen = core::datumRefOf(step);
+    bool found = false;
+    for (int i = 0; i < index; ++i) {
+        const core::Feature& earlier = features[static_cast<std::size_t>(i)];
+        if (earlier.type != core::kHelperPlaneType) {
+            continue;
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("value")] = earlier.number;
+        entry[QStringLiteral("position")] = i + 1;
+        const auto distance = earlier.params.find("distance");
+        entry[QStringLiteral("distance")] =
+            distance != earlier.params.end() ? toQString(distance->second.expression) : QString();
+        planes.push_back(entry);
+        if (chosen != nullptr && core::namesDatumOf(*chosen, earlier)) {
+            answer[QStringLiteral("current")] = earlier.number;
+            found = true;
+        }
+    }
+    answer[QStringLiteral("missing")] = chosen != nullptr && !found;
+    answer[QStringLiteral("planes")] = planes;
+    return answer;
+}
+
+bool DocumentModel::setDatum(int index, int number) {
+    const auto& features = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(index)];
+    if (step.type != "split" && step.type != "mirror") {
+        return false;
+    }
+    std::vector<core::PersistentRef> refs;
+    if (number >= 0) {
+        const auto helper = std::find_if(
+            features.begin(), features.begin() + index, [&](const core::Feature& earlier) {
+                return earlier.type == core::kHelperPlaneType && earlier.number == number;
+            });
+        if (helper == features.begin() + index) {
+            return false; // only a helper plane that comes before the step
+        }
+        refs.push_back(core::datumRefTo(*helper));
+    }
+    const core::PersistentRef* now = core::datumRefOf(step);
+    if ((refs.empty() && now == nullptr) ||
+        (!refs.empty() && now != nullptr && *now == refs.front())) {
+        return true; // nothing to change
+    }
+    const bool ok = executeWithCuts(
+        core::makeSetFeatureRefs(step.id, std::string(core::kDatumSlot), std::move(refs)),
+        {"setDatum", {{"type", step.type}}});
+    if (ok) {
+        documentChanged();
+        emit historyChanged();
+    }
+    return ok;
 }
 
 QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {

@@ -257,3 +257,159 @@ TEST_CASE("draft: no faces given drafts the sides of the body", "[ui][draft]") {
     CHECK(f.step(1).value("state").toString() == "ok");
     CHECK(f.model->draftFaces(QStringLiteral("nobody"), {}).isEmpty());
 }
+
+namespace {
+
+int stepOfType(const Pull& f, const char* type) {
+    const QVariantList recipe = f.model->recipe();
+    for (int i = 0; i < recipe.size(); ++i) {
+        if (recipe[i].toMap().value("type").toString() == QLatin1String(type)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+} // namespace
+
+TEST_CASE("helper plane use: a sketch on a helper plane is one step, one undo, and follows it",
+          "[ui][helperplane][datum]") {
+    Pull f;
+    const QString plane = f.model->addHelperPlane(QString(), 0); // 10 mm above the bed
+    REQUIRE_FALSE(plane.isEmpty());
+    f.model->waitForCalculation();
+
+    // A ray from above meets the square: 90 mm from the eye, and nothing outside it.
+    const auto hit = f.model->helperPlaneHit({0, 0, 100}, {0, 0, -1});
+    REQUIRE(hit.has_value());
+    CHECK(hit->step == plane);
+    CHECK(hit->distance == Approx(90.0));
+    CHECK_FALSE(f.model->helperPlaneHit({60, 0, 100}, {0, 0, -1}).has_value());
+    CHECK_FALSE(f.model->helperPlaneHit({0, 0, 100}, {0, 1, 0}).has_value());
+
+    const int before = f.model->historyPosition();
+    const QString sketch = f.model->addSketchOnHelperPlane(plane);
+    REQUIRE_FALSE(sketch.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.step(2).value("type").toString() == "sketch");
+    CHECK(f.step(2).value("helperPlane").toInt() == 2); // the place of the plane in the recipe
+    // Its place comes from the plane: no numbers of its own to type.
+    f.model->selectStep(2);
+    for (const QVariant& value : f.model->stepValues()) {
+        CHECK(value.toMap().value("group").toString() == "hidden");
+    }
+    CHECK(f.step(2).value("state").toString() == "ok");
+    CHECK(f.model->result()
+              ->sketches.at(fission::core::FeatureId{sketch.toStdString()})
+              .plane->origin()
+              .z == Approx(10.0));
+
+    // Something that is no helper plane is refused and changes nothing.
+    CHECK(f.model->addSketchOnHelperPlane(QStringLiteral("nobody")).isEmpty());
+    CHECK(f.model->addSketchOnHelperPlane(f.model->recipe().at(0).toMap().value("id").toString())
+              .isEmpty());
+    CHECK(f.model->historyPosition() == before + 1);
+
+    // The plane moves: the sketch is carried along.
+    REQUIRE(f.model->setStepValue(1, QStringLiteral("distance"), QStringLiteral("25")));
+    f.model->waitForCalculation();
+    CHECK(f.model->result()
+              ->sketches.at(fission::core::FeatureId{sketch.toStdString()})
+              .plane->origin()
+              .z == Approx(25.0));
+
+    // One undo takes back the move, the next one the sketch.
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->result()
+              ->sketches.at(fission::core::FeatureId{sketch.toStdString()})
+              .plane->origin()
+              .z == Approx(10.0));
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(stepOfType(f, "sketch") == -1);
+}
+
+TEST_CASE("helper plane use: a helper plane has an arrow that moves it",
+          "[ui][helperplane][datum]") {
+    Pull f;
+    REQUIRE_FALSE(f.model->addHelperPlane(QString(), 0).isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    f.model->waitForCalculation();
+    const QVariantList handles = f.model->stepHandles();
+    REQUIRE(handles.size() == 1);
+    const QVariantMap arrow = handles.front().toMap();
+    CHECK(arrow.value("parameter").toString() == "distance");
+    CHECK(arrow.value("z").toDouble() == Approx(10.0));
+    CHECK(arrow.value("dz").toDouble() == Approx(1.0));
+    CHECK(arrow.value("value").toDouble() == Approx(10.0));
+    // Pulled and typed: one change, one undo step.
+    const int before = f.model->historyPosition();
+    f.model->beginChange(QStringLiteral("distance"));
+    REQUIRE(f.model->setStepValue(1, QStringLiteral("distance"), QStringLiteral("30")));
+    f.model->commitChange();
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+}
+
+TEST_CASE("helper plane use: a split or mirror is put on a helper plane in the panel, one undo",
+          "[ui][helperplane][datum]") {
+    Pull f;
+    REQUIRE_FALSE(f.model->addHelperPlane(QString(), 0).isEmpty());
+    f.model->waitForCalculation();
+    // The plane first, then the split (the plane has to come before the step): the box is
+    // 20 mm high, the plane 10 mm above the bed.
+    REQUIRE(f.model->splitBody(f.body) >= 0);
+    f.model->waitForCalculation();
+    const int split = stepOfType(f, "split");
+    REQUIRE(split > 1);
+
+    const QVariantMap choices = f.model->datumChoices(split);
+    CHECK(choices.value("current").toInt() == -1);
+    REQUIRE(choices.value("planes").toList().size() == 1);
+    const int number = choices.value("planes").toList().front().toMap().value("value").toInt();
+
+    const int before = f.model->historyPosition();
+    REQUIRE(f.model->setDatum(split, number));
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.model->datumChoices(split).value("current").toInt() == number);
+    CHECK(f.step(split).value("state").toString() == "ok");
+    CHECK(f.step(split).value("helperPlane").toInt() == 2);
+    f.model->selectStep(split);
+    f.model->waitForCalculation();
+    CHECK(f.model->stepHandles().isEmpty()); // the helper plane's arrow is the one to pull
+
+    // Back on the axes, in one step; asking again for the same changes nothing.
+    REQUIRE(f.model->setDatum(split, -1));
+    CHECK(f.model->setDatum(split, -1));
+    CHECK(f.model->historyPosition() == before + 2);
+    CHECK(f.model->datumChoices(split).value("current").toInt() == -1);
+    // A helper plane that does not exist, or lies behind the step, is refused.
+    CHECK_FALSE(f.model->setDatum(split, 9999));
+    REQUIRE(f.model->undo());
+    CHECK(f.model->datumChoices(split).value("current").toInt() == number);
+
+    // A mirror takes it as well.
+    const QString mirror = f.model->addMirror(f.body, QStringLiteral("copy"));
+    if (!mirror.isEmpty()) {
+        f.model->waitForCalculation();
+        const int index = stepOfType(f, "mirror");
+        REQUIRE(index >= 0);
+        CHECK(f.model->setDatum(index, number) == (index > 1));
+    }
+}
+
+TEST_CASE("helper plane use: the export ignores helper planes and sketches on them",
+          "[ui][helperplane][datum]") {
+    Pull f;
+    const std::size_t bodies = f.model->exportBodies({}).size();
+    const QString plane = f.model->addHelperPlane(QString(), 0);
+    REQUIRE_FALSE(plane.isEmpty());
+    f.model->waitForCalculation(); // a plane is chosen once it is there to be seen
+    REQUIRE_FALSE(f.model->addSketchOnHelperPlane(plane).isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->exportBodies({}).size() == bodies);
+}

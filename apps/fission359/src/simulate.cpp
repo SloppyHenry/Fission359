@@ -50,6 +50,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "fission/core/datum_ref.h"
 #include "fission/core/version.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/geo/occt/layer.h"
@@ -560,23 +561,29 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         if (kind == QLatin1String("expectsketchplane")) {
             // expectsketchplane:face - the last sketch step of the recipe lies on a face of a
             // body (it reads the body and points at the face); expectsketchplane:ground - on a
-            // plane of the bed.
+            // plane of the bed; expectsketchplane:helper - on a helper plane (AP-2.12c).
             const QString where = action.mid(colon + 1).trimmed();
             delay += 500;
             scheduleAction(delay, viewport, [model, where] {
                 bool found = false;
                 bool onFace = false;
+                bool onHelper = false;
                 for (const fission::core::Feature& step : model->document().features()) {
                     if (step.type == "sketch") {
                         found = true;
-                        onFace = step.refs.contains("plane") && !step.inputs.empty();
+                        onHelper = fission::core::datumRefOf(step) != nullptr;
+                        onFace = !onHelper && step.refs.contains("plane") && !step.inputs.empty();
                     }
                 }
-                if (!found || onFace != (where == QLatin1String("face"))) {
+                const QString actual = onHelper ? QStringLiteral("helper")
+                                       : onFace ? QStringLiteral("face")
+                                                : QStringLiteral("ground");
+                if (!found || actual != where) {
                     qWarning().noquote()
                         << QStringLiteral("expected a sketch on the %1; found %2")
-                               .arg(where, found ? (onFace ? QStringLiteral("a face")
-                                                           : QStringLiteral("the ground"))
+                               .arg(where, found ? (onHelper ? QStringLiteral("a helper plane")
+                                                    : onFace ? QStringLiteral("a face")
+                                                             : QStringLiteral("the ground"))
                                                  : QStringLiteral("no sketch"));
                     g_simulationFailure = 13;
                 }
@@ -656,6 +663,25 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 }
                 qWarning().noquote()
                     << QStringLiteral("sketchpick: no flat face is named \"%1\"").arg(name);
+                g_simulationFailure = 17;
+            });
+            continue;
+        }
+        if (kind == QLatin1String("sketchpickplane")) {
+            // sketchpickplane:2 - while a plane is being asked for, the helper plane at that
+            // place of the recipe (from 1) is chosen, through the same path as a click on it
+            // (AP-2.12c). Fails when that step is no helper plane that can be used.
+            const int place = action.mid(colon + 1).trimmed().toInt();
+            delay += 500;
+            scheduleAction(delay, viewport, [model, sketch, place] {
+                const auto& features = model->document().features();
+                if (sketch != nullptr && place >= 1 && place <= static_cast<int>(features.size()) &&
+                    sketch->pickHelperPlane(QString::fromStdString(
+                        features[static_cast<std::size_t>(place - 1)].id.value))) {
+                    return;
+                }
+                qWarning().noquote()
+                    << QStringLiteral("sketchpickplane: step %1 is no helper plane").arg(place);
                 g_simulationFailure = 17;
             });
             continue;
@@ -981,6 +1007,19 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             delay += 350;
             scheduleAction(delay, viewport, [selection, model, step] {
                 selection->chooseBody(model->bodyIndexOf(model->bodyOfStep(step)), false);
+            });
+            continue;
+        }
+        if (kind == QLatin1String("recipestep")) {
+            // recipestep:0 - choose that step of the recipe (from 0), also one without a body.
+            const int step = action.mid(colon + 1).trimmed().toInt();
+            delay += 350;
+            scheduleAction(delay, viewport, [model, step] {
+                model->selectStep(step);
+                if (model->currentStep() != step) {
+                    qWarning().noquote() << QStringLiteral("no step %1 to choose").arg(step);
+                    g_simulationFailure = 4;
+                }
             });
             continue;
         }
@@ -1664,6 +1703,15 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 }
                 if (kind == QLatin1String("put") || kind == QLatin1String("puthole")) {
                     placement->add(shape, kind == QLatin1String("puthole"));
+                    return;
+                }
+                // clickmm:-10,0,20 / shiftclickmm:... - a click at the place of the view where
+                // that point of the room (mm) is shown.
+                if ((kind == QLatin1String("clickmm") || kind == QLatin1String("shiftclickmm")) &&
+                    numbers.size() >= 3) {
+                    viewport->requestPick(Viewport3D::PickIntent::click,
+                                          viewport->project(numbers[0], numbers[1], numbers[2]),
+                                          kind.startsWith(QLatin1String("shift")));
                     return;
                 }
                 if (numbers.size() >= 2) {

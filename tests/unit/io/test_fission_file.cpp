@@ -11,11 +11,13 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <numbers>
 #include <random>
 #include <string>
 #include <vector>
 
 #include "fission/core/body_looks.h"
+#include "fission/core/datum_ref.h"
 #include "fission/core/feature_type.h"
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
@@ -355,7 +357,7 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
     fs::create_directories(fixtureFolder("v1"));
     for (const std::string& type : world.registry.ids()) {
         if (type == "helperPlane" || type == "pattern" || type == "mirror" || type == "extrude" ||
-            type == "revolve" || type == "sweep") {
+            type == "revolve" || type == "sweep" || type == "loft") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -403,8 +405,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // Step types that came after format 1 and have no artificial version 1 file (see the README
     // of the fixtures); their files live in the folder of their own format.
     // pattern (AP-2.8b), mirror (AP-2.8c), extrude (AP-2.3b), helperPlane (AP-2.12b), revolve
-    // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad")
-    const std::size_t newer = 6;
+    // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang")
+    const std::size_t newer = 7;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -504,6 +506,52 @@ TEST_CASE("the version 4 fixture file with an extrude still opens and calculates
 
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written
 // once, never changed.
+namespace {
+
+// A helper plane 12 mm above the ground with a 20 x 10 rectangle sketched on it (AP-2.12c: the
+// sketch stores the helper plane as a reference, no coordinates), pulled 15 mm up.
+void addHelperPlaneExample(Document& document, World& world) {
+    FeatureDraft plane = defaultDraft(*world.registry.find("helperPlane"));
+    plane.params.at("distance").expression = "12";
+    const FeatureId helper = *document.addFeature(std::move(plane));
+    FeatureDraft draft = defaultDraft(*world.registry.find("sketch"));
+    draft.refs[std::string(kDatumSlot)] = {datumRefTo(*document.findFeature(helper))};
+    const FeatureId sketch = *document.addFeature(std::move(draft));
+    document.addSketchElement(sketch, SketchElementKind::line, {{0, 0}, {20, 0}});
+    document.addSketchElement(sketch, SketchElementKind::line, {{20, 0}, {20, 10}});
+    document.addSketchElement(sketch, SketchElementKind::line, {{20, 10}, {0, 10}});
+    document.addSketchElement(sketch, SketchElementKind::line, {{0, 10}, {0, 0}});
+    FeatureDraft pull = defaultDraft(*world.registry.find("extrude"));
+    pull.texts["sketch"] = sketch.value;
+    pull.texts["region"] = "L1+L2+L3+L4";
+    pull.params.at("distance").expression = "15";
+    pull.params.at("insideU").expression = "10";
+    pull.params.at("insideV").expression = "5";
+    document.addFeature(std::move(pull));
+}
+
+// Two circles (radius 10 on the ground, radius 4 on a plane 20 mm above it) blended into a
+// truncated cone.
+void addLoftExample(Document& document, World& world) {
+    std::string sections;
+    for (const auto& [height, radius] : {std::pair{"0 mm", 10.0}, std::pair{"20 mm", 4.0}}) {
+        FeatureDraft draft = defaultDraft(*world.registry.find("sketch"));
+        draft.texts["basePlane"] = "xy";
+        draft.params.at("z").expression = height;
+        const FeatureId sketch = *document.addFeature(std::move(draft));
+        document.addSketchElement(sketch, SketchElementKind::circle, {{0, 0}, {radius, 0}});
+        sections += (sections.empty() ? "" : ";") + sketch.value + ":C1:0:0";
+    }
+    FeatureDraft loft = defaultDraft(*world.registry.find("loft"));
+    loft.texts["sections"] = sections;
+    loft.texts["ruled"] = "true";
+    document.addFeature(std::move(loft));
+}
+
+constexpr double kLoftExampleVolume = 3.14159265358979 * 20.0 / 3.0 * (100.0 + 40.0 + 16.0);
+
+} // namespace
+
 TEST_CASE("write the version 5 fixture files", "[.generate-fixtures]") {
     World world;
     fs::create_directories(fixtureFolder("v5"));
@@ -593,6 +641,22 @@ TEST_CASE("write the version 5 fixture files", "[.generate-fixtures]") {
         SaveExtras fixed{{}, "0.1.0", "2026-11-25T12:00:00Z"};
         REQUIRE(save(document, sweepTarget, fixed).ok);
     }
+    const fs::path helperTarget = fixtureFolder("v5") / "helper_plane_use.fission";
+    if (!fs::exists(helperTarget)) {
+        Document document(1006);
+        document.title = "Fixture helper plane use v5";
+        addHelperPlaneExample(document, world);
+        SaveExtras fixed{{}, "0.1.0", "2026-11-29T12:00:00Z"};
+        REQUIRE(save(document, helperTarget, fixed).ok);
+    }
+    const fs::path loftTarget = fixtureFolder("v5") / "loft.fission";
+    if (!fs::exists(loftTarget)) {
+        Document document(1004);
+        document.title = "Fixture loft v5";
+        addLoftExample(document, world);
+        SaveExtras fixed{{}, "0.1.0", "2026-11-29T12:00:00Z"};
+        REQUIRE(save(document, loftTarget, fixed).ok);
+    }
 }
 
 TEST_CASE("the version 5 fixture files with a pattern and a revolve still open and calculate",
@@ -662,6 +726,38 @@ TEST_CASE("the version 5 fixture files with a pattern and a revolve still open a
         CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
               Approx(10.0 * 4.0 * 50.0).epsilon(1e-6));
     }
+    {
+        // The first file with a sketch on a helper plane (AP-2.12c): the sketch holds the helper
+        // plane as a reference in the slot `datum`.
+        const OpenResult opened = open(fixtureFolder("v5") / "helper_plane_use.fission");
+        REQUIRE(opened.document);
+        CHECK(opened.problems.empty());
+        CHECK(opened.documentProblems.empty());
+        const Feature& sketch = opened.document->features().at(1);
+        REQUIRE(datumRefOf(sketch) != nullptr);
+        CHECK(datumRefOf(sketch)->name == "F1/helperPlane/plane");
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        const auto& body = result->bodies.begin()->second;
+        CHECK(world.kernel->bounds(body.solid).min.z == Approx(12.0));
+        CHECK(world.kernel->measure(body.solid).volume == Approx(20.0 * 10.0 * 15.0).epsilon(1e-6));
+    }
+    {
+        // The first file with a loft step: a truncated cone between two circles.
+        const OpenResult opened = open(fixtureFolder("v5") / "loft.fission");
+        REQUIRE(opened.document);
+        CHECK(opened.problems.empty());
+        CHECK(opened.documentProblems.empty());
+        CHECK(opened.document->features().back().type == "loft");
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
+              Approx(kLoftExampleVolume).epsilon(1e-6));
+    }
 }
 
 TEST_CASE("a revolve step with a chosen axis survives saving and opening", "[io][revolve]") {
@@ -697,6 +793,88 @@ TEST_CASE("a revolve step with a chosen axis survives saving and opening", "[io]
     REQUIRE(result->bodies.size() == 1);
     CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
           Approx(3.14159265358979 * (15.0 * 15.0 - 5.0 * 5.0) * 30.0).epsilon(1e-6));
+}
+
+TEST_CASE("a sketch on a helper plane survives saving and opening", "[io][helperplane]") {
+    World world;
+    TempFolder folder;
+    Document document(1007);
+    addHelperPlaneExample(document, world);
+    const fs::path file = folder.path / "helper.fission";
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-29T12:00:00Z"}).ok);
+    const OpenResult opened = open(file);
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    const Feature& sketch = opened.document->features().at(1);
+    REQUIRE(datumRefOf(sketch) != nullptr);
+    CHECK(*datumRefOf(sketch) == *datumRefOf(document.features().at(1)));
+    // The plane is not in the file as numbers: moving the helper plane after opening moves the
+    // sketch and the body.
+    Document moved = *opened.document;
+    REQUIRE(moved.setFeatureValue(moved.features().front().id, "distance", "30"));
+    RecomputeCache cache;
+    const auto result = recompute(moved, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    REQUIRE(result->bodies.size() == 1);
+    CHECK(world.kernel->bounds(result->bodies.begin()->second.solid).min.z == Approx(30.0));
+}
+
+TEST_CASE("the angle of a bevel survives saving and opening", "[io][blend]") {
+    World world;
+    TempFolder folder;
+    Document document(1008);
+    const FeatureId box = *document.addFeature(defaultDraft(*world.registry.find("box")));
+    RecomputeCache cache;
+    const auto first = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(first.has_value());
+    const BodyId body = document.findFeature(box)->outputs.front();
+    const BodyResult& made = first->bodies.at(body);
+    const BodyLooks looks = describeBody(made.faces, world.kernel->signatures(made.solid));
+    const auto ref =
+        makeRef(looks, ElementKind::edge, looks.edges.front().id,
+                placementOf(document, world.registry, first->features, looks.edges.front().name));
+    REQUIRE(ref.has_value());
+    FeatureDraft draft = defaultDraft(*world.registry.find("chamfer"));
+    draft.inputs = {body};
+    draft.refs["edges"] = {*ref};
+    draft.params.at("angle").expression = "30";
+    REQUIRE(document.addFeature(std::move(draft)));
+
+    const fs::path file = folder.path / "bevel.fission";
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-30T12:00:00Z"}).ok);
+    const OpenResult opened = open(file);
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.document->features().back().params.at("angle").expression == "30");
+    RecomputeCache again;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, again);
+    REQUIRE(result.has_value());
+    // A cube of 20 mm, cut 2 mm along one face at 30 degrees along one of its edges.
+    const BodyId bevelled = opened.document->features().back().outputs.front();
+    CHECK(world.kernel->measure(result->bodies.at(bevelled).solid).volume ==
+          Approx(8000.0 - 0.5 * 2.0 * 2.0 * std::tan(std::numbers::pi / 6.0) * 20.0));
+}
+
+TEST_CASE("a loft step survives saving and opening", "[io][loft]") {
+    World world;
+    TempFolder folder;
+    Document document(1005);
+    addLoftExample(document, world);
+    const fs::path file = folder.path / "loft.fission";
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-29T12:00:00Z"}).ok);
+    const OpenResult opened = open(file);
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    const Feature& step = opened.document->features().back();
+    CHECK(step.texts.at("sections") == document.features().back().texts.at("sections"));
+    CHECK(step.texts.at("ruled") == "true");
+    CHECK(step.texts.at("mode") == "new");
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    REQUIRE(result->bodies.size() == 1);
+    CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
+          Approx(kLoftExampleVolume).epsilon(1e-6));
 }
 
 TEST_CASE("a sweep step survives saving and opening", "[io][sweep]") {

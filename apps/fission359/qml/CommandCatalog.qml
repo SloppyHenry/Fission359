@@ -65,8 +65,8 @@ QtObject {
                       en: ["section view", "section", "cut open", "cross section", "cutaway", "clip"] },
           run: { kind: "menu", id: "section" } },
         { id: "menu.sketch", group: "tool", name: qsTr("Sketch"),
-          tip: qsTr("A 2D drawing on a flat face or on the ground plane, as the base for a body. Done or Esc ends it."),
-          hint: qsTr("Click a flat face or the ground plane."),
+          tip: qsTr("A 2D drawing on a flat face, a helper plane or the ground plane, as the base for a body. Done or Esc ends it."),
+          hint: qsTr("Click a flat face, a helper plane or the ground plane."),
           synonyms: { de: ["skizze", "zeichnen", "2d", "profil", "umriss"],
                       en: ["sketch", "draw", "2d", "profile", "outline"] },
           run: { kind: "menu", id: "sketch" } },
@@ -217,18 +217,18 @@ QtObject {
                       en: ["split", "cut in two", "slice", "divide", "halve"] },
           run: { kind: "menu", id: "split" } },
         { id: "menu.round", group: "body", name: qsTr("Round edges"),
-          tip: qsTr("Rounds the chosen edges. Edges that run on without a corner are rounded together."),
+          tip: qsTr("Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges."),
           hint: qsTr("Choose one or more edges, then type a radius or change it in the panel."),
           needs: "edges",
-          synonyms: { de: ["abrunden", "runden", "verrunden", "kante runden", "kanten verrunden", "rundung", "fillet"],
-                      en: ["round", "round edges", "fillet", "smooth edge", "soften", "soften edges"] },
+          synonyms: { de: ["abrunden", "runden", "verrunden", "kante runden", "kanten verrunden", "rundung", "fillet", "kanten ändern", "kante hinzufügen", "kante entfernen"],
+                      en: ["round", "round edges", "fillet", "smooth edge", "soften", "soften edges", "change edges", "add edge", "remove edge"] },
           run: { kind: "menu", id: "round" } },
         { id: "menu.bevel", group: "body", name: qsTr("Bevel edges"),
-          tip: qsTr("Cuts the chosen edges off flat."),
+          tip: qsTr("Cuts the chosen edges off flat. A second distance or an angle is under “More”."),
           hint: qsTr("Choose one or more edges, then type a distance or change it in the panel."),
           needs: "edges",
-          synonyms: { de: ["abschrägen", "fase", "anfasen", "kante abschrägen", "schräge kante", "kanten brechen", "anschrägen"],
-                      en: ["bevel", "chamfer", "bevel edges", "cut corner", "slant edge", "slant edges", "angled edge"] },
+          synonyms: { de: ["abschrägen", "fase", "anfasen", "kante abschrägen", "schräge kante", "kanten brechen", "anschrägen", "fase mit winkel", "winkel der fase"],
+                      en: ["bevel", "chamfer", "bevel edges", "cut corner", "slant edge", "slant edges", "angled edge", "chamfer angle", "bevel angle"] },
           run: { kind: "menu", id: "bevel" } },
         { id: "menu.pushFace", group: "body", name: qsTr("Pull face"),
           tip: qsTr("Pulls a flat face out or pushes it in. On the wall of a hole or a pin it makes the hole or pin wider or narrower."),
@@ -252,7 +252,7 @@ QtObject {
                       en: ["remove face", "delete face", "close hole", "remove rounding", "fill hole", "heal"] },
           run: { kind: "menu", id: "removeFaces" } },
         { id: "menu.helperPlane", group: "body", name: qsTr("Helper plane"),
-          tip: qsTr("A plane that floats beside a face or above the bed, to sketch on later. It is not part of the body and never printed."),
+          tip: qsTr("A plane that floats beside a face or above the bed, to sketch, split or mirror on. It is not part of the body and never printed."),
           hint: qsTr("Choose a flat face (or nothing for the bed), then type the distance in the panel."),
           synonyms: { de: ["hilfsebene", "ebene versetzen", "bezugsebene", "arbeitsebene", "ebene über fläche", "hilfsfläche"],
                       en: ["helper plane", "construction plane", "offset plane", "work plane", "reference plane", "datum plane"] },
@@ -432,7 +432,18 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchsweep" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand], menuCommands, soonCommands)
+    // "Blend Between" of the sketch mode (AP-2.3g): the chosen closed area is joined with areas of
+    // other sketches.
+    readonly property var sketchLoftCommand: ({
+        id: "sketch.loft", group: "tool", name: qsTr("Blend between areas"),
+        tip: qsTr("Joins the chosen closed area with closed areas of other sketches into one body: a square below a circle becomes a funnel."),
+        hint: qsTr("Choose a closed area, then blend it with areas of sketches in other planes."),
+        synonyms: { de: ["übergang", "loft", "verbinden", "trichter", "überblenden", "formen verbinden"],
+                    en: ["blend between", "loft", "blend", "transition", "funnel", "join shapes"] },
+        needs: "sketch",
+        run: { kind: "menu", id: "sketchloft" } })
+
+    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

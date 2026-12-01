@@ -50,8 +50,9 @@ Rectangle {
     property string bodyColor: ""
     signal colorChosen(string color)
     // The values of one step: shown for one body and for a part of it.
+    // A step with only switches counts as well (a loft has no number, only "straight edges").
     readonly property bool showsStep: tab === "object" && (mode === "body" || mode === "part")
-                                      && stepValues.length > 0
+                                      && (stepValues.length > 0 || isLoft)
     // "More": what is rarely changed stays folded away until asked for.
     property bool moreOpen: false
     property var stepValues: []        // [{ name, label, group, expression, value, kind, error }]
@@ -118,6 +119,10 @@ Rectangle {
     // DocumentModel.revolveAxes) and the one that is chosen ("auto", "x", "line:L3" ...).
     signal revolveAxisChosen(string axis)
     property var revolveAxes: []
+    // The helper planes a split or mirror can lie on (AP-2.12c): see `DocumentModel.datumChoices`.
+    property var datumChoices: ({ current: -1, missing: false, planes: [] })
+    readonly property bool datumInUse: datumChoices.current >= 0 || datumChoices.missing
+    signal datumChosen(int number)
     readonly property bool isRevolve: stepTexts.some(t => t.name === "axis")
     readonly property string revolveAxis: stepTexts.find(t => t.name === "axis")?.value ?? "auto"
     function revolveAxisLabel(entry) {
@@ -138,13 +143,23 @@ Rectangle {
         const words = qsTr("Sketch %1 – %n line(s)", "", entry.lines).arg(entry.sketchNumber)
         return entry.closed ? qsTr("%1, closed").arg(words) : words
     }
+    // A loft (AP-2.3g): the areas to blend (see DocumentModel.loftProfiles).
+    signal loftProfileToggled(string sketch, bool on)
+    property var loftProfiles: []      // [{ sketch, sketchNumber, regionNumber, chosen }]
+    readonly property bool isLoft: stepTexts.some(t => t.name === "sections")
+    readonly property bool loftRuled: stepTexts.some(t => t.name === "ruled" && t.value === "true")
+    function loftProfileLabel(entry) {
+        return entry.regionNumber > 0
+            ? qsTr("Sketch %1 – area %2").arg(entry.sketchNumber).arg(entry.regionNumber)
+            : qsTr("Sketch %1 – area gone").arg(entry.sketchNumber)
+    }
     // The pull of a sketch area (AP-2.3): what it does with the body the sketch lies on.
     readonly property bool isPull: !isSweep && stepTexts.some(t => t.name === "region")
     readonly property string pullMode: {
         const entry = stepTexts.find(t => t.name === "mode")
         return entry !== undefined ? entry.value : "new"
     }
-    // What a pull or a sweep does with the body (new, joined, cut): a click goes round.
+    // What a pull, a sweep or a loft does with the body (new, joined, cut): a click goes round.
     component ModeButton: AbstractButton {
         id: pullModeButton
 
@@ -487,7 +502,31 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.axisValue !== undefined
+                visible: root.showsStep && (root.axisValue !== undefined || root.isMirror)
+                         && root.datumChoices.planes.length > 0
+                heading: qsTr("Plane")
+
+                Segmented {
+                    objectName: "datumChoice"
+                    accessibleName: qsTr("Plane")
+                    current: root.datumChoices.current
+                    model: [{ value: -1, text: qsTr("Axis") }].concat(
+                        root.datumChoices.planes.map(p => ({ value: p.value, text: qsTr("Helper plane %1").arg(p.position) })))
+                    onActivated: value => root.datumChosen(value)
+                }
+
+                Txt {
+                    visible: root.datumChoices.missing
+                    width: parent.width
+                    text: qsTr("The helper plane is gone. Choose another one or the axis.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.axisValue !== undefined && !root.datumInUse
                 heading: qsTr("Cut")
 
                 Segmented {
@@ -535,7 +574,7 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.isMirror
+                visible: root.showsStep && root.isMirror && !root.datumInUse
                 heading: qsTr("Mirror")
 
                 Txt {
@@ -813,6 +852,52 @@ Rectangle {
                     color: Theme.fg2
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isLoft
+                heading: qsTr("Blend Between")
+
+                ModeButton {
+                    objectName: "loftModeButton"
+                    mode: root.pullMode
+                    onClicked: root.modeCycleRequested()
+                }
+
+                Txt {
+                    text: qsTr("The areas to blend")
+                    color: Theme.fg2
+                }
+
+                Repeater {
+                    model: root.loftProfiles
+
+                    delegate: Toggle {
+                        required property var modelData
+                        required property int index
+
+                        objectName: "loftProfile" + index
+                        text: root.loftProfileLabel(modelData)
+                        checked: modelData.chosen
+                        // The switch shows what the step says, also when the change is refused.
+                        onClicked: {
+                            const wanted = checked
+                            checked = Qt.binding(() => modelData.chosen)
+                            root.loftProfileToggled(modelData.sketch, wanted)
+                        }
+                    }
+                }
+
+                Toggle {
+                    objectName: "loftRuled"
+                    text: qsTr("Straight edges")
+                    checked: root.loftRuled
+                    onClicked: {
+                        const wanted = checked
+                        checked = Qt.binding(() => root.loftRuled)
+                        root.textCommitted("ruled", wanted ? "true" : "false")
+                    }
                 }
             }
 

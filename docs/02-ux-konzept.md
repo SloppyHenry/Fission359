@@ -341,7 +341,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Timeline | Rezept | Recipe | Alle Schritte nacheinander, jederzeit änderbar |
 | User Parameter | Benanntes Maß | Named Measure | Ein Maß mit Namen, nutzbar in Formeln |
 | Body | Körper | Body | Ein festes Teil |
-| Construction Plane | Hilfsebene | Helper Plane | Unsichtbare Fläche zum Zeichnen |
+| Construction Plane | Hilfsebene | Helper Plane | Unsichtbare Fläche zum Zeichnen, Teilen und Spiegeln |
 | Offset | Versetzen | Offset | Parallel verschieben |
 | Draft | Schräge | Taper Face | Fläche leicht neigen |
 | Clearance | Spiel | Play / Gap | Luft zwischen Teilen, damit sie passen |

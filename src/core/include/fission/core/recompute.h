@@ -44,6 +44,9 @@ struct FeatureState {
     /// The result that failed, as a rough mesh, only when the kernel could still make one. It is
     /// drawn red and see-through next to the last valid result and never used for computing.
     std::shared_ptr<const geo::TriangleMesh> failedPreview;
+    /// What the references of the step led to in this run, by slot, in the order of the step's
+    /// own list (id 0: not found or not used). For showing and editing only.
+    std::map<std::string, std::vector<ResolvedRef>> refs;
 };
 
 struct BodyFace {

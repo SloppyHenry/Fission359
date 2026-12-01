@@ -189,8 +189,9 @@ Window {
             ? (DocumentModel.repairKind === "edge" ? qsTr("Click the edge that was meant. Esc cancels.")
                                                     : qsTr("Click the face that was meant. Esc cancels."))
             : root.seating ? qsTr("Click the face the body should lie on. Esc cancels.")
-            : Sketch.picking ? qsTr("Click a flat face or the ground plane. Esc cancels.")
-            : Sketch.active ? root.sketchHint
+            : Sketch.picking ? qsTr("Click a flat face, a helper plane or the ground plane. Esc cancels.")
+            // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
+            : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
             : Placement.active ? qsTr("Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.").arg(Qt.platform.os === "osx" ? "⌥" : "Alt")
             : Gizmo.editing ? qsTr("Type a distance to move exactly (Tab for the next direction), Enter accepts, Esc puts it back.")
             : Rotate.editing ? qsTr("Type an angle to turn exactly (Tab for the next ring), Enter accepts, Esc puts it back.")
@@ -203,10 +204,40 @@ Window {
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
+            : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
+                ? qsTr("Shift+click an edge to round it too, or a rounding to take it away.")
+                : qsTr("Shift+click an edge to bevel it too, or a bevel to take it away."))
             : root.hoverText !== "" ? root.hoverText
             : Selection.count > 0 ? toolCatalog.find(root.tool).hint
             : DocumentModel.bodies.length === 0 ? qsTr("Start with a shape: open “Shapes” in the toolbar, or press %1 and say what you want to build.").arg(primaryKey + "K")
             : root.navigationText
+
+    // The type of the rounding or bevel chosen in the recipe ("" otherwise): Shift+click in
+    // the view then changes its edges (AP-2.5b).
+    readonly property string chosenBlend: {
+        const step = DocumentModel.currentStep >= 0 ? DocumentModel.recipe[DocumentModel.currentStep] : undefined
+        return step !== undefined && !step.suppressed && (step.type === "fillet" || step.type === "chamfer")
+            ? step.type : ""
+    }
+    Binding {
+        target: Selection
+        property: "editsEdges"
+        value: !Measure.enabled && !DocumentModel.repairing && !Sketch.engaged && !root.seating
+    }
+    Connections {
+        target: Selection
+
+        function onBlendEdgesEdited(outcome) {
+            switch (outcome) {
+            case "added": root.showHint(qsTr("Edge added. Undo takes it back.")); break
+            case "removed": root.showHint(qsTr("Edge taken away. Undo brings it back.")); break
+            case "last": root.showHint(qsTr("The last edge stays. To remove the whole step, delete it in the recipe.")); break
+            case "ambiguous": root.showHint(qsTr("Two edges meet here. Click the strip of the one you mean.")); break
+            case "busy": root.showHint(qsTr("Still calculating. Click again in a moment.")); break
+            default: root.showHint(qsTr("This edge cannot be added to this step."))
+            }
+        }
+    }
 
     // The hint line of the sketch mode: what the tool in use wants next (AP-2.1c1).
     readonly property string sketchHint: {
@@ -217,7 +248,7 @@ Window {
         }
         const areas = Sketch.regionCount > 0
             ? " " + (Sketch.selectedRegion !== ""
-                     ? qsTr("%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, Esc or a click beside lets go.", "", Sketch.regionCount)
+                     ? qsTr("%n closed area(s). One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.", "", Sketch.regionCount)
                      : qsTr("%n closed area(s). Click one to choose it.", "", Sketch.regionCount))
             : ""
         // Elements chosen with no tool on (AP-2.2b): a digit opens the field for a measure of them.
@@ -513,6 +544,7 @@ Window {
         case "sketchpull": pullRegion(); break
         case "sketchspin": spinRegion(); break
         case "sketchsweep": sweepRegion(); break
+        case "sketchloft": loftRegion(); break
         case "sketch":
             root.flyout = ""
             Measure.enabled = false
@@ -722,6 +754,29 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Swept along a path. Choose another path in the panel."))
+    }
+
+    // Blends the chosen closed area of the sketch with areas of other sketches (AP-2.3g): a new
+    // "loft" step. Without a partner in another plane, the sketch stays open and a hint says what
+    // is needed.
+    function loftRegion() {
+        const pull = Sketch.regionPull()
+        if (pull.region === undefined) { return }
+        if (!DocumentModel.canLoft(pull.step, pull.region)) {
+            showHint(DocumentModel.calculating
+                     ? qsTr("The sketches are still being worked out. Try again in a moment.")
+                     : messageCatalog.sketchNotice("noLoftPartner", 0))
+            return
+        }
+        Sketch.finish()
+        const made = DocumentModel.addLoft(pull.step, pull.region, pull.u, pull.v)
+        if (made === "") {
+            showHint(qsTr("These areas cannot be blended."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(qsTr("Blended between the sketches. Choose the areas in the panel."))
     }
 
     // The chip beside the arrow of a pull, or the button of the panel: the next mode.
@@ -1911,6 +1966,7 @@ Window {
                 onPullRequested: root.run("sketchpull")
                 onSpinRequested: root.run("sketchspin")
                 onSweepRequested: root.run("sketchsweep")
+                onLoftRequested: root.run("sketchloft")
                 onSketchToolRequested: (id, variant) => Sketch.chooseTool(id, variant)
                 onSketchHelperToggled: Sketch.toggleHelperLine()
                 onFlyoutCloseRequested: root.flyout = ""
@@ -2001,10 +2057,18 @@ Window {
                 DocumentModel.setExtrudeReach(DocumentModel.currentStep, "toFace", number)
             }
             reachFaces: { DocumentModel.stepTexts; return DocumentModel.extrudeReachFaces(DocumentModel.currentStep) }
+            datumChoices: { DocumentModel.stepTexts; return DocumentModel.datumChoices(DocumentModel.currentStep) }
+            onDatumChosen: number => DocumentModel.setDatum(DocumentModel.currentStep, number)
             revolveAxes: { DocumentModel.stepTexts; return DocumentModel.revolveAxes(DocumentModel.currentStep) }
             sweepPaths: { DocumentModel.stepTexts; return DocumentModel.sweepPaths(DocumentModel.currentStep) }
             noSweepPathText: messageCatalog.sketchNotice("noSweepPath", 0)
             onSweepPathChosen: (sketch, elements) => DocumentModel.setSweepPath(DocumentModel.currentStep, sketch, elements)
+            loftProfiles: { DocumentModel.stepTexts; return DocumentModel.loftProfiles(DocumentModel.currentStep) }
+            onLoftProfileToggled: (sketch, on) => {
+                if (!DocumentModel.setLoftProfile(DocumentModel.currentStep, sketch, on)) {
+                    root.showHint(messageCatalog.sketchNotice(on ? "loftNoArea" : "loftKeepTwo", 0))
+                }
+            }
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -2067,6 +2131,7 @@ Window {
         if (type === "extrude") { return qsTr("Pulling an area") }
         if (type === "revolve") { return qsTr("Turning an area") }
         if (type === "sweep") { return qsTr("Sweeping an area along a path") }
+        if (type === "loft") { return qsTr("Blending between areas") }
         if (type === "stretch") { return qsTr("Stretching") }
         if (type === "removeFaces") { return qsTr("Removing faces") }
         if (type === "offsetFaces") { return qsTr("Moving faces") }
@@ -2184,6 +2249,7 @@ Window {
         case "offsetFaces": return qsTr("%n face(s) moved", "", Number(step.count))
         case "tiltFace": return qsTr("Face tilted")
         case "helperPlane": return qsTr("Helper plane added")
+        case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
@@ -2226,6 +2292,7 @@ Window {
         case "suppress": return qsTr("%1 step hidden").arg(typeLabel(step.type))
         case "unsuppress": return qsTr("%1 step shown").arg(typeLabel(step.type))
         case "pickAgain": return qsTr("%1 step: chose again").arg(typeLabel(step.type))
+        case "editEdges": return qsTr("%1 step: edges changed").arg(typeLabel(step.type))
         case "nameBody": return qsTr("Body renamed to “%1”").arg(step.value)
         case "colorBody": return step.count !== undefined ? qsTr("Colour of %n body(ies) changed", "", Number(step.count)) : qsTr("Colour of %1 changed").arg(body)
         case "showBody": return qsTr("%1 shown").arg(body)
@@ -2395,7 +2462,10 @@ Window {
         if (items.length > 0 && items.every(item => item.kind !== "body") && items[0].bodyIndex >= 0) {
             return "part"
         }
-        return DocumentModel.stepValues.length > 0 ? "body" : "none"
+        // A step with only texts or switches is shown as well, not only one with numbers: a loft
+        // has none but its "straight edges" switch (kept as a hidden text, shown by the panel).
+        const shownTexts = DocumentModel.stepTexts.some(t => t.kind !== "hidden" || t.name === "ruled")
+        return DocumentModel.stepValues.length > 0 || shownTexts ? "body" : "none"
     }
     // What the context bar next to the selection is for: body | bodies | face | none.
     // Edges are chosen, all of one body.

@@ -140,6 +140,9 @@ public:
                            const SketchFrame& pathFrame) const override {
         return occt::sweepRegion(curves, inside, frame, path, pathFrame);
     }
+    NamedSolid loftRegions(const std::vector<LoftProfile>& profiles, bool ruled) const override {
+        return occt::loftRegions(profiles, ruled);
+    }
     std::vector<SketchCrossing>
     sketchCarrierCrossings(const SketchCurve& carrier,
                            const std::vector<SketchCurve>& others) const override {

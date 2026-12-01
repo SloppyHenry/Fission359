@@ -474,6 +474,11 @@ public:
     /// keeps the name and colour of the body. Returns the id of the new body, empty when the body
     /// is part of another one, an edge cannot be named again after a change, or the kind is
     /// unknown. A size that does not work is not refused here: the step shows the problem.
+    /// Shift+click while a rounding or bevel is chosen in the recipe: takes the clicked edge
+    /// into the step, or the clicked rounding out of it; one undo step. `kind` is edge | face.
+    /// Returns "added", "removed", "last" (the only edge stays), "ambiguous", "unknown",
+    /// "busy", or nothing when the click is not about the step.
+    Q_INVOKABLE QString editBlendEdges(const QString& bodyId, const QString& kind, int number);
     Q_INVOKABLE QString blendEdges(const QString& bodyId, const QVariantList& edgeNumbers,
                                    const QString& kind);
     /// Pulls a face of one body out (a flat wall) or changes the radius of a round wall (hole or
@@ -518,6 +523,22 @@ public:
     /// sketch step `sketch`, which comes before it: one undo step (none when it follows that path
     /// already). False when it is not such a step or no such sketch.
     Q_INVOKABLE bool setSweepPath(int index, const QString& sketch, const QString& elements);
+    /// Blends the region `regionId` of the sketch step `sketchStep` with an area of each other
+    /// sketch in another plane (AP-2.3g, "Übergang"): one new step "loft" and one undo step. The
+    /// profiles follow the order of the sketches in the recipe; every other sketch gives its first
+    /// area without a hole, and of several sketches in one plane only the first is taken. Returns
+    /// the id of the new body, or "" when the area is not there or no other sketch can be a
+    /// partner.
+    Q_INVOKABLE QString addLoft(const QString& sketchStep, const QString& regionId, double u,
+                                double v);
+    /// True when `addLoft` would find a partner for the area: asked before the sketch is left.
+    Q_INVOKABLE bool canLoft(const QString& sketchStep, const QString& regionId) const;
+    /// The profiles the loft at `index` can blend: [{ sketch, sketchNumber (1 for the first sketch
+    /// of the recipe), regionNumber, chosen }], one for every sketch before the step with an area.
+    Q_INVOKABLE QVariantList loftProfiles(int index) const;
+    /// Takes the sketch step `sketch` into the loft at `index`, or out of it: one undo step (none
+    /// when nothing changes). At least two profiles stay. False when it cannot be done.
+    Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Removes the sketch step when nothing was drawn in it (a normal command, so that undo
@@ -650,6 +671,26 @@ public:
     Q_INVOKABLE bool setMirrorAxis(int index, int axis);
     /// The four corners (mm) of every helper plane that is calculated and shown, for the view.
     std::vector<std::array<geo::Point3d, 4>> helperPlaneCorners() const;
+    /// The nearest shown helper plane that the ray meets inside its square (AP-2.12c): the id of
+    /// its step and how far along the ray (mm), nothing when it meets none.
+    struct HelperPlaneHit {
+        QString step;
+        double distance = 0.0;
+    };
+    std::optional<HelperPlaneHit> helperPlaneHit(const geo::Point3d& origin,
+                                                 const geo::Point3d& direction) const;
+    /// Starts a sketch on the helper plane of the step `stepId` (AP-2.12c): the sketch holds the
+    /// step as a reference, no coordinates. Returns the id of the sketch step, empty when that
+    /// step is no helper plane that is calculated and switched on.
+    Q_INVOKABLE QString addSketchOnHelperPlane(const QString& stepId);
+    /// The helper planes a split or mirror step can lie on (AP-2.12c): `planes` (earlier helper
+    /// planes: `value` = number of the step, `position` = place in the recipe, 1-based, and
+    /// `distance`), `current` (the number of the chosen one, -1 for the axes) and `missing` (a
+    /// chosen helper plane that is gone).
+    Q_INVOKABLE QVariantMap datumChoices(int index) const;
+    /// Puts a split or mirror step on the helper plane with this step number, or back on the axes
+    /// (number < 0): one step of the history.
+    Q_INVOKABLE bool setDatum(int index, int number);
     /// Drills an M3 hole (3.4 mm, 10 mm deep) into the middle of a flat face: a new step.
     /// Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString drillHole(const QString& bodyId, int faceNumber);
@@ -826,6 +867,8 @@ private:
     QVariantList buildStepValues() const;
     QVariantList buildStepTexts() const;
     QVariantList buildStepHandles() const;
+    void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
+                         core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
     std::pair<double, double> freeSpot() const;
     static std::uint64_t meshKey(const core::BodyResult& body) noexcept;
