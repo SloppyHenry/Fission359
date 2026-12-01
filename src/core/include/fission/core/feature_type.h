@@ -195,6 +195,9 @@ struct ExecuteInput {
     /// The sketch steps calculated so far (AP-2.3), for a step that reads a sketch
     /// (`readsSketch`); null where nobody passes them.
     const std::map<FeatureId, SketchResult>* sketches = nullptr;
+    /// The plane of the helper plane the step lies on (AP-2.12c, `datumRefOf`), as that step
+    /// calculated it just now; null for a step without such a reference.
+    const SketchPlane* datum = nullptr;
 };
 
 struct ExecuteContext {
@@ -237,6 +240,17 @@ public:
     virtual std::optional<FeatureId> readsSketch(const Feature& feature) const {
         (void)feature;
         return std::nullopt;
+    }
+
+    /// All the sketch steps this step reads (a step that sweeps along a path of a second sketch
+    /// reads two). The default is the one of `readsSketch`. `Document::dependentsOf` and the cache
+    /// key of the recompute use this list.
+    virtual std::vector<FeatureId> readsSketches(const Feature& feature) const {
+        std::vector<FeatureId> all;
+        if (const std::optional<FeatureId> one = readsSketch(feature)) {
+            all.push_back(*one);
+        }
+        return all;
     }
 
     /// Which of the step's input bodies the reference `index` of `slot` points into (by position in

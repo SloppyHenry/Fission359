@@ -30,6 +30,8 @@ Item {
     /// "Pull" (AP-2.3b2): the chosen closed area of the sketch becomes a body.
     signal pullRequested
     signal spinRequested
+    signal sweepRequested
+    signal loftRequested
     property var sketchTools: null         // SketchToolCatalog
     property string sketchTool: ""         // the drawing tool that is on
     property int sketchVariant: 0
@@ -94,7 +96,9 @@ Item {
         objectName: "sketchBar"
         visible: root.sketchActive
         x: Math.round((root.width - width) / 2)
-        y: 12
+        // The display and filter bars at the top left lie above this one: where the view is too
+        // narrow for all of them side by side, it goes into a second row so no button is covered.
+        y: x < filterBar.x + filterBar.width + 8 ? displayBar.y + displayBar.height + 8 : 12
         width: sketchRow.implicitWidth + 16
         height: 38
 
@@ -140,6 +144,40 @@ Item {
                 text: qsTr("Spin")
                 visible: root.sketchActive && Sketch.selectedRegion !== ""
                 onClicked: root.spinRequested()
+            }
+
+            Btn {
+                id: sweepButton
+
+                objectName: "sketchSweep"
+                anchors.verticalCenter: parent.verticalCenter
+                small: true
+                text: qsTr("Along Path")
+                visible: root.sketchActive && Sketch.selectedRegion !== ""
+                onClicked: root.sweepRequested()
+
+                TooltipCard {
+                    visible: sweepButton.hovered
+                    title: qsTr("Along Path")
+                    sentence: qsTr("Pulls the chosen closed area along lines, arcs or a curve of another sketch into a body: a circle along a bend becomes a pipe.")
+                }
+            }
+
+            Btn {
+                id: loftButton
+
+                objectName: "sketchLoft"
+                anchors.verticalCenter: parent.verticalCenter
+                small: true
+                text: qsTr("Blend Between")
+                visible: root.sketchActive && Sketch.selectedRegion !== ""
+                onClicked: root.loftRequested()
+
+                TooltipCard {
+                    visible: loftButton.hovered
+                    title: qsTr("Blend Between")
+                    sentence: qsTr("Joins the chosen closed area with closed areas of other sketches into one body: a square below a circle becomes a funnel.")
+                }
             }
         }
     }

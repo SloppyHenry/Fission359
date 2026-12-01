@@ -31,6 +31,29 @@ AP-2.1 (Skizzen brauchen Ebenen), AP-2.10 (Hilfsebenen beziehen sich auf Fläche
    eigene Sichtbarkeit wie bei Körpern).
 6. Export/Druckcheck ignorieren Bezugsgeometrie (Test).
 
+## Stand und Festlegungen (AP-2.12c, Hilfsebene nutzen)
+Umgesetzt: Skizze, Teilen und Spiegeln liegen auf einer Hilfsebene; Pfeil für den Abstand am gewählten Hilfsebenen-Schritt.
+Festlegungen:
+- **Verweis statt Koordinaten:** `refs["datum"]` mit `F<n>/helperPlane/plane` (`core/datum_ref.h`). Die Neuberechnung gibt dem
+  Schritt die gerade berechnete Ebene (`ExecuteInput::datum`); sie geht in den Cache-Schlüssel ein. Bisherige Wörter und Werte des
+  Schritts (Grundebene, Achse, Spiegelebene) bleiben gespeichert, wirken dann aber nicht.
+- **Nie eine andere Ebene:** Hilfsebene gelöscht oder ausgeschaltet → „braucht Hilfe“ (Warnung, letztes gültiges Ergebnis);
+  Hilfsebene mit Fehler → der Folgeschritt meldet den Fehler des früheren Schritts. Eine gleich aussehende Ebene wird nie
+  stillschweigend genommen. Reihenfolge und Löschrückfrage kennen die Abhängigkeit.
+- **Teilen:** Teil A liegt hinter der Ebene, Teil B davor (Seite der Normalen); Schnittflächen `cutA`/`cutB`. Verfehlt die Ebene den
+  Körper, ist das ein Fehler mit Hinweis. **Spiegeln:** Ursprung und Normale der Hilfsebene.
+- **Wählen:** Beim Skizzenstart ist die gezeichnete Fläche (80 × 80 mm) anklickbar; ein Körper davor hat Vorrang. Ausgeblendete
+  Hilfsebenen sind nicht anklickbar. Bei Teilen und Spiegeln wählt das Eigenschaftenfeld (Abschnitt „Ebene“: Achse oder eine
+  frühere Hilfsebene, ein Undo-Schritt); beim Anlegen gilt weiterhin die Achse.
+- Es gibt bisher nur den Modus „versetzt“, daher nur den Pfeil und keinen Bogen für einen Winkel.
+
+Offen:
+- Modi gewinkelt, 3 Punkte, tangential, Mittelebene im Schritt und in der Oberfläche (Rechnungen in `geo/datum.h` vorhanden);
+  mit „gewinkelt“ der Bogen-Griff.
+- Hilfsachsen und Hilfspunkte (zurückgestellt).
+- Hilfsebene schon beim Anlegen von Teilen/Spiegeln wählen (Klick in der Ansicht), Spiegeln an einer Körperfläche.
+- Fläche in Größe des bezogenen Körpers, gestrichelter Rand.
+
 ## Tests
 Golden für jede Ebenenart (Normale, Ursprung); Verweis bleibt nach Maßänderung am Körper (Naming-Szenario, AP-2.10-Suite ergänzen); Undo.
 

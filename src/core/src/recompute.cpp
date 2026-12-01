@@ -9,6 +9,7 @@
 #include <exception>
 
 #include "fission/core/body_looks.h"
+#include "fission/core/datum_ref.h"
 #include "fission/core/resolve.h"
 #include "fission/geo/error.h"
 
@@ -113,7 +114,7 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
                      const std::vector<const BodyResult*>& inputs,
                      const std::map<std::string, std::vector<ResolvedRef>>& refs,
                      const SketchMeasureValues& sketchMeasures,
-                     const std::map<FeatureId, SketchResult>& sketches) {
+                     const std::map<FeatureId, SketchResult>& sketches, const SketchPlane* datum) {
     std::string key(type.id());
     key += '\x1f';
     key += std::to_string(type.version());
@@ -158,22 +159,29 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
         key += '=';
         key += std::to_string(std::bit_cast<std::uint64_t>(value));
     }
+    const auto addPlane = [&](const SketchPlane& plane) {
+        for (const double value : {plane.origin().x, plane.origin().y, plane.origin().z,
+                                   plane.uAxis().x, plane.uAxis().y, plane.uAxis().z,
+                                   plane.vAxis().x, plane.vAxis().y, plane.vAxis().z}) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof(buffer), "%.17g", value);
+            key += buffer;
+            key += ',';
+        }
+    };
+    // The helper plane the step lies on (AP-2.12c): a moved plane gives a new key.
+    if (datum != nullptr) {
+        key += "\x1f^";
+        addPlane(*datum);
+    }
     // A step that reads a sketch (AP-2.3) goes in with what the sketch is: its elements and its
     // plane, so that a changed sketch gives a new key.
-    if (const std::optional<FeatureId> sketchStep = type.readsSketch(feature)) {
+    for (const FeatureId& sketchStep : type.readsSketches(feature)) {
         key += "\x1f%";
-        const auto found = sketches.find(*sketchStep);
+        const auto found = sketches.find(sketchStep);
         if (found != sketches.end() && found->second.plane) {
-            const SketchPlane& plane = *found->second.plane;
             key += found->second.data.fingerprint();
-            for (const double value : {plane.origin().x, plane.origin().y, plane.origin().z,
-                                       plane.uAxis().x, plane.uAxis().y, plane.uAxis().z,
-                                       plane.vAxis().x, plane.vAxis().y, plane.vAxis().z}) {
-                char buffer[32];
-                std::snprintf(buffer, sizeof(buffer), "%.17g", value);
-                key += buffer;
-                key += ',';
-            }
+            addPlane(*found->second.plane);
         } else {
             key += "missing";
         }
@@ -469,6 +477,41 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             continue;
         }
 
+        // The helper plane the step lies on (AP-2.12c). Only a plane that was calculated well in
+        // this run counts: a helper plane that is gone or switched off makes the step ask for
+        // help, one that failed passes its problem on. Never a remembered or guessed plane.
+        const SketchPlane* datum = nullptr;
+        if (const PersistentRef* named = datumRefOf(feature)) {
+            const Feature* helper = nullptr;
+            for (const Feature& earlier : document.features()) {
+                if (earlier.id == feature.id) {
+                    break;
+                }
+                if (namesDatumOf(*named, earlier)) {
+                    helper = &earlier;
+                    break;
+                }
+            }
+            if (helper == nullptr || helper->suppressed) {
+                FeatureIssue help =
+                    issueOf(FeatureIssueCode::referenceNeedsHelp, std::string(kDatumSlot),
+                            helper == nullptr ? "the helper plane is gone"
+                                              : "the helper plane is switched off");
+                help.helpReason = HelpReason::notFound;
+                help.refKind = named->kind;
+                fail(std::move(help), FeatureStatus::warning);
+                continue;
+            }
+            const FeatureState* made = result.state(helper->id);
+            const auto plane = result.sketches.find(helper->id);
+            if (made == nullptr || made->status != FeatureStatus::ok ||
+                plane == result.sketches.end() || !plane->second.plane) {
+                fail(issueOf(FeatureIssueCode::inputFailed));
+                continue;
+            }
+            datum = &*plane->second.plane;
+        }
+
         // References: found again safely, or the step is not calculated and shows its last valid
         // result with a warning (rule 6: never apply a step to guessed geometry).
         std::map<std::string, std::vector<ResolvedRef>> resolvedRefs;
@@ -511,7 +554,10 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                         }
                         looks = &known->second;
                     } catch (const geo::GeometryError& error) {
-                        const auto& first = *feature.refs.begin();
+                        // The slot the report points at: not the helper plane, which has no body.
+                        const auto& first = *std::find_if(
+                            feature.refs.begin(), feature.refs.end(),
+                            [](const auto& slot) { return slot.first != kDatumSlot; });
                         needHelp(first.first, 0,
                                  first.second.empty() ? ElementKind::face
                                                       : first.second.front().kind,
@@ -532,6 +578,9 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     .first->second;
             };
             for (const auto& [slot, list] : feature.refs) {
+                if (slot == kDatumSlot) {
+                    continue; // handled above: it names a step, not an element of a body
+                }
                 for (std::size_t index = 0; index < list.size(); ++index) {
                     const PersistentRef& ref = list[index];
                     // A reference nobody uses (any more) is not looked up; its place stays.
@@ -561,6 +610,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     }
                 }
             }
+            state.refs = resolvedRefs;
             if (help) {
                 fail(std::move(*help), FeatureStatus::warning);
                 continue;
@@ -580,7 +630,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
 
         // Remembered, or ask the kernel.
         const std::string key = cacheKey(feature, *type, state.params, inputBodies, resolvedRefs,
-                                         state.sketchMeasures, result.sketches);
+                                         state.sketchMeasures, result.sketches, datum);
         const Entry* entry = cache.find(key);
         if (entry != nullptr) {
             ++result.remembered;
@@ -592,7 +642,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 FeatureResult made = type->execute(
                     {feature, state.params, inputs, std::move(producers), resolvedRefs,
                      state.sketchMeasures.empty() ? nullptr : &state.sketchMeasures,
-                     &result.sketches},
+                     &result.sketches, datum},
                     context);
                 if (cancel.stop_requested()) {
                     return std::nullopt; // a step that gave up because it was asked to

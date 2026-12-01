@@ -75,6 +75,42 @@ TEST_CASE("blend: a bevel takes half the square of its distance", "[geometry][bl
     CHECK(kernel->measure(uneven.solid).valid);
 }
 
+TEST_CASE("blend: a bevel with an angle takes the triangle of distance and angle",
+          "[geometry][blend][golden]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid cube = kernel->makeBox(20, 20, 20, {0, 0, 0}, 0.0);
+    const geo::BlendEdge edge = verticalEdgeAtOrigin(*kernel, cube);
+
+    // 2 mm along one face, 30 degrees against it: the other leg is 2 tan 30 mm.
+    const double other = 2.0 * std::tan(kPi / 6.0);
+    const geo::NamedSolid made = kernel->blendEdges(
+        cube, {edge}, {geo::BlendKind::chamfer, 2.0, 0.0, 30.0}, "F2/chamfer/bevel");
+    const geo::SolidReport report = kernel->measure(made.solid);
+    CHECK(report.valid);
+    CHECK(report.volume == Approx(8000.0 - 0.5 * 2.0 * other * 20.0).epsilon(1e-6));
+    CHECK(report.area ==
+          Approx(2400.0 - (2.0 + other) * 20.0 + std::hypot(2.0, other) * 20.0 - 2.0 * other)
+              .epsilon(1e-6));
+    CHECK(report.faces == 7);
+    CHECK(report.edges == 15);
+    CHECK(report.vertices == 10);
+    CHECK(report.boxMin.x == Approx(0.0).margin(1e-6));
+    CHECK(report.boxMax.x == Approx(20.0));
+    CHECK(made.faces.size() == 7);
+
+    // 45 degrees is the even bevel.
+    const geo::NamedSolid even = kernel->blendEdges(
+        cube, {edge}, {geo::BlendKind::chamfer, 2.0, 0.0, 45.0}, "F2/chamfer/bevel");
+    CHECK(kernel->measure(even.solid).volume == Approx(8000.0 - 0.5 * 4.0 * 20.0).epsilon(1e-6));
+
+    // An angle of 90 degrees and more, below zero, or next to a second distance is refused.
+    for (const geo::BlendSpec bad : {geo::BlendSpec{geo::BlendKind::chamfer, 2.0, 0.0, 90.0},
+                                     geo::BlendSpec{geo::BlendKind::chamfer, 2.0, 0.0, -1.0},
+                                     geo::BlendSpec{geo::BlendKind::chamfer, 2.0, 3.0, 30.0}}) {
+        CHECK_THROWS_AS(kernel->blendEdges(cube, {edge}, bad, "x"), geo::GeometryError);
+    }
+}
+
 TEST_CASE("blend: four vertical edges at once, corner patches stay named", "[geometry][blend]") {
     const auto kernel = geo::occt::makeKernel();
     const geo::NamedSolid cube = kernel->makeBox(20, 20, 20, {0, 0, 0}, 0.0);

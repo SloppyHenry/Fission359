@@ -42,4 +42,25 @@ inline constexpr double kCountersinkAngleDegrees = 90.0;
 /// Corner-to-corner width of a hexagon with width across flats `s`: s / cos(30°).
 double hexCornerWidth(double acrossFlats);
 
+/// Which side of a round face a thread is cut into (AP-2.7e).
+enum class ThreadSide { bolt, nut };
+
+/// Minor diameter D1 of the basic ISO 68-1 profile: d - 2 * 5/8 H, H = sqrt(3)/2 P (mm).
+double threadMinorDiameter(const MetricScrew& screw);
+
+/// The diameter a round face should have for this thread: the nominal d for a bolt (a pin),
+/// the tap drill for a nut (a hole), in mm.
+double threadFaceDiameter(const MetricScrew& screw, ThreadSide side);
+
+/// Whether a round face of `diameter` (mm) can carry this thread: a pin from d - 0.4 to d + 0.2,
+/// a hole from D1 - 0.4 to the tap drill + 0.4. Outside that range the thread would be cut into
+/// air or too deep, so the step refuses and suggests a size instead.
+bool threadFits(const MetricScrew& screw, double diameter, ThreadSide side);
+
+/// The tabulated size whose face diameter is nearest to `diameter`.
+const MetricScrew& nearestThread(double diameter, ThreadSide side);
+
+/// Radial play of a printed thread by default, mm (decision AP-2.7, Haltepunkt 2).
+inline constexpr double kThreadClearance = 0.2;
+
 } // namespace fission::features

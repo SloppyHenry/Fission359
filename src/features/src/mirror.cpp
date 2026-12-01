@@ -5,12 +5,15 @@
 // (the word `mode`): "copy" keeps the body and adds its mirror image as a second body, "merge"
 // joins both into one body, "only" keeps just the mirror image. The faces of the mirror image
 // carry the name of the original face with `[mirror]` appended, so no name appears twice.
+// With a helper plane (AP-2.12c, `datumRefOf`) that plane is the mirror; the plane values of the
+// step are not used then.
 
 #include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "fission/core/datum_ref.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/pattern.h"
 
@@ -68,11 +71,20 @@ public:
         }
 
         const geo::NamedSolid original{input.inputs.front().solid, input.inputs.front().faces};
-        const geo::Transform3 plane =
-            geo::mirrorPlane({valueOf(input.params, "planeX"), valueOf(input.params, "planeY"),
-                              valueOf(input.params, "planeZ")},
-                             {valueOf(input.params, "normalX"), valueOf(input.params, "normalY"),
-                              valueOf(input.params, "normalZ")});
+        geo::Point3d point{valueOf(input.params, "planeX"), valueOf(input.params, "planeY"),
+                           valueOf(input.params, "planeZ")};
+        geo::Point3d normal{valueOf(input.params, "normalX"), valueOf(input.params, "normalY"),
+                            valueOf(input.params, "normalZ")};
+        if (datumRefOf(input.feature) != nullptr) {
+            if (input.datum == nullptr) {
+                throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                         "mirror: the helper plane is not there",
+                                         std::string(kDatumSlot));
+            }
+            point = input.datum->origin();
+            normal = input.datum->normal();
+        }
+        const geo::Transform3 plane = geo::mirrorPlane(point, normal);
         geo::NamedSolid image = context.kernel.transformed(original, plane);
         for (geo::NamedFace& face : image.faces) {
             face.role += "[mirror]";
@@ -104,6 +116,13 @@ public:
         return {"mirror",
                 {params.at("planeX"), params.at("planeY"), params.at("planeZ"),
                  params.at("normalX"), params.at("normalY"), params.at("normalZ")}};
+    }
+
+    Description describeStep(const Feature& feature, const ResolvedParams& params) const override {
+        if (datumRefOf(feature) != nullptr) {
+            return {"mirror.datum", {}};
+        }
+        return describe(params);
     }
 
     bool passesOnNames() const override { return true; }
