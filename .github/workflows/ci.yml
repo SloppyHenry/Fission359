@@ -419,6 +419,7 @@ jobs:
           echo "$headers" | grep -qi '^cross-origin-opener-policy: same-origin'
           echo "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp'
 
+      - name: Browser tests (Playwright, Chromium)
         working-directory: tests/web
         run: |
           npm install --no-audit --no-fund
