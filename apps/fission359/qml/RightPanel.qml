@@ -142,6 +142,8 @@ Rectangle {
     signal loftProfileToggled(string sketch, bool on)
     property var loftProfiles: []      // [{ sketch, sketchNumber, regionNumber, chosen }]
     readonly property bool isLoft: stepTexts.some(t => t.name === "sections")
+    onIsLoftChanged: console.warn("DBG isLoft", isLoft, JSON.stringify(stepTexts), mode, tab)
+    onStepTextsChanged: console.warn("DBG texts", JSON.stringify(stepTexts), mode)
     readonly property bool loftRuled: stepTexts.some(t => t.name === "ruled" && t.value === "true")
     function loftProfileLabel(entry) {
         return entry.regionNumber > 0
