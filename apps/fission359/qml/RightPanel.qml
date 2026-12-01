@@ -50,8 +50,9 @@ Rectangle {
     property string bodyColor: ""
     signal colorChosen(string color)
     // The values of one step: shown for one body and for a part of it.
+    // A step with only switches counts as well (a loft has no number, only "straight edges").
     readonly property bool showsStep: tab === "object" && (mode === "body" || mode === "part")
-                                      && stepValues.length > 0
+                                      && (stepValues.length > 0 || isLoft)
     // "More": what is rarely changed stays folded away until asked for.
     property bool moreOpen: false
     property var stepValues: []        // [{ name, label, group, expression, value, kind, error }]
@@ -142,8 +143,6 @@ Rectangle {
     signal loftProfileToggled(string sketch, bool on)
     property var loftProfiles: []      // [{ sketch, sketchNumber, regionNumber, chosen }]
     readonly property bool isLoft: stepTexts.some(t => t.name === "sections")
-    onIsLoftChanged: console.warn("DBG isLoft", isLoft, JSON.stringify(stepTexts), mode, tab)
-    onStepTextsChanged: console.warn("DBG texts", JSON.stringify(stepTexts), mode)
     readonly property bool loftRuled: stepTexts.some(t => t.name === "ruled" && t.value === "true")
     function loftProfileLabel(entry) {
         return entry.regionNumber > 0
@@ -830,7 +829,6 @@ Rectangle {
 
             Section {
                 visible: root.showsStep && root.isLoft
-                onVisibleChanged: console.warn("DBG loftSection", visible, root.showsStep, root.isLoft, parent.visible, root.visible, y, height)
                 heading: qsTr("Blend Between")
 
                 ModeButton {
@@ -865,8 +863,6 @@ Rectangle {
 
                 Toggle {
                     objectName: "loftRuled"
-                    Component.onCompleted: console.warn("DBG loftRuled made", visible, enabled)
-                    onVisibleChanged: console.warn("DBG loftRuled visible", visible, enabled, parent, parent.visible)
                     text: qsTr("Straight edges")
                     checked: root.loftRuled
                     onClicked: {
