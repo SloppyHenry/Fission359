@@ -92,6 +92,7 @@ test("autosave keeps the work in the browser's storage", async ({ page }) => {
                 };
             }));
     expect(stored.some((key) => key.startsWith("/persist/recovery/")), stored.join("\n")).toBe(true);
+    console.log("stored before the reload:\n" + stored.filter((key) => key.includes("recovery")).join("\n"));
 
     // The page is reloaded while the program still runs (no clean end, like a closed tab): the
     // next start finds the storage again and offers the rescued work.
