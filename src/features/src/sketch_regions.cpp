@@ -76,6 +76,10 @@ std::string sidesOf(const geo::SketchRegion& shape, const std::vector<std::size_
 
 } // namespace
 
+geo::SketchCurve sketchCurveOfElement(const SketchElement& element) {
+    return curveOf(element);
+}
+
 SketchCurves sketchCurvesOf(const std::vector<SketchElement>& elements) {
     SketchCurves out;
     for (const SketchElement& element : elements) {

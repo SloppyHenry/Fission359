@@ -96,6 +96,7 @@ QtObject {
         case "edgeTaken": return qsTr("This edge is taken over already.")
         case "edgesSome": return qsTr("Some edges of this face cannot be taken over yet. The others are in the sketch.")
         case "linked": return qsTr("This edge follows the body. Let go of the link to change it.")
+        case "noSweepPath": return qsTr("No path fits this area yet. In another sketch, draw lines, arcs or a curve that start in the plane of the area and leave it at an angle, then use “Along Path”.")
         case "regionsFailed": return qsTr("The closed areas of this sketch could not be worked out. Move a point a little, or take away the last element. You can keep drawing.")
         case "mirrorAxis": return qsTr("Click a line or a helper line as the mirror axis.")
         case "copiesNone": return qsTr("Nothing was added: the copies would lie exactly on elements that are there already.")
@@ -331,6 +332,24 @@ QtObject {
             if (problem.field === "edges") {
                 return qsTr("An edge of this sketch cannot be followed.")
             }
+            if (problem.field === "pathMissing") {
+                return qsTr("A line of the path is gone.")
+            }
+            if (problem.field === "pathBroken") {
+                return qsTr("The path is not one connected line.")
+            }
+            if (problem.field === "pathStart") {
+                return qsTr("The path does not start at the area.")
+            }
+            if (problem.field === "pathParallel") {
+                return qsTr("The path runs along the area.")
+            }
+            if (problem.field === "pathSelfCross") {
+                return qsTr("The body would cut itself.")
+            }
+            if (problem.field === "regionHole") {
+                return qsTr("This area has a hole.")
+            }
             if (problem.field === "axisMissing") {
                 return qsTr("The line to turn about is gone.")
             }
@@ -416,6 +435,24 @@ QtObject {
             default: return qsTr("%1 must be bigger than zero.").arg(valueLabel(problem.field))
             }
         case "kernelRejected":
+            if (problem.field === "pathMissing") {
+                return qsTr("A line of the path was removed from its sketch, or the sketch is gone. Choose the path again.")
+            }
+            if (problem.field === "pathBroken") {
+                return qsTr("The lines of the path do not form one chain: they must meet end to end, without a fork. Join them or leave one out.")
+            }
+            if (problem.field === "pathStart") {
+                return qsTr("The path has to start in the plane of the area, and it is not moved for you. Move the start of the path onto the plane of the area.")
+            }
+            if (problem.field === "pathParallel") {
+                return qsTr("At its start the path runs along the plane of the area, so there is nothing to sweep. Let the path leave the area at an angle.")
+            }
+            if (problem.field === "pathSelfCross") {
+                return qsTr("Along this path the body would run into itself. Make the area smaller, or the bends wider or further apart.")
+            }
+            if (problem.field === "regionHole") {
+                return qsTr("An area with a hole cannot be swept yet. Choose an area without a hole.")
+            }
             if (problem.field === "axisMissing") {
                 return qsTr("The line this turn is about was removed from the sketch. Choose another line or an axis.")
             }

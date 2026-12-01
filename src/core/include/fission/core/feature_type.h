@@ -239,6 +239,17 @@ public:
         return std::nullopt;
     }
 
+    /// All the sketch steps this step reads (a step that sweeps along a path of a second sketch
+    /// reads two). The default is the one of `readsSketch`. `Document::dependentsOf` and the cache
+    /// key of the recompute use this list.
+    virtual std::vector<FeatureId> readsSketches(const Feature& feature) const {
+        std::vector<FeatureId> all;
+        if (const std::optional<FeatureId> one = readsSketch(feature)) {
+            all.push_back(*one);
+        }
+        return all;
+    }
+
     /// Which of the step's input bodies the reference `index` of `slot` points into (by position in
     /// `Feature::inputs`), or nothing when the reference is not used (any more) and so is not
     /// looked up. The default: every reference points into the first input.

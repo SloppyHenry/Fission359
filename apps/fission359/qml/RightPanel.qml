@@ -129,11 +129,57 @@ Rectangle {
         }
         return qsTr("Upright")
     }
+    // A sweep (AP-2.3f): the paths to choose from (see DocumentModel.sweepPaths).
+    signal sweepPathChosen(string sketch, string elements)
+    property var sweepPaths: []        // [{ sketch, sketchNumber, elements, lines, closed, chosen }]
+    property string noSweepPathText: ""
+    readonly property bool isSweep: stepTexts.some(t => t.name === "pathElements")
+    function sweepPathLabel(entry) {
+        const words = qsTr("Sketch %1 – %n line(s)", "", entry.lines).arg(entry.sketchNumber)
+        return entry.closed ? qsTr("%1, closed").arg(words) : words
+    }
     // The pull of a sketch area (AP-2.3): what it does with the body the sketch lies on.
-    readonly property bool isPull: stepTexts.some(t => t.name === "region")
+    readonly property bool isPull: !isSweep && stepTexts.some(t => t.name === "region")
     readonly property string pullMode: {
         const entry = stepTexts.find(t => t.name === "mode")
         return entry !== undefined ? entry.value : "new"
+    }
+    // What a pull or a sweep does with the body (new, joined, cut): a click goes round.
+    component ModeButton: AbstractButton {
+        id: pullModeButton
+
+        // An inline component sees nothing of the panel: the mode comes in, the click goes out.
+        property string mode: "new"
+
+        height: 30
+        implicitWidth: pullModeLabel.implicitWidth + 24
+        hoverEnabled: true
+        Accessible.name: qsTr("What the pull does")
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Click to change: new body, joined to the body, or cut out of it.")
+
+        contentItem: Txt {
+            id: pullModeLabel
+
+            text: pullModeButton.mode === "merge" ? qsTr("Joins the body")
+                  : pullModeButton.mode === "subtract" ? qsTr("Cuts out of the body")
+                  : qsTr("Makes a new body")
+            color: Theme.fg
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        background: Rectangle {
+            radius: 6
+            color: pullModeButton.hovered ? Theme.field : Theme.raise
+            border.width: 1
+            border.color: Theme.line2
+
+            Focusring {
+                visible: pullModeButton.visualFocus
+            }
+        }
     }
     function focusText() {
         wordRepeater.itemAt(0)?.focusAndSelect()
@@ -727,43 +773,57 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && root.isSweep
+                heading: qsTr("Along Path")
+
+                ModeButton {
+                    objectName: "sweepModeButton"
+                    mode: root.pullMode
+                    onClicked: root.modeCycleRequested()
+                }
+
+                Txt {
+                    text: qsTr("The path of the area")
+                    color: Theme.fg2
+                }
+
+                Repeater {
+                    model: root.sweepPaths
+
+                    delegate: Toggle {
+                        required property var modelData
+                        required property int index
+
+                        objectName: "sweepPath" + index
+                        text: root.sweepPathLabel(modelData)
+                        checked: modelData.chosen
+                        // A click on the chosen path leaves it chosen.
+                        onClicked: {
+                            checked = Qt.binding(() => modelData.chosen)
+                            root.sweepPathChosen(modelData.sketch, modelData.elements)
+                        }
+                    }
+                }
+
+                Txt {
+                    objectName: "sweepNoPath"
+                    visible: root.sweepPaths.length === 0
+                    width: parent.width
+                    text: root.noSweepPathText
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.isPull
                 heading: qsTr("Pull")
 
-                AbstractButton {
-                    id: pullModeButton
-
+                ModeButton {
                     objectName: "pullModeButton"
-                    height: 30
-                    implicitWidth: pullModeLabel.implicitWidth + 24
-                    hoverEnabled: true
-                    Accessible.name: qsTr("What the pull does")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Click to change: new body, joined to the body, or cut out of it.")
+                    mode: root.pullMode
                     onClicked: root.modeCycleRequested()
-
-                    contentItem: Txt {
-                        id: pullModeLabel
-
-                        text: root.pullMode === "merge" ? qsTr("Joins the body")
-                              : root.pullMode === "subtract" ? qsTr("Cuts out of the body")
-                              : qsTr("Makes a new body")
-                        color: Theme.fg
-                        font.weight: Font.Medium
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    background: Rectangle {
-                        radius: 6
-                        color: pullModeButton.hovered ? Theme.field : Theme.raise
-                        border.width: 1
-                        border.color: Theme.line2
-
-                        Focusring {
-                            visible: pullModeButton.visualFocus
-                        }
-                    }
                 }
 
                 Repeater {

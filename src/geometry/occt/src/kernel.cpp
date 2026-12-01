@@ -135,6 +135,11 @@ public:
                              const SketchFrame& frame, const RevolveSpec& spec) const override {
         return occt::revolveRegion(curves, inside, frame, spec);
     }
+    NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
+                           const SketchFrame& frame, const std::vector<SketchCurve>& path,
+                           const SketchFrame& pathFrame) const override {
+        return occt::sweepRegion(curves, inside, frame, path, pathFrame);
+    }
     std::vector<SketchCrossing>
     sketchCarrierCrossings(const SketchCurve& carrier,
                            const std::vector<SketchCurve>& others) const override {

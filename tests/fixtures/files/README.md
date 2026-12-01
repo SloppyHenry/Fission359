@@ -23,3 +23,6 @@ and is kept as it was written; the test expects format 4 for it.
 
 `v5/mirror.fission` is the first file with a step `mirror` (AP-2.8c): a 10 mm cube mirrored at x = 30
 with the original kept.
+
+`v5/sweep.fission` is the first file with a step `sweep` (AP-2.3, "Entlang Pfad"): a 10 × 4 mm
+rectangle swept along a path of two lines (30 and 20 mm) drawn in a second sketch.

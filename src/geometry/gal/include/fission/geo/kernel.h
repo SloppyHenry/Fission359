@@ -521,6 +521,30 @@ public:
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot revolve");
     }
 
+    /// Sweeps the region of `curves` that contains `inside` (a profile, lying in the plane
+    /// `frame`) along `path` (curves of a second sketch on the plane `pathFrame`, a connected
+    /// open or closed chain in any order) into a body (AP-2.3, "Entlang Pfad"). Nothing is moved:
+    /// the path has to start in the plane of the profile, and not run parallel to it there (for
+    /// a closed path, the point of it that lies in the plane of the profile). Corners of the path
+    /// are mitred. Faces are named: each side "side[c<i>]" after the curve i of the profile it
+    /// comes from (the second and later faces of one curve get ":<k>", k = 2, 3, ...), and
+    /// "capStart" and "capEnd" for an open path (a closed path has no caps). Throws
+    /// `GeometryError`: `invalidInput` with the subject "region" (no region there), "regionHole"
+    /// (one with holes), "pathBroken" (the curves are not one chain), "pathStart" (the path does
+    /// not start in the plane of the profile), "pathParallel" (it runs along that plane there),
+    /// "pathSelfCross" (the body would cut itself); `kernelFailure` / `invalidResult` when the
+    /// kernel cannot calculate or the result is not valid. The default refuses.
+    virtual NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
+                                   const SketchFrame& frame, const std::vector<SketchCurve>& path,
+                                   const SketchFrame& pathFrame) const {
+        (void)curves;
+        (void)inside;
+        (void)frame;
+        (void)path;
+        (void)pathFrame;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot sweep");
+    }
+
     /// Measures one element (corner: position; edge: length, radius of a circle or arc; face:
     /// area, radius of a cylinder or sphere) or the shortest distance and the angle between two
     /// (AP-2.11, see `Measurement`). The two may lie on different bodies. Throws `GeometryError`

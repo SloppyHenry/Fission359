@@ -352,7 +352,7 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
     fs::create_directories(fixtureFolder("v1"));
     for (const std::string& type : world.registry.ids()) {
         if (type == "helperPlane" || type == "pattern" || type == "mirror" || type == "extrude" ||
-            type == "revolve") {
+            type == "revolve" || type == "sweep") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -400,8 +400,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // Step types that came after format 1 and have no artificial version 1 file (see the README
     // of the fixtures); their files live in the folder of their own format.
     // pattern (AP-2.8b), mirror (AP-2.8c), extrude (AP-2.3b), helperPlane (AP-2.12b), revolve
-    // (AP-2.3c)
-    const std::size_t newer = 5;
+    // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad")
+    const std::size_t newer = 6;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -565,6 +565,31 @@ TEST_CASE("write the version 5 fixture files", "[.generate-fixtures]") {
         SaveExtras fixed{{}, "0.1.0", "2026-11-24T12:00:00Z"};
         REQUIRE(save(document, revolveTarget, fixed).ok);
     }
+    const fs::path sweepTarget = fixtureFolder("v5") / "sweep.fission";
+    if (!fs::exists(sweepTarget)) {
+        Document document(1002);
+        document.title = "Fixture sweep v5";
+        FeatureDraft profileDraft = defaultDraft(*world.registry.find("sketch"));
+        profileDraft.texts["basePlane"] = "xy";
+        const FeatureId profile = *document.addFeature(std::move(profileDraft));
+        document.addSketchElement(profile, SketchElementKind::line, {{-5, -2}, {5, -2}});
+        document.addSketchElement(profile, SketchElementKind::line, {{5, -2}, {5, 2}});
+        document.addSketchElement(profile, SketchElementKind::line, {{5, 2}, {-5, 2}});
+        document.addSketchElement(profile, SketchElementKind::line, {{-5, 2}, {-5, -2}});
+        FeatureDraft pathDraft = defaultDraft(*world.registry.find("sketch"));
+        pathDraft.texts["basePlane"] = "xz";
+        const FeatureId path = *document.addFeature(std::move(pathDraft));
+        document.addSketchElement(path, SketchElementKind::line, {{0, 0}, {0, 30}});
+        document.addSketchElement(path, SketchElementKind::line, {{0, 30}, {20, 30}});
+        FeatureDraft sweep = defaultDraft(*world.registry.find("sweep"));
+        sweep.texts["sketch"] = profile.value;
+        sweep.texts["region"] = "L1+L2+L3+L4";
+        sweep.texts["path"] = path.value;
+        sweep.texts["pathElements"] = "L1,L2";
+        document.addFeature(std::move(sweep));
+        SaveExtras fixed{{}, "0.1.0", "2026-11-25T12:00:00Z"};
+        REQUIRE(save(document, sweepTarget, fixed).ok);
+    }
 }
 
 TEST_CASE("the version 5 fixture files with a pattern and a revolve still open and calculate",
@@ -620,6 +645,20 @@ TEST_CASE("the version 5 fixture files with a pattern and a revolve still open a
         CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
               Approx(3.14159265358979 * (400.0 - 100.0) * 30.0).epsilon(1e-6));
     }
+    {
+        // The first file with a sweep step: a 10 x 4 bar along two legs of 30 and 20 mm.
+        const OpenResult opened = open(fixtureFolder("v5") / "sweep.fission");
+        REQUIRE(opened.document);
+        CHECK(opened.problems.empty());
+        CHECK(opened.documentProblems.empty());
+        CHECK(opened.document->features().back().type == "sweep");
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
+              Approx(10.0 * 4.0 * 50.0).epsilon(1e-6));
+    }
 }
 
 TEST_CASE("a revolve step with a chosen axis survives saving and opening", "[io][revolve]") {
@@ -655,6 +694,40 @@ TEST_CASE("a revolve step with a chosen axis survives saving and opening", "[io]
     REQUIRE(result->bodies.size() == 1);
     CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
           Approx(3.14159265358979 * (15.0 * 15.0 - 5.0 * 5.0) * 30.0).epsilon(1e-6));
+}
+
+TEST_CASE("a sweep step survives saving and opening", "[io][sweep]") {
+    World world;
+    TempFolder folder;
+    Document document(1003);
+    FeatureDraft profileDraft = defaultDraft(*world.registry.find("sketch"));
+    profileDraft.texts["basePlane"] = "xy";
+    const FeatureId profile = *document.addFeature(std::move(profileDraft));
+    document.addSketchElement(profile, SketchElementKind::circle, {{0, 0}, {5, 0}});
+    FeatureDraft pathDraft = defaultDraft(*world.registry.find("sketch"));
+    pathDraft.texts["basePlane"] = "xz";
+    const FeatureId path = *document.addFeature(std::move(pathDraft));
+    document.addSketchElement(path, SketchElementKind::line, {{0, 0}, {0, 30}});
+    FeatureDraft sweep = defaultDraft(*world.registry.find("sweep"));
+    sweep.texts["sketch"] = profile.value;
+    sweep.texts["region"] = "C1";
+    sweep.texts["path"] = path.value;
+    sweep.texts["pathElements"] = "L1";
+    document.addFeature(std::move(sweep));
+    const fs::path file = folder.path / "sweep.fission";
+    REQUIRE(save(document, file, SaveExtras{{}, "0.1.0", "2026-11-25T12:00:00Z"}).ok);
+    const OpenResult opened = open(file);
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    const Feature& step = opened.document->features().back();
+    CHECK(step.texts.at("path") == path.value);
+    CHECK(step.texts.at("pathElements") == "L1");
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    REQUIRE(result->bodies.size() == 1);
+    CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
+          Approx(3.14159265358979 * 25.0 * 30.0).epsilon(1e-6));
 }
 
 // --- the examples that come with the program (AP-1.11d) -------------------------------------

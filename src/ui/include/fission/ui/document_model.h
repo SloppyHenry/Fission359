@@ -501,6 +501,23 @@ public:
     /// Returns the id of the new body, "" when the sketch step has no result.
     Q_INVOKABLE QString addRevolve(const QString& sketchStep, const QString& regionId, double u,
                                    double v);
+    /// Sweeps the region `regionId` of the sketch step `sketchStep` along a path of another sketch
+    /// (AP-2.3f, "Entlang Pfad"): one new step "sweep" and one undo step. The path is the first
+    /// chain of the sketches before the step that the kernel takes (see `sweepPaths`). Returns the
+    /// id of the new body, or "" when there is no sketch step, or no chain that starts in the
+    /// plane of the area and does not run along it.
+    Q_INVOKABLE QString addSweep(const QString& sketchStep, const QString& regionId, double u,
+                                 double v);
+    /// True when `addSweep` would find a path for the area: asked before the sketch is left.
+    Q_INVOKABLE bool canSweep(const QString& sketchStep, const QString& regionId, double u,
+                              double v) const;
+    /// The paths the sweep at `index` can follow: [{ sketch, sketchNumber (1 for the first sketch
+    /// of the recipe), elements (ids joined by ","), lines (how many), closed, chosen }].
+    Q_INVOKABLE QVariantList sweepPaths(int index) const;
+    /// Makes the sweep at `index` follow the elements `elements` (ids joined by ",") of the
+    /// sketch step `sketch`, which comes before it: one undo step (none when it follows that path
+    /// already). False when it is not such a step or no such sketch.
+    Q_INVOKABLE bool setSweepPath(int index, const QString& sketch, const QString& elements);
     /// True when the face is flat, i.e. a sketch can lie on it.
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Removes the sketch step when nothing was drawn in it (a normal command, so that undo

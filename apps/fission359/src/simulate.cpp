@@ -637,6 +637,29 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("sketchpick")) {
+            // sketchpick:F1/box/right - while a flat face or the ground is being asked for, the
+            // face with this name is chosen, through the same path as a click on it.
+            const QString name = action.mid(colon + 1).trimmed();
+            delay += 500;
+            scheduleAction(delay, viewport, [model, sketch, name] {
+                if (const auto result = model->result(); sketch != nullptr && result) {
+                    for (const auto& [id, body] : result->bodies) {
+                        for (const auto& face : body.faces) {
+                            if (QString::fromStdString(face.name).endsWith(name) &&
+                                sketch->pickFace(QString::fromStdString(id.value),
+                                                 static_cast<int>(face.faceId))) {
+                                return;
+                            }
+                        }
+                    }
+                }
+                qWarning().noquote()
+                    << QStringLiteral("sketchpick: no flat face is named \"%1\"").arg(name);
+                g_simulationFailure = 17;
+            });
+            continue;
+        }
         if (kind == QLatin1String("sketchtake")) {
             // sketchtake:F1/box/top - the tool "take over edge" takes over the face or edge with
             // this name (a face gives its whole border, an edge gives itself), through the same
@@ -1084,9 +1107,32 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                         g_simulationFailure = 5;
                         return;
                     }
-                    const QPointF scene =
-                        item->mapToScene(QPointF(item->width() / 3, item->height() / 2));
                     const bool press = type == QEvent::MouseButtonPress;
+                    const QPointF inItem(item->width() / 3, item->height() / 2);
+                    // Further down in a list that scrolls (the panel on the right): scroll there
+                    // first, as a hand would, or the click would land outside the window.
+                    for (QQuickItem* list = item->parentItem(); press && list != nullptr;
+                         list = list->parentItem()) {
+                        if (!list->inherits("QQuickFlickable")) {
+                            continue;
+                        }
+                        const double y = item->mapToItem(list, inItem).y();
+                        if (y < 0 || y > list->height()) {
+                            const double end = std::max(
+                                0.0, list->property("contentHeight").toDouble() - list->height());
+                            list->setProperty("contentY",
+                                              std::clamp(list->property("contentY").toDouble() + y -
+                                                             list->height() / 2,
+                                                         0.0, end));
+                        }
+                    }
+                    const QPointF scene = item->mapToScene(inItem);
+                    if (!QRectF(0, 0, window->width(), window->height()).contains(scene)) {
+                        qWarning().noquote()
+                            << QStringLiteral("item %1 lies outside the window").arg(name);
+                        g_simulationFailure = 5;
+                        return;
+                    }
                     const auto send = [&](QEvent::Type kindOfEvent, Qt::MouseButton changed,
                                           Qt::MouseButtons held) {
                         QMouseEvent event(kindOfEvent, scene, window->mapToGlobal(scene.toPoint()),

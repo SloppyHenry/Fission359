@@ -587,3 +587,216 @@ TEST_CASE("sketch regions: deleting a sketch that is pulled names the pull as ne
     const QVariantMap plan = f.model->deletionOfStep(sketchIndex);
     CHECK(plan.value(QStringLiteral("dependents")).toList().contains(QVariant(extrudeIndex)));
 }
+
+namespace {
+
+void settle(DocumentModel& model) {
+    model.waitForCalculation();
+    QCoreApplication::processEvents();
+}
+
+QString lastStepId(const DocumentModel& model) {
+    return model.recipe().back().toMap().value(QStringLiteral("id")).toString();
+}
+
+// A circle of radius 5 on the ground (finished sketch); gives the id of the sketch and the region.
+std::pair<QString, QString> circleOnTheGround(Sketching& f) {
+    f.sketch->chooseTool(QStringLiteral("circle"));
+    f.click(0, 0);
+    f.click(5, 0);
+    f.sketch->chooseTool(QString());
+    REQUIRE(f.regionsReady());
+    const QString region = QString::fromStdString(f.ids().front());
+    f.sketch->finish();
+    settle(*f.model);
+    return {lastStepId(*f.model), region};
+}
+
+// A second sketch on the upright XZ plane with two separate upright lines from the ground.
+QString twoUprightLines(Sketching& f) {
+    f.sketch->start();
+    REQUIRE(f.sketch->pickGround());
+    settle(*f.model);
+    const QString id = lastStepId(*f.model);
+    f.model->setStepText(f.model->stepIndexOfId(id), QStringLiteral("basePlane"),
+                         QStringLiteral("xz"));
+    settle(*f.model);
+    REQUIRE(f.sketch->planeReady());
+    const auto along = [&](double u, double v) {
+        f.sketch->clickAt({{u, -100.0, v}, {0.0, 1.0, 0.0}}, 2.0);
+    };
+    for (const double u : {0.0, 20.0}) {
+        f.sketch->chooseTool(QStringLiteral("line"));
+        along(u, 0);
+        along(u, 30);
+        f.sketch->chooseTool(QString());
+    }
+    REQUIRE(f.model->sketchElements(id).size() == 2);
+    f.sketch->finish();
+    settle(*f.model);
+    return id;
+}
+
+QString chosenPath(const DocumentModel& model, int index) {
+    for (const QVariant& entry : model.sweepPaths(index)) {
+        const QVariantMap path = entry.toMap();
+        if (path.value(QStringLiteral("chosen")).toBool()) {
+            return path.value(QStringLiteral("elements")).toString();
+        }
+    }
+    return {};
+}
+
+} // namespace
+
+TEST_CASE("sketch regions: an area is swept along a path of another sketch (AP-2.3f)",
+          "[ui][sketchregions][sweep]") {
+    NoCatching free;
+    Sketching f;
+    const auto [profile, region] = circleOnTheGround(f);
+    // Without a second sketch there is no path, and nothing is added.
+    const auto stepsBefore = f.model->recipe().size();
+    CHECK_FALSE(f.model->canSweep(profile, region, 0, 0));
+    CHECK(f.model->addSweep(profile, region, 0, 0).isEmpty());
+    CHECK(f.model->recipe().size() == stepsBefore);
+
+    const QString path = twoUprightLines(f);
+    CHECK(f.model->canSweep(profile, region, 0, 0));
+    CHECK(f.model->addSweep(QStringLiteral("not-a-step"), region, 0, 0).isEmpty());
+    const QString body = f.model->addSweep(profile, region, 0, 0);
+    REQUIRE_FALSE(body.isEmpty());
+    settle(*f.model);
+    const QVariantMap last = f.model->recipe().back().toMap();
+    CHECK(last.value(QStringLiteral("type")).toString() == QStringLiteral("sweep"));
+    CHECK(last.value(QStringLiteral("state")).toString() == QStringLiteral("ok"));
+    CHECK(shownBodies(*f.model) == 1);
+    CHECK(f.model->nextUndo().value(QStringLiteral("key")).toString() == QStringLiteral("sweep"));
+
+    const int index = f.model->stepIndexOfId(lastStepId(*f.model));
+    const QVariantList paths = f.model->sweepPaths(index);
+    REQUIRE(paths.size() == 2);
+    int chosen = 0;
+    for (const QVariant& entry : paths) {
+        const QVariantMap option = entry.toMap();
+        CHECK(option.value(QStringLiteral("sketch")).toString() == path);
+        CHECK(option.value(QStringLiteral("sketchNumber")).toInt() == 2);
+        CHECK(option.value(QStringLiteral("lines")).toInt() == 1);
+        CHECK_FALSE(option.value(QStringLiteral("closed")).toBool());
+        chosen += option.value(QStringLiteral("chosen")).toBool() ? 1 : 0;
+    }
+    CHECK(chosen == 1);
+    CHECK(f.model->sweepPaths(-1).isEmpty());
+    CHECK(f.model->sweepPaths(0).isEmpty());
+
+    // One undo step removes the sweep and its body.
+    REQUIRE(f.model->undo());
+    settle(*f.model);
+    CHECK(f.model->recipe().size() == stepsBefore + 1);
+    CHECK(shownBodies(*f.model) == 0);
+    REQUIRE(f.model->redo());
+    settle(*f.model);
+    CHECK(shownBodies(*f.model) == 1);
+}
+
+TEST_CASE("sketch regions: the path of a sweep is changed in one step (AP-2.3f)",
+          "[ui][sketchregions][sweep]") {
+    NoCatching free;
+    Sketching f;
+    const auto [profile, region] = circleOnTheGround(f);
+    const QString path = twoUprightLines(f);
+    REQUIRE_FALSE(f.model->addSweep(profile, region, 0, 0).isEmpty());
+    settle(*f.model);
+    const int index = f.model->stepIndexOfId(lastStepId(*f.model));
+    const QString first = chosenPath(*f.model, index);
+    REQUIRE_FALSE(first.isEmpty());
+    QString other;
+    for (const QVariant& entry : f.model->sweepPaths(index)) {
+        const QString elements = entry.toMap().value(QStringLiteral("elements")).toString();
+        if (elements != first) {
+            other = elements;
+        }
+    }
+    REQUIRE_FALSE(other.isEmpty());
+
+    // Another chain of the same sketch.
+    CHECK(f.model->setSweepPath(index, path, other));
+    settle(*f.model);
+    CHECK(chosenPath(*f.model, index) == other);
+    CHECK(f.model->recipe().back().toMap().value(QStringLiteral("state")).toString() ==
+          QStringLiteral("ok"));
+    // Choosing it again changes nothing, so one undo goes back to the first path.
+    CHECK(f.model->setSweepPath(index, path, other));
+    REQUIRE(f.model->undo());
+    settle(*f.model);
+    CHECK(chosenPath(*f.model, index) == first);
+
+    CHECK_FALSE(f.model->setSweepPath(-1, path, other));
+    CHECK_FALSE(f.model->setSweepPath(99, path, other));
+    CHECK_FALSE(f.model->setSweepPath(0, path, other)); // not a sweep
+    CHECK_FALSE(f.model->setSweepPath(index, QStringLiteral("not-a-step"), other));
+    CHECK_FALSE(f.model->setSweepPath(index, path, QString()));
+}
+
+TEST_CASE("sketch regions: a circle on a side of a box is swept along a line on the ground "
+          "(AP-2.3f)",
+          "[ui][sketchregions][sweep]") {
+    NoCatching free;
+    Sketching f;
+    f.sketch->finish();
+    settle(*f.model);
+    f.model->addDemoBox(); // the box a new document starts with
+    settle(*f.model);
+    // The path: from the right side of the box (x = 10) away from it, on the ground.
+    f.sketch->start();
+    REQUIRE(f.sketch->pickGround());
+    settle(*f.model);
+    f.sketch->chooseTool(QStringLiteral("line"));
+    f.click(10, 0);
+    f.click(40, 0);
+    f.sketch->chooseTool(QString());
+    f.sketch->finish();
+    settle(*f.model);
+    // The profile: a circle on that side.
+    f.sketch->start();
+    const int right = faceNamed(*f.model, "/box/right");
+    REQUIRE(f.sketch->pickFace(f.model->bodyIdAt(0), right));
+    settle(*f.model);
+    const QString profile = lastStepId(*f.model);
+    const auto plane = f.model->sketchResult(profile)->plane;
+    REQUIRE(plane.has_value());
+    CHECK(plane->origin().x == Approx(10.0));
+    f.sketch->chooseTool(QStringLiteral("circle"));
+    const auto onFace = [&](double u, double v) {
+        const auto o = plane->origin();
+        const auto a = plane->uAxis();
+        const auto b = plane->vAxis();
+        const interaction::PlaneRay ray{
+            {o.x + u * a.x + v * b.x + 100.0, o.y + u * a.y + v * b.y, o.z + u * a.z + v * b.z},
+            {-1.0, 0.0, 0.0}};
+        f.sketch->clickAt(ray, 2.0);
+    };
+    onFace(0, 0);
+    onFace(4, 0);
+    f.sketch->chooseTool(QString());
+    REQUIRE(f.regionsReady());
+    const QString region = QString::fromStdString(f.ids().front());
+    // The button asks while the sketch of the profile is still open.
+    settle(*f.model);
+    CHECK(f.model->canSweep(profile, region, 0, 0));
+    f.sketch->finish();
+    settle(*f.model);
+
+    REQUIRE_FALSE(f.model->addSweep(profile, region, 0, 0).isEmpty());
+    settle(*f.model);
+    const QString step = lastStepId(*f.model);
+    const int index = f.model->stepIndexOfId(step);
+    CHECK(f.model->recipe().back().toMap().value(QStringLiteral("state")).toString() ==
+          QStringLiteral("ok"));
+    // A sketch on a body: the sweep can join it or cut it, like a pull.
+    CHECK(f.model->canCycleExtrudeMode(index));
+    CHECK(f.model->cycleExtrudeMode(index) == QStringLiteral("merge"));
+    settle(*f.model);
+    CHECK(modeOf(*f.model, step) == "merge");
+    CHECK(f.model->recipe().back().toMap().value(QStringLiteral("state")).toString() ==
+          QStringLiteral("ok"));
+}
