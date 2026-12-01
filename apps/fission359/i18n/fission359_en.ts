@@ -1583,8 +1583,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>How do you like to move the view?</source>
-        <translation>How do you like to move the view?</translation>
+        <source>Which mouse controls are you used to?</source>
+        <translation>Which mouse controls are you used to?</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -1608,13 +1608,13 @@
     </message>
     <message>
         <location line="+12"/>
-        <source>The middle mouse button moves or turns the view, the wheel zooms.</source>
-        <translation>The middle mouse button moves or turns the view, the wheel zooms.</translation>
+        <source>Middle mouse button: turn and move the view. Wheel: zoom.</source>
+        <translation>Middle mouse button: turn and move the view. Wheel: zoom.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The right mouse button turns the view, the middle button moves it, the wheel zooms.</source>
-        <translation>The right mouse button turns the view, the middle button moves it, the wheel zooms.</translation>
+        <source>Right mouse button: turn the view. Middle button: move it. Wheel: zoom.</source>
+        <translation>Right mouse button: turn the view. Middle button: move it. Wheel: zoom.</translation>
     </message>
     <message>
         <location line="+9"/>
