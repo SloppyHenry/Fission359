@@ -50,6 +50,7 @@
 #include "fission/render/scene.h"
 #include "fission/services/autosave.h"
 #include "fission/services/log.h"
+#include "fission/services/platform.h"
 #include "fission/services/recent_files.h"
 #include "fission/services/recovery_store.h"
 #include "fission/services/settings.h"
@@ -540,7 +541,14 @@ int main(int argc, char* argv[]) {
     fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver);
     documentModel.setNumbers(&numbers);
     documentModel.addDemoBox();
-    documentModel.waitForCalculation();
+    // On the desktop the first frame shows the box at once. In the browser the main thread must
+    // never wait: a worker thread there only starts (and its file access only runs) while the
+    // browser's event loop turns, so waiting here would hang the page for good. The box then
+    // appears a moment after the first frame.
+    if (!fission::services::isBrowser()) {
+        documentModel.waitForCalculation();
+    }
+    spdlog::info("start: document ready");
 
     QQmlApplicationEngine engine;
     fission::services::RecentFiles recentFiles(
@@ -638,7 +646,9 @@ int main(int argc, char* argv[]) {
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
         [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
+    spdlog::info("start: loading the interface");
     engine.loadFromModule("Fission359", "Main");
+    spdlog::info("start: interface loaded");
 
     auto* window = engine.rootObjects().isEmpty()
                        ? nullptr
@@ -790,9 +800,15 @@ int main(int argc, char* argv[]) {
             *started = true;
             auto shoot = [window, path] {
                 QTimer::singleShot(600, window, [window, path] {
+                    // In the browser grabbing the window needs a nested event loop, which the
+                    // WebAssembly build cannot run; the browser test takes the picture itself.
+                    if (fission::services::isBrowser()) {
+                        fission::services::endProgram(simulationFailure());
+                        return;
+                    }
                     const QImage frame = window->grabWindow();
                     const bool saved = !frame.isNull() && frame.save(path);
-                    QCoreApplication::exit(saved ? simulationFailure() : 3);
+                    fission::services::endProgram(saved ? simulationFailure() : 3);
                 });
             };
             if (viewport != nullptr && !simulate.isEmpty()) {
@@ -807,12 +823,19 @@ int main(int argc, char* argv[]) {
         if (viewport != nullptr) {
             QObject::connect(viewport, &fission::ui::Viewport3D::firstFrameShown, &app, grab);
             // No graphics device (software rendering): the 3D view never reports a frame.
-            QTimer::singleShot(4000, &app, [window, path, started] {
+            // The browser compiles the shaders on first use and needs longer for that frame.
+            const int patience = fission::services::isBrowser() ? 60000 : 4000;
+            QTimer::singleShot(patience, &app, [window, path, started] {
                 if (*started) {
                     return;
                 }
+                if (fission::services::isBrowser()) {
+                    spdlog::error("no frame was drawn");
+                    fission::services::endProgram(3);
+                    return;
+                }
                 const QImage frame = window->grabWindow();
-                QCoreApplication::exit(!frame.isNull() && frame.save(path) ? 0 : 3);
+                fission::services::endProgram(!frame.isNull() && frame.save(path) ? 0 : 3);
             });
         } else {
             grab();

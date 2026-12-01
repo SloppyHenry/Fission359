@@ -60,6 +60,9 @@
         noIsolation: de
             ? "Cross-Origin-Isolation fehlt – bitte über die vorgesehene Adresse öffnen (z. B. scripts/web serve)."
             : "Cross-origin isolation is missing – please open this page via the intended address (e.g. scripts/web serve).",
+        failed: de
+            ? "Das Programm konnte nicht starten. Bitte die Seite neu laden."
+            : "The program could not start. Please reload the page.",
         noWebgl: de
             ? "WebGL 2 ist in diesem Browser nicht verfügbar."
             : "WebGL 2 is not available in this browser."
@@ -84,21 +87,48 @@
         return;
     }
 
-    // Qt wasm standard page: the loader renders into #screen; fission359.js provides qtLoad.
-    var script = document.createElement("script");
-    script.src = "fission359.js";
-    script.onload = function () {
-        var loader = qtLoad({ container: document.getElementById("screen") });
-        var loaded = loader.loadEmscriptenModule("fission359");
-        if (loaded && loaded.then) {
-            loaded.then(function () {
-                document.getElementById("overlay").classList.add("hidden");
+    // Query parameters become program arguments: ?simulate=put:box&language=en runs
+    // "fission359 --simulate=put:box --language=en" (used by the browser tests; a parameter
+    // without a value becomes a plain switch).
+    var args = [];
+    new URLSearchParams(window.location.search).forEach(function (value, key) {
+        args.push(value === "" ? "--" + key : "--" + key + "=" + value);
+    });
+
+    // Qt 6 loader: qtloader.js provides qtLoad, fission359.js the entry function.
+    function load(src, then) {
+        var script = document.createElement("script");
+        script.src = src;
+        script.onload = then;
+        script.onerror = function () { stopWith(text.failed); };
+        document.body.appendChild(script);
+    }
+    load("qtloader.js", function () {
+        load("fission359.js", function () {
+            qtLoad({
+                arguments: args,
+                qt: {
+                    containerElements: [document.getElementById("screen")],
+                    entryFunction: window.fission359_entry,
+                    onLoaded: function () {
+                        document.getElementById("overlay").classList.add("hidden");
+                    },
+                    onExit: function (exit) {
+                        console.log("fission: program ended " + JSON.stringify(exit));
+                        // Read by the browser tests (tests/web): 0 when a --simulate run passed.
+                        window.fissionExit = exit && exit.crashed ? -1 : (exit && exit.code) || 0;
+                        if (exit && (exit.crashed || exit.code)) {
+                            document.getElementById("overlay").classList.remove("hidden");
+                            stopWith(text.failed);
+                        }
+                    }
+                }
+            }).catch(function (error) {
+                console.error("fission: start failed: " + error);
+                stopWith(text.failed);
             });
-        } else {
-            document.getElementById("overlay").classList.add("hidden");
-        }
-    };
-    document.body.appendChild(script);
+        });
+    });
 })();
 </script>
 </body>

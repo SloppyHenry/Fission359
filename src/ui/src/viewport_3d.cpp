@@ -1173,6 +1173,9 @@ void Viewport3D::reportRendered(const QString& backendName) {
                         disconnect(*connection);
                         emit firstFrameShown();
                     });
+                    // Ask for that swap: a window with nothing moving draws no further frame by
+                    // itself (in the browser it then never reported the first frame).
+                    w->update();
                 } else {
                     emit firstFrameShown();
                 }

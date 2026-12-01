@@ -322,6 +322,101 @@ jobs:
             web-sizes.txt
             build/web-core/vcpkg-manifest-install.log
 
+  # The whole program for the browser (AP-6.7b4, preset web-release): Qt for WebAssembly
+  # (wasm_multithread) and the matching host Qt come from the Qt online archive via aqtinstall,
+  # the other libraries from the same vcpkg cache as the web core job. Playwright then loads the
+  # page in headless Chromium (tests/web) and keeps screenshots; the built page is an artifact.
+  web-app:
+    name: Web (program in the browser)
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      EMSDK_VERSION: "5.0.5"
+      QT_WEB_VERSION: "6.12.0"
+      VCPKG_MAX_CONCURRENCY: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true # the example files are built into the program
+
+      - name: Note the runner image
+        run: echo "RUNNER_IMAGE=${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/vcpkg/archives
+          key: vcpkg-web-${{ runner.os }}-${{ env.RUNNER_IMAGE }}-${{ env.EMSDK_VERSION }}-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-triplets/**', 'cmake/ports/**') }}
+          restore-keys: |
+            vcpkg-web-${{ runner.os }}-${{ env.RUNNER_IMAGE }}-${{ env.EMSDK_VERSION }}-
+
+      - name: Prerequisites (scripts/setup)
+        run: scripts/tools/retry -- scripts/setup --yes --no-dev-tools
+
+      - name: Emscripten SDK
+        run: |
+          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          scripts/tools/retry -- "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
+          source "$HOME/emsdk/emsdk_env.sh"
+          echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
+          echo "EMSDK_NODE=$EMSDK_NODE" >> "$GITHUB_ENV"
+          echo "EMSCRIPTEN_ROOT=$EMSDK/upstream/emscripten" >> "$GITHUB_ENV"
+          echo "$EMSDK" >> "$GITHUB_PATH"
+          echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
+
+      - name: Qt for WebAssembly and host Qt (aqtinstall)
+        run: |
+          python3 -m venv "$HOME/aqt" && "$HOME/aqt/bin/pip" install --quiet aqtinstall
+          scripts/tools/retry -- "$HOME/aqt/bin/aqt" install-qt all_os wasm "$QT_WEB_VERSION" wasm_multithread -O "$HOME/Qt" -m qtshadertools
+          scripts/tools/retry -- "$HOME/aqt/bin/aqt" install-qt linux desktop "$QT_WEB_VERSION" linux_gcc_64 -O "$HOME/Qt" -m qtshadertools
+          echo "QT_WASM_DIR=$HOME/Qt/$QT_WEB_VERSION/wasm_multithread" >> "$GITHUB_ENV"
+          echo "QT_HOST_PATH=$HOME/Qt/$QT_WEB_VERSION/gcc_64" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: scripts/tools/retry --clean build/web-release/CMakeCache.txt --clean build/web-release/CMakeFiles -- cmake --preset web-release
+
+      - name: Build
+        run: cmake --build --preset web-release -j 4
+
+      - name: Collect the page
+        run: |
+          mkdir -p web-page
+          cd build/web-release/apps/fission359
+          cp index.html qtloader.js fission359.js fission359.wasm ../../../../web-page/
+          ls -l ../../../../web-page | tee ../../../../web-sizes.txt
+
+      - name: Upload the page
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fission359-web
+          retention-days: 30
+          path: web-page
+
+      - name: Browser tests (Playwright, Chromium)
+        working-directory: tests/web
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          python3 ../../scripts/lib/web_server.py ../../web-page 8359 &
+          sleep 2
+          mkdir -p web-shots
+          FISSION_WEB_URL=http://127.0.0.1:8359 FISSION_WEB_SHOTS=web-shots npx playwright test --config playwright.config.mjs
+
+      - name: Upload test report and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-app-report
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            web-sizes.txt
+            tests/web/web-shots
+            tests/web/web-browser-tests.xml
+            tests/web/test-results
+
   # Builds the installable packages from the cached libraries and starts each one once.
   # Packages must be built on the oldest supported system (Ubuntu 24.04: the AppImage and the
   # Flatpak need a glibc at least as old as every machine they should run on, ADR-0006).

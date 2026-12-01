@@ -1,0 +1,7 @@
+{
+  "name": "fission359-web-tests",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Browser tests of the WebAssembly build (CI only)",
+  "devDependencies": { "@playwright/test": "1.65.1" }
+}
