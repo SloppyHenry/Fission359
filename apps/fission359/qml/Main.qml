@@ -1516,7 +1516,7 @@ Window {
     FirstRunCard {
         id: firstRunCard
 
-        visible: AppOptions.firstRun && !Preferences.firstRunDone
+        visible: AppOptions.firstRun && !Preferences.firstRunDone && !fileNotices.rescueShown
         anchors.top: docTabs.bottom
         anchors.topMargin: 10
         anchors.horizontalCenter: parent.horizontalCenter

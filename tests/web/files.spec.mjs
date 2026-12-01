@@ -98,6 +98,21 @@ test("autosave keeps the work in the browser's storage", async ({ page }) => {
     await page.reload();
     await waitFor(again, "fission: browser storage ready");
     await waitFor(again, "start time:");
+    // The page before did not end cleanly: its work is offered, and the card is not hidden by
+    // the first-run question.
+    await waitFor(again, "fission: rescued work offered", 60_000);
     await page.screenshot({ path: `${shots}/after-reload.png` });
     expect(lines.concat(again).filter((line) => line.startsWith("pageerror"))).toEqual([]);
+
+    // Restoring brings the box back.
+    const restored = collect(page);
+    await page.goto(
+        `${base}/index.html?language=en&smoke-test=/tmp/restored.png&simulate=${encodeURIComponent("rescue:restore")}`);
+    await waitFor(restored, "fission: browser storage ready");
+    await expect.poll(() => page.evaluate(() => window.fissionExit), {
+        timeout: 60_000,
+        message: "the run did not end:\n" + restored.join("\n"),
+    }).not.toBeUndefined();
+    await page.screenshot({ path: `${shots}/restored.png` });
+    expect(await page.evaluate(() => window.fissionExit), restored.join("\n")).toBe(0);
 });
