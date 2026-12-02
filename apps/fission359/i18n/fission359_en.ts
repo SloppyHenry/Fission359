@@ -437,7 +437,7 @@
         <translation>Choose faces or one body, then drag the arc or type an angle. The neutral plane is chosen in the panel.</translation>
     </message>
     <message>
-        <location line="+98"/>
+        <location line="+105"/>
         <source>Pull area</source>
         <translation>Pull area</translation>
     </message>
@@ -452,7 +452,7 @@
         <translation>Choose a closed area of the sketch (a click), then pull it.</translation>
     </message>
     <message>
-        <location line="-338"/>
+        <location line="-345"/>
         <source>Named measures</source>
         <translation>Named measures</translation>
     </message>
@@ -1083,7 +1083,7 @@
         <translation>Shift+F</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+11"/>
         <source>Recent actions</source>
         <translation>Recent actions</translation>
     </message>
@@ -1128,7 +1128,7 @@
         <translation>Choose a closed area, then blend it with areas of sketches in other planes.</translation>
     </message>
     <message>
-        <location line="-228"/>
+        <location line="-235"/>
         <source>Round edges</source>
         <translation>Round edges</translation>
     </message>
@@ -1153,7 +1153,7 @@
         <translation>Mirror</translation>
     </message>
     <message>
-        <location line="+122"/>
+        <location line="+129"/>
         <source>A %1 as the start of a shape. %2</source>
         <translation>A %1 as the start of a shape. %2</translation>
     </message>
@@ -1173,7 +1173,7 @@
         <translation>Choose a closed area on one side of the vertical line, then spin it.</translation>
     </message>
     <message>
-        <location line="-171"/>
+        <location line="-178"/>
         <source>Helper plane</source>
         <translation>Helper plane</translation>
     </message>
@@ -1211,6 +1211,26 @@
         <location line="+1"/>
         <source>Drag the slider or type the place; Swap side shows the other half.</source>
         <translation>Drag the slider or type the place; Swap side shows the other half.</translation>
+    </message>
+    <message>
+        <location line="+314"/>
+        <source>Show right column</source>
+        <translation>Show right column</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Folds the right column with the properties away, or brings it back.</source>
+        <translation>Folds the right column with the properties away, or brings it back.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Drag the inner edge of a column to make it wider or narrower.</source>
+        <translation>Drag the inner edge of a column to make it wider or narrower.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ctrl+Alt+P</source>
+        <translation>Ctrl+Alt+P</translation>
     </message>
 </context>
 <context>
@@ -1583,8 +1603,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>How do you like to move the view?</source>
-        <translation>How do you like to move the view?</translation>
+        <source>Which mouse controls are you used to?</source>
+        <translation>Which mouse controls are you used to?</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -1608,13 +1628,13 @@
     </message>
     <message>
         <location line="+12"/>
-        <source>The middle mouse button moves or turns the view, the wheel zooms.</source>
-        <translation>The middle mouse button moves or turns the view, the wheel zooms.</translation>
+        <source>Middle mouse button: turn and move the view. Wheel: zoom.</source>
+        <translation>Middle mouse button: turn and move the view. Wheel: zoom.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The right mouse button turns the view, the middle button moves it, the wheel zooms.</source>
-        <translation>The right mouse button turns the view, the middle button moves it, the wheel zooms.</translation>
+        <source>Right mouse button: turn the view. Middle button: move it. Wheel: zoom.</source>
+        <translation>Right mouse button: turn the view. Middle button: move it. Wheel: zoom.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -1915,7 +1935,7 @@
         <translation>Untitled</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+56"/>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
     </message>
@@ -1941,12 +1961,12 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1463"/>
+        <location line="+1466"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location line="-1462"/>
+        <location line="-1465"/>
         <source>Save as…</source>
         <translation>Save as…</translation>
     </message>
@@ -1976,7 +1996,7 @@
         <translation>Edit</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+240"/>
         <source>Undo</source>
         <translation>Undo</translation>
     </message>
@@ -1986,7 +2006,7 @@
         <translation>Redo</translation>
     </message>
     <message>
-        <location line="-239"/>
+        <location line="-240"/>
         <source>Ctrl+Shift+Z</source>
         <translation>Ctrl+Shift+Z</translation>
     </message>
@@ -2091,7 +2111,7 @@
         <translation>Grid while dragging</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Focus</source>
         <translation>Focus</translation>
     </message>
@@ -2187,12 +2207,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+2188"/>
+        <location line="+2267"/>
         <source>Body</source>
         <translation>Body</translation>
     </message>
     <message>
-        <location line="-2187"/>
+        <location line="-2266"/>
         <source>As hole</source>
         <translation>As hole</translation>
     </message>
@@ -2223,12 +2243,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2156"/>
+        <location line="+2235"/>
         <source>Split</source>
         <translation>Split</translation>
     </message>
     <message>
-        <location line="-2154"/>
+        <location line="-2233"/>
         <source>Round edges</source>
         <translation>Round edges</translation>
     </message>
@@ -2274,23 +2294,23 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2161"/>
+        <location line="+2240"/>
         <source>Mirror</source>
         <translation>Mirror</translation>
     </message>
     <message>
-        <location line="-2157"/>
+        <location line="-2236"/>
         <source>Hollow out</source>
         <translation>Hollow out</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2154"/>
+        <location line="+2233"/>
         <source>Draft</source>
         <translation>Draft</translation>
     </message>
     <message>
-        <location line="-2152"/>
+        <location line="-2231"/>
         <source>Window</source>
         <translation>Window</translation>
     </message>
@@ -2401,18 +2421,18 @@
     </message>
     <message>
         <location line="+48"/>
-        <location line="+1426"/>
+        <location line="+1428"/>
         <source>Undo: %1</source>
         <translation>Undo: %1</translation>
     </message>
     <message>
-        <location line="-1424"/>
-        <location line="+1425"/>
+        <location line="-1426"/>
+        <location line="+1427"/>
         <source>Redo: %1</source>
         <translation>Redo: %1</translation>
     </message>
     <message>
-        <location line="-1419"/>
+        <location line="-1421"/>
         <source>Drag with the middle mouse button to move the view, with Shift + middle button to turn it, scroll to zoom.</source>
         <translation>Drag with the middle mouse button to move the view, with Shift + middle button to turn it, scroll to zoom.</translation>
     </message>
@@ -2458,7 +2478,7 @@
         </translation>
     </message>
     <message>
-        <location line="+132"/>
+        <location line="+133"/>
         <location line="+8"/>
         <location line="+9"/>
         <source>This body cannot be copied yet.</source>
@@ -2646,7 +2666,7 @@
         <translation>regular</translation>
     </message>
     <message>
-        <location line="+231"/>
+        <location line="+232"/>
         <source>Click an edge of the body this step works on.</source>
         <translation>Click an edge of the body this step works on.</translation>
     </message>
@@ -2720,7 +2740,7 @@
         </translation>
     </message>
     <message>
-        <location line="-1220"/>
+        <location line="-1222"/>
         <source>Arrives in a later version.</source>
         <translation>Arrives in a later version.</translation>
     </message>
@@ -2755,7 +2775,7 @@
         <translation>Copy something first.</translation>
     </message>
     <message>
-        <location line="+1463"/>
+        <location line="+1465"/>
         <source>Soft shadows are off because the graphics card could not keep up. You can switch them on again in the View menu.</source>
         <translation>Soft shadows are off because the graphics card could not keep up. You can switch them on again in the View menu.</translation>
     </message>
@@ -2765,12 +2785,12 @@
         <translation>Click a face of the print bed or of another body.</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+201"/>
         <source>%1 × %2 mm</source>
         <translation>%1 × %2 mm</translation>
     </message>
     <message>
-        <location line="-2004"/>
+        <location line="-2083"/>
         <source>Click the face the body should lie on. Esc cancels.</source>
         <translation>Click the face the body should lie on. Esc cancels.</translation>
     </message>
@@ -2830,7 +2850,7 @@
         <translation>Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.</translation>
     </message>
     <message>
-        <location line="+2066"/>
+        <location line="+2145"/>
         <source>Unit: %1</source>
         <translation>Unit: %1</translation>
     </message>
@@ -2938,13 +2958,13 @@
         <translation>%1 added</translation>
     </message>
     <message>
-        <location line="-1455"/>
+        <location line="-1533"/>
         <location line="+36"/>
         <source>This body cannot be hollowed: it may already be part of another body.</source>
         <translation>This body cannot be hollowed: it may already be part of another body.</translation>
     </message>
     <message>
-        <location line="+1032"/>
+        <location line="+1033"/>
         <source>Bevelled. Drag the grip or type a distance.</source>
         <translation>Bevelled. Drag the grip or type a distance.</translation>
     </message>
@@ -2954,7 +2974,7 @@
         <translation>Rounded. Drag the grip or type a radius.</translation>
     </message>
     <message>
-        <location line="+285"/>
+        <location line="+362"/>
         <source>Rounding</source>
         <translation>Rounding</translation>
     </message>
@@ -3020,12 +3040,12 @@
         <translation>Angle</translation>
     </message>
     <message>
-        <location line="-755"/>
+        <location line="-832"/>
         <source>Outline exported.</source>
         <translation>Outline exported.</translation>
     </message>
     <message>
-        <location line="-1311"/>
+        <location line="-1313"/>
         <source>Helper lines are on: what you draw is only an aid.</source>
         <translation>Helper lines are on: what you draw is only an aid.</translation>
     </message>
@@ -3045,7 +3065,7 @@
         <translation>Open a sketch first (the tool “Sketch”).</translation>
     </message>
     <message>
-        <location line="+1922"/>
+        <location line="+2001"/>
         <source>Imported body</source>
         <translation>Imported body</translation>
     </message>
@@ -3130,7 +3150,7 @@
         <translation>%1 moved in the recipe</translation>
     </message>
     <message>
-        <location line="-2246"/>
+        <location line="-2325"/>
         <source>Thread</source>
         <translation>Thread</translation>
     </message>
@@ -3163,7 +3183,7 @@
         <translation>Start with a shape first.</translation>
     </message>
     <message>
-        <location line="+571"/>
+        <location line="+572"/>
         <source>Hollowed with the top open. Drag the grip or type a wall thickness. Click a face to leave that one open instead.</source>
         <translation>Hollowed with the top open. Drag the grip or type a wall thickness. Click a face to leave that one open instead.</translation>
     </message>
@@ -3254,7 +3274,7 @@
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
     </message>
     <message>
-        <location line="+1240"/>
+        <location line="+1318"/>
         <source>Blending between areas</source>
         <translation>Blending between areas</translation>
     </message>
@@ -3730,37 +3750,37 @@
         <translation>%1 – click chooses it.</translation>
     </message>
     <message>
-        <location line="-475"/>
+        <location line="-552"/>
         <source>This tool group arrives in a later version.</source>
         <translation>This tool group arrives in a later version.</translation>
     </message>
     <message>
-        <location line="-2115"/>
+        <location line="-2118"/>
         <source>My printer</source>
         <translation>My printer</translation>
     </message>
     <message>
-        <location line="+2150"/>
+        <location line="+2230"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
     <message>
-        <location line="-1845"/>
+        <location line="-1924"/>
         <source>Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.</source>
         <translation>Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.</translation>
     </message>
     <message>
-        <location line="+1152"/>
+        <location line="+1154"/>
         <source>%1 · %2 mm</source>
         <translation>%1 · %2 mm</translation>
     </message>
     <message>
-        <location line="-1308"/>
+        <location line="-1310"/>
         <source>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</source>
         <translation>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</translation>
     </message>
     <message>
-        <location line="+2189"/>
+        <location line="+2268"/>
         <source>Slot</source>
         <translation>Slot</translation>
     </message>
@@ -3770,7 +3790,7 @@
         <translation>Polygon</translation>
     </message>
     <message numerus="yes">
-        <location line="-2080"/>
+        <location line="-2159"/>
         <source>%n closed area(s). Click one to choose it.</source>
         <translation>
             <numerusform>%n closed area. Click one to choose it.</numerusform>
@@ -3796,7 +3816,7 @@
         <translation>Type a number to set the %1</translation>
     </message>
     <message>
-        <location line="+2082"/>
+        <location line="+2161"/>
         <source>length</source>
         <translation>length</translation>
     </message>
@@ -3821,13 +3841,13 @@
         <translation>angle</translation>
     </message>
     <message>
-        <location line="-2238"/>
-        <location line="+2168"/>
+        <location line="-2317"/>
+        <location line="+2247"/>
         <source>Helper plane</source>
         <translation>Helper plane</translation>
     </message>
     <message>
-        <location line="-1436"/>
+        <location line="-1514"/>
         <source>A helper plane can only start from a flat face.</source>
         <translation>A helper plane can only start from a flat face.</translation>
     </message>
@@ -3842,17 +3862,17 @@
         <translation>Helper plane 10 mm above the bed. Type another distance in the panel.</translation>
     </message>
     <message>
-        <location line="+1536"/>
+        <location line="+1614"/>
         <source>Helper plane added</source>
         <translation>Helper plane added</translation>
     </message>
     <message>
-        <location line="-2269"/>
+        <location line="-2348"/>
         <source>Drill hole</source>
         <translation>Drill hole</translation>
     </message>
     <message>
-        <location line="+892"/>
+        <location line="+893"/>
         <source>A hole can only be drilled into a flat face of a body that is not part of another body yet.</source>
         <translation>A hole can only be drilled into a flat face of a body that is not part of another body yet.</translation>
     </message>
@@ -3862,7 +3882,7 @@
         <translation>Hole drilled into the middle of the face. Type the diameter, the depth and the place in the panel.</translation>
     </message>
     <message>
-        <location line="+1258"/>
+        <location line="+1336"/>
         <source>Drilling a hole</source>
         <translation>Drilling a hole</translation>
     </message>
@@ -3887,13 +3907,13 @@
         <translation>Along</translation>
     </message>
     <message>
-        <location line="-1524"/>
-        <location line="+1413"/>
+        <location line="-1602"/>
+        <location line="+1491"/>
         <source>This pull starts on the ground plane: there is no body to join or cut.</source>
         <translation>This pull starts on the ground plane: there is no body to join or cut.</translation>
     </message>
     <message>
-        <location line="-1469"/>
+        <location line="-1547"/>
         <source>This area cannot be turned.</source>
         <translation>This area cannot be turned.</translation>
     </message>
@@ -3903,24 +3923,40 @@
         <translation>Turned into a body about the vertical line through the sketch&apos;s middle. Type another angle in the panel.</translation>
     </message>
     <message>
-        <location line="-675"/>
+        <location line="-677"/>
         <source>Section view</source>
         <translation>Section view</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>Section view: drag the slider or type the place. Esc closes it.</source>
         <translation>Section view: drag the slider or type the place. Esc closes it.</translation>
     </message>
     <message>
-        <location line="+1435"/>
+        <location line="+1437"/>
         <source>There is nothing to cut: no body is shown.</source>
         <translation>There is nothing to cut: no body is shown.</translation>
     </message>
     <message>
-        <location line="+671"/>
+        <location line="+748"/>
         <source>Sweeping an area along a path</source>
         <translation>Sweeping an area along a path</translation>
+    </message>
+    <message>
+        <location line="-2271"/>
+        <source>Show right column</source>
+        <translation>Show right column</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+2112"/>
+        <source>Ctrl+Alt+P</source>
+        <translation>Ctrl+Alt+P</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the right column (%1)</source>
+        <translation>Show the right column (%1)</translation>
     </message>
 </context>
 <context>
@@ -5075,6 +5111,19 @@
     </message>
 </context>
 <context>
+    <name>PanelGrip</name>
+    <message>
+        <location filename="../qml/PanelGrip.qml" line="+24"/>
+        <source>Drag to change the width of the column</source>
+        <translation>Drag to change the width of the column</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Drag to change the width. Double click: standard width.</source>
+        <translation>Drag to change the width. Double click: standard width.</translation>
+    </message>
+</context>
+<context>
     <name>RecipeRow</name>
     <message>
         <location filename="../qml/RecipeRow.qml" line="+41"/>
@@ -5512,7 +5561,7 @@
 <context>
     <name>RightPanel</name>
     <message>
-        <location filename="../qml/RightPanel.qml" line="+349"/>
+        <location filename="../qml/RightPanel.qml" line="+352"/>
         <source>Object</source>
         <translation>Object</translation>
     </message>
@@ -5522,7 +5571,7 @@
         <translation>Printer</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+80"/>
         <source>Nothing selected</source>
         <translation>Nothing selected</translation>
     </message>
@@ -5626,7 +5675,7 @@
         <translation>Size</translation>
     </message>
     <message numerus="yes">
-        <location line="-973"/>
+        <location line="-983"/>
         <source>Sketch %1 – %n line(s)</source>
         <translation>
             <numerusform>Sketch %1 – %n line</numerusform>
@@ -5649,7 +5698,7 @@
         <translation>Sketch %1 – area gone</translation>
     </message>
     <message>
-        <location line="+315"/>
+        <location line="+325"/>
         <source>Facts</source>
         <translation>Facts</translation>
     </message>
@@ -6003,7 +6052,7 @@
         <translation>Pull</translation>
     </message>
     <message>
-        <location line="-786"/>
+        <location line="-796"/>
         <source>What the pull does</source>
         <translation>What the pull does</translation>
     </message>
@@ -6028,7 +6077,7 @@
         <translation>Makes a new body</translation>
     </message>
     <message>
-        <location line="+802"/>
+        <location line="+812"/>
         <source>All the way through the body</source>
         <translation>All the way through the body</translation>
     </message>
@@ -6054,7 +6103,7 @@
         <translation>A line of the sketch</translation>
     </message>
     <message>
-        <location line="-514"/>
+        <location line="-524"/>
         <source>Line %1</source>
         <translation>Line %1</translation>
     </message>
@@ -6062,6 +6111,16 @@
         <location line="+2"/>
         <source>Upright</source>
         <translation>Upright</translation>
+    </message>
+    <message>
+        <location line="+258"/>
+        <source>Fold the right column away (%1)</source>
+        <translation>Fold the right column away (%1)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Ctrl+Alt+P</source>
+        <translation>Ctrl+Alt+P</translation>
     </message>
 </context>
 <context>
@@ -7450,7 +7509,7 @@
 <context>
     <name>ViewOverlay</name>
     <message>
-        <location filename="../qml/ViewOverlay.qml" line="+204"/>
+        <location filename="../qml/ViewOverlay.qml" line="+206"/>
         <location line="+10"/>
         <source>Orthographic</source>
         <translation>Orthographic</translation>
@@ -7636,17 +7695,17 @@
         <translation>Orbit</translation>
     </message>
     <message>
-        <location line="-509"/>
+        <location line="-511"/>
         <source>Orbit: drag with the right mouse button – or drag this button</source>
         <translation>Orbit: drag with the right mouse button – or drag this button</translation>
     </message>
     <message>
-        <location line="+517"/>
+        <location line="+519"/>
         <source>Pan</source>
         <translation>Pan</translation>
     </message>
     <message>
-        <location line="-510"/>
+        <location line="-512"/>
         <source>Pan: drag with the middle mouse button – or drag this button</source>
         <translation>Pan: drag with the middle mouse button – or drag this button</translation>
     </message>
@@ -7666,7 +7725,7 @@
         <translation>Pan: Shift + middle mouse button – or drag this button</translation>
     </message>
     <message>
-        <location line="+519"/>
+        <location line="+521"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>

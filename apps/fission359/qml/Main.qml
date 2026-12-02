@@ -56,8 +56,19 @@ Window {
     readonly property bool narrow: logicalWidth < Theme.narrowBreakpoint
     readonly property bool veryNarrow: logicalWidth < Theme.veryNarrowBreakpoint
     readonly property bool sidebarsShown: !focusMode && !veryNarrow
-    readonly property int leftWidth: sidebarsShown ? (narrow ? Theme.leftPanelWidthNarrow : Theme.leftPanelWidth) : 0
-    readonly property int rightWidth: sidebarsShown ? (narrow ? Theme.rightPanelWidthNarrow : Theme.rightPanelWidth) : 0
+    // Column widths (pflege P24): dragged widths come from the settings (0 = standard width) and
+    // never take more than a third of the window, so the 3D view stays usable.
+    readonly property bool rightOpen: Preferences.rightPanelOpen
+    readonly property int stripWidth: 28
+    function columnWidth(chosen, standard, low) {
+        if (chosen <= 0)
+            return standard
+        return Math.max(low, Math.min(chosen, Math.floor(width / 3)))
+    }
+    readonly property int leftWidth: sidebarsShown
+        ? columnWidth(Preferences.leftPanelWidth, narrow ? Theme.leftPanelWidthNarrow : Theme.leftPanelWidth, Preferences.leftPanelMin) : 0
+    readonly property int rightOpenWidth: columnWidth(Preferences.rightPanelWidth, narrow ? Theme.rightPanelWidthNarrow : Theme.rightPanelWidth, Preferences.rightPanelMin)
+    readonly property int rightWidth: sidebarsShown ? (rightOpen ? rightOpenWidth : stripWidth) : 0
     readonly property string bedText: qsTr("%1 × %2").arg(DocumentModel.bedX).arg(DocumentModel.bedY)
     readonly property string printerTitle: DocumentModel.printerName !== ""
         ? DocumentModel.printerName : qsTr("My printer")
@@ -136,6 +147,7 @@ Window {
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
             { id: "softshadows", text: qsTr("Soft shadows"), checked: viewport.ambientOcclusion },
             { id: "snapgrid", text: qsTr("Grid while dragging"), checked: viewport.snapGridShown },
+            { id: "rightpanel", text: qsTr("Show right column"), shortcut: isMac ? "⌥⌘P" : qsTr("Ctrl+Alt+P"), checked: root.rightOpen },
             { id: "focus", text: qsTr("Focus"), shortcut: isMac ? "⇧F" : qsTr("Shift+F"), checked: root.focusMode },
             { separator: true },
             { id: "view.frame", text: qsTr("Show everything"), shortcut: "F" },
@@ -640,6 +652,7 @@ Window {
             Preferences.snapGridShown = viewport.snapGridShown
             break
         case "focus": focusMode = !focusMode; break
+        case "rightpanel": Preferences.rightPanelOpen = !Preferences.rightPanelOpen; break
         case "minimize": root.showMinimized(); break
         case "fullscreen":
             root.visibility = root.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
@@ -1208,6 +1221,7 @@ Window {
 
     // ---- shortcuts (the menus of macOS bring their own) ------------------------------------
     Shortcut { sequence: "Shift+F"; onActivated: root.run("focus") }
+    Shortcut { sequence: "Ctrl+Alt+P"; onActivated: root.run("rightpanel") }
     // F is "Round corner" in the sketch mode (AP-2.1e2): the two are never on together.
     Shortcut { sequence: "F"; enabled: !Sketch.active; onActivated: root.run("view.frame") }
     // Keyboard zoom (pflege P10); Ctrl/Cmd+plus stays free for UI scaling. Off while a drawing
@@ -2264,13 +2278,90 @@ Window {
             }
         }
 
+        // Drag grips on the inner edges of the columns and the strip of the folded right column
+        // (pflege P24).
+        PanelGrip {
+            objectName: "leftPanelGrip"
+            z: 5
+            x: root.leftWidth - width / 2
+            height: parent.height
+            visible: root.leftWidth > 0
+            value: root.leftWidth
+            low: Preferences.leftPanelMin
+            high: Math.min(Preferences.leftPanelMax, Math.floor(root.width / 3))
+            onResized: w => Preferences.leftPanelWidth = w
+            onResetRequested: Preferences.leftPanelWidth = 0
+        }
+
+        PanelGrip {
+            objectName: "rightPanelGrip"
+            z: 5
+            fromRight: true
+            x: parent.width - root.rightWidth - width / 2
+            height: parent.height
+            visible: root.rightWidth > 0 && root.rightOpen
+            value: root.rightWidth
+            low: Preferences.rightPanelMin
+            high: Math.min(Preferences.rightPanelMax, Math.floor(root.width / 3))
+            onResized: w => Preferences.rightPanelWidth = w
+            onResetRequested: Preferences.rightPanelWidth = 0
+        }
+
+        Rectangle {
+            id: rightStrip
+
+            objectName: "rightPanelStrip"
+            x: parent.width - width
+            width: root.stripWidth
+            height: parent.height
+            visible: root.sidebarsShown && !root.rightOpen
+            color: Theme.panel
+            border.width: 1
+            border.color: Theme.line
+
+            IconBtn {
+                objectName: "rightPanelExpand"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 8
+                buttonSize: 24
+                iconName: "left"
+                tip: qsTr("Show the right column (%1)").arg(root.isMac ? "⌥⌘P" : qsTr("Ctrl+Alt+P"))
+                onClicked: root.run("rightpanel")
+            }
+
+            // A short glow when something is chosen that the column would show.
+            Rectangle {
+                id: glow
+
+                anchors.fill: parent
+                color: Theme.accent
+                opacity: 0
+            }
+
+            SequentialAnimation {
+                id: pulse
+
+                NumberAnimation { target: glow; property: "opacity"; to: 0.35; duration: 160 }
+                NumberAnimation { target: glow; property: "opacity"; to: 0; duration: 520 }
+            }
+
+            Connections {
+                target: Selection
+                function onChanged() {
+                    if (rightStrip.visible && Selection.count > 0)
+                        pulse.restart()
+                }
+            }
+        }
+
         RightPanel {
             id: rightPanel
 
             x: parent.width - root.rightWidth
             width: root.rightWidth
             height: parent.height
-            visible: root.rightWidth > 0
+            visible: root.rightWidth > 0 && root.rightOpen
+            onCollapseRequested: root.run("rightpanel")
             tab: root.rightTab
             printerName: root.printerTitle
             printerId: DocumentModel.printerId

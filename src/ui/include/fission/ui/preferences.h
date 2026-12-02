@@ -35,6 +35,17 @@ class Preferences : public QObject {
     Q_PROPERTY(
         bool snapGridShown READ snapGridShown WRITE setSnapGridShown NOTIFY snapGridShownChanged)
     Q_PROPERTY(bool softShadows READ softShadows WRITE setSoftShadows NOTIFY softShadowsChanged)
+    /// Widths of the side columns (0 = standard); a width outside the limits is clamped.
+    Q_PROPERTY(
+        int leftPanelWidth READ leftPanelWidth WRITE setLeftPanelWidth NOTIFY leftPanelWidthChanged)
+    Q_PROPERTY(int rightPanelWidth READ rightPanelWidth WRITE setRightPanelWidth NOTIFY
+                   rightPanelWidthChanged)
+    Q_PROPERTY(bool rightPanelOpen READ rightPanelOpen WRITE setRightPanelOpen NOTIFY
+                   rightPanelOpenChanged)
+    Q_PROPERTY(int leftPanelMin READ leftPanelMin CONSTANT)
+    Q_PROPERTY(int leftPanelMax READ leftPanelMax CONSTANT)
+    Q_PROPERTY(int rightPanelMin READ rightPanelMin CONSTANT)
+    Q_PROPERTY(int rightPanelMax READ rightPanelMax CONSTANT)
     /// "mm" or "in": the unit of new documents.
     Q_PROPERTY(QString units READ units WRITE setUnits NOTIFY unitsChanged)
     Q_PROPERTY(int decimals READ decimals WRITE setDecimals NOTIFY decimalsChanged)
@@ -59,6 +70,13 @@ public:
     double snapStep() const;
     bool snapGridShown() const;
     bool softShadows() const;
+    int leftPanelWidth() const;
+    int rightPanelWidth() const;
+    bool rightPanelOpen() const;
+    static int leftPanelMin() noexcept;
+    static int leftPanelMax() noexcept;
+    static int rightPanelMin() noexcept;
+    static int rightPanelMax() noexcept;
     QString units() const;
     int decimals() const;
     bool autosave() const;
@@ -75,6 +93,9 @@ public:
     void setSnapStep(double value);
     void setSnapGridShown(bool value);
     void setSoftShadows(bool value);
+    void setLeftPanelWidth(int value);
+    void setRightPanelWidth(int value);
+    void setRightPanelOpen(bool value);
     void setUnits(const QString& value);
     void setDecimals(int value);
     void setAutosave(bool value);
@@ -103,6 +124,9 @@ signals:
     void snapStepChanged();
     void snapGridShownChanged();
     void softShadowsChanged();
+    void leftPanelWidthChanged();
+    void rightPanelWidthChanged();
+    void rightPanelOpenChanged();
     void unitsChanged();
     void decimalsChanged();
     void autosaveChanged();

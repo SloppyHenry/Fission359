@@ -117,24 +117,30 @@ Alle entschieden (Festlegungen 1–8). Neue Fragen: anhalten und berichten.
 - Der Speicher wird nach dem Laden der Seite eingelesen; die Wiederherstellung wartet darauf. Danach alle 5 s und beim Beenden
   zurückgeschrieben (`FS.syncfs`).
 - Simulationsschritt `wait:<ms>` für Browser-Tests. Playwright: `tests/web/files.spec.mjs` (Download → wieder öffnen → zwei Würfel;
-  Autosave liegt in IndexedDB; Neuladen startet sauber).
+  Autosave liegt in IndexedDB; Neuladen mitten im Lauf bietet die Rettung an, Wiederherstellen holt sie zurück).
+- Im Browser hat jede Seite dieselbe Prozessnummer: Die Sitzungsmarke heißt dort `web` und gilt nie als laufend. Die Erststart-Karte
+  wartet, solange die Rettungskarte gezeigt wird.
 - Offen: Hinweiskarte (Punkt 4), Einstellungen werden vor dem Einlesen des Speichers gelesen (beim ersten Start nach Neuladen gelten
   noch die Standardwerte), Import weiterer Formate (STL, 3MF, SVG, Bilder) folgt mit dem jeweiligen Desktop-Import.
 
-## Teil 6.7d – Veröffentlichung
-0. Vorschau auf Testrechner B (Festlegung 8): `scripts/web deploy-preview <host>` holt das CI-Artefakt und startet/ersetzt den Container
-   `fission3d-web` (Caddy oder Python mit COOP/COEP). Der Host kommt als Argument, nie aus dem Repo.
-1. Workflow-Schritt: bei Push auf `main` Web-Build nach GitHub Pages (`actions/deploy-pages`), mit `coi-serviceworker.js`, komprimierten
-   Dateien und Versionsnummer + Commit im Programm sichtbar („Über“).
-2. Web-Job wird Pflicht-Check für PRs.
-3. README und `docs/`: Abschnitt „Im Browser ausprobieren“ mit Link, Browser-Anforderungen (aktuelles Chrome, Edge, Firefox, Safari ≥ 17).
-4. `THIRD_PARTY_NOTICES.md`: coi-serviceworker; Hinweis Qt unter GPL-3 in der Web-Ausgabe.
+## Teil 6.7d – Paket zum Selbst-Hosten
+**Festlegung (2026-11-30, ersetzt die frühere Planung mit GitHub Pages):** Das Projekt veröffentlicht die Browser-Version nicht
+selbst. Es liefert ein Paket, das jeder auf dem eigenen Server betreibt; das Hosten übernimmt der Maintainer.
+0. `packaging/web/`: `Dockerfile` (nginx), `nginx.conf` (COOP/COEP/CORP, `application/wasm`, `gzip_static` und gzip),
+   `HOSTING.md` (Docker, vorhandener nginx, Caddy, SSH-Tunnel zum Testen, Prüfung mit `curl`).
+1. `scripts/web package` baut `build/fission359-web-selfhost.tar.gz` (Seite mit vorkomprimierten `.gz`-Dateien, Dockerfile,
+   nginx.conf, HOSTING.md, LICENSE). Die CI lädt es als Artefakt `fission359-web-selfhost` hoch, baut den Container und prüft die
+   Header sowie den Programmstart (Playwright) darin.
+2. Vorschau im eigenen Netz (Festlegung 8): `scripts/web deploy-preview <ssh-host> [paket]` holt ohne Paket das neueste
+   Artefakt von `main` und startet/ersetzt nur den Container `fission3d-web` (Port 8359). Der Host kommt als Argument, nie aus dem Repo.
+   Ohne HTTPS startet das Programm nur über `localhost` (SSH-Tunnel), weil `SharedArrayBuffer` einen sicheren Kontext braucht.
+3. Offen: Web-Job als Pflicht-Check für PRs (Einstellung des Repos), Version und Commit im „Über“-Fenster.
 
 ## Tests
 - 6.7a: alle Unit-Tests des Kerns unter Node grün (Ausnahmen begründet), Ablauf-D-Golden-Werte identisch zum Desktop (1e-9).
 - 6.7b: Playwright-Smoke-Test (laden, bereit, Würfel, Bildschirmfoto).
 - 6.7c: Download-, Hochlade- und Wiederherstellungstests (Playwright).
-- 6.7d: Pages-Deployment liefert die Seite mit funktionierender Isolation (Playwright gegen die Pages-Adresse nach dem Deploy).
+- 6.7d: der Container aus dem Paket liefert die Seite mit Isolation, `application/wasm` und gzip; Playwright startet das Programm darin.
 
 ## Abnahme
 - So probierst du es aus: Adresse öffnen → Startbildschirm → Würfel ablegen, Loch hineinziehen → Speichern (Download) → Tab schließen
