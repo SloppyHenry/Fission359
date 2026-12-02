@@ -85,7 +85,7 @@
 ---
 
 ### AP-6.7 Browser-Version
-**Status:** offen · **Größe:** XL (6.7a–d) · **Abhängigkeiten:** – (vorgezogen, läuft nach AP-2.2a) · **ADR:** 0014
+**Status:** in Arbeit (in main seit 2026-12-02: Kern als WebAssembly, Programm im Browser, Öffnen/Speichern als Download, Autosave und Wiederherstellung in IndexedDB, Paket zum Selbst-Hosten mit nginx; PR #159, #160, #161. Das Projekt hostet nicht selbst. Offen: Web-Job als Pflicht-Check, Version im „Über“-Fenster, Import weiterer Formate) · **Größe:** XL (6.7a–d) · **Abhängigkeiten:** – (vorgezogen, läuft nach AP-2.2a) · **ADR:** 0014
 **Bauanleitung:** [anleitungen/AP-6.7.md](anleitungen/AP-6.7.md)
 
 **Umfang:**

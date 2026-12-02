@@ -70,6 +70,7 @@ Druckermaße bleiben in mm.
 ## P21 Wacklige Fenster-Tests beobachten
 **Größe:** S · Ursache von `app_ring_turn` und `app_snap_corner_handle` wohl behoben (2026-10-28, `pressAndPull`). Fällt einer in der CI erneut aus: Meldung dort ansehen, nicht abschwächen. Prüfungen von `--simulate` warten auf das Ende der Aktion, nie auf feste Zeiten (PR #51).
 2026-11-08: Gefunden, dass eine simulierte Taste (`key:`) hinter einer schon fälligen Prüfung landen konnte, wenn das Programm kurz beschäftigt war (die Taste ging über einen weiteren Null-Timer); behoben, die Taste geht bei aktivem Fenster sofort. Neu beobachtet: `app_number_field_arrows` unter Linux debug-asan einmal 30,9 statt 30,8.
+2026-12-01: Auf macOS (Check „Window tests (macOS arm64, packaged app)“, kein Pflicht-Check) wackeln auch auf `main`: `app_sphere_radius_undo`, `app_align_left`, `app_drop_to_bed`, `app_corner_scale_round_turned`; dazu einmal `app_draft_angle_grip` und `app_sketch_ground_again`. Mac-Jobs brachen mehrfach ab, weil GitHub keinen Runner bereitstellte („not acquired“): neu starten, kein Code-Fehler.
 
 
 ## P22 Fenster-Tests auch auf dem Mac in der CI
