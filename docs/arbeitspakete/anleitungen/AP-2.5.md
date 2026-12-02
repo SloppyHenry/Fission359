@@ -49,11 +49,37 @@ Gebaut:
 - `DocumentModel::blendEdges`, `roundVerticalEdges`, `edgesOf` (Kette, Kanten einer Fläche, senkrechte Kanten); Menü „Körper“, Kontextleiste (gewählte Kanten: Abrunden/Abschrägen; Körper mit senkrechten Kanten: „Senkrechte Kanten abrunden“), Befehlssuche mit Synonymen, Rezeptsatz, Verlaufstext.
 - Tests: `tests/unit/geometry/test_blends.cpp`, `tests/unit/features/test_blend.cpp`, `tests/unit/ui/test_blend_edges.cpp`.
 
+Griff in der Ansicht (Stand Teil 1): Nach „Abrunden“/„Abschrägen“ sitzt am ersten Rand ein Viertelkreis-Griff, Ziehen ändert den Wert
+(Werkzeug „Größe“ wird gewählt). Dazu der **Hover-Griff** (`EdgeGripLayer.qml`): bei Filter „Kante“ erscheint über der Kante unter dem
+Zeiger ein Viertelkreis-Knopf (bleibt 0,7 s); Klick rundet die Kante ab, ⌥-Klick schrägt sie ab, danach zieht man am Griff des Schritts.
+
+## Stand 2026-11-30 (Teil 2)
+Gebaut:
+- **20 Fälle** über `GeometryKernel::blendEdges` in `tests/unit/geometry/test_blend_cases.cpp`: B1–B8 aus dem Spike (AP-0.5 hat in dieser
+  Gruppe nur acht) und B9–B20 als weitere typische Fälle (Rand von Zylinder und Loch, Fuß eines Zapfens, Innenkanten einer Tasche, zwei
+  Abstände, zweite Rundung, sehr kleiner und großer Radius).
+- **Namens-Szenarien** mit den echten Schritten in `tests/unit/naming/test_blend_scenarios.cpp` (Maße, Verschieben, Drehen, Schritt davor,
+  zerschnittene und weggeschnittene Kante → „braucht Hilfe“, Zufallsfolge), geprüft gegen die Geometrie. `markFace` bleibt nur als
+  Stellvertreter für Verweise auf Flächen.
+- **Fase mit Winkel:** Wert `angle` (Grad, unter „Mehr“, 0 = ungenutzt), `BlendSpec::angle`, `AddDA`. Der Abstand und der Winkel gelten an
+  derselben Fläche wie bei zwei Abständen. Winkel außerhalb [0, 90) oder zusammen mit `distance2` > 0 ist ein Fehler mit eigener Meldung
+  (nichts wird still weggelassen). Ältere Dateien ohne den Wert rechnen wie zuvor.
+- **Maximum gemerkt:** je Schritt-Typ die letzten acht Antworten (Körper, Kanten, `distance2`, `angle`); eine neue zu große Eingabe fragt
+  den Kernel nur noch einmal.
+- **Kanten ändern:** Schritt im Rezept gewählt, ⇧-Klick (oder Strg/⌘-Klick) auf eine Kante nimmt sie dazu, auf den Streifen einer Rundung
+  oder eine Kante daneben nimmt sie heraus (`DocumentModel::editBlendEdges`, Rezept-/Verlaufstext `editEdges`, ein Undo-Schritt). Die
+  letzte Kante bleibt. Nicht beim Messen, beim Neu-Wählen und in der Skizze. Klicks, die nichts mit dem Schritt zu tun haben, wählen wie
+  sonst.
+- **Anker folgt:** Der Griff steht an der ersten Kante, wie sie jetzt ist (`FeatureState::refs`); `anchorX…anchorDz` bleiben unverändert in
+  der Datei und gelten nur als Rückfall.
+- Fenster-Test `app_fillet_edit_edges` (neue Simulations-Aktionen `clickmm:` / `shiftclickmm:`); er läuft erst in der CI.
+
 Offen:
-- **Griff in der Ansicht:** gebaut ist der Griff am Schritt: Nach „Abrunden“/„Abschrägen“ sitzt am ersten Rand ein Viertelkreis-Griff, Ziehen ändert den Wert (Werkzeug „Größe“ wird gewählt). Der Anker (Kantenmitte, Richtung nach innen) steht in den versteckten Werten `anchorX…anchorDz` des Schritts; ändert sich der Körper, bleibt er an der alten Stelle (nur die Anzeige, nie das Ergebnis). Dazu der **Hover-Griff** (`EdgeGripLayer.qml`): bei Filter „Kante“ erscheint über der Kante unter dem Zeiger ein Viertelkreis-Knopf (bleibt 0,7 s, damit man ihn erreicht); Klick rundet die Kante ab, ⌥-Klick schrägt sie ab, danach zieht man am Griff des Schritts. Das Ziehen direkt aus dem Hover-Knopf heraus (ein Zug statt Klick + Zug) ist nicht gebaut. Offen: Kanten hinzufügen/entfernen mit ⇧ am bestehenden Schritt, Anker nachführen, Fenster-Test des Hover-Knopfs (am Mac nur von Hand, nicht offscreen).
-- Die 20 Fälle aus AP-0.5 (`tests/geometry/test_fillets.cpp`) über die GAL und Szenarien in der Namens-Produkt-Suite (`tests/unit/naming/`, `markFace` ersetzen).
-- Winkelvariante der Fase (Abstand + Winkel), variabler Radius.
-- Cache des größtmöglichen Wertes (heute neu gesucht bei jeder Neuberechnung eines fehlschlagenden Schritts).
+- Variabler Radius; Ziehen direkt aus dem Hover-Knopf heraus.
+- Fenster-Test des Hover-Knopfs.
+- Setzt sich eine Rundung entlang tangentialer Nachbarkanten fort, heißen die dortigen Streifen nicht nach einer Kante des Schritts
+  (`…#corner<k>`); ein ⇧-Klick auf sie nimmt nichts heraus (nur der Streifen der gewählten Kante tut das).
+- ⇧-Klick tut nichts, solange der Schritt „braucht Hilfe“ meldet (dann zuerst „Neu wählen“).
 - Ausgrauen mit Erklärung für freie Körper (UX §6) gibt es erst mit den freien Körpern.
 
 ## Tests

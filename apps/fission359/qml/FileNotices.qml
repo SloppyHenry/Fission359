@@ -16,6 +16,9 @@ Item {
     property Item below
     // Where the cards start: a little under the tabs (this item fills the window, so its
     // coordinates are those of the window).
+    // While rescued work is offered, other start cards (the first-run question) wait: they sit at
+    // the same place and would hide it.
+    readonly property bool rescueShown: rescueCard.visible
     readonly property real cardTop: below ? below.y + below.height + 10 : 10
     /// A problem that is only a line of text.
     signal hintRequested(string text)
@@ -34,6 +37,7 @@ Item {
         target: Files
 
         function onRescuedWork(id, savedAt, originalPath) {
+            console.info("fission: rescued work offered")
             const when = new Date(savedAt)
             const today = when.toDateString() === new Date().toDateString()
             let text = qsTr("We saved your work from %1.")

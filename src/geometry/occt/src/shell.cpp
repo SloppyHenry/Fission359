@@ -3,9 +3,11 @@
 
 // Hollowing a body (AP-2.6). The kernel's own call is not trusted: for a box (with round vertical
 // corners) and a cylinder the inner body is built anew, smaller by the wall (a rounding r becomes
-// r - wall), and taken from the outer one; the result is checked against a formula. For every
-// other body the kernel's call is used, and its result must pass a plausibility check, otherwise
-// the answer is "not sure" and nothing is returned (docs/spikes/kernel-robustheit.md, case C2).
+// r - wall), and taken from the outer one; the result is checked against a formula. A straight
+// extrusion, hollowed inwards and opened at its ends only, is rebuilt in the same way from its
+// outline (shell_prism.cpp). For every other body the kernel's call is used, and its result must
+// pass a plausibility check, otherwise the answer is "not sure" and nothing is returned
+// (docs/spikes/kernel-robustheit.md, case C2).
 
 #include <algorithm>
 #include <array>
@@ -13,6 +15,7 @@
 #include <functional>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -22,6 +25,7 @@
 #include "fission/geo/plausibility.h"
 
 #include "occt_build.h"
+#include "shell_prism.h"
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <Standard_Failure.hxx>
@@ -476,6 +480,13 @@ NamedSolid hollowNamed(const NamedSolid& solid, const std::vector<std::uint32_t>
         }
         return hollowPrism(solid, looks, prism, open, wall, outside, rolePrefix, before,
                            !openFaces.empty());
+    }
+    // An extrusion: its cavity is built anew from the outline of its end.
+    if (!outside) {
+        if (std::optional<NamedSolid> made =
+                hollowStraightPrism(solid, looks, openFaces, wall, rolePrefix, before)) {
+            return std::move(*made);
+        }
     }
     return hollowByKernel(solid, openFaces, wall, outside, rolePrefix, before);
 }

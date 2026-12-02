@@ -76,28 +76,52 @@ test("saving downloads the project and the download opens again", async ({ page 
 test("autosave keeps the work in the browser's storage", async ({ page }) => {
     const lines = collect(page);
     await page.goto(
-        `${base}/index.html?language=en&smoke-test=/tmp/autosave.png&simulate=${encodeURIComponent("put:box;autosave:;wait:6000")}`);
+        `${base}/index.html?language=en&smoke-test=/tmp/autosave.png&simulate=${encodeURIComponent("put:box;autosave:;wait:120000")}`);
     await waitFor(lines, "fission: browser storage ready");
     await waitFor(lines, "fission: browser storage written", 60_000);
-    const stored = await page.evaluate(
-        () =>
-            new Promise((resolve) => {
-                const request = indexedDB.open("/persist");
-                request.onerror = () => resolve([]);
-                request.onsuccess = () => {
-                    const db = request.result;
-                    const keys = db.transaction("FILE_DATA").objectStore("FILE_DATA").getAllKeys();
-                    keys.onsuccess = () => resolve(keys.result.map(String));
-                    keys.onerror = () => resolve([]);
-                };
-            }));
-    expect(stored.some((key) => key.startsWith("/persist/recovery/")), stored.join("\n")).toBe(true);
+    // The storage is written every few seconds; wait until the rescue file itself is in it (the
+    // first write may come before the autosave).
+    const storedKeys = () =>
+        page.evaluate(
+            () =>
+                new Promise((resolve) => {
+                    const request = indexedDB.open("/persist");
+                    request.onerror = () => resolve([]);
+                    request.onsuccess = () => {
+                        const db = request.result;
+                        const keys = db.transaction("FILE_DATA").objectStore("FILE_DATA").getAllKeys();
+                        keys.onsuccess = () => resolve(keys.result.map(String));
+                        keys.onerror = () => resolve([]);
+                    };
+                }));
+    let stored = [];
+    await expect.poll(async () => {
+        stored = await storedKeys();
+        return stored.some((key) => key.startsWith("/persist/recovery/") && key.endsWith(".json"));
+    }, { timeout: 60_000, message: "no rescue file in the storage" }).toBe(true);
+    console.log("stored before the reload:\n" + stored.filter((key) => key.includes("recovery")).join("\n"));
 
-    // After a reload the program finds the storage again and starts cleanly.
+    // The page is reloaded while the program still runs (no clean end, like a closed tab): the
+    // next start finds the storage again and offers the rescued work.
     const again = collect(page);
     await page.reload();
     await waitFor(again, "fission: browser storage ready");
     await waitFor(again, "start time:");
+    // The page before did not end cleanly: its work is offered, and the card is not hidden by
+    // the first-run question.
+    await waitFor(again, "fission: rescued work offered", 60_000);
     await page.screenshot({ path: `${shots}/after-reload.png` });
     expect(lines.concat(again).filter((line) => line.startsWith("pageerror"))).toEqual([]);
+
+    // Restoring brings the box back.
+    const restored = collect(page);
+    await page.goto(
+        `${base}/index.html?language=en&smoke-test=/tmp/restored.png&simulate=${encodeURIComponent("rescue:restore")}`);
+    await waitFor(restored, "fission: browser storage ready");
+    await expect.poll(() => page.evaluate(() => window.fissionExit), {
+        timeout: 60_000,
+        message: "the run did not end:\n" + restored.join("\n"),
+    }).not.toBeUndefined();
+    await page.screenshot({ path: `${shots}/restored.png` });
+    expect(await page.evaluate(() => window.fissionExit), restored.join("\n")).toBe(0);
 });

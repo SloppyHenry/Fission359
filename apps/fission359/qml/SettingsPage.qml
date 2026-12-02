@@ -75,8 +75,11 @@ Float {
             Label { text: qsTr("Language") }
             Segmented {
                 accessibleName: qsTr("Language")
-                current: Preferences.language
-                model: [{ value: "system", text: qsTr("Like the computer") }, { value: "de", text: "Deutsch" }, { value: "en", text: "English" }]
+                // Only the two languages; until one is picked, the one of the computer is shown.
+                current: Preferences.language === "de" || Preferences.language === "en"
+                    ? Preferences.language
+                    : (Qt.locale().name.startsWith("de") ? "de" : "en")
+                model: [{ value: "de", text: "Deutsch" }, { value: "en", text: "English" }]
                 onActivated: value => Preferences.language = value
             }
 

@@ -50,11 +50,13 @@ enum class BlendKind {
 };
 
 /// How big the rounding or bevel is (mm). A chamfer with `size2` > 0 is cut `size` into the one
-/// face and `size2` into the other; 0 means the same on both.
+/// face and `size2` into the other; 0 means the same on both. A chamfer with `angle` > 0 (degrees,
+/// below 90) is cut `size` into the one face at that angle to it; not together with `size2`.
 struct BlendSpec {
     BlendKind kind = BlendKind::round;
     double size = 1.0;
     double size2 = 0.0;
+    double angle = 0.0;
 };
 
 /// A place on a face and the way the face looks out of the body there (unit vector): where the
@@ -97,12 +99,46 @@ struct HoleToolSpec {
     Point3d up{0, 0, 1}; ///< Direction of the tool's Z axis: the face's outward normal.
 };
 
+/// The facts about a round face that a thread needs (AP-2.7e): its axis, its radius, how far it
+/// reaches along the axis and whether it is the outside of a pin or the wall of a hole.
+struct RoundFace {
+    Point3d base;        ///< Point on the axis where the face starts (mm).
+    Point3d axis;        ///< Unit vector along the axis, from `base` towards the other end.
+    double radius = 0.0; ///< Radius of the face (mm).
+    double length = 0.0; ///< Extent of the face along the axis (mm).
+    bool outside = true; ///< true: the face looks away from the axis (a pin, a bolt).
+};
+
+/// The cutting tool of a metric thread (AP-2.7e), ISO 68-1 profile (60 degrees). It is built in
+/// world coordinates along the round face it is meant for: for `outside` a bolt thread whose
+/// grooves are cut into a pin of `radius`, else a nut thread cut into the wall of a hole. The
+/// `clearance` (mm, radial) is taken off the bolt or added to the nut so that printed parts fit:
+/// the bolt shrinks by it all round (crests and flanks), the nut grows by it.
+struct ThreadToolSpec {
+    Point3d base{0, 0, 0};
+    Point3d axis{0, 0, 1};
+    double radius = 4.0;    ///< Radius of the round face (mm).
+    double length = 10.0;   ///< Threaded length from `base` along `axis` (mm).
+    double nominal = 8.0;   ///< Nominal diameter d of the thread (mm).
+    double pitch = 1.25;    ///< Pitch P (mm).
+    double clearance = 0.2; ///< Radial play for printing (mm), 0 for the exact profile.
+    bool outside = true;
+};
+
 /// A point a dragged body can catch on (pflege P7), exact from the kernel.
 enum class SnapPointKind { corner, circleCentre, edgeMiddle, faceMiddle };
 struct SnapPointGal {
     Point3d position;
     SnapPointKind kind = SnapPointKind::corner;
     bool operator==(const SnapPointGal&) const = default;
+};
+
+/// One profile of a loft: the region of `curves` that contains `inside`, lying in the plane
+/// `frame`.
+struct LoftProfile {
+    std::vector<SketchCurve> curves;
+    Point2d inside;
+    SketchFrame frame;
 };
 
 /// What features may ask of the geometry kernel (docs/03-architektur.md §4). The core and the
@@ -270,6 +306,25 @@ public:
     virtual NamedSolid makeHoleTool(const HoleToolSpec& spec) const {
         (void)spec;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot make holes");
+    }
+
+    /// The facts of a cylindrical face (see `RoundFace`). Throws `GeometryError` with
+    /// `invalidInput` (subject "round") when the face is not there or not a cylinder. The default
+    /// refuses.
+    virtual RoundFace roundFace(const Solid& solid, std::uint32_t faceId) const {
+        (void)solid;
+        (void)faceId;
+        throw GeometryError(GeometryErrorCode::kernelFailure,
+                            "this kernel cannot read round faces");
+    }
+
+    /// The cutting tool of a thread (see `ThreadToolSpec`), to be subtracted from the body that
+    /// carries the round face. It never reaches past the two ends of the threaded length. Face
+    /// roles: `flank`, `crest` (the cylinder that takes the clearance), `end`. Throws
+    /// `GeometryError` with `invalidInput` for sizes that do not fit. The default refuses.
+    virtual NamedSolid makeThreadTool(const ThreadToolSpec& spec) const {
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot make threads");
     }
 
     /// Turns a flat face by `degrees` around the line through `pivot` along `axis` (both in the
@@ -519,6 +574,47 @@ public:
         (void)frame;
         (void)spec;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot revolve");
+    }
+
+    /// Sweeps the region of `curves` that contains `inside` (a profile, lying in the plane
+    /// `frame`) along `path` (curves of a second sketch on the plane `pathFrame`, a connected
+    /// open or closed chain in any order) into a body (AP-2.3, "Entlang Pfad"). Nothing is moved:
+    /// the path has to start in the plane of the profile, and not run parallel to it there (for
+    /// a closed path, the point of it that lies in the plane of the profile). Corners of the path
+    /// are mitred. Faces are named: each side "side[c<i>]" after the curve i of the profile it
+    /// comes from (the second and later faces of one curve get ":<k>", k = 2, 3, ...), and
+    /// "capStart" and "capEnd" for an open path (a closed path has no caps). Throws
+    /// `GeometryError`: `invalidInput` with the subject "region" (no region there), "regionHole"
+    /// (one with holes), "pathBroken" (the curves are not one chain), "pathStart" (the path does
+    /// not start in the plane of the profile), "pathParallel" (it runs along that plane there),
+    /// "pathSelfCross" (the body would cut itself); `kernelFailure` / `invalidResult` when the
+    /// kernel cannot calculate or the result is not valid. The default refuses.
+    virtual NamedSolid sweepRegion(const std::vector<SketchCurve>& curves, Point2d inside,
+                                   const SketchFrame& frame, const std::vector<SketchCurve>& path,
+                                   const SketchFrame& pathFrame) const {
+        (void)curves;
+        (void)inside;
+        (void)frame;
+        (void)path;
+        (void)pathFrame;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot sweep");
+    }
+
+    /// Blends between the profiles in the order given into one body (AP-2.3, "Übergang"): the
+    /// region of each profile that contains its point `inside`, placed on its frame, joined by
+    /// `BRepOffsetAPI_ThruSections`, smoothly or, with `ruled`, by straight faces from profile to
+    /// profile. The profiles may have different numbers of edges. Faces are named: each side
+    /// "side[c<i>]" after the curve i of the first profile it starts from (the second and later
+    /// faces of one curve get ":<k>", k = 2, 3, ...), and "capStart" (first profile) and "capEnd"
+    /// (last one). Throws `GeometryError`: `invalidInput` with the subject "loftTooFew" (fewer
+    /// than two profiles), "loftSamePlane" (two neighbouring ones in one plane), "region" (no
+    /// region there), "regionHole" (one with holes), "loftFailed" (the profiles cannot be joined
+    /// into a valid body that does not cut itself); `kernelFailure` / `invalidResult` when the
+    /// kernel cannot calculate or name the result. The default refuses.
+    virtual NamedSolid loftRegions(const std::vector<LoftProfile>& profiles, bool ruled) const {
+        (void)profiles;
+        (void)ruled;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot loft");
     }
 
     /// Measures one element (corner: position; edge: length, radius of a circle or arc; face:

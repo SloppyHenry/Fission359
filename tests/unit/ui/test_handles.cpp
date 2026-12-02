@@ -240,6 +240,89 @@ TEST_CASE("handles: looking along a handle, it is dragged up and down the screen
     CHECK(f.value("height") == Approx(25.0).margin(1.0));
 }
 
+namespace {
+
+// The demo box (20 mm) with its sides drafted by 3 degrees, the draft step chosen.
+void draftedBox(Fixture& f) {
+    REQUIRE_FALSE(f.model->draftFaces(f.model->bodyOfStep(0), {}).isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    f.refresh();
+}
+
+// The dot of the arc grip in the scene (mm), from what the model says about it.
+QVector3D arcDot(const Fixture& f) {
+    const QVariantMap h = f.model->stepHandles().at(0).toMap();
+    const auto vector = [&h](const char* x, const char* y, const char* z) {
+        return QVector3D(h[x].toFloat(), h[y].toFloat(), h[z].toFloat());
+    };
+    const double angle = h["value"].toDouble() * std::numbers::pi / 180.0;
+    return vector("x", "y", "z") +
+           h["extent"].toFloat() *
+               (static_cast<float>(std::cos(angle)) * vector("dx", "dy", "dz") +
+                static_cast<float>(std::sin(angle)) * vector("riseDx", "riseDy", "riseDz"));
+}
+
+// How far the point is from the nearest flat face of the body the draft made.
+double offTheBody(const Fixture& f, const QVector3D& p) {
+    const QString body = f.model->bodyOfStep(1);
+    const auto& made = f.model->result()->bodies.at({body.toStdString()});
+    double nearest = 1e30;
+    for (const auto& face : f.kernel->signatures(made.solid).faces) {
+        const double off = (p.x() - face.centroid.x) * face.direction.x +
+                           (p.y() - face.centroid.y) * face.direction.y +
+                           (p.z() - face.centroid.z) * face.direction.z;
+        if (std::abs(face.direction.z) < 0.5) { // the tilted sides
+            nearest = std::min(nearest, std::abs(off));
+        }
+    }
+    return nearest;
+}
+
+} // namespace
+
+TEST_CASE("handles: a draft has an arc grip on the face it tilts", "[ui][handles][draft]") {
+    Fixture f;
+    draftedBox(f);
+    REQUIRE(f.model->stepHandles().size() == 1);
+    CHECK(f.model->stepHandles().at(0).toMap()["kind"].toString() == "angle");
+    CHECK(f.handle("angle")["value"].toDouble() == Approx(3.0));
+    CHECK(f.model->stepHandles().at(0).toMap()["extent"].toDouble() == Approx(20.0));
+    CHECK(offTheBody(f, arcDot(f)) < 1e-3);
+    const int before = f.stepsDone();
+
+    // As far across as the dot goes between 3 and 10 degrees on a radius of 20 mm.
+    const double radians = std::numbers::pi / 180.0;
+    f.pull("angle", 20.0 * (std::sin(10.0 * radians) - std::sin(3.0 * radians)));
+    f.refresh();
+    CHECK(f.handle("angle")["value"].toDouble() == Approx(10.0));
+    CHECK(f.stepsDone() == before + 1);
+    CHECK(offTheBody(f, arcDot(f)) < 1e-3);
+
+    // A pull far beyond stops short of the limit of a draft. The sides of this box would cross
+    // there: the step shows the problem, and the arc stays to pull it back.
+    f.pull("angle", 500.0);
+    f.refresh();
+    CHECK(f.handle("angle")["value"].toDouble() == Approx(HandleController::kSteepestAngle));
+    CHECK(f.model->recipe().at(1).toMap()["state"].toString() == "fails");
+    REQUIRE(f.model->undo());
+    f.refresh();
+    CHECK(f.handle("angle")["value"].toDouble() == Approx(10.0));
+}
+
+TEST_CASE("handles: typing replaces dragging the arc of a draft", "[ui][handles][draft]") {
+    Fixture f;
+    draftedBox(f);
+    const int before = f.stepsDone();
+    f.pull("angle", 2.0, false);
+    REQUIRE(f.handles->typeInsteadOfDrag());
+    CHECK(f.handles->setValue(0, "7,5"));
+    CHECK(f.handles->commitEdit());
+    f.refresh();
+    CHECK(f.handle("angle")["value"].toDouble() == Approx(7.5));
+    CHECK(f.stepsDone() == before + 1);
+}
+
 TEST_CASE("handles: typing replaces dragging, Tab goes on, one step for it all", "[ui][handles]") {
     Fixture f;
     f.model->selectStep(0);

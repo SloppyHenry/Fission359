@@ -29,7 +29,25 @@ bool processAlive(qint64 pid) {
     return kill(static_cast<pid_t>(pid), 0) == 0 || errno == EPERM;
 }
 
+// In the browser every page load gets the same process number, and a page that is closed or
+// reloaded leaves no process behind: its marker says "web", which never counts as running.
+QByteArray markerContent() {
+#ifdef __EMSCRIPTEN__
+    return QByteArrayLiteral("web");
+#else
+    return QByteArray::number(QCoreApplication::applicationPid());
+#endif
+}
+
 } // namespace
+
+bool RecoveryStore::markerAlive(const QByteArray& content) {
+    const QByteArray text = content.trimmed();
+    if (text == "web") {
+        return false;
+    }
+    return processAlive(text.toLongLong());
+}
 
 RecoveryStore::RecoveryStore(const QString& folder)
     : folder_(folder.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
@@ -61,7 +79,7 @@ void RecoveryStore::beginSession() {
     QDir().mkpath(folder_);
     QFile marker(markerPathOf(session_));
     if (marker.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        marker.write(QByteArray::number(QCoreApplication::applicationPid()));
+        marker.write(markerContent());
     }
 }
 
@@ -116,8 +134,7 @@ std::vector<RescuedWork> RecoveryStore::rescued() const {
         // Another program that is still running owns its files (the marker is the session's:
         // the part of the id before a slot number).
         QFile marker(markerPathOf(id.section(QLatin1Char('_'), 0, 0)));
-        if (marker.open(QIODevice::ReadOnly) &&
-            processAlive(marker.readAll().trimmed().toLongLong())) {
+        if (marker.open(QIODevice::ReadOnly) && markerAlive(marker.readAll())) {
             continue;
         }
         QFile info(entry.filePath());

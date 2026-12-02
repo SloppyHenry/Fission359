@@ -56,6 +56,27 @@ bool Preferences::snapGridShown() const {
 bool Preferences::softShadows() const {
     return m_settings->value(keys::softShadows);
 }
+int Preferences::leftPanelWidth() const {
+    return m_settings->value(keys::leftPanelWidth);
+}
+int Preferences::rightPanelWidth() const {
+    return m_settings->value(keys::rightPanelWidth);
+}
+bool Preferences::rightPanelOpen() const {
+    return m_settings->value(keys::rightPanelOpen);
+}
+int Preferences::leftPanelMin() noexcept {
+    return keys::kLeftPanelMin;
+}
+int Preferences::leftPanelMax() noexcept {
+    return keys::kLeftPanelMax;
+}
+int Preferences::rightPanelMin() noexcept {
+    return keys::kRightPanelMin;
+}
+int Preferences::rightPanelMax() noexcept {
+    return keys::kRightPanelMax;
+}
 QString Preferences::units() const {
     return m_settings->value(keys::units);
 }
@@ -141,6 +162,26 @@ void Preferences::setSoftShadows(bool value) {
     }
 }
 
+void Preferences::setLeftPanelWidth(int value) {
+    const int width = services::panelWidth(value, keys::kLeftPanelMin, keys::kLeftPanelMax);
+    if (store(m_settings, keys::leftPanelWidth, width)) {
+        emit leftPanelWidthChanged();
+    }
+}
+
+void Preferences::setRightPanelWidth(int value) {
+    const int width = services::panelWidth(value, keys::kRightPanelMin, keys::kRightPanelMax);
+    if (store(m_settings, keys::rightPanelWidth, width)) {
+        emit rightPanelWidthChanged();
+    }
+}
+
+void Preferences::setRightPanelOpen(bool value) {
+    if (store(m_settings, keys::rightPanelOpen, value)) {
+        emit rightPanelOpenChanged();
+    }
+}
+
 void Preferences::setUnits(const QString& value) {
     if (store(m_settings, keys::units, value)) {
         emit unitsChanged();
@@ -197,6 +238,9 @@ void Preferences::resetAll() {
     emit snapStepChanged();
     emit snapGridShownChanged();
     emit softShadowsChanged();
+    emit leftPanelWidthChanged();
+    emit rightPanelWidthChanged();
+    emit rightPanelOpenChanged();
     emit unitsChanged();
     emit decimalsChanged();
     emit autosaveChanged();

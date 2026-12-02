@@ -78,6 +78,12 @@ Item {
     /// The explanation under the field of the value bubble while the typed text is wrong.
     readonly property string bubbleProblem: bubble.typing ? input.problem : ""
 
+    // The value of a handle as its label shows it: an angle in degrees, anything else a length.
+    function shownValue(handle, value) {
+        return handle && handle.kind === "angle" ? Numbers.format(value, 1) + "°"
+                                                 : Numbers.formatLength(value, 2)
+    }
+
     function currentHandle() {
         return bubble.index >= 0 && bubble.index < Handles.handles.length ? Handles.handles[bubble.index] : null
     }
@@ -199,7 +205,7 @@ Item {
 
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: part.handle ? Numbers.formatLength(part.handle.value, 2) : ""
+                        text: part.handle ? root.shownValue(part.handle, part.handle.value) : ""
                         color: part.active ? Theme.accentFg : Theme.fg
                         font.weight: Font.Medium
                         mono: true
@@ -391,7 +397,7 @@ Item {
             Txt {
                 visible: !bubble.typing
                 anchors.verticalCenter: parent.verticalCenter
-                text: Numbers.formatLength(bubble.dragValue, 2)
+                text: root.shownValue(bubble.handle, bubble.dragValue)
                 mono: true
                 color: Theme.fg
                 font.weight: Font.Medium
@@ -405,6 +411,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 property bool pendingEdit: false
                 Accessible.name: bubble.handle ? root.labelFor(bubble.handle.parameter) : ""
+                kind: bubble.handle && bubble.handle.kind === "angle" ? "angle" : "length"
 
                 onTextEdited: {
                     pendingEdit = true
@@ -446,7 +453,9 @@ Item {
 
             Txt {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.unit
+                // While dragged, an angle carries its sign for degrees already.
+                text: bubble.handle && bubble.handle.kind === "angle" ? (bubble.typing ? "°" : "")
+                                                                      : root.unit
                 color: Theme.fg4
                 font.pixelSize: Theme.fontSizeSmall
                 mono: true

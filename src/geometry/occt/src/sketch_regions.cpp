@@ -17,6 +17,7 @@
 
 #include "fission/geo/error.h"
 
+#include "sketch_curve_edge.h"
 #include "sketch_region_face.h"
 #include "sketch_spline_curve.h"
 #include <BRepAdaptor_Curve.hxx>
@@ -599,6 +600,10 @@ std::optional<RegionFace> regionFaceAt(const std::vector<SketchCurve>& curves, P
         throw GeometryError(GeometryErrorCode::kernelFailure, "extrude: the kernel failed");
     }
     return std::nullopt;
+}
+
+TopoDS_Edge sketchCurveEdge(const SketchCurve& curve, const char* op) {
+    return makeSource(curve, op).edge;
 }
 
 } // namespace fission::geo::occt

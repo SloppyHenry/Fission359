@@ -7,6 +7,9 @@
 #include <cmath>
 #include <utility>
 
+#include "fission/core/datum_ref.h"
+#include "fission/core/loft_sections.h"
+
 namespace fission::core {
 
 void Document::setSettings(const DocumentSettings& settings) {
@@ -564,19 +567,41 @@ std::vector<FeatureId> Document::dependentsOf(const FeatureId& id) const {
     }
     std::vector<std::string> steps{id.value};
     std::vector<FeatureId> result;
+    // Whether a step lies on one of the helper planes among `steps` (AP-2.12c).
+    const auto liesOn = [this](const Feature& step, const std::vector<std::string>& planes) {
+        const PersistentRef* datum = datumRefOf(step);
+        return datum != nullptr && std::ranges::any_of(planes, [&](const std::string& plane) {
+                   const Feature* helper = findFeature(FeatureId{plane});
+                   return helper != nullptr && namesDatumOf(*datum, *helper);
+               });
+    };
     for (const Feature& other : features_) {
         if (other.id == id) {
             continue;
         }
-        // A step that reads a sketch (its word `sketch`) depends on it like on a body.
+        // A step that reads a sketch (its word `sketch`, `path` for a sweep or `sections` for a
+        // loft) depends on it like on a body.
         const auto read = other.texts.find("sketch");
+        const auto readPath = other.texts.find("path");
+        const auto readSections = other.texts.find("sections");
+        bool readsSection = false;
+        if (readSections != other.texts.end()) {
+            if (const auto sections = decodeLoftSections(readSections->second)) {
+                readsSection = std::ranges::any_of(*sections, [&](const LoftSection& section) {
+                    return std::ranges::find(steps, section.sketch.value) != steps.end();
+                });
+            }
+        }
         const bool uses =
             std::any_of(other.inputs.begin(), other.inputs.end(),
                         [&](const BodyId& b) {
                             return std::find(bodies.begin(), bodies.end(), b) != bodies.end();
                         }) ||
             (read != other.texts.end() &&
-             std::find(steps.begin(), steps.end(), read->second) != steps.end());
+             std::find(steps.begin(), steps.end(), read->second) != steps.end()) ||
+            (readPath != other.texts.end() &&
+             std::find(steps.begin(), steps.end(), readPath->second) != steps.end()) ||
+            readsSection || liesOn(other, steps);
         if (uses) {
             result.push_back(other.id);
             bodies.insert(bodies.end(), other.outputs.begin(), other.outputs.end());

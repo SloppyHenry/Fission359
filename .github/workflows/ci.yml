@@ -394,6 +394,31 @@ jobs:
           retention-days: 30
           path: web-page
 
+      - name: Package for self-hosting (Docker/nginx)
+        run: |
+          mkdir -p build/web-release/apps/fission359
+          bash scripts/web package build/web-release/apps/fission359
+
+      - name: Upload the self-hosting package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fission359-web-selfhost
+          retention-days: 30
+          path: build/fission359-web-selfhost.tar.gz
+
+      - name: The package serves the page with isolation, wasm type and compression
+        run: |
+          cd build/fission359-web-selfhost
+          docker build -q -t fission3d-web-check .
+          docker run -d --name fission3d-web-check -p 8360:8080 fission3d-web-check
+          for i in $(seq 1 20); do curl -fs -o /dev/null http://127.0.0.1:8360/ && break; sleep 1; done
+          headers="$(curl -sI -H 'Accept-Encoding: gzip' http://127.0.0.1:8360/fission359.wasm)"
+          echo "$headers"
+          echo "$headers" | grep -qi '^content-type: application/wasm'
+          echo "$headers" | grep -qi '^content-encoding: gzip'
+          echo "$headers" | grep -qi '^cross-origin-opener-policy: same-origin'
+          echo "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp'
+
       - name: Browser tests (Playwright, Chromium)
         working-directory: tests/web
         run: |
@@ -403,6 +428,8 @@ jobs:
           sleep 2
           mkdir -p web-shots
           FISSION_WEB_URL=http://127.0.0.1:8359 FISSION_WEB_SHOTS=web-shots npx playwright test --config playwright.config.mjs
+          # The same page from the self-hosting container (nginx) must start too.
+          FISSION_WEB_URL=http://127.0.0.1:8360 FISSION_WEB_SHOTS=web-shots-nginx npx playwright test --config playwright.config.mjs -g "loads"
 
       - name: Upload test report and screenshots
         if: always()
@@ -424,7 +451,7 @@ jobs:
     name: Package (${{ matrix.name }})
     needs: libraries
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 100  # the macOS build of all sources takes about an hour by now
     strategy:
       fail-fast: false
       matrix:
