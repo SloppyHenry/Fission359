@@ -106,6 +106,23 @@ Alle entschieden (Festlegungen 1–8). Neue Fragen: anhalten und berichten.
 4. Hinweiskarte (Festlegung 6), Texte DE/EN.
 5. Playwright-Tests: speichern → Download enthält gültige `.fission`; Tab neu laden → Wiederherstellung angeboten; Datei hochladen → Körper da.
 
+**6.7c – gebaut (2026-11-30):**
+- `services::BrowserFiles` (QML-Singleton `BrowserFiles`): Datei-Auswahl des Browsers (Datei landet unter `/upload/`), Download aus
+  `/download/`, IDBFS unter `/persist` für Einstellungen, zuletzt geöffnete Dateien und Wiederherstellung. Alle `__EMSCRIPTEN__`-Zweige
+  nur in `src/services/src/browser_files.cpp`; auf dem Desktop tut die Klasse nichts (Unit-Test `[browser]`).
+- Statt `QFileDialog::getOpenFileContent` (Widgets) ein verstecktes `<input type=file>` per `EM_JS`; das Programm fragt das Ergebnis
+  alle 200 ms ab (kein Aufruf aus JavaScript in C++ nötig).
+- `Main.qml`: Öffnen, Importieren, Speichern, Speichern unter und Export gehen im Browser über `BrowserFiles`; nach dem Speichern bzw.
+  Export wird die Datei heruntergeladen.
+- Der Speicher wird nach dem Laden der Seite eingelesen; die Wiederherstellung wartet darauf. Danach alle 5 s und beim Beenden
+  zurückgeschrieben (`FS.syncfs`).
+- Simulationsschritt `wait:<ms>` für Browser-Tests. Playwright: `tests/web/files.spec.mjs` (Download → wieder öffnen → zwei Würfel;
+  Autosave liegt in IndexedDB; Neuladen mitten im Lauf bietet die Rettung an, Wiederherstellen holt sie zurück).
+- Im Browser hat jede Seite dieselbe Prozessnummer: Die Sitzungsmarke heißt dort `web` und gilt nie als laufend. Die Erststart-Karte
+  wartet, solange die Rettungskarte gezeigt wird.
+- Offen: Hinweiskarte (Punkt 4), Einstellungen werden vor dem Einlesen des Speichers gelesen (beim ersten Start nach Neuladen gelten
+  noch die Standardwerte), Import weiterer Formate (STL, 3MF, SVG, Bilder) folgt mit dem jeweiligen Desktop-Import.
+
 ## Teil 6.7d – Paket zum Selbst-Hosten
 **Festlegung (2026-11-30, ersetzt die frühere Planung mit GitHub Pages):** Das Projekt veröffentlicht die Browser-Version nicht
 selbst. Es liefert ein Paket, das jeder auf dem eigenen Server betreibt; das Hosten übernimmt der Maintainer.

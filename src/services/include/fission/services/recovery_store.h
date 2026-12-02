@@ -31,6 +31,9 @@ struct RescuedWork {
 class RecoveryStore {
 public:
     static constexpr int maxFiles = 10;
+    /// Whether the session behind a marker still runs: its process number (desktop). The browser
+    /// writes "web": every page has the same process number, and a reload ends the old page.
+    static bool markerAlive(const QByteArray& content);
 
     /// `folder` empty: AppDataLocation/recovery.
     explicit RecoveryStore(const QString& folder = {});

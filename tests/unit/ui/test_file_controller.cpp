@@ -596,3 +596,11 @@ TEST_CASE("every tab keeps its own camera", "[files][tabs]") {
     REQUIRE(session.files.switchTab(0));
     CHECK(session.model.historyPosition() == steps);
 }
+
+TEST_CASE("a marker of a browser page never counts as running", "[recovery]") {
+    CHECK_FALSE(fission::services::RecoveryStore::markerAlive("web"));
+    CHECK_FALSE(fission::services::RecoveryStore::markerAlive("web\n"));
+    CHECK_FALSE(fission::services::RecoveryStore::markerAlive("0"));
+    CHECK(fission::services::RecoveryStore::markerAlive(
+        QByteArray::number(QCoreApplication::applicationPid())));
+}

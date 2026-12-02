@@ -49,6 +49,7 @@
 #include "fission/render/benchmark_scene.h"
 #include "fission/render/scene.h"
 #include "fission/services/autosave.h"
+#include "fission/services/browser_files.h"
 #include "fission/services/log.h"
 #include "fission/services/platform.h"
 #include "fission/services/recent_files.h"
@@ -522,6 +523,13 @@ int main(int argc, char* argv[]) {
     // FISSION_DATA_DIR names that folder (tests that start the program twice share it).
     std::unique_ptr<QTemporaryDir> testRescueFolder;
     QString dataFolder = qEnvironmentVariable("FISSION_DATA_DIR");
+    // In the browser the settings, the recent files and the rescued work live in the browser's own
+    // storage (IndexedDB), also for test runs (each browser test has a fresh one). It loads in the
+    // background; the recovery check waits for it below.
+    if (dataFolder.isEmpty() && !fission::services::browserDataFolder().isEmpty()) {
+        dataFolder = fission::services::browserDataFolder();
+        fission::services::startLoadingBrowserStorage();
+    }
     if (dataFolder.isEmpty() && (!options.smokeTestPath.isEmpty() || appOptions.parked)) {
         testRescueFolder = std::make_unique<QTemporaryDir>();
         dataFolder = testRescueFolder->path();
@@ -592,6 +600,8 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "CommandSearch", &commandSearch);
     fission::ui::PlatformInfo platform;
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Platform", &platform);
+    fission::services::BrowserFiles browserFiles;
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "BrowserFiles", &browserFiles);
     documentModel.setPrinter(preferences.printerId());
     // New projects count and show lengths in the chosen unit; opened ones keep their own.
     files.setNewDocumentUnit(preferences.units() == QLatin1String("in") ? 25.4 : 1.0);
@@ -679,7 +689,30 @@ int main(int argc, char* argv[]) {
     }
     files.setPreviewGrabber([window] { return previewPng(window); });
     // Work saved for the person after a crash is offered by a card, once the window is there.
-    QTimer::singleShot(0, &files, [&files] { files.checkRecovery(); });
+    // In the browser the storage may still be loading: wait for it, then keep it written back.
+    QTimer storageWatch;
+    if (fission::services::browserDataFolder().isEmpty() ||
+        dataFolder != fission::services::browserDataFolder()) {
+        QTimer::singleShot(0, &files, [&files] { files.checkRecovery(); });
+    } else {
+        storageWatch.setInterval(250);
+        QObject::connect(&storageWatch, &QTimer::timeout, &files, [&files, &storageWatch] {
+            if (!fission::services::browserStorageReady()) {
+                return;
+            }
+            storageWatch.stop();
+            files.checkRecovery();
+            fission::services::keepBrowserStorage();
+            // From now on the storage is written back every few seconds: autosave writes to
+            // the in-memory files, this makes them survive a reload.
+            storageWatch.disconnect();
+            storageWatch.setInterval(5000);
+            QObject::connect(&storageWatch, &QTimer::timeout, &files,
+                             [] { fission::services::keepBrowserStorage(); });
+            storageWatch.start();
+        });
+        storageWatch.start();
+    }
     // A file to open: from the command line, from a double click that started the program, or
     // from one that arrives later.
     const auto openFile = [&files](const QString& path) { files.openPath(path); };
@@ -842,5 +875,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    return QGuiApplication::exec();
+    const int code = QGuiApplication::exec();
+    // In the browser, what autosave wrote last goes into the browser's storage before the end.
+    fission::services::keepBrowserStorage();
+    return code;
 }

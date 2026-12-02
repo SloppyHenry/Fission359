@@ -181,6 +181,8 @@ private:
     DocumentModel* m_model;
     services::RecentFiles* m_recent;
     PreviewGrabber m_previewGrabber;
+    /// Runs a save job in the background (at once in the browser, see the definition).
+    void startJob(std::function<void()> job);
     QThreadPool m_pool;
     std::vector<Tab> m_tabs;
     QPointer<Viewport3D> m_viewport;

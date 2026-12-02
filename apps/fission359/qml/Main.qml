@@ -596,16 +596,16 @@ Window {
         case "close": Files.closeTab(Files.currentTab); break
         case "nexttab": Files.switchTab((Files.currentTab + 1) % Files.tabs.length); break
         case "prevtab": Files.switchTab((Files.currentTab + Files.tabs.length - 1) % Files.tabs.length); break
-        case "open": openDialog.open(); break
+        case "open": shell.askOpen(); break
         case "save":
             if (Files.fileName === "") {
-                saveDialog.open()
+                shell.askSaveAs()
             } else {
                 Files.save()
             }
             break
-        case "saveas": saveDialog.open(); break
-        case "import": importDialog.open(); break
+        case "saveas": shell.askSaveAs(); break
+        case "import": shell.askImport(); break
         case "export": exportOpen = !exportOpen; break
         case "measures":
             if (root.leftWidth <= 0) {
@@ -1541,6 +1541,66 @@ Window {
         }
     }
 
+    // In the browser there is no file system of the person's own: opening picks a file with the
+    // browser's chooser, saving and exporting write into the page and hand the file over as a
+    // download (AP-6.7c).
+    function askOpen() {
+        if (Platform.browser) {
+            BrowserFiles.pick(".fission", "open")
+        } else {
+            openDialog.open()
+        }
+    }
+
+    function askImport() {
+        if (Platform.browser) {
+            BrowserFiles.pick(".step,.stp,.iges,.igs", "import")
+        } else {
+            importDialog.open()
+        }
+    }
+
+    function askSaveAs() {
+        if (Platform.browser) {
+            const name = Files.fileName !== "" ? Files.fileName : "Fission359"
+            Files.saveTo(BrowserFiles.scratchFile(name + ".fission"))
+        } else {
+            saveDialog.open()
+        }
+    }
+
+    function askExport() {
+        if (Platform.browser) {
+            const name = Files.fileName !== "" ? Files.fileName : "Fission359"
+            shell.exportTo(BrowserFiles.scratchFile(name + "." + root.exportFormat))
+        } else {
+            exportDialog.open()
+        }
+    }
+
+    Connections {
+        target: BrowserFiles
+
+        function onPicked(file, purpose) {
+            if (purpose === "open") {
+                Files.openFrom(file)
+            } else {
+                Importer.importFrom(file)
+            }
+        }
+    }
+
+    Connections {
+        target: Files
+        enabled: Platform.browser
+
+        function onSaveFinished(ok) {
+            if (ok) {
+                BrowserFiles.download("file://" + Files.filePath, Files.fileName + ".fission")
+            }
+        }
+    }
+
     FileDialog {
         id: openDialog
 
@@ -1611,27 +1671,33 @@ Window {
             }
         }
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
-        onAccepted: {
-            if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
-                const face = Selection.items.length === 1 ? Selection.items[0] : null
-                if (face !== null) {
-                    Exporter.startOutline(root.exportFormat, face.body, face.number, selectedFile)
-                }
-                return
+        onAccepted: shell.exportTo(selectedFile)
+    }
+
+    function exportTo(file) {
+        if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
+            const face = Selection.items.length === 1 ? Selection.items[0] : null
+            if (face !== null) {
+                Exporter.startOutline(root.exportFormat, face.body, face.number, file)
             }
-            const names = {}
-            for (let i = 0; i < DocumentModel.bodies.length; ++i) {
-                names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
-            }
-            Exporter.start(root.exportFormat, root.exportQuality,
-                           root.exportOnlyChosen ? root.chosenBodies : [], selectedFile, names)
+            return
         }
+        const names = {}
+        for (let i = 0; i < DocumentModel.bodies.length; ++i) {
+            names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
+        }
+        Exporter.start(root.exportFormat, root.exportQuality,
+                       root.exportOnlyChosen ? root.chosenBodies : [], file, names)
     }
 
     Connections {
         target: Exporter
 
         function onFinished(code, path, bodies) {
+            if (code === "" && Platform.browser) {
+                const slash = path.lastIndexOf("/")
+                BrowserFiles.download("file://" + path, path.substring(slash + 1))
+            }
             if (code === "" && root.exportFormat !== "svg" && root.exportFormat !== "dxf") {
                 root.showHint(qsTr("%n body(ies) exported.", "", bodies))
                 root.exportOpen = false
@@ -1690,7 +1756,7 @@ Window {
             root.exportFormat = format
             root.exportQuality = quality
             root.exportOnlyChosen = onlyChosen
-            exportDialog.open()
+            shell.askExport()
         }
     }
 
@@ -1732,7 +1798,7 @@ Window {
     FirstRunCard {
         id: firstRunCard
 
-        visible: AppOptions.firstRun && !Preferences.firstRunDone
+        visible: AppOptions.firstRun && !Preferences.firstRunDone && !fileNotices.rescueShown
         anchors.top: docTabs.bottom
         anchors.topMargin: 10
         anchors.horizontalCenter: parent.horizontalCenter
@@ -1781,7 +1847,7 @@ Window {
         below: docTabs
         z: 21
         onHintRequested: text => root.showHint(text)
-        onSaveAsRequested: saveDialog.open()
+        onSaveAsRequested: shell.askSaveAs()
     }
 
     DocTabs {
