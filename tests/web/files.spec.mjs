@@ -79,19 +79,26 @@ test("autosave keeps the work in the browser's storage", async ({ page }) => {
         `${base}/index.html?language=en&smoke-test=/tmp/autosave.png&simulate=${encodeURIComponent("put:box;autosave:;wait:120000")}`);
     await waitFor(lines, "fission: browser storage ready");
     await waitFor(lines, "fission: browser storage written", 60_000);
-    const stored = await page.evaluate(
-        () =>
-            new Promise((resolve) => {
-                const request = indexedDB.open("/persist");
-                request.onerror = () => resolve([]);
-                request.onsuccess = () => {
-                    const db = request.result;
-                    const keys = db.transaction("FILE_DATA").objectStore("FILE_DATA").getAllKeys();
-                    keys.onsuccess = () => resolve(keys.result.map(String));
-                    keys.onerror = () => resolve([]);
-                };
-            }));
-    expect(stored.some((key) => key.startsWith("/persist/recovery/")), stored.join("\n")).toBe(true);
+    // The storage is written every few seconds; wait until the rescue file itself is in it (the
+    // first write may come before the autosave).
+    const storedKeys = () =>
+        page.evaluate(
+            () =>
+                new Promise((resolve) => {
+                    const request = indexedDB.open("/persist");
+                    request.onerror = () => resolve([]);
+                    request.onsuccess = () => {
+                        const db = request.result;
+                        const keys = db.transaction("FILE_DATA").objectStore("FILE_DATA").getAllKeys();
+                        keys.onsuccess = () => resolve(keys.result.map(String));
+                        keys.onerror = () => resolve([]);
+                    };
+                }));
+    let stored = [];
+    await expect.poll(async () => {
+        stored = await storedKeys();
+        return stored.some((key) => key.startsWith("/persist/recovery/") && key.endsWith(".json"));
+    }, { timeout: 60_000, message: "no rescue file in the storage" }).toBe(true);
     console.log("stored before the reload:\n" + stored.filter((key) => key.includes("recovery")).join("\n"));
 
     // The page is reloaded while the program still runs (no clean end, like a closed tab): the
