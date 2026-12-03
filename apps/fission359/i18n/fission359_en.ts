@@ -6291,6 +6291,11 @@
         <translation>Screw cuts its own thread</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</translation>
+    </message>
+    <message>
         <location line="+126"/>
         <source>Pull</source>
         <translation>Pull</translation>

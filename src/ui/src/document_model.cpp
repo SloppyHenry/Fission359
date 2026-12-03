@@ -6421,8 +6421,10 @@ QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
     } catch (const geo::GeometryError&) {
         return {};
     }
-    return addFaceStep(bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face",
-                       {{"diameter", 3.4}, {"depth", 10.0}}, "drillHole");
+    return addFaceStep(
+        bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face",
+        {{"diameter", 3.4}, {"depth", 10.0}, {"correction", currentPrinter().holeCorrection}},
+        "drillHole");
 }
 
 QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
@@ -6669,11 +6671,15 @@ bool DocumentModel::setHoleScrew(int index, const QString& size, const QString& 
     const auto number = [](double value) { return QString::number(value, 'g', 15).toStdString(); };
     m_history.beginTransaction({"setText", {{"name", "kind"}}});
     bool ok = m_history.execute(core::makeSetFeatureText(id, "kind", word));
-    const std::pair<const char*, double> values[] = {{"diameter", table->diameter},
-                                                     {"headDiameter", table->headDiameter},
-                                                     {"headDepth", table->headDepth},
-                                                     {"nutWidth", table->nutWidth},
-                                                     {"nutDepth", table->nutDepth}};
+    const std::pair<const char*, double> values[] = {
+        {"diameter", table->diameter},
+        {"headDiameter", table->headDiameter},
+        {"headDepth", table->headDepth},
+        {"nutWidth", table->nutWidth},
+        {"nutDepth", table->nutDepth},
+        // What the printer of the document takes away
+        // (AP-2.7f); the table sizes stay as they are.
+        {"correction", currentPrinter().holeCorrection}};
     for (const auto& [name, value] : values) {
         ok = ok && m_history.execute(core::makeSetFeatureValue(id, name, number(value)));
     }

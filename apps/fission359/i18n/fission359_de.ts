@@ -6291,6 +6291,11 @@
         <translation>Schraube schneidet sich ihr Gewinde</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>Das Loch ist etwas weiter als das Tabellenmaß, damit die Schraube nach dem Druck passt. Der Betrag kommt aus deinem Druckerprofil (Lochkorrektur) und steht als Wert Korrektur in diesem Schritt: 0 ergibt genau das Tabellenmaß.</translation>
+    </message>
+    <message>
         <location line="+126"/>
         <source>Pull</source>
         <translation>Ziehen</translation>
