@@ -3186,6 +3186,11 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Grid</source>
+        <translation>Grid</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Rectangle</source>
         <translation>Rectangle</translation>
     </message>
@@ -5684,6 +5689,11 @@
             <numerusform>Row of %n copy, %1 mm apart</numerusform>
             <numerusform>Row of %n copies, %1 mm apart</numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Grid of %1 × %2 copies, %3 and %4 mm apart</source>
+        <translation>Grid of %1 × %2 copies, %3 and %4 mm apart</translation>
     </message>
     <message numerus="yes">
         <location line="-1"/>
