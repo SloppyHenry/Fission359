@@ -2676,7 +2676,12 @@
         <translation>Faces moved by 0.2 mm. Type another distance in the panel.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+15"/>
+        <source>Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.</source>
+        <translation>Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>This body cannot be repeated: it may already be part of another body.</source>
         <translation>This body cannot be repeated: it may already be part of another body.</translation>
     </message>
@@ -3288,12 +3293,7 @@
         <translation>A fit cannot be made on these faces: they may be part of another body, or curved in a way that is not supported yet.</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel.</source>
-        <translation>Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel.</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+14"/>
         <source>Print both parts, push the pins into the holes from left to right (0.10 to 0.30 mm). The first fit that holds and can still be pulled out gives your play: type it as the play of a fit.</source>
         <translation>Print both parts, push the pins into the holes from left to right (0.10 to 0.30 mm). The first fit that holds and can still be pulled out gives your play: type it as the play of a fit.</translation>
     </message>
@@ -7479,12 +7479,12 @@
     <name>StartPage</name>
     <message>
         <location filename="../qml/StartPage.qml" line="+22"/>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location line="-89"/>
+        <location line="-90"/>
         <source>Box with a hole</source>
         <translation>Box with a hole</translation>
     </message>
@@ -7497,6 +7497,11 @@
         <location line="+1"/>
         <source>Star</source>
         <translation>Star</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Box with a lid</source>
+        <translation>Box with a lid</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -7986,7 +7991,7 @@
 <context>
     <name>fission::ui::DocumentModel</name>
     <message>
-        <location filename="../../../src/ui/src/document_model.cpp" line="+6544"/>
+        <location filename="../../../src/ui/src/document_model.cpp" line="+6549"/>
         <source>Fit test plate</source>
         <translation>Fit test plate</translation>
     </message>

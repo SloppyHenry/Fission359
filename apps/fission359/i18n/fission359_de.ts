@@ -2696,12 +2696,7 @@
         <translation>Auf diesen Flächen lässt sich keine Passung machen: Sie gehören vielleicht zu einem anderen Körper oder sind auf eine Art gekrümmt, die noch nicht geht.</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel.</source>
-        <translation>Steckpassung: 0,2 mm Luft auf jeder Seite. Wähle im Feld rechts eine andere Art oder tippe das Spiel ein.</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+14"/>
         <source>Print both parts, push the pins into the holes from left to right (0.10 to 0.30 mm). The first fit that holds and can still be pulled out gives your play: type it as the play of a fit.</source>
         <translation>Drucke beide Teile und stecke die Stifte von links nach rechts in die Löcher (0,10 bis 0,30 mm). Die erste Passung, die hält und sich noch lösen lässt, ist Dein Spiel: Tippe es als Spiel einer Passung ein.</translation>
     </message>
@@ -3308,7 +3303,12 @@
         <translation>Setze zuerst eine Form.</translation>
     </message>
     <message>
-        <location line="+605"/>
+        <location line="+498"/>
+        <source>Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.</source>
+        <translation>Steckpassung: %1 mm Luft auf jeder Seite (das Spiel Deines Druckers). Wähle im Feld rechts eine andere Art oder tippe das Spiel ein.</translation>
+    </message>
+    <message>
+        <location line="+107"/>
         <source>Hollowed with the top open. Drag the grip or type a wall thickness. Click a face to leave that one open instead.</source>
         <translation>Ausgehöhlt, die Oberseite ist offen. Ziehe am Griff oder tippe eine Wandstärke. Klicke eine Fläche an, damit stattdessen sie offen ist.</translation>
     </message>
@@ -7479,12 +7479,12 @@
     <name>StartPage</name>
     <message>
         <location filename="../qml/StartPage.qml" line="+22"/>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location line="-89"/>
+        <location line="-90"/>
         <source>Box with a hole</source>
         <translation>Box mit Loch</translation>
     </message>
@@ -7497,6 +7497,11 @@
         <location line="+1"/>
         <source>Star</source>
         <translation>Stern</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Box with a lid</source>
+        <translation>Box mit Deckel</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -7986,7 +7991,7 @@
 <context>
     <name>fission::ui::DocumentModel</name>
     <message>
-        <location filename="../../../src/ui/src/document_model.cpp" line="+6544"/>
+        <location filename="../../../src/ui/src/document_model.cpp" line="+6549"/>
         <source>Fit test plate</source>
         <translation>Passungs-Testplatte</translation>
     </message>
