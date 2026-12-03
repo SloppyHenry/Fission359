@@ -760,6 +760,11 @@ public:
     /// "made", "chosen", "set", "added", "removed", "same", "last" (the only opening stays),
     /// "inner" (not a face of the outside), "help" (the step needs help first), "busy" or
     /// "failed".
+    /// Gives the chosen faces (numbers on the body `bodyId` that the shell step shown in the panel
+    /// made) another wall than the rest (AP-2.6c): the step takes them as `wallFaces` and, when
+    /// `wallThickness` was 0, twice the wall to start with. No faces switches it off again. False
+    /// when the step shown is no shell, or a face is not one of the outside of the body.
+    Q_INVOKABLE bool setShellWallFaces(const QString& bodyId, const QVariantList& faceNumbers);
     Q_INVOKABLE QVariantMap shellToolClick(const QString& target, const QString& bodyId,
                                            int faceNumber, bool extend);
     /// Drafts faces by 3 degrees about a neutral plane at the bottom of the body, the mould pulled

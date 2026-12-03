@@ -4,6 +4,7 @@
 // Hollowing and draft (AP-2.6). Both take one body and faces as persistent references (ADR-0003)
 // and give back one body that carries the names of its input.
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -37,6 +38,63 @@ std::size_t countOf(const Feature& feature, const char* slot) {
 
 // --- hollowing ----------------------------------------------------------------------------
 
+// A hollow body whose faces have different walls (AP-2.6c): the cavity is the body with every face
+// moved inwards by its own wall (open faces moved outwards, past the end of the body), cut out of
+// the body. Only believed when the result is one valid body whose wall volume fits the areas and
+// walls (a quarter either way), else "unsure": nothing is returned.
+geo::NamedSolid hollowWithWalls(const geo::GeometryKernel& kernel, const geo::NamedSolid& whole,
+                                const std::vector<std::uint32_t>& open,
+                                const std::vector<std::uint32_t>& thick, double wall,
+                                double otherWall, const std::string& prefix) {
+    const auto unsure = [](const char* detail) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                 std::string("hollow: ") + detail, "unsure");
+    };
+    const auto wallOf = [&](std::uint32_t id) {
+        return std::find(thick.begin(), thick.end(), id) != thick.end() ? otherWall : wall;
+    };
+    const geo::SolidReport before = kernel.measure(whole.solid);
+    const geo::BodySignatures looks = kernel.signatures(whole.solid);
+    const double thinnest =
+        std::min({before.boxMax.x - before.boxMin.x, before.boxMax.y - before.boxMin.y,
+                  before.boxMax.z - before.boxMin.z});
+    const double biggest = std::max(wall, otherWall);
+    if (!(biggest <= 0.25 * thinnest)) {
+        geo::GeometryError error(geo::GeometryErrorCode::invalidInput,
+                                 "hollow: the wall is too thick", "thickness");
+        error.withNumber("given", biggest).withNumber("thinnest", thinnest);
+        throw error;
+    }
+    double wallVolume = 0.0;
+    for (const geo::ElementSignature& face : looks.faces) {
+        if (std::find(open.begin(), open.end(), face.id) == open.end()) {
+            wallVolume += face.size * wallOf(face.id);
+        }
+    }
+    geo::NamedSolid inner = whole;
+    for (const geo::NamedFace& face : whole.faces) {
+        const bool isOpen = std::find(open.begin(), open.end(), face.faceId) != open.end();
+        const auto now = std::find_if(inner.faces.begin(), inner.faces.end(),
+                                      [&](const geo::NamedFace& f) { return f.role == face.role; });
+        if (now == inner.faces.end()) {
+            unsure("a face went missing");
+        }
+        inner =
+            kernel.offsetFace(inner, now->faceId, isOpen ? biggest + 2.0 : -wallOf(face.faceId));
+    }
+    for (geo::NamedFace& face : inner.faces) {
+        face.role = prefix + "[" + face.role + "]";
+    }
+    geo::NamedSolid made = kernel.boolean(geo::BooleanOp::subtract, whole, {inner});
+    const geo::SolidReport after = kernel.measure(made.solid);
+    // What is left is the wall: about the area of each wall face times its thickness.
+    if (!after.valid || !(after.volume > 0.0) || after.volume >= before.volume ||
+        after.volume < 0.75 * wallVolume || after.volume > 1.25 * wallVolume) {
+        unsure("the walls do not add up");
+    }
+    return made;
+}
+
 class ShellType final : public FeatureType {
 public:
     std::string_view id() const override { return "shell"; }
@@ -45,7 +103,9 @@ public:
     std::vector<ParamSpec> parameters() const override {
         // Where the grip stands: a point on the first open face and the way into the body (all 0 =
         // no grip). Set when the step is made; the person does not edit them (they are not shown).
-        std::vector<ParamSpec> own{{"thickness", QuantityKind::length, "2"}};
+        // `wallThickness`: the wall of the faces in `wallFaces` (0: the same as `thickness`).
+        std::vector<ParamSpec> own{{"thickness", QuantityKind::length, "2"},
+                                   {"wallThickness", QuantityKind::length, "0"}};
         for (const char* name : {"anchorX", "anchorY", "anchorZ"}) {
             own.push_back({name, QuantityKind::length, "0"});
         }
@@ -59,13 +119,39 @@ public:
     std::vector<TextFieldSpec> texts() const override { return {{"side", "inside"}}; }
 
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
-        return requirePositive(params, {"thickness"});
+        if (const auto issue = requirePositive(params, {"thickness"})) {
+            return issue;
+        }
+        const double other = valueOf(params, "wallThickness");
+        if (!std::isfinite(other) || other < 0.0) {
+            FeatureIssue issue;
+            issue.code = FeatureIssueCode::parameterOutOfRange;
+            issue.subject = "wallThickness";
+            return issue;
+        }
+        return std::nullopt;
     }
 
     FeatureResult execute(const ExecuteInput& input, const ExecuteContext& context) const override {
         if (input.inputs.size() != 1) {
             throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                      "shell: needs exactly one body");
+        }
+        const double otherWall = valueOf(input.params, "wallThickness");
+        const std::vector<std::uint32_t> thick = idsOf(input, "wallFaces");
+        if (!thick.empty() && otherWall > 0.0) {
+            if (textOf(input.feature, "side", "inside") == "outside") {
+                throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                         "shell: walls per face are made inside only", "side");
+            }
+            const FeatureOutput& body = input.inputs.front();
+            geo::NamedSolid made = hollowWithWalls(
+                context.kernel, {body.solid, body.faces}, idsOf(input, "openFaces"), thick,
+                valueOf(input.params, "thickness"), otherWall, elementName(input.feature, "inner"));
+            FeatureResult result;
+            result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
+                                      std::move(made.faces), std::move(made.history)});
+            return result;
         }
         const FeatureOutput& body = input.inputs.front();
         const geo::NamedSolid whole{body.solid, body.faces};

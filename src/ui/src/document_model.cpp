@@ -1231,13 +1231,19 @@ QVariantList DocumentModel::buildStepValues() const {
             placed || (feature.type == "draft" && spec.name != "angle") ? QStringLiteral("hidden")
             : (spec.name == "x" || spec.name == "y" || spec.name == "z")
                 ? QStringLiteral("position")
-            : turn                                    ? QStringLiteral("rotation")
-            : spec.name == "through"                  ? QStringLiteral("through")
-            : spec.name == "axis"                     ? QStringLiteral("axis")
-            : spec.name == "position"                 ? QStringLiteral("cut")
-            : spec.name.rfind("anchor", 0) == 0       ? QStringLiteral("hidden")
-            : feature.type == "pattern"               ? patternGroup(feature, spec.name)
-            : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
+            : turn                              ? QStringLiteral("rotation")
+            : spec.name == "through"            ? QStringLiteral("through")
+            : spec.name == "axis"               ? QStringLiteral("axis")
+            : spec.name == "position"           ? QStringLiteral("cut")
+            : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
+            : feature.type == "pattern"         ? patternGroup(feature, spec.name)
+            : feature.type == "mirror"          ? mirrorGroup(feature, state, spec.name)
+            : (feature.type == "shell" && spec.name == "wallThickness" &&
+               feature.refs.find("wallFaces") == feature.refs.end())
+                ? QStringLiteral("hidden")
+            : (feature.type == "shell" && spec.name == "wallThickness" &&
+               feature.refs.at("wallFaces").empty())
+                ? QStringLiteral("hidden")
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
                                                       : QStringLiteral("size");
         // The coloured letter in front of a place or a turn: x, y, z (empty for sizes).
@@ -6774,6 +6780,77 @@ QString DocumentModel::shellBody(const QString& bodyId, const QVariantList& open
         values.clear(); // no grip, the wall can still be typed
     }
     return addFaceStep(bodyId, "shell", open, "openFaces", values, "shellBody", true);
+}
+
+bool DocumentModel::setShellWallFaces(const QString& bodyId, const QVariantList& faceNumbers) {
+    const auto& features = m_history.document().features();
+    if (!m_result || m_calculating || m_currentStep < 0 ||
+        m_currentStep >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(m_currentStep)];
+    const auto input = step.inputs.size() == 1 ? m_result->bodies.find(step.inputs.front())
+                                               : m_result->bodies.end();
+    const auto shown = m_result->bodies.find(core::BodyId{bodyId.toStdString()});
+    if (step.type != "shell" || input == m_result->bodies.end() ||
+        shown == m_result->bodies.end()) {
+        return false;
+    }
+    std::vector<core::PersistentRef> refs;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(shown->second.faces, m_kernel->signatures(shown->second.solid));
+        const core::BodyLooks before =
+            core::describeBody(input->second.faces, m_kernel->signatures(input->second.solid));
+        for (const QVariant& number : faceNumbers) {
+            const auto hit =
+                std::find_if(now.faces.begin(), now.faces.end(), [&](const core::NamedLook& face) {
+                    return face.id == number.toUInt();
+                });
+            // A face of the outside carries the name of the face of the body the step works on.
+            const auto old = hit == now.faces.end()
+                                 ? before.faces.end()
+                                 : std::find_if(before.faces.begin(), before.faces.end(),
+                                                [&](const core::NamedLook& face) {
+                                                    return face.name == hit->name;
+                                                });
+            if (old == before.faces.end()) {
+                return false;
+            }
+            auto ref = core::makeRef(
+                before, core::ElementKind::face, old->id,
+                core::placementOf(m_history.document(), m_registry, m_result->features, old->name));
+            if (!ref) {
+                return false;
+            }
+            refs.push_back(std::move(*ref));
+        }
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+    const core::FeatureId id = step.id;
+    const bool on = !refs.empty();
+    const auto expression = [&](const char* name) {
+        return m_history.document().findFeature(id)->params.at(name).expression;
+    };
+    m_history.beginTransaction({"editWallFaces", {{"count", std::to_string(refs.size())}}});
+    bool done = m_history.execute(core::makeSetFeatureRefs(id, "wallFaces", std::move(refs)));
+    const auto thin = core::evaluateExpression(expression("thickness"), core::QuantityKind::length);
+    const auto other =
+        core::evaluateExpression(expression("wallThickness"), core::QuantityKind::length);
+    if (done && !on && other.value_or(0.0) != 0.0) {
+        done = m_history.execute(core::makeSetFeatureValue(id, "wallThickness", "0"));
+    } else if (done && on && other.value_or(0.0) == 0.0 && thin) {
+        done =
+            m_history.execute(core::makeSetFeatureValue(id, "wallThickness", digits(2.0 * *thin)));
+    }
+    if (!done) {
+        m_history.cancelTransaction();
+        return false;
+    }
+    finishTransaction();
+    documentChanged();
+    return true;
 }
 
 QVariantMap DocumentModel::shellToolClick(const QString& target, const QString& bodyId,

@@ -2479,6 +2479,16 @@ Window {
             fonts: DocumentModel.fontFamilies
             fontStyles: DocumentModel.fontStyles(root.currentFontName)
             onTextCommitted: (name, text) => root.changeWords(name, text)
+            facesChosenForWall: root.facesChosen
+            onWallFacesRequested: on => {
+                const faces = on ? chosenFaceItems() : []
+                if (on && (faces.length === 0 || !faces.every(item => item.body === faces[0].body))) { return }
+                if (!DocumentModel.setShellWallFaces(faces.length > 0 ? faces[0].body : "", faces.map(item => item.number))) {
+                    showHint(qsTr("These faces cannot have their own wall: choose faces of the outside of the hollow body."))
+                    return
+                }
+                showHint(on ? qsTr("Other wall on these faces. Type the thickness above.") : qsTr("Same wall everywhere again."))
+            }
             onHoleScrewChosen: (size, kind) => DocumentModel.setHoleScrew(DocumentModel.currentStep, size, kind)
             onReachChosen: reach => DocumentModel.setExtrudeReach(DocumentModel.currentStep, reach, 0)
             onReachFaceChosen: number => {
@@ -2617,6 +2627,7 @@ Window {
         case "size": return qsTr("Letter size")
         case "position": return qsTr("Position")
         case "thickness": return qsTr("Wall thickness")
+        case "wallThickness": return qsTr("Wall of chosen faces")
         case "angle": return qsTr("Angle")
         case "diameter": return qsTr("Diameter")
         case "u": return qsTr("Across")
@@ -2697,6 +2708,7 @@ Window {
         case "cutThread": return qsTr("Thread cut")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
+        case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
         case "draftFaces": return qsTr("Draft added")
         case "combineBodies":
             switch (step.mode) {
