@@ -2,5 +2,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 fission_add_library(fission_analysis
-  SOURCES src/layer.cpp src/material.cpp
+  SOURCES src/layer.cpp src/material.cpp src/printcheck.cpp
   PUBLIC fission_core)
