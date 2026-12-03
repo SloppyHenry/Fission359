@@ -144,6 +144,34 @@ TEST_CASE("helper plane: from the ground or a flat face, without a body",
     CHECK(f.model->addHelperPlane(QStringLiteral("nobody"), 1).isEmpty());
 }
 
+TEST_CASE("helper plane: half way between two faces, one undo step", "[ui][faces][helperplane]") {
+    Pull f;
+    CHECK(f.model->addMidPlane(f.body, 1, 1).isEmpty());
+    CHECK(f.model->addMidPlane(f.body, 0, 2).isEmpty());
+    CHECK(f.model->addMidPlane(QStringLiteral("nobody"), 1, 2).isEmpty());
+    int made = 0;
+    int okPairs = 0;
+    for (int a = 1; a <= 6; ++a) {
+        for (int b = a + 1; b <= 6; ++b) {
+            if (f.model->addMidPlane(f.body, a, b).isEmpty()) {
+                continue;
+            }
+            f.model->waitForCalculation();
+            ++made;
+            const int step = static_cast<int>(f.model->recipe().size()) - 1;
+            const bool ok = f.step(step).value("state").toString() == "ok";
+            // Parallel pairs work, the others are an error with a message, never a wrong plane.
+            CHECK((ok || f.step(step).value("state").toString() == "fails"));
+            okPairs += ok ? 1 : 0;
+            f.model->undo();
+            f.model->waitForCalculation();
+        }
+    }
+    CHECK(made == 15);
+    CHECK(okPairs == 3); // the three pairs of opposite faces
+    CHECK(f.model->helperPlaneCorners().empty());
+}
+
 TEST_CASE("drill hole: a flat face gets a hole step", "[ui][faces][holes]") {
     Pull f;
     QString made;

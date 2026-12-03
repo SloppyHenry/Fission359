@@ -1200,6 +1200,17 @@ static QString mirrorGroup(const core::Feature& step, const core::FeatureState* 
     return name == planes[axis] ? QStringLiteral("size") : QStringLiteral("hidden");
 }
 
+// Which numbers of a helper plane are shown: those of its mode (offset: the distance, angle: the
+// angle, threePoints: the nine coordinates, midPlane: none).
+static QString helperGroup(const core::Feature& step, const std::string& name) {
+    const auto word = step.texts.find("mode");
+    const std::string mode = word == step.texts.end() ? "offset" : word->second;
+    const bool shown = (mode == "offset" && name == "distance") ||
+                       (mode == "angle" && name == "angle") ||
+                       (mode == "threePoints" && name.size() == 3 && name[0] == 'p');
+    return shown ? QStringLiteral("size") : QStringLiteral("hidden");
+}
+
 QVariantList DocumentModel::buildStepValues() const {
     QVariantList values;
     const auto& features = m_history.document().features();
@@ -1238,6 +1249,7 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name.rfind("anchor", 0) == 0       ? QStringLiteral("hidden")
             : feature.type == "pattern"               ? patternGroup(feature, spec.name)
             : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
+            : feature.type == "helperPlane"           ? helperGroup(feature, spec.name)
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
                                                       : QStringLiteral("size");
         // The coloured letter in front of a place or a turn: x, y, z (empty for sizes).
@@ -1331,8 +1343,12 @@ QVariantList DocumentModel::buildStepHandles() const {
         return handles;
     }
     if (feature.type == core::kHelperPlaneType) {
-        // The arrow stands on the plane and moves it along its normal (AP-2.12c). Only the
-        // offset mode exists, so there is no arc for an angle yet.
+        // The arrow stands on the plane and moves it along its normal (AP-2.12c). It belongs to
+        // the offset mode; the other modes are typed (no arc for an angle yet).
+        const auto mode = feature.texts.find("mode");
+        if (mode != feature.texts.end() && mode->second != "offset") {
+            return handles;
+        }
         const auto plane = m_result->sketches.find(feature.id);
         const auto distance = state->params.find("distance");
         if (plane == m_result->sketches.end() || !plane->second.plane ||
@@ -5830,6 +5846,57 @@ QString DocumentModel::addHelperPlane(const QString& bodyId, int faceNumber) {
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id)); // the panel shows its distance and its switch at once
+    return toQString(id->value);
+}
+
+QString DocumentModel::addMidPlane(const QString& bodyId, int faceA, int faceB) {
+    const core::FeatureType* type = m_registry.find("helperPlane");
+    const core::Body* target = findBody(bodyId);
+    if (type == nullptr || target == nullptr || !m_result || faceA < 1 || faceB < 1 ||
+        faceA == faceB || !faceIsFlat(bodyId, faceA) || !faceIsFlat(bodyId, faceB)) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    try {
+        const core::BodyLooks looks =
+            core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
+        const auto refOf = [&](int number) -> std::optional<core::PersistentRef> {
+            const auto found = std::ranges::find_if(looks.faces, [&](const core::NamedLook& face) {
+                return face.id == static_cast<std::uint32_t>(number);
+            });
+            if (found == looks.faces.end()) {
+                return std::nullopt;
+            }
+            return core::makeRef(looks, core::ElementKind::face, found->id,
+                                 core::placementOf(m_history.document(), m_registry,
+                                                   m_result->features, found->name));
+        };
+        auto first = refOf(faceA);
+        auto second = refOf(faceB);
+        if (!first || !second) {
+            return {};
+        }
+        draft.refs["plane"] = {std::move(*first)};
+        draft.refs["plane2"] = {std::move(*second)};
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+    draft.inputs = {target->id};
+    draft.texts["mode"] = "midPlane";
+    m_history.beginTransaction({"helperPlane", {}});
+    const auto id = m_history.addFeature(std::move(draft));
+    if (!id) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
     return toQString(id->value);
 }
 

@@ -185,8 +185,13 @@ QtObject {
         if (step.type === "sketch") {
             return qsTr("Sketch")
         }
-        if (step.type === "helperPlane" && v.length === 1) {
-            return qsTr("Helper plane, %1 mm offset").arg(len(v[0]))
+        if (step.type === "helperPlane") {
+            switch (step.texts && step.texts.mode) {
+            case "angle": return v.length === 1 ? qsTr("Helper plane, turned by %1°").arg(n(v[0])) : qsTr("Helper plane, turned")
+            case "threePoints": return qsTr("Helper plane through three points")
+            case "midPlane": return qsTr("Helper plane half way between two faces")
+            default: if (v.length === 1) { return qsTr("Helper plane, %1 mm offset").arg(len(v[0])) }
+            }
         }
         if (step.type === "combine" && v.length === 1) {
             switch (step.texts.mode) {

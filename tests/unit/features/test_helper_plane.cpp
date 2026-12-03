@@ -7,6 +7,9 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
+#include <map>
+
 #include "../naming/refs_support.h"
 
 using Catch::Approx;
@@ -78,4 +81,104 @@ TEST_CASE("helper plane: an unknown mode is a problem that helps", "[helperplane
     const core::RecomputeResult result = world.run();
     REQUIRE(result.state(id) != nullptr);
     CHECK(result.state(id)->status == core::FeatureStatus::error);
+}
+
+namespace {
+
+core::FeatureId addModePlane(RefWorld& world, const char* mode,
+                             std::map<std::string, std::string> values,
+                             std::map<std::string, std::vector<core::PersistentRef>> refs = {},
+                             std::vector<core::BodyId> inputs = {}) {
+    core::FeatureDraft draft = core::defaultDraft(*world.registry.find("helperPlane"));
+    draft.texts["mode"] = mode;
+    for (const auto& [name, text] : values) {
+        draft.params.at(name).expression = text;
+    }
+    draft.refs = std::move(refs);
+    draft.inputs = std::move(inputs);
+    return *world.document.addFeature(std::move(draft));
+}
+
+std::string faceEnding(RefWorld& world, const core::RecomputeResult& result,
+                       const core::FeatureId& box, const char* suffix) {
+    for (const core::NamedLook& face : world.looksOf(result, box).faces) {
+        if (face.name.ends_with(suffix)) {
+            return face.name;
+        }
+    }
+    FAIL("no face ending in " << suffix);
+    return {};
+}
+
+} // namespace
+
+TEST_CASE("helper plane: turned about the ground plane's axis", "[helperplane][feature]") {
+    RefWorld world;
+    const core::FeatureId tilted = addModePlane(world, "angle", {{"angle", "90"}});
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(tilted)->status == core::FeatureStatus::ok);
+    const auto plane = result.sketches.at(tilted).plane;
+    REQUIRE(plane.has_value());
+    CHECK(plane->origin().z == Approx(0.0).margin(1e-9));
+    CHECK(std::abs(plane->normal().z) == Approx(0.0).margin(1e-9));
+    CHECK(std::abs(plane->normal().y) == Approx(1.0));
+    // 0 degrees is the base plane itself.
+    REQUIRE(world.document.setFeatureValue(tilted, "angle", "0"));
+    CHECK(world.run().sketches.at(tilted).plane->normal().z == Approx(1.0));
+}
+
+TEST_CASE("helper plane: through three points", "[helperplane][feature]") {
+    RefWorld world;
+    const core::FeatureId three =
+        addModePlane(world, "threePoints", {{"p1z", "5"}, {"p2z", "5"}, {"p3z", "5"}});
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(three)->status == core::FeatureStatus::ok);
+    const auto plane = result.sketches.at(three).plane;
+    CHECK(plane->origin().z == Approx(5.0));
+    CHECK(plane->normal().z == Approx(1.0));
+
+    // Three points on one line have no plane: an error that names the point numbers.
+    REQUIRE(world.document.setFeatureValue(three, "p3x", "40"));
+    REQUIRE(world.document.setFeatureValue(three, "p3y", "0"));
+    REQUIRE(world.document.setFeatureValue(three, "p3z", "5"));
+    CHECK(world.run().state(three)->status == core::FeatureStatus::error);
+}
+
+TEST_CASE("helper plane: half way between two faces moves with the body",
+          "[helperplane][feature][naming]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("40", "40", "10");
+    const core::RecomputeResult first = world.run();
+    const auto top =
+        world.pick(first, box, core::ElementKind::face, faceEnding(world, first, box, "/box/top"));
+    const auto bottom = world.pick(first, box, core::ElementKind::face,
+                                   faceEnding(world, first, box, "/box/bottom"));
+    const core::FeatureId middle = addModePlane(
+        world, "midPlane", {}, {{"plane", {top}}, {"plane2", {bottom}}}, {world.bodyOf(box)});
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(middle)->status == core::FeatureStatus::ok);
+    CHECK(result.sketches.at(middle).plane->origin().z == Approx(5.0));
+
+    REQUIRE(world.document.setFeatureValue(box, "height", "20"));
+    CHECK(world.run().sketches.at(middle).plane->origin().z == Approx(10.0));
+}
+
+TEST_CASE("helper plane: faces that are not parallel have no middle", "[helperplane][feature]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("40", "40", "10");
+    const core::RecomputeResult first = world.run();
+    const auto top =
+        world.pick(first, box, core::ElementKind::face, faceEnding(world, first, box, "/box/top"));
+    const auto left =
+        world.pick(first, box, core::ElementKind::face, faceEnding(world, first, box, "/box/left"));
+    const core::FeatureId middle = addModePlane(
+        world, "midPlane", {}, {{"plane", {top}}, {"plane2", {left}}}, {world.bodyOf(box)});
+    const core::RecomputeResult result = world.run();
+    CHECK(result.state(middle)->status == core::FeatureStatus::error);
+}
+
+TEST_CASE("helper plane: an unknown mode is refused", "[helperplane][feature]") {
+    RefWorld world;
+    const core::FeatureId odd = addModePlane(world, "bend", {});
+    CHECK(world.run().state(odd)->status == core::FeatureStatus::error);
 }

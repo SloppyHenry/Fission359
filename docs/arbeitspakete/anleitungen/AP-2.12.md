@@ -47,9 +47,16 @@ Festlegungen:
   frühere Hilfsebene, ein Undo-Schritt); beim Anlegen gilt weiterhin die Achse.
 - Es gibt bisher nur den Modus „versetzt“, daher nur den Pfeil und keinen Bogen für einen Winkel.
 
+## Stand und Festlegungen (AP-2.12d, weitere Ebenen-Arten)
+Umgesetzt: Modi `angle`, `threePoints` und `midPlane` im Schritt `helperPlane` (Worte in `mode`, Zahlen `angle` und `p1x` bis `p3z`, zweite Fläche in `refs["plane2"]`), Knöpfe „Versatz / Winkel / Drei Punkte“ im Feld rechts, Befehl „Ebene zwischen zwei Flächen“ (zwei Flächen eines Körpers wählen).
+Festlegungen:
+- **Gewinkelt:** dreht um die erste Achse (u) der Ausgangsebene durch deren Ursprung (bei einer Fläche: Richtung ihrer längsten Kante, durch ihre Mitte), nicht um eine frei gewählte Kante.
+- **3 Punkte:** neun Zahlen (Koordinaten, tippbar, Ausdrücke erlaubt); Punkte auf einer Linie → Fehler `datumDegenerate`. Punkte aus Ecken des Körpers folgen später mit Vertex-Verweisen.
+- **Mittelebene:** zwei ebene Flächen desselben Körpers; nicht parallel → Fehler `datumNotParallel`, nie eine falsche Ebene. Sie wandert mit den Flächen (Naming-Test: Quader höher → Ebene höher).
+- Der Pfeil-Griff gilt nur im Modus „versetzt“; ein Bogen für den Winkel kommt später.
+
 Offen:
-- Modi gewinkelt, 3 Punkte, tangential, Mittelebene im Schritt und in der Oberfläche (Rechnungen in `geo/datum.h` vorhanden);
-  mit „gewinkelt“ der Bogen-Griff.
+- Tangentialebene (braucht eine Zylinderabfrage im Kernel), Bogen-Griff für „gewinkelt“.
 - Hilfsachsen und Hilfspunkte (zurückgestellt).
 - Hilfsebene schon beim Anlegen von Teilen/Spiegeln wählen (Klick in der Ansicht), Spiegeln an einer Körperfläche.
 - Fläche in Größe des bezogenen Körpers, gestrichelter Rand.

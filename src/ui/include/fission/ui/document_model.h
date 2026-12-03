@@ -681,6 +681,10 @@ public:
     /// plane when `bodyId` is empty (AP-2.12): a step without a body. Returns the id of the step,
     /// empty when nothing can be done.
     Q_INVOKABLE QString addHelperPlane(const QString& bodyId, int faceNumber);
+    /// A helper plane half way between two parallel flat faces of one body (AP-2.12d). Empty when
+    /// a face is not flat or not there; faces that are not parallel give a step with an error
+    /// that says so.
+    Q_INVOKABLE QString addMidPlane(const QString& bodyId, int faceA, int faceB);
     /// Adds a pattern step for the body (AP-2.8b), one step of the history: `mode` is "linear"
     /// (3 copies along +X, one body width and 5 mm apart) or "circular" (6 copies in a full turn
     /// about the z axis; a body that stands on the axis moves the axis aside by its width and

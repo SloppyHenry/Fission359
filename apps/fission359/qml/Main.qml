@@ -189,6 +189,7 @@ Window {
             { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
             { id: "fitTest", text: qsTr("Test the fit…"), enabled: true },
             { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
+            { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
             { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
@@ -718,6 +719,7 @@ Window {
         case "fitTest": fitTestParts(); break
         case "offsetFaces": offsetFacesChosen(); break
         case "helperPlane": helperPlaneChosen(); break
+        case "midPlane": midPlaneChosen(); break
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
         case "mirror": mirrorChosen(); break
@@ -960,6 +962,19 @@ Window {
         root.flyout = ""
         showHint(item !== undefined ? qsTr("Helper plane 10 mm from the face. Type another distance in the panel.")
                                     : qsTr("Helper plane 10 mm above the bed. Type another distance in the panel."))
+    }
+
+    // A helper plane half way between the two chosen flat faces of one body (AP-2.12d).
+    function midPlaneChosen() {
+        const faces = chosenFaceItems()
+        const made = faces.length === 2 && faces[0].body === faces[1].body
+                     ? DocumentModel.addMidPlane(faces[0].body, faces[0].number, faces[1].number) : ""
+        if (made === "") {
+            showHint(qsTr("Choose two flat faces of one body. The plane lies half way between them."))
+            return
+        }
+        root.flyout = ""
+        showHint(qsTr("Helper plane half way between the two faces. It moves along when the body changes."))
     }
 
     // A pattern of the chosen body: 3 copies in a row or 6 in a circle (AP-2.8b).
