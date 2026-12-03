@@ -55,8 +55,13 @@ Festlegungen:
 - **Mittelebene:** zwei ebene Flächen desselben Körpers; nicht parallel → Fehler `datumNotParallel`, nie eine falsche Ebene. Sie wandert mit den Flächen (Naming-Test: Quader höher → Ebene höher).
 - Der Pfeil-Griff gilt nur im Modus „versetzt“; ein Bogen für den Winkel kommt später.
 
+## Stand und Festlegungen (AP-2.12d, Tangentialebene, Hilfsachsen, Hilfspunkte)
+- **Tangentialebene** (`mode` = `tangent`): berührt eine runde Fläche; `angle` zählt rund um die Achse von der x-Richtung des Modells (bei Achse längs x von y), rechtshändig. Kernel: `roundFace`. „Hilfsebene“ auf einer runden Fläche legt sie an.
+- **Hilfsachse** (`helperAxis`, Verweis `refs["face"]`): `twoPoints` (sechs Zahlen), `round` (Achse einer runden Fläche), `faceNormal` (durch die Mitte einer ebenen Fläche, quer dazu). **Hilfspunkt** (`helperPoint`): `coordinates` oder `faceCentre`.
+- Ergebnis wie bei der Hilfsebene ein Rahmen ohne Elemente (`FeatureResult::sketch->plane`): Punkt = Ursprung, Achse = Linie durch den Ursprung längs der ersten Achse. Gezeichnet als Linie (±40 mm) bzw. Kreuz, ausblendbar (`shown`), nie exportiert.
+
 Offen:
-- Tangentialebene (braucht eine Zylinderabfrage im Kernel), Bogen-Griff für „gewinkelt“.
+- Achsen und Punkte als Bezug für Skizze, Teilen, Spiegeln und Muster (bisher nur Ebenen); Punkte aus Ecken und Achsen aus Kanten (braucht Kanten-Abfragen); Bogen-Griff für „gewinkelt“.
 - Hilfsachsen und Hilfspunkte (zurückgestellt).
 - Hilfsebene schon beim Anlegen von Teilen/Spiegeln wählen (Klick in der Ansicht), Spiegeln an einer Körperfläche.
 - Fläche in Größe des bezogenen Körpers, gestrichelter Rand.

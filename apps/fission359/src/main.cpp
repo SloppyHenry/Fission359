@@ -758,6 +758,15 @@ int main(int argc, char* argv[]) {
                 quad.line = QColor(0x4C, 0x8D, 0xFF, 200);
                 graphics.quads.push_back(quad);
             }
+            for (const auto& line : documentModel.helperDatumLines()) {
+                fission::render::HandleLine drawn;
+                drawn.from = QVector3D(static_cast<float>(line[0].x), static_cast<float>(line[0].y),
+                                       static_cast<float>(line[0].z));
+                drawn.to = QVector3D(static_cast<float>(line[1].x), static_cast<float>(line[1].y),
+                                     static_cast<float>(line[1].z));
+                drawn.color = QColor(0x4C, 0x8D, 0xFF, 220);
+                graphics.lines.push_back(drawn);
+            }
             viewport->setHandleGraphics(std::move(graphics),
                                         fission::ui::Viewport3D::HandleSource::datum);
         };

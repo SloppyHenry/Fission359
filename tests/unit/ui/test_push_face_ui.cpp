@@ -172,6 +172,32 @@ TEST_CASE("helper plane: half way between two faces, one undo step", "[ui][faces
     CHECK(f.model->helperPlaneCorners().empty());
 }
 
+TEST_CASE("helper axis and point: typed or on a face, drawn, one undo step",
+          "[ui][faces][helperplane]") {
+    Pull f;
+    CHECK_FALSE(f.model->addHelperAxis(QString(), 0).isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->helperDatumLines().size() == 1); // one long line
+    CHECK_FALSE(f.model->addHelperPoint(QString(), 0).isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->helperDatumLines().size() == 4); // + a cross of three small lines
+    QString onFace;
+    for (int number = 1; number <= 6 && onFace.isEmpty(); ++number) {
+        onFace = f.model->addHelperAxis(f.body, number);
+    }
+    CHECK_FALSE(onFace.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->helperDatumLines().size() == 5);
+    // A hidden axis is not drawn.
+    REQUIRE(f.model->setStepText(static_cast<int>(f.model->recipe().size()) - 1,
+                                 QStringLiteral("shown"), QStringLiteral("no")));
+    f.model->waitForCalculation();
+    CHECK(f.model->helperDatumLines().size() == 4);
+    CHECK(f.model->addHelperAxis(f.body, 0).isEmpty());
+    CHECK(f.model->addHelperPoint(QStringLiteral("nobody"), 1).isEmpty());
+    CHECK_FALSE(f.model->faceIsRound(f.body, 1));
+}
+
 TEST_CASE("drill hole: a flat face gets a hole step", "[ui][faces][holes]") {
     Pull f;
     QString made;

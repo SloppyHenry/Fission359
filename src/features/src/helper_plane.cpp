@@ -33,6 +33,36 @@ geo::DatumPlane facePlane(const core::ExecuteInput& input, const core::ExecuteCo
     return {plane.origin(), plane.normal(), plane.uAxis()};
 }
 
+// The plane that touches the round face in "plane" at the place `degrees` round its axis,
+// counted from a fixed direction across the axis (the x axis of the model, or y when the axis
+// runs along x), right-handed about the axis direction.
+geo::DatumPlane tangentOf(const core::ExecuteInput& input, const core::ExecuteContext& context,
+                          double degrees) {
+    const auto found = input.refs.find("plane");
+    if (input.inputs.empty() || found == input.refs.end() || found->second.empty() ||
+        found->second.front().kind != core::ElementKind::face) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                 "helperPlane: the round face is not there", "plane");
+    }
+    // Throws for a face that is not round.
+    const geo::RoundFace round =
+        context.kernel.roundFace(input.inputs.front().solid, found->second.front().id);
+    const geo::Point3d& a = round.axis;
+    const bool alongX = std::abs(a.x) > 0.9;
+    const geo::Point3d base = alongX ? geo::Point3d{0, 1, 0} : geo::Point3d{1, 0, 0};
+    const double along = base.x * a.x + base.y * a.y + base.z * a.z;
+    const geo::Point3d across{base.x - along * a.x, base.y - along * a.y, base.z - along * a.z};
+    const double size = std::sqrt(across.x * across.x + across.y * across.y + across.z * across.z);
+    const geo::Point3d ref{across.x / size, across.y / size, across.z / size};
+    const geo::Point3d side{a.y * ref.z - a.z * ref.y, a.z * ref.x - a.x * ref.z,
+                            a.x * ref.y - a.y * ref.x};
+    const double turn = degrees * 3.14159265358979323846 / 180.0;
+    const geo::Point3d radial{ref.x * std::cos(turn) + side.x * std::sin(turn),
+                              ref.y * std::cos(turn) + side.y * std::sin(turn),
+                              ref.z * std::cos(turn) + side.z * std::sin(turn)};
+    return geo::tangentPlane(round.base, round.axis, round.radius, radial);
+}
+
 // The plane to start from: a face of a body, or a base plane (xy, xz, yz).
 geo::DatumPlane basePlaneOf(const core::ExecuteInput& input, const core::ExecuteContext& context) {
     const auto onFace = input.feature.refs.find("plane");
@@ -88,7 +118,8 @@ public:
 
     FeatureResult execute(const ExecuteInput& input, const ExecuteContext& context) const override {
         const std::string mode = textOf(input.feature, "mode", "offset");
-        if (mode != "offset" && mode != "angle" && mode != "threePoints" && mode != "midPlane") {
+        if (mode != "offset" && mode != "angle" && mode != "threePoints" && mode != "midPlane" &&
+            mode != "tangent") {
             throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                      "helperPlane: unknown mode '" + mode + "'", "mode");
         }
@@ -98,6 +129,8 @@ public:
             result = geo::planeThroughPoints({number("p1x"), number("p1y"), number("p1z")},
                                              {number("p2x"), number("p2y"), number("p2z")},
                                              {number("p3x"), number("p3y"), number("p3z")});
+        } else if (mode == "tangent") {
+            result = tangentOf(input, context, number("angle"));
         } else if (mode == "midPlane") {
             result = geo::midPlane(facePlane(input, context, "plane"),
                                    facePlane(input, context, "plane2"));
