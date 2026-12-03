@@ -168,3 +168,23 @@ TEST_CASE("section: an old result is dropped when a newer request is there", "[s
         }
     }
 }
+
+TEST_CASE("section: the grip stands on the plane and follows it along its axis", "[section-ui]") {
+    World w;
+    CHECK(w.section.gripPoint().isEmpty()); // off: no grip
+    w.section.setEnabled(true);
+    const auto axis = w.section.gripAxis();
+    CHECK(axis["x"].toDouble() == Approx(1.0));
+    CHECK(axis["y"].toDouble() == Approx(0.0));
+    const auto first = w.section.gripPoint();
+    CHECK(first["x"].toDouble() == Approx(w.section.position()));
+
+    w.section.setPosition(w.section.position() + 3.0);
+    CHECK(w.section.gripPoint()["x"].toDouble() == Approx(first["x"].toDouble() + 3.0));
+    // The other two coordinates stay in the middle of the bodies.
+    CHECK(w.section.gripPoint()["y"].toDouble() == Approx(first["y"].toDouble()));
+
+    w.section.setAxis(QStringLiteral("z"));
+    CHECK(w.section.gripAxis()["z"].toDouble() == Approx(1.0));
+    CHECK(w.section.gripPoint()["z"].toDouble() == Approx(w.section.position()));
+}
