@@ -26,6 +26,7 @@ Rectangle {
         case "box-with-hole": return qsTr("Box with a hole")
         case "keychain": return qsTr("Keychain")
         case "star": return qsTr("Star")
+        case "box-with-lid": return qsTr("Box with a lid")
         default: return name
         }
     }

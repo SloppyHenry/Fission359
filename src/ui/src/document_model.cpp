@@ -44,6 +44,7 @@
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
 #include "fission/interaction/sketch_edit.h"
+#include "fission/io/export.h"
 #include "fission/render/detail.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/theme_tokens.h"
@@ -54,6 +55,24 @@ namespace {
 /// A finer tessellation that would need more triangles than this is not used (the view would
 /// get slow); the body keeps its basic mesh.
 constexpr std::size_t kMaxDetailTriangles = 3'000'000;
+
+/// Adds every triangle side as a thin line to the edges of a mesh, so the view draws the net of
+/// the export (AP-3.8b). A side shared by two triangles of a face is drawn once.
+void addNetLines(geo::TriangleMesh& mesh) {
+    std::set<std::pair<std::uint32_t, std::uint32_t>> seen;
+    for (std::size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+        for (std::size_t k = 0; k < 3; ++k) {
+            const std::uint32_t a = mesh.indices[t + k];
+            const std::uint32_t b = mesh.indices[t + (k + 1) % 3];
+            if (!seen.insert({std::min(a, b), std::max(a, b)}).second) {
+                continue;
+            }
+            geo::EdgePolyline line;
+            line.points = {mesh.positions[a], mesh.positions[b]};
+            mesh.edges.push_back(std::move(line));
+        }
+    }
+}
 } // namespace
 
 namespace {
@@ -464,11 +483,25 @@ void DocumentModel::setDetailLevel(int level) {
     m_detailTimer.start();
 }
 
+void DocumentModel::setExportPreview(bool on, double chordMm, double angleDegrees) {
+    const geo::TessellationParams params = io::customTessellation(chordMm, angleDegrees);
+    if (on == m_previewOn && (!on || (params.chordTolerance == m_previewChord &&
+                                      params.angleTolerance == m_previewAngle))) {
+        return;
+    }
+    m_previewOn = on;
+    m_previewChord = params.chordTolerance;
+    m_previewAngle = params.angleTolerance;
+    m_detailTimer.start();
+}
+
 void DocumentModel::startDetailJob() {
     // A newer wish replaces a running job: the job looks at the generation between bodies.
     const std::uint64_t generation = ++m_detailGeneration;
     m_detailCurrent->store(generation);
-    const int level = m_detailLevel;
+    const bool preview = m_previewOn;
+    const geo::TessellationParams previewParams{m_previewChord, m_previewAngle};
+    const int level = preview ? std::max(m_detailLevel, 1) : m_detailLevel;
     if (level == 0 || !m_result) {
         // Back to the basic meshes: nothing to calculate, they are still in the cache.
         applyDetail(generation, 0, {});
@@ -487,7 +520,8 @@ void DocumentModel::startDetailJob() {
     }
     const auto kernel = m_kernel;
     const auto current = m_detailCurrent;
-    m_detailPool.start([this, kernel, current, generation, level, work = std::move(work)] {
+    m_detailPool.start([this, kernel, current, generation, level, preview, previewParams,
+                        work = std::move(work)] {
         std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> meshes;
         for (const Work& item : work) {
             if (current->load() != generation) {
@@ -496,11 +530,16 @@ void DocumentModel::startDetailJob() {
             try {
                 // Finer with the zoom, coarser for a big body (render::kRelativeChord).
                 const geo::TessellationParams params =
-                    render::tessellationForDetail(level, kernel->bounds(item.solid).diagonal());
-                auto mesh = std::make_shared<const geo::TriangleMesh>(
-                    kernel->tessellate(item.solid, params));
+                    preview ? previewParams
+                            : render::tessellationForDetail(level,
+                                                            kernel->bounds(item.solid).diagonal());
+                geo::TriangleMesh made = kernel->tessellate(item.solid, params);
+                if (preview) {
+                    addNetLines(made);
+                }
+                auto mesh = std::make_shared<const geo::TriangleMesh>(std::move(made));
                 // A body that would need too many triangles keeps its basic mesh.
-                if (mesh->triangleCount() <= kMaxDetailTriangles) {
+                if (preview || mesh->triangleCount() <= kMaxDetailTriangles) {
                     meshes.emplace(item.key, std::move(mesh));
                 }
             } catch (const geo::GeometryError& error) {
@@ -527,6 +566,10 @@ void DocumentModel::applyDetail(
     }
     m_detailMeshes = std::move(meshes);
     m_shownDetailLevel = m_detailMeshes.empty() ? 0 : level;
+    m_shownPreview = m_previewOn && !m_detailMeshes.empty();
+    if (m_shownPreview) {
+        ++m_previewSerial; // other values give other meshes at the same level
+    }
     rebuildScene();
 }
 
@@ -895,7 +938,8 @@ void DocumentModel::rebuildScene() {
             const auto fine = m_detailMeshes.find(key);
             if (fine != m_detailMeshes.end()) {
                 drawn.mesh = fine->second;
-                drawn.meshVersion = key * 16 + static_cast<std::uint64_t>(m_shownDetailLevel);
+                drawn.meshVersion = key * 16 + static_cast<std::uint64_t>(m_shownDetailLevel) +
+                                    (m_shownPreview ? m_previewSerial << 48 : 0);
             } else {
                 drawn.mesh = mesh->second;
                 drawn.meshVersion = key * 16;
@@ -6451,6 +6495,11 @@ QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
                        {{"threadSize", size}});
 }
 
+double DocumentModel::printerClearance() const {
+    const double play = currentPrinter().clearance;
+    return play > 0.0 && play <= 0.5 ? play : features::kFitClearance;
+}
+
 QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceNumbers,
                                 const QString& kind, double clearance) {
     if (features::findFitKind(kind.toStdString()) == nullptr) {
@@ -6460,7 +6509,7 @@ QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceN
     for (const QVariant& number : faceNumbers) {
         numbers.push_back(number.toUInt());
     }
-    const double play = clearance > 0.0 ? clearance : features::kFitClearance;
+    const double play = clearance > 0.0 ? clearance : printerClearance();
     return addFaceStep(bodyId, "fit", numbers, "faces", {{"clearance", play}}, "applyFit", false,
                        {{"fitKind", kind.toStdString()}});
 }

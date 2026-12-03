@@ -641,3 +641,11 @@ TEST_CASE("drill hole: the hole correction of the printer is put into the step",
     CHECK(correction() == Catch::Approx(wanted));
     CHECK(f.model->holeScrewOf(index).value("size").toString() == QLatin1String("M3"));
 }
+
+TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui][fit]") {
+    Pull f;
+    CHECK(f.model->printerClearance() == Approx(0.2));
+    REQUIRE_FALSE(f.model->applyFit(f.body, {1}, QStringLiteral("snap"), 0.0).isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+}
