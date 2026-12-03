@@ -21,7 +21,7 @@
 ---
 
 ### AP-3.2 Druckcheck
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
+**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b, c offen) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
 **Bauanleitung:** [anleitungen/AP-3.2.md](anleitungen/AP-3.2.md)
 
 **Umfang:**

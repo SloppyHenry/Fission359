@@ -15,7 +15,32 @@ AP-3.1 (Profilwerte), AP-2.11 (Analyse-Bausteine). Für Lösungen: AP-2.6 (Aush�
 `docs/02-ux-konzept.md` §9 (Beispiel „Die Wand ist hier nur 0,3 mm dick“), §15 A Schritt 7, B Schritt 6; `docs/03-architektur.md` §8 (Embree optional),
 §12; `docs/spikes/kernel-robustheit.md` („Berührung nur an Kante“).
 
-## Haltepunkte
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | PR |
+|---|---|---|
+| **3.2a** | Rechenkern `checkPrintability` in `src/analysis` (ohne Qt), Golden-Tests; Abbruch-Token; Leistung | PR AP-3.2a |
+| **3.2b** | Panel „Druckcheck“ (Ampel, Liste, Stelle zeigen), Meldungskatalog-Texte, Hintergrundlauf nach Änderungen, Heatmap-Overlay | offen |
+| **3.2c** | Lösungen (je ein Command), Testkatalog mit 20 Problemteilen als `.fission` | offen |
+
+## Festlegungen (2026-12-03)
+1. **Kein Embree**: eigener BVH (binned SAH) mit Strahl- und Paarabfrage; Embree nur per ADR, falls das Budget (500k < 2 s, Release) verfehlt wird.
+2. **Grenzwerte:** Überhang > 45° von der Senkrechten (`PrintLimits::overhangDegrees`; Fläche > 1 mm² nötig, sonst kein Fund), Brücke = Unterseite
+   mit Normale < 1,2° von −Z (nur Hinweis `note`, ab Fläche > 1 mm²), Mindestwand = Profil `minWall`, Düse = Profil `nozzle`.
+3. **Ampel:** `error` → rot, `warning` → gelb, `note` zählt grün. Wand < Düse = rot, Wand < `minWall` = gelb. Offenes/nicht-mannigfaltiges Netz,
+   Selbstüberschneidung, schwebend, zu groß, Spitze und Detail < Düse = rot; Überhang und „unter dem Bett“ = gelb.
+4. **Eingabe** ist das Anzeige-Netz (`geo::TriangleMesh`), Ecken werden nach Lage (1e-4 mm) verschweißt; die Analyse kennt keine Drucker, der Aufrufer
+   füllt `PrintLimits` aus dem Profil.
+5. **Wandstärke:** Strahl entlang −Normale vom Dreiecksmittelpunkt; nur antiparallele Treffer (Skalarprodukt < −0,85) zählen, andere (Keil/Grat) werden
+   nicht als Wand gewertet. Ausgelassen werden Dreiecke, die selbst auf dem Bett liegen (nicht die Treffer darauf). Nur bei geschlossenem Netz.
+6. **Spitze/Detail:** zusammenhängende dünne Dreiecke (Wand < Düse) → Gruppe; längste Ausdehnung ≤ 2 mm = „zu kleines Detail“, sonst zweitlängste
+   ≤ 2 × Düse = „dünne Spitze/Rippe“, sonst „Wand zu dünn“ (rot).
+7. **Schwebend:** Körper (Zusammenhang über verschweißte Ecken), dessen tiefster Punkt > 0,05 mm über dem Bett liegt und unter dem im Abstand ≤ 0,05 mm
+   kein anderer Körper liegt. Lokale Z-Minima in der Luft (Startpunkte) sind noch nicht gebaut (Rest für 3.2c).
+8. **Selbstüberschneidung:** Kanten-durchstößt-Dreieck mit Rand, Paare mit gemeinsamer Ecke und koplanare Überlappungen werden nicht gezählt
+   (Berührung an Kante/Fläche ist keine Überschneidung; Kante-an-Kante-Berührung zweier Körper meldet `nonManifold`).
+9. **Texte** (Teil b): Schlüssel `printcheck.<code>` im Meldungskatalog, Deutsch und Englisch, mit Zahlen (`value`, `limit`).
+
+## Haltepunkte (entschieden, siehe Festlegungen)
 1. **Embree** (Apache-2.0, schnelle Strahlabfragen) als neue Abhängigkeit für die Wandstärke? Empfehlung: zuerst eigener BVH (Strahl-Dreieck,
    SAH-Baum) in `src/analysis`; Embree nur, wenn das Budget (500k in < 2 s) damit nicht erreicht wird – dann ADR.
 2. **Grenzwerte:** Überhang 45° (Profil), Mindestwand = Profil `minWall` (Standard 2 × Düse), Details < Düse, Spitzen dünner als Düse über mehr als
