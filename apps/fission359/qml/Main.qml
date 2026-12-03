@@ -2218,6 +2218,12 @@ Window {
                                                      || Scale.editing || Placement.active || root.seating
             }
 
+            // The grip of the section view (AP-2.11): drags the plane along its axis.
+            SectionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
+            }
+
             // Where the problem of the chosen step is, with its message (AP-2.14).
             ProblemPlaceLayer {
                 anchors.fill: parent
