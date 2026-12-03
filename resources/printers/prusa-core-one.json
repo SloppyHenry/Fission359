@@ -1,0 +1,18 @@
+{
+  "id": "prusa-core-one",
+  "brand": "Prusa",
+  "model": "Core One",
+  "bed": {
+    "x": 250,
+    "y": 220,
+    "z": 270
+  },
+  "nozzle": 0.4,
+  "layerHeight": 0.2,
+  "minWall": 0.8,
+  "holeCorrection": 0.2,
+  "clearance": 0.2,
+  "colours": 1,
+  "slicer": "prusa",
+  "source": "https://www.prusa3d.com/product/prusa-core-one-kit/"
+}

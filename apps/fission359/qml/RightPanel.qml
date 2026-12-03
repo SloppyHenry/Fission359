@@ -1532,6 +1532,82 @@ Rectangle {
 
             Section {
                 visible: root.tab === "printer"
+                heading: qsTr("Own printer")
+
+                Column {
+                    width: parent.width
+                    spacing: 8
+
+                    Txt {
+                        visible: !DocumentModel.printerIsOwn
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: qsTr("Your printer is not in the list? Make your own from the chosen one and type its numbers.")
+                    }
+
+                    Btn {
+                        objectName: "createOwnPrinter"
+                        text: qsTr("Create own printer")
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Makes a copy of the chosen printer that you can change.")
+                        onClicked: {
+                            const id = DocumentModel.createOwnPrinter(qsTr("My printer"))
+                            if (id !== "") {
+                                root.printerChosen(id)
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: DocumentModel.printerIsOwn ? [
+                            { field: "bedX", label: qsTr("Width"), value: DocumentModel.bedX },
+                            { field: "bedY", label: qsTr("Depth"), value: DocumentModel.bedY },
+                            { field: "bedZ", label: qsTr("Height"), value: DocumentModel.bedZ },
+                            { field: "nozzle", label: qsTr("Nozzle"), value: DocumentModel.nozzle }
+                        ] : []
+
+                        delegate: NumberField {
+                            required property var modelData
+
+                            objectName: "printerField_" + modelData.field
+                            width: parent.width
+                            label: modelData.label
+                            value: modelData.value
+                            onTextCommitted: text => {
+                                const typed = Numbers.evaluate(text, "length")
+                                if (!isNaN(typed)) {
+                                    DocumentModel.setPrinterNumber(DocumentModel.printerId, modelData.field, typed)
+                                }
+                            }
+                        }
+                    }
+
+                    Row {
+                        visible: DocumentModel.printerIsOwn
+                        spacing: 8
+
+                        Btn {
+                            objectName: "duplicatePrinter"
+                            text: qsTr("Duplicate")
+                            onClicked: DocumentModel.duplicatePrinter(DocumentModel.printerId, qsTr("My printer"))
+                        }
+
+                        Btn {
+                            objectName: "removePrinter"
+                            text: qsTr("Delete")
+                            onClicked: {
+                                DocumentModel.removePrinter(DocumentModel.printerId)
+                                Preferences.printerId = DocumentModel.printerId
+                            }
+                        }
+                    }
+                }
+            }
+
+            Section {
+                visible: root.tab === "printer"
                 heading: qsTr("Filaments")
                 aside: qsTr("%n colour(s)", "", 4)
 

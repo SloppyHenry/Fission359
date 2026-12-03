@@ -15,6 +15,8 @@ Float {
     readonly property int lastStep: 2
 
     signal finished
+    /// "Another printer": an own printer was made and the printer tab should open.
+    signal otherPrinterRequested
 
     width: Math.min(520, parent.width - 32)
     height: content.implicitHeight + 36
@@ -75,6 +77,21 @@ Float {
                     onClicked: {
                         DocumentModel.setPrinter(modelData.id)
                         Preferences.printerId = modelData.id
+                    }
+                }
+            }
+
+            // The last tile: not in the list? Makes an own printer (a copy of the chosen one,
+            // numbers to type) and opens the same place as Settings > Printer.
+            Btn {
+                objectName: "firstRunOtherPrinter"
+                text: qsTr("Another printer")
+                small: true
+                onClicked: {
+                    const id = DocumentModel.createOwnPrinter(qsTr("My printer"))
+                    if (id !== "") {
+                        Preferences.printerId = id
+                        root.otherPrinterRequested()
                     }
                 }
             }

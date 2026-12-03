@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fission359 printer profile",
+  "type": "object",
+  "required": [
+    "id",
+    "brand",
+    "model",
+    "bed",
+    "nozzle",
+    "layerHeight",
+    "minWall",
+    "holeCorrection",
+    "clearance",
+    "colours",
+    "slicer",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "Stable key; the file name without .json. A document names it."
+    },
+    "brand": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "bed": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 2000
+        },
+        "y": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 2000
+        },
+        "z": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 2000
+        }
+      },
+      "description": "Build volume in mm (width, depth, height)."
+    },
+    "nozzle": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 2.0
+    },
+    "layerHeight": {
+      "type": "number",
+      "minimum": 0.04,
+      "maximum": 1.5,
+      "description": "Standard layer height in mm."
+    },
+    "minWall": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10,
+      "description": "Thinnest wall in mm; default 2 x nozzle."
+    },
+    "holeCorrection": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Extra mm added to hole diameters; default 0.2."
+    },
+    "clearance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "Standard fit clearance in mm; default 0.2."
+    },
+    "colours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "slicer": {
+      "enum": [
+        "bambu",
+        "orca",
+        "prusa",
+        "cura"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "URL of the data sheet; may be empty for the generic and own profiles."
+    }
+  }
+}

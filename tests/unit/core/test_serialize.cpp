@@ -49,7 +49,8 @@ Document everythingDocument() {
     fission::features::registerBuiltinFeatures(registry);
     Document document(77);
     document.title = "Schraubdeckel \xC3\xA4\xC3\xB6 \"Test\"";
-    document.setSettings({25.4, {{"black", {1, 2, 3}, false}, {"custom", {250, 128, 0}, true}}});
+    document.setSettings(
+        {25.4, {{"black", {1, 2, 3}, false}, {"custom", {250, 128, 0}, true}}, {}});
     document.addParameter({"Breite", "2,5 * 12 mm", QuantityKind::length, "Wand \xC3\xBC"});
     document.addParameter({"Winkel", "45\xC2\xB0", QuantityKind::angle, ""});
     document.addParameter({"Anzahl", "7", QuantityKind::plain, "zweimal"});
@@ -518,4 +519,38 @@ TEST_CASE("broken sketches give a problem and no document", "[serialize][sketch]
         CHECK_FALSE(result.hasFatalProblem());
         CHECK(result.problems.at(0) == LoadProblem{LoadProblemCode::unknownField, base + "/grid"});
     }
+}
+
+// --- printer profile (format 6, AP-3.1) -------------------------------------------------------
+
+TEST_CASE("the printer id survives the round trip and is absent when none is chosen",
+          "[serialize][printer]") {
+    Document document = everythingDocument();
+    CHECK_FALSE(Json::parse(toJson(document)).at("settings").contains("printerId"));
+
+    DocumentSettings settings = document.settings();
+    settings.printerId = "prusa-mk4";
+    document.setSettings(settings);
+    const Json json = Json::parse(toJson(document));
+    CHECK(json.at("settings").at("printerId") == "prusa-mk4");
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->settings().printerId == "prusa-mk4");
+}
+
+TEST_CASE("a file of format 5 opens in format 6 without a printer", "[serialize][printer]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    json["formatVersion"] = 5;
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->settings().printerId.empty());
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+}
+
+TEST_CASE("a printer id of the wrong type is refused", "[serialize][printer]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    json["settings"]["printerId"] = 7;
+    CHECK_FALSE(load(json.dump()).document);
 }

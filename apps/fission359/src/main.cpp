@@ -52,6 +52,7 @@
 #include "fission/services/browser_files.h"
 #include "fission/services/log.h"
 #include "fission/services/platform.h"
+#include "fission/services/printer_profiles.h"
 #include "fission/services/recent_files.h"
 #include "fission/services/recovery_store.h"
 #include "fission/services/settings.h"
@@ -546,7 +547,13 @@ int main(int argc, char* argv[]) {
     // The one sketch solver of the application: the document model and its engine use it.
     std::shared_ptr<const fission::geo::SketchSolver> sketchSolver =
         fission::geo::sketch::makePlaneGcsSolver();
+    // The printers: the shipped ones plus the person's own (a folder in the data folder, in the
+    // browser kept in the browser's storage like the recovery files).
+    fission::services::PrinterProfiles printerProfiles(
+        dataFolder.isEmpty() ? fission::services::PrinterProfiles::defaultUserFolder()
+                             : dataFolder + QStringLiteral("/printers"));
     fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver);
+    documentModel.setPrinterProfiles(&printerProfiles);
     documentModel.setNumbers(&numbers);
     documentModel.addDemoBox();
     // On the desktop the first frame shows the box at once. In the browser the main thread must

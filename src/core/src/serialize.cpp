@@ -598,6 +598,13 @@ DocumentSettings settingsFrom(const Json& json, const std::string& path, Problem
         entry.finish();
         settings.palette.push_back(std::move(parsed));
     }
+    // Format 6 (AP-3.1): the id of the printer profile; absent in older files.
+    if (const Json* printer = reader.optionalField("printerId")) {
+        if (!printer->is_string()) {
+            fail(LoadProblemCode::wrongType, reader.path("printerId"));
+        }
+        settings.printerId = printer->get<std::string>();
+    }
     reader.finish();
     return settings;
 }
@@ -736,11 +743,14 @@ std::string toJson(const Document& document) {
         palette.push_back(
             {{"key", entry.key}, {"color", hexOf(entry.color)}, {"custom", entry.custom}});
     }
+    Json settings = {{"defaultUnitMillimetres", document.settings().defaultUnitMillimetres},
+                     {"palette", std::move(palette)}};
+    if (!document.settings().printerId.empty()) {
+        settings["printerId"] = document.settings().printerId;
+    }
     Json root = {{"formatVersion", currentFormatVersion},
                  {"title", document.title},
-                 {"settings",
-                  {{"defaultUnitMillimetres", document.settings().defaultUnitMillimetres},
-                   {"palette", std::move(palette)}}},
+                 {"settings", std::move(settings)},
                  {"parameters", std::move(parameters)},
                  {"features", std::move(features)},
                  {"bodies", std::move(bodies)},
@@ -757,6 +767,7 @@ LoadResult fromJson(std::string_view text) {
     // missing field means not linked, so there is nothing to rewrite either.
     // Version 4 -> 5 (AP-2.2): a sketch carries `measures` next to `rules`; a sketch that has
     // `rules` but no `measures` gets an empty list.
+    // Version 5 -> 6 (AP-3.1): the settings may carry `printerId`; a missing field means none.
     static const MigrationTable builtIn = {
         {1,
          [](Json& root) {
@@ -772,7 +783,8 @@ LoadResult fromJson(std::string_view text) {
          }},
         {2, [](Json&) {}},
         {3, [](Json&) {}},
-        {4, [](Json& root) {
+        {4,
+         [](Json& root) {
              const auto features = root.find("features");
              if (features == root.end() || !features->is_array()) {
                  return;
@@ -789,7 +801,8 @@ LoadResult fromJson(std::string_view text) {
                      (*sketch)["measures"] = Json::array();
                  }
              }
-         }}};
+         }},
+        {5, [](Json&) {}}};
     return read(text, builtIn, currentFormatVersion);
 }
 

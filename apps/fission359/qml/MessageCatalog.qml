@@ -55,6 +55,7 @@ QtObject {
         "damaged": { card: true, buttons: ["openanyway", "cancel"] },
         "cannotWrite": { card: true, buttons: ["saveas", "ok"] },
         "newerFormat": { card: true, buttons: ["saveas", "ok"] },
+        "printerMissing": { card: false, buttons: [] },
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
         "documentUnreadable": { card: false, buttons: [] },
@@ -153,6 +154,8 @@ QtObject {
             return qsTr("The project could not be saved. Your work is still open. Is the folder writable and the disk not full?")
         case "newerFormat":
             return qsTr("This file was made with a newer Fission359 and is opened as far as this version understands it. To keep the original safe, save it under a new name.")
+        case "printerMissing":
+            return qsTr("The printer this project was made for is not on this computer. The print bed of your chosen printer is shown.")
         case "unsavedWork":
             return qsTr("This project has not been saved yet. Save it first, then your work is safe.")
         case "notAFissionFile":

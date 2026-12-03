@@ -507,6 +507,7 @@ bool FileController::openFrom(const QUrl& url, bool openDamaged) {
                                        [](const io::FileProblem& problem) {
                                            return problem.code == io::FileProblemCode::newerFormat;
                                        });
+    const QString namedPrinter = QString::fromStdString(result.document->settings().printerId);
     if (!placeDocument(std::move(*result.document), fromNewer ? QString() : path,
                        fromNewer ? QString() : QString::fromStdString(result.info.created),
                        false)) {
@@ -521,6 +522,11 @@ bool FileController::openFrom(const QUrl& url, bool openDamaged) {
             problem.code == io::FileProblemCode::damaged) {
             emit fileProblem(codeOf(problem.code), path);
         }
+    }
+    // The project names a printer this computer does not know (a file from another computer):
+    // a hint, no dialog; the chosen printer's bed stays.
+    if (!namedPrinter.isEmpty() && !m_model->knowsPrinter(namedPrinter)) {
+        emit fileProblem(QStringLiteral("printerMissing"), path);
     }
     emit opened(path);
     return true;

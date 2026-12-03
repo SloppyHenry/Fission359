@@ -1,0 +1,18 @@
+{
+  "id": "bambu-a1-mini",
+  "brand": "Bambu Lab",
+  "model": "A1 mini",
+  "bed": {
+    "x": 180,
+    "y": 180,
+    "z": 180
+  },
+  "nozzle": 0.4,
+  "layerHeight": 0.2,
+  "minWall": 0.8,
+  "holeCorrection": 0.2,
+  "clearance": 0.2,
+  "colours": 4,
+  "slicer": "bambu",
+  "source": "https://bambulab.com/en/a1-mini"
+}
