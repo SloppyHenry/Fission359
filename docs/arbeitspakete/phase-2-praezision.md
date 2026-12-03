@@ -50,7 +50,7 @@
 ---
 
 ### AP-2.2 Skizzen-Regeln und Maße (Constraint-Solver)
-**Status:** in Arbeit (2.2a–d in main, zuletzt 2026-11-25, PR #113 und #148: Löser, Maße, Auto-Regeln, Live-Ziehen, Konflikthilfe; Prüfung der Akzeptanzkriterien offen) · **Größe:** XL · **Abhängigkeiten:** AP-2.1
+**Status:** in Arbeit (2.2a–d in main, zuletzt 2026-11-25, PR #113 und #148: Löser, Maße, Auto-Regeln, Live-Ziehen, Konflikthilfe; Akzeptanzkriterien 2026-12-03 mit Tests belegt) · **Größe:** XL · **Abhängigkeiten:** AP-2.1
 **Bauanleitung:** [anleitungen/AP-2.2.md](anleitungen/AP-2.2.md)
 
 > Vor dem Start in Teilpakete zerlegen (Solver-Anbindung, Auto-Regeln, Maße, Diagnose-UI).
@@ -64,9 +64,9 @@
 - Live-Lösen beim Ziehen (≥ 30 Hz bei 200 Elementen)
 
 **Akzeptanzkriterien:**
-- [ ] Nicht vollständig bestimmte Skizzen sind gültig und werden nie als Fehler dargestellt
-- [ ] Jeder Konflikt nennt die beteiligten Regeln und bietet ≥ 1 Lösung an
-- [ ] Solver-Tests: 50 Referenzskizzen konvergieren deterministisch
+- [x] Nicht vollständig bestimmte Skizzen sind gültig und werden nie als Fehler dargestellt (`test_sketch_solver.cpp` „AP-2.2 criterion 1“ über alle unterbestimmten Referenzskizzen; `test_sketch_measures_ui.cpp` „not fully determined is no error“)
+- [x] Jeder Konflikt nennt die beteiligten Regeln und bietet ≥ 1 Lösung an (`test_sketch_solver.cpp` „criterion 2“: je Konflikt- und Doppel-Skizze ≥ 2 bzw. ≥ 1 genannte Regeln, das Entfernen einer davon löst; UI: „angle against a horizontal line“)
+- [x] Solver-Tests: 56 Referenzskizzen konvergieren deterministisch (`Reference sketches solve the same way every time`)
 
 ---
 
