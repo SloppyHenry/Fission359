@@ -21,6 +21,13 @@ AP-2.4 (Fläche versetzen), AP-3.1 (Profilwerte).
    maßhaltig (Spiel immer im aufnehmenden Teil). Der Assistent erkennt „aufnehmend“
    (Fläche zeigt nach innen / konkav) und fragt nur, wenn unklar.
 
+## Festlegungen (2026-12-03, Umsetzung)
+1. Werte je Art, als Vielfaches des Spiels s (Standard 0,2 mm, **Luft je Seite**): locker 2 s, Steckpassung s, Presspassung −0,25 s (0,05 mm zu eng), Drehpassung 1,5 s. Tabelle: `src/features/include/fission/features/fit_tables.h`.
+2. Das **aufnehmende** Teil wird verändert (Flächen weichen vom Material zurück, `offsetFaces` mit Distanz −Faktor·s); das eingesteckte bleibt maßhaltig. Die Flächen wählt man selbst (kein Erkennen).
+3. Feature-Typ `fit`: Verweis `faces`, Wort `fitKind` (loose/snap/press/turn), Zahl `clearance` (0 bis 0,5 mm). Das Spiel ist ein eigener Wert mit Standard 0,2; sobald die Druckerprofile (AP-3.1) in main sind, wird der Standard daraus gelesen (offen).
+4. Kalibrierteil: Platte 84×20×4 mit fünf Löchern Ø 10 + 2·(0,10 … 0,30) und ein **Kamm** (Träger 84×14×2 mit fünf Stiften Ø 10 in gleicher Reihenfolge), damit nichts vertauscht wird und keine Beschriftung (AP-4.4) nötig ist.
+5. Noch offen: Abstandsmessung nach dem Anwenden („Luft 0,20 mm“, AP-2.11), Beispieldatei `box-mit-deckel.fission`, Abnahme durch Druck.
+
 ## Schritte
 1. Feature-Typ `fit`: Eingänge zwei Körper, `refs["faces"]` (Kontaktflächen des aufnehmenden Teils), Wort `kind`, Wert `clearance` (Ausdruck,
    Standard aus Profil × Faktor). Wirkung: `offsetFaces` (AP-2.4) der gewählten Flächen um die Hälfte bzw. das volle Spiel (je nach Geometrie:

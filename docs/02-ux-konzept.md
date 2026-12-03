@@ -346,6 +346,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Offset | Versetzen | Offset | Parallel verschieben |
 | Draft | Schräge | Taper Face | Fläche leicht neigen |
 | Clearance | Spiel | Play / Gap | Luft zwischen Teilen, damit sie passen |
+| Fit | Passung | Fit | Wie zwei Teile zusammensitzen: locker, Steckpassung, Presspassung, Drehpassung (AP-3.3) |
 | Emboss / Deboss | Prägen / Gravieren | Emboss / Engrave | Erhaben / vertieft |
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |

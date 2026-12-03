@@ -106,6 +106,15 @@ Rectangle {
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
     readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
     readonly property bool isThread: threadSizeText !== undefined
+    // A fit step (AP-3.3): the kind of fit is chosen with buttons.
+    readonly property var fitKindText: stepTexts.find(t => t.name === "fitKind")
+    readonly property bool isFit: fitKindText !== undefined
+    readonly property var fitKinds: [
+        { word: "loose", label: qsTr("Loose") },
+        { word: "snap", label: qsTr("Snap fit") },
+        { word: "press", label: qsTr("Press fit") },
+        { word: "turn", label: qsTr("Turn fit") }
+    ]
     // What the numbers of the step say: { size, kind }, size is "" when they match no table row.
     property var holeScrew: ({ size: "", kind: "plain" })
     readonly property string drillKind: holeScrew.kind
@@ -826,6 +835,58 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     color: Theme.fg2
                     text: qsTr("A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.")
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isFit
+                heading: qsTr("Kind of fit")
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.fitKinds
+
+                        delegate: AbstractButton {
+                            id: fitButton
+
+                            required property var modelData
+
+                            objectName: "fitKind" + modelData.word
+                            height: 28
+                            implicitWidth: fitLabel.implicitWidth + 14
+                            checkable: true
+                            checked: root.isFit && root.fitKindText.value === modelData.word
+                            hoverEnabled: true
+                            Accessible.name: modelData.label
+                            onClicked: root.textCommitted("fitKind", modelData.word)
+
+                            contentItem: Txt {
+                                id: fitLabel
+
+                                text: fitButton.modelData.label
+                                color: fitButton.checked ? Theme.fg : Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: fitButton.checked ? Theme.accentSoft : (fitButton.hovered ? Theme.field : Theme.raise)
+                                border.width: 1
+                                border.color: fitButton.checked ? Theme.accentLine : Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.")
                 }
             }
 

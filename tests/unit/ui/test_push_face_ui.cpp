@@ -572,3 +572,44 @@ TEST_CASE("helper plane use: the export ignores helper planes and sketches on th
     f.model->waitForCalculation();
     CHECK(f.model->exportBodies({}).size() == bodies);
 }
+
+TEST_CASE("fit: one step, one undo, bad requests change nothing", "[ui][faces][fit]") {
+    Pull f;
+    const int before = f.model->historyPosition();
+    CHECK(f.model->applyFit(f.body, {1}, QStringLiteral("tight"), 0.0).isEmpty());
+    CHECK(f.model->applyFit(f.body, {}, QStringLiteral("snap"), 0.0).isEmpty());
+    CHECK(f.model->applyFit(QStringLiteral("nobody"), {1}, QStringLiteral("snap"), 0.0).isEmpty());
+    CHECK(f.model->historyPosition() == before);
+    const QString made = f.model->applyFit(f.body, {1}, QStringLiteral("snap"), 0.0);
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.step(1).value("type").toString() == "fit");
+    CHECK(f.step(1).value("state").toString() == "ok");
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->recipe().size() == 1);
+}
+
+TEST_CASE("fit: the calibration part is one step with two clean bodies", "[ui][fit]") {
+    Pull f;
+    const int before = f.model->historyPosition();
+    const QStringList parts = f.model->addFitTestParts();
+    REQUIRE(parts.size() == 2);
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    for (int i = 0; i < f.model->recipe().size(); ++i) {
+        INFO("step " << i << " " << f.step(i).value("type").toString().toStdString() << " "
+                     << f.step(i).value("state").toString().toStdString());
+        CHECK(f.step(i).value("state").toString() == "ok");
+    }
+    for (const QString& id : parts) {
+        const auto found = f.model->result()->bodies.find(fission::core::BodyId{id.toStdString()});
+        REQUIRE(found != f.model->result()->bodies.end());
+        const fission::geo::SolidReport report = f.kernel->measure(found->second.solid);
+        CHECK(report.valid);
+    }
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->recipe().size() == 1);
+}

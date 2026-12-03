@@ -23,6 +23,7 @@ std::unique_ptr<const core::FeatureType> makePushFaceType();
 std::unique_ptr<const core::FeatureType> makeStretchType();
 std::unique_ptr<const core::FeatureType> makeRemoveFacesType();
 std::unique_ptr<const core::FeatureType> makeOffsetFacesType();
+std::unique_ptr<const core::FeatureType> makeFitType();
 std::unique_ptr<const core::FeatureType> makeTiltFaceType();
 std::unique_ptr<const core::FeatureType> makeShellType();
 std::unique_ptr<const core::FeatureType> makeDraftType();
@@ -53,6 +54,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeStretchType());
     registry.add(detail::makeRemoveFacesType());
     registry.add(detail::makeOffsetFacesType());
+    registry.add(detail::makeFitType());
     registry.add(detail::makeTiltFaceType());
     registry.add(detail::makeShellType());
     registry.add(detail::makeDraftType());

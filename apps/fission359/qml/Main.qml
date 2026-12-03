@@ -186,6 +186,8 @@ Window {
             { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
             { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
             { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+            { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
+            { id: "fitTest", text: qsTr("Test the fit…"), enabled: true },
             { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
             { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
@@ -712,6 +714,8 @@ Window {
         case "pushFace": pushFaceChosen(); break
         case "tiltFace": tiltFaceChosen(); break
         case "removeFaces": removeFacesChosen(); break
+        case "fit": fitChosen(); break
+        case "fitTest": fitTestParts(); break
         case "offsetFaces": offsetFacesChosen(); break
         case "helperPlane": helperPlaneChosen(); break
         case "patternLinear": patternChosen("linear"); break
@@ -918,6 +922,30 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Faces moved by 0.2 mm. Type another distance in the panel."))
+    }
+
+    // Gives the chosen faces of the receiving part air (AP-3.3): a snap fit with 0.2 mm play to
+    // start with; the kind and the play are changed in the panel.
+    function fitChosen() {
+        const faces = chosenFaceItems()
+        if (faces.length === 0) { return }
+        const made = DocumentModel.applyFit(faces[0].body, faces.map(item => item.number), "snap", 0)
+        if (made === "") {
+            showHint(qsTr("A fit cannot be made on these faces: they may be part of another body, or curved in a way that is not supported yet."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(qsTr("Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel."))
+    }
+
+    // The calibration part: a plate with five holes and a comb of five pins.
+    function fitTestParts() {
+        const made = DocumentModel.addFitTestParts()
+        if (made.length === 0) { return }
+        root.flyout = ""
+        Selection.chooseBodies(made)
+        showHint(qsTr("Print both parts, push the pins into the holes from left to right (0.10 to 0.30 mm). The first fit that holds and can still be pulled out gives your play: type it as the play of a fit."))
     }
 
     // A helper plane 10 mm from the chosen flat face, or from the ground without one (AP-2.12c).
@@ -2500,6 +2528,7 @@ Window {
         if (type === "stretch") { return qsTr("Stretching") }
         if (type === "removeFaces") { return qsTr("Removing faces") }
         if (type === "offsetFaces") { return qsTr("Moving faces") }
+        if (type === "fit") { return qsTr("Making a fit") }
         if (type === "tiltFace") { return qsTr("Tilting a face") }
         if (type === "hole") { return qsTr("Drilling a hole") }
         if (type === "thread") { return qsTr("Cutting a thread") }
@@ -2614,6 +2643,8 @@ Window {
         case "stretchBody": return qsTr("Body stretched")
         case "removeFaces": return qsTr("%n face(s) removed", "", Number(step.count))
         case "offsetFaces": return qsTr("%n face(s) moved", "", Number(step.count))
+        case "applyFit": return qsTr("Fit made")
+        case "addFitTestParts": return qsTr("Fit test parts added")
         case "tiltFace": return qsTr("Face tilted")
         case "helperPlane": return qsTr("Helper plane added")
         case "setDatum": return qsTr("Plane changed")
@@ -2709,6 +2740,7 @@ Window {
         case "extrude":
         case "stretch":
         case "offsetFaces":
+        case "fit":
         case "tiltFace": return "move"
         case "removeFaces": return "scissors"
         case "shell":

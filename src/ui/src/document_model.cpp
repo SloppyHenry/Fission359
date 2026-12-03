@@ -35,6 +35,7 @@
 #include "fission/core/version.h"
 #include "fission/features/builtin.h"
 #include "fission/features/draft_neutral.h"
+#include "fission/features/fit_tables.h"
 #include "fission/features/hole_tables.h"
 #include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
@@ -1036,8 +1037,8 @@ void DocumentModel::rebuildLists() {
             (type == "combine" || type == "place" || type == "split" || type == "fillet" ||
              type == "chamfer" || type == "pushFace" || type == "stretch" ||
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
-             type == "hole" || type == "thread" || type == "shell" || type == "draft" ||
-             type == "pattern" || type == "mirror") &&
+             type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
+             type == "draft" || type == "pattern" || type == "mirror") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             const Origin& started = origin.at(maker->inputs.front().value);
@@ -1253,7 +1254,7 @@ QVariantList DocumentModel::buildStepTexts() const {
             : spec.name == "keepTools" || spec.name == "fuzzy" || spec.name == "shown"
                 ? QStringLiteral("flag")
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
-                    spec.name == "threadSize" ||
+                    spec.name == "threadSize" || spec.name == "fitKind" ||
                     (feature.type == "pattern" && spec.name == "skip") || spec.name == "sketch" ||
                     spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -6448,6 +6449,107 @@ QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
                        {{"threadSize", size}});
 }
 
+QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceNumbers,
+                                const QString& kind, double clearance) {
+    if (features::findFitKind(kind.toStdString()) == nullptr) {
+        return {};
+    }
+    std::vector<std::uint32_t> numbers;
+    for (const QVariant& number : faceNumbers) {
+        numbers.push_back(number.toUInt());
+    }
+    const double play = clearance > 0.0 ? clearance : features::kFitClearance;
+    return addFaceStep(bodyId, "fit", numbers, "faces", {{"clearance", play}}, "applyFit", false,
+                       {{"fitKind", kind.toStdString()}});
+}
+
+QStringList DocumentModel::addFitTestParts() {
+    const auto draftOf = [&](const char* type, const std::map<std::string, std::string>& values) {
+        core::FeatureDraft draft = core::defaultDraft(*m_registry.find(type));
+        for (const auto& [name, text] : values) {
+            draft.params.at(name).expression = text;
+        }
+        return draft;
+    };
+    constexpr double pitch = 16.0;
+    m_history.beginTransaction({"addFitTestParts", {}});
+    const auto fail = [&]() {
+        m_history.cancelTransaction();
+        return QStringList{};
+    };
+    const auto bodyOfStep = [&](const std::optional<core::FeatureId>& id) -> const core::BodyId* {
+        const core::Feature* f = id ? m_history.document().findFeature(*id) : nullptr;
+        return f != nullptr && !f->outputs.empty() ? &f->outputs.front() : nullptr;
+    };
+    const auto plate = m_history.addFeature(draftOf(
+        "box", {{"width", "84"}, {"depth", "20"}, {"height", "4"}, {"x", "0"}, {"y", "0"}}));
+    const core::BodyId* plateBody = bodyOfStep(plate);
+    if (plateBody == nullptr) {
+        return fail();
+    }
+    const core::BodyId plateId = *plateBody;
+    std::vector<core::BodyId> cuts{plateId};
+    const auto at = [](int i) { return digits((i - 2) * pitch); };
+    int i = 0;
+    for (const double step : features::kCalibrationSteps) {
+        const auto tool = m_history.addFeature(draftOf("cylinder", {{"radius", digits(5.0 + step)},
+                                                                    {"height", "12"},
+                                                                    {"x", at(i)},
+                                                                    {"y", "0"},
+                                                                    {"z", "-4"}}));
+        const core::BodyId* toolBody = bodyOfStep(tool);
+        if (toolBody == nullptr) {
+            return fail();
+        }
+        cuts.push_back(*toolBody);
+        ++i;
+    }
+    core::FeatureDraft cut = core::defaultDraft(*m_registry.find("combine"));
+    cut.texts["mode"] = "subtract";
+    cut.inputs = cuts;
+    cut.newBodies = 1;
+    const auto drilled = m_history.addFeature(std::move(cut));
+    const core::BodyId* drilledBody = bodyOfStep(drilled);
+    if (drilledBody == nullptr) {
+        return fail();
+    }
+    const core::BodyId drilledId = *drilledBody;
+    // The comb: a strip as carrier with five pins of 10 mm, in the order of the holes.
+    const auto strip = m_history.addFeature(draftOf(
+        "box", {{"width", "84"}, {"depth", "14"}, {"height", "2"}, {"x", "0"}, {"y", "40"}}));
+    const core::BodyId* stripBody = bodyOfStep(strip);
+    if (stripBody == nullptr) {
+        return fail();
+    }
+    std::vector<core::BodyId> parts{*stripBody};
+    for (int k = 0; k < 5; ++k) {
+        const auto pin = m_history.addFeature(
+            draftOf("cylinder",
+                    {{"radius", "5"}, {"height", "6.5"}, {"x", at(k)}, {"y", "40"}, {"z", "1.5"}}));
+        const core::BodyId* pinBody = bodyOfStep(pin);
+        if (pinBody == nullptr) {
+            return fail();
+        }
+        parts.push_back(*pinBody);
+    }
+    core::FeatureDraft join = core::defaultDraft(*m_registry.find("combine"));
+    join.texts["mode"] = "merge";
+    join.inputs = parts;
+    join.newBodies = 1;
+    const auto comb = m_history.addFeature(std::move(join));
+    const core::BodyId* combBody = bodyOfStep(comb);
+    if (combBody == nullptr) {
+        return fail();
+    }
+    m_history.execute(core::makeSetBodyName(drilledId, tr("Fit test plate").toStdString()));
+    m_history.execute(core::makeSetBodyName(*combBody, tr("Fit test pins").toStdString()));
+    const core::BodyId combId = *combBody;
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    return {toQString(drilledId.value), toQString(combId.value)};
+}
+
 namespace {
 
 /// What a hole of one kind takes from the table row of a screw (AP-2.7c, decision 4): the word of
@@ -6931,7 +7033,7 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
                               type == "fillet" || type == "chamfer" || type == "pushFace" ||
                               type == "stretch" || type == "removeFaces" || type == "offsetFaces" ||
                               type == "tiltFace" || type == "hole" || type == "thread" ||
-                              type == "shell" || type == "draft";
+                              type == "fit" || type == "shell" || type == "draft";
         anchor[QStringLiteral("arrow")] = combined && !m_history.document().consumerOf(body->id);
     } catch (const geo::GeometryError&) {
         anchor[QStringLiteral("valid")] = false;

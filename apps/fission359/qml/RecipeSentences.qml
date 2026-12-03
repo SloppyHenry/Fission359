@@ -149,6 +149,11 @@ QtObject {
         if (step.type === "removeFaces" && v.length === 1) {
             return qsTr("Removed %n face(s)", "", v[0])
         }
+        if (step.type === "fit" && v.length === 1) {
+            const kind = step.texts && step.texts.fitKind ? step.texts.fitKind : "snap"
+            const names = { loose: qsTr("Loose fit"), snap: qsTr("Snap fit"), press: qsTr("Press fit"), turn: qsTr("Turn fit") }
+            return qsTr("%1: play %2 mm").arg(names[kind] || kind).arg(len(v[0]))
+        }
         if (step.type === "offsetFaces" && v.length === 2) {
             return v[1] >= 0 ? qsTr("Moved %n face(s) out by %1 mm", "", v[0]).arg(len(v[1]))
                              : qsTr("Moved %n face(s) in by %1 mm", "", v[0]).arg(len(-v[1]))
@@ -219,7 +224,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)
