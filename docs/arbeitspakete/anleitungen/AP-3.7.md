@@ -45,3 +45,4 @@ So probierst du es aus: Quader 400 mm lang → Druckcheck rot „passt nicht auf
 
 ## Nicht tun
 Keine Teilung entlang freier Kurven. Keine Puzzle-Verbinder.
+7. Magnet-Voreinstellungen (6×2, 8×3, 10×3 mm): Knöpfe neben „Stiftlöcher“ setzen Durchmesser und Gesamttiefe (zwei Magnete, je einer pro Teil). Schwalbenschwanz und Platten-Export bleiben offen (Platten-Export hängt an AP-3.8).

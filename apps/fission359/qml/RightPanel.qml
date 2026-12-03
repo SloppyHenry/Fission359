@@ -882,6 +882,49 @@ Rectangle {
                     }
                 }
 
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    visible: root.connectorText.value === "pinHoles"
+
+                    Repeater {
+                        model: [[6, 2], [8, 3], [10, 3]]
+
+                        delegate: AbstractButton {
+                            id: magnetButton
+
+                            required property var modelData
+
+                            objectName: "magnet" + modelData[0] + "x" + modelData[1]
+                            height: 28
+                            implicitWidth: magnetLabel.implicitWidth + 14
+                            hoverEnabled: true
+                            Accessible.name: magnetLabel.text
+                            onClicked: {
+                                root.valueCommitted("pegDiameter", String(modelData[0]));
+                                // A magnet in each part: the holes together are twice as deep.
+                                root.valueCommitted("pegLength", String(2 * modelData[1]));
+                            }
+
+                            contentItem: Txt {
+                                id: magnetLabel
+
+                                text: qsTr("Magnet %1 × %2 mm").arg(magnetButton.modelData[0]).arg(magnetButton.modelData[1])
+                                color: Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: magnetButton.hovered ? Theme.field : Theme.raise
+                                border.width: 1
+                                border.color: Theme.line2
+                            }
+                        }
+                    }
+                }
+
                 Txt {
                     width: parent.width
                     wrapMode: Text.WordWrap

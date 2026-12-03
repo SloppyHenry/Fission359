@@ -5833,7 +5833,7 @@
         <translation>Cut across</translation>
     </message>
     <message>
-        <location line="+871"/>
+        <location line="+914"/>
         <source>Hole</source>
         <translation>Hole</translation>
     </message>
@@ -5863,7 +5863,7 @@
         <translation>Text</translation>
     </message>
     <message numerus="yes">
-        <location line="-697"/>
+        <location line="-740"/>
         <source>%n body(ies) selected</source>
         <translation>
             <numerusform>%n body selected</numerusform>
@@ -5886,7 +5886,7 @@
         <translation>Colour</translation>
     </message>
     <message>
-        <location line="+679"/>
+        <location line="+722"/>
         <source>Words</source>
         <translation>Words</translation>
     </message>
@@ -5906,13 +5906,13 @@
         <translation>Italic</translation>
     </message>
     <message>
-        <location line="-693"/>
-        <location line="+738"/>
+        <location line="-736"/>
+        <location line="+781"/>
         <source>Size</source>
         <translation>Size</translation>
     </message>
     <message numerus="yes">
-        <location line="-1087"/>
+        <location line="-1130"/>
         <source>Sketch %1 – %n line(s)</source>
         <translation>
             <numerusform>Sketch %1 – %n line</numerusform>
@@ -5996,7 +5996,7 @@
         <translation>The slicer uses less: infill and walls decide the real weight.</translation>
     </message>
     <message>
-        <location line="+658"/>
+        <location line="+701"/>
         <source>Neutral plane</source>
         <translation>Neutral plane</translation>
     </message>
@@ -6031,7 +6031,7 @@
         <translation>Back to the bottom</translation>
     </message>
     <message>
-        <location line="-674"/>
+        <location line="-717"/>
         <location line="+4"/>
         <source>Plane</source>
         <translation>Plane</translation>
@@ -6150,7 +6150,12 @@
         <translation>Join the parts</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+69"/>
+        <source>Magnet %1 × %2 mm</source>
+        <translation>Magnet %1 × %2 mm</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</source>
         <translation>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</translation>
     </message>
@@ -6332,7 +6337,7 @@
         <translation>Yellow</translation>
     </message>
     <message>
-        <location line="-895"/>
+        <location line="-938"/>
         <source>Helper plane</source>
         <translation>Helper plane</translation>
     </message>
@@ -6342,7 +6347,7 @@
         <translation>Show the plane in the view</translation>
     </message>
     <message>
-        <location line="+164"/>
+        <location line="+207"/>
         <source>What is the hole for?</source>
         <translation>What is the hole for?</translation>
     </message>
@@ -6377,7 +6382,7 @@
         <translation>Pull</translation>
     </message>
     <message>
-        <location line="-900"/>
+        <location line="-943"/>
         <source>What the pull does</source>
         <translation>What the pull does</translation>
     </message>
@@ -6402,7 +6407,7 @@
         <translation>Makes a new body</translation>
     </message>
     <message>
-        <location line="+916"/>
+        <location line="+959"/>
         <source>All the way through the body</source>
         <translation>All the way through the body</translation>
     </message>
@@ -6412,7 +6417,7 @@
         <translation>Up to the face %1 mm away</translation>
     </message>
     <message>
-        <location line="-481"/>
+        <location line="-524"/>
         <source>Turn</source>
         <translation>Turn</translation>
     </message>
@@ -8072,7 +8077,7 @@
 <context>
     <name>fission::ui::DocumentModel</name>
     <message>
-        <location filename="../../../src/ui/src/document_model.cpp" line="+6596"/>
+        <location filename="../../../src/ui/src/document_model.cpp" line="+6597"/>
         <source>Fit test plate</source>
         <translation>Fit test plate</translation>
     </message>
