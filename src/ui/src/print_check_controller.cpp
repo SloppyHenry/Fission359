@@ -311,7 +311,7 @@ void PrintCheckController::run() {
             return severityRank(a.severity) < severityRank(b.severity);
         });
         QMetaObject::invokeMethod(
-            qApp,
+            QCoreApplication::instance(),
             [self, generation,
              result = std::shared_ptr<const Result>(std::move(result))]() mutable {
                 if (self) {
