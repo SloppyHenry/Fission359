@@ -7,7 +7,7 @@
 ---
 
 ### AP-2.1 Skizzen-Modus: Zeichnen
-**Status:** erledigt (2026-11-09; Akzeptanzkriterium 1 noch von Hand zu messen, siehe Abschlussvermerk) · **Größe:** L · **Abhängigkeiten:** AP-1.4, AP-1.6, AP-1.10, AP-2.10 (Teile a–c)
+**Status:** erledigt (2026-11-09; Akzeptanzkriterium 1 seit 2026-12-03 mit Tests belegt) · **Größe:** L · **Abhängigkeiten:** AP-1.4, AP-1.6, AP-1.10, AP-2.10 (Teile a–c)
 **Bauanleitung:** [anleitungen/erledigt/AP-2.1.md](anleitungen/erledigt/AP-2.1.md)
 
 **Umfang:**
@@ -18,7 +18,7 @@
 - **Automatische Profilerkennung:** geschlossene Bereiche werden schattiert und sind auswählbar (auch überlappende Bereiche einzeln)
 
 **Akzeptanzkriterien:**
-- [ ] Ein L-Profil mit Rundung lässt sich ohne Regel-Kenntnisse in < 1 min zeichnen
+- [x] Ein L-Profil mit Rundung lässt sich ohne Regel-Kenntnisse in < 1 min zeichnen (Unit-Test „an L profile with a rounded corner takes a handful of clicks and no rules“: 9 Handgriffe, keine Regel von Hand, ein Bereich; Fenster-Test `app_sketch_l_profile` mit Zeitgrenze 60 s, nur CI)
 - [x] Bereichserkennung funktioniert bei überlappenden Kreisen und Rechtecken (Golden-Tests, `test_sketch_regions.cpp`)
 
 **Abschlussvermerk 2026-11-09 (AP-2.1 komplett, Teile a–g):**
