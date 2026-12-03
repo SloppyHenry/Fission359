@@ -71,7 +71,7 @@
 ---
 
 ### AP-2.3 Aus Skizzen werden Körper
-**Status:** in Arbeit (Ziehen und Drehkörper in main seit 2026-11-25, PR #134 und #145; offen: Entlang Pfad, Übergang, Pfeil-Griff ohne Werkzeugwahl, Achse des Drehkörpers wählen) · **Größe:** L · **Abhängigkeiten:** AP-2.2, AP-2.10, AP-1.7
+**Status:** in Arbeit (Ziehen und Drehkörper in main seit 2026-11-25, PR #134 und #145; Entlang Pfad und Übergang seit 2026-12-01, PR #153 und #154; offen: Pfeil-Griff ohne Werkzeugwahl, Achse des Drehkörpers wählen) · **Größe:** L · **Abhängigkeiten:** AP-2.2, AP-2.10, AP-1.7
 **Bauanleitung:** [anleitungen/AP-2.3.md](anleitungen/AP-2.3.md)
 
 **Umfang:**
@@ -107,7 +107,7 @@
 ---
 
 ### AP-2.5 Abrunden und Abschrägen
-**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #97; Teil 2 vom 2026-11-30: 20 Fälle, Namens-Szenarien, Fase mit Winkel, Kanten ändern; offen: variabler Radius, Ziehen aus dem Hover-Knopf) · **Größe:** L · **Abhängigkeiten:** AP-2.10 (Basis)
+**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #97; Teil 2 vom 2026-11-30: 20 Fälle, Namens-Szenarien, Fase mit Winkel, Kanten ändern, in main seit 2026-12-01, PR #156; offen: variabler Radius, Ziehen aus dem Hover-Knopf) · **Größe:** L · **Abhängigkeiten:** AP-2.10 (Basis)
 **Bauanleitung:** [anleitungen/AP-2.5.md](anleitungen/AP-2.5.md)
 
 **Umfang:**
