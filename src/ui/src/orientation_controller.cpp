@@ -170,7 +170,7 @@ void OrientationController::run(const QString& bodyId) {
             qWarning("print orientation: %s", error.what());
         }
         QMetaObject::invokeMethod(
-            qApp,
+            QCoreApplication::instance(),
             [self, generation,
              result = std::shared_ptr<const Result>(std::move(result))]() mutable {
                 if (self) {
