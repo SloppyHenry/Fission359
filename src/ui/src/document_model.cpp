@@ -6421,10 +6421,35 @@ QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
     } catch (const geo::GeometryError&) {
         return {};
     }
-    return addFaceStep(
-        bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face",
-        {{"diameter", 3.4}, {"depth", 10.0}, {"correction", currentPrinter().holeCorrection}},
-        "drillHole");
+    // Where the grips of the hole stand: the middle of the face and its two ways (as the step
+    // itself works them out from the face).
+    std::map<std::string, double> values{
+        {"diameter", 3.4}, {"depth", 10.0}, {"correction", currentPrinter().holeCorrection}};
+    try {
+        const geo::FlatFace face =
+            m_kernel->flatFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const auto put = [&values](const std::string& prefix, const geo::Point3d& p) {
+            values[prefix + "X"] = p.x;
+            values[prefix + "Y"] = p.y;
+            values[prefix + "Z"] = p.z;
+        };
+        put("anchor", plane.origin());
+        const auto way = [&values](const char letter, const geo::Point3d& p) {
+            const std::string prefix = std::string("anchor") + letter;
+            values[prefix + "x"] = p.x;
+            values[prefix + "y"] = p.y;
+            values[prefix + "z"] = p.z;
+        };
+        way('D', face.normal);
+        way('U', plane.uAxis());
+        way('V', plane.vAxis());
+    } catch (const geo::GeometryError&) {
+        // No grips then: the hole itself is still made.
+    }
+    return addFaceStep(bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face", values,
+                       "drillHole");
 }
 
 QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
