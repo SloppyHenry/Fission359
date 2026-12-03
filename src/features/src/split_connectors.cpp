@@ -7,7 +7,10 @@
 #include <vector>
 
 #include "fission/geo/error.h"
+#include "fission/geo/extrude.h"
 #include "fission/geo/rotation.h"
+#include "fission/geo/sketch_edge.h"
+#include "fission/geo/sketch_intersections.h"
 
 namespace fission::features {
 
@@ -27,6 +30,43 @@ geo::NamedSolid cylinderAlong(const geo::GeometryKernel& kernel, int axis, doubl
         return kernel.translate(tool, {c1, from, c2});
     }
     return kernel.translate(tool, {c1, c2, from});
+}
+
+// A peg with a trapezoid section across the cut: `size` wide on its far side, 60 % of that on
+// the near side and `size` deep; `grow` makes it larger on every side (the hole). It reaches
+// from `from` to `to` along `axis`, its middle at (c1, c2).
+geo::NamedSolid dovetailAlong(const geo::GeometryKernel& kernel, int axis, double size, double grow,
+                              double from, double to, double c1, double c2) {
+    // Sketch coordinates (a, b) and the frame whose normal u x v points along the axis.
+    geo::SketchFrame frame;
+    double a = c1;
+    double b = c2;
+    if (axis == 0) {
+        frame.origin = {from, 0, 0};
+        frame.u = {0, 1, 0};
+        frame.v = {0, 0, 1};
+    } else if (axis == 1) {
+        frame.origin = {0, from, 0};
+        frame.u = {0, 0, 1};
+        frame.v = {1, 0, 0};
+        a = c2;
+        b = c1;
+    } else {
+        frame.origin = {0, 0, from};
+    }
+    const double wide = size / 2.0 + grow;
+    const double narrow = 0.3 * size + grow;
+    const double half = size / 2.0 + grow;
+    const geo::Point2d p1{a - narrow, b - half};
+    const geo::Point2d p2{a + narrow, b - half};
+    const geo::Point2d p3{a + wide, b + half};
+    const geo::Point2d p4{a - wide, b + half};
+    std::vector<geo::SketchCurve> curves;
+    for (const auto& [from2, to2] : {std::pair{p1, p2}, {p2, p3}, {p3, p4}, {p4, p1}}) {
+        curves.push_back({geo::SketchCurveKind::line, {from2, to2}});
+    }
+    return kernel.extrudeRegion(curves, {a, b}, frame,
+                                {to - from, geo::ExtrudeExtent::distance, 0.0, {}});
 }
 
 void apply(const geo::GeometryKernel& kernel, geo::BooleanOp op, core::FeatureOutput& part,
@@ -65,6 +105,14 @@ void addConnectors(const geo::GeometryKernel& kernel, const geo::Bounds& box,
         const double rHole = r + spec.clearance;
         constexpr double kEmbed = 1.0; // reaches into the other side so that the cut is clean
         if (spec.pegs) {
+            if (spec.dovetail) {
+                solid.push_back(dovetailAlong(kernel, spec.axis, spec.diameter, 0.0,
+                                              spec.at - kEmbed, spec.at + spec.length, c1, c2));
+                upperHoles.push_back(dovetailAlong(kernel, spec.axis, spec.diameter, spec.clearance,
+                                                   spec.at - kEmbed,
+                                                   spec.at + spec.length + spec.clearance, c1, c2));
+                continue;
+            }
             solid.push_back(cylinderAlong(kernel, spec.axis, r, spec.at - kEmbed,
                                           spec.at + spec.length, c1, c2));
             upperHoles.push_back(cylinderAlong(kernel, spec.axis, rHole, spec.at - kEmbed,

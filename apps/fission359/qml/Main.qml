@@ -1707,6 +1707,7 @@ Window {
     property bool exportOnlyChosen: false
     property real exportChord: 0.01
     property real exportAngle: 5.0
+    property bool exportArrange: false
 
     FileDialog {
         id: exportDialog
@@ -1740,6 +1741,7 @@ Window {
         for (let i = 0; i < DocumentModel.bodies.length; ++i) {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
+        Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
                        root.exportChord, root.exportAngle)
@@ -1808,9 +1810,10 @@ Window {
         faceChosen: Selection.singleFaceChosen
         onCloseRequested: root.exportOpen = false
         chosenIds: root.chosenBodies
-        onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees) => {
+        onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees, arrange) => {
             root.exportChord = chordMm
             root.exportAngle = angleDegrees
+            root.exportArrange = arrange
             root.exportFormat = format
             root.exportQuality = quality
             root.exportOnlyChosen = onlyChosen

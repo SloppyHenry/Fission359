@@ -115,6 +115,15 @@ Rectangle {
         { word: "press", label: qsTr("Press fit") },
         { word: "turn", label: qsTr("Turn fit") }
     ]
+    // A split step (AP-3.7): how the parts are joined is chosen with buttons.
+    readonly property var connectorText: stepTexts.find(t => t.name === "connector")
+    readonly property bool isSplitConnector: connectorText !== undefined
+    readonly property var connectorKinds: [
+        { word: "none", label: qsTr("No connector") },
+        { word: "pegs", label: qsTr("Pegs") },
+        { word: "dovetail", label: qsTr("Dovetail") },
+        { word: "pinHoles", label: qsTr("Pin holes") }
+    ]
     // What the numbers of the step say: { size, kind }, size is "" when they match no table row.
     property var holeScrew: ({ size: "", kind: "plain" })
     readonly property string drillKind: holeScrew.kind

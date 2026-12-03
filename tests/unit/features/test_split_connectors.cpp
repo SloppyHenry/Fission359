@@ -143,10 +143,24 @@ TEST_CASE("split: no connector is the plain split, a bad connector is refused",
     REQUIRE(tooWide.state(big)->issue.has_value()); // 15 mm pegs do not fit a 20 mm side
 
     World odd;
-    const FeatureId unknown = bar(odd, "0", "0", "dovetail");
+    const FeatureId unknown = bar(odd, "0", "0", "zigzag");
     CHECK(odd.run().state(unknown)->status != FeatureStatus::ok);
 
     World count;
     const FeatureId five = bar(count, "0", "0", "pegs", {{"pegCount", "5"}});
     REQUIRE(count.run().state(five)->issue.has_value());
+}
+
+TEST_CASE("split with dovetails: a trapezoid peg into a slightly larger hole",
+          "[split][connectors][golden]") {
+    World world;
+    const FeatureId split = bar(world, "0", "0", "dovetail", {{"pegCount", "1"}});
+    const RecomputeResult result = world.run();
+    REQUIRE(result.state(split)->status == FeatureStatus::ok);
+    // Section of the peg: 6 wide far, 3.6 wide near, 6 deep = 28.8 mm2, 8 mm long.
+    const double peg = 0.5 * (6.0 + 3.6) * 6.0 * 8.0;
+    // The hole is 0.2 mm larger on every side and 0.2 mm deeper: 6.4 / 4.0 wide, 6.4 deep.
+    const double hole = 0.5 * (6.4 + 4.0) * 6.4 * 8.2;
+    CHECK(world.volume(result, world.bodyOf(split, 0)) == Approx(160000.0 + peg).epsilon(1e-6));
+    CHECK(world.volume(result, world.bodyOf(split, 1)) == Approx(160000.0 - hole).epsilon(1e-6));
 }

@@ -10,6 +10,8 @@ namespace fission::features {
 
 /// How the two parts of a split are joined for printing (AP-3.7).
 struct ConnectorSpec {
+    bool dovetail =
+        false;            ///< pegs with a trapezoid section (wide at the top) instead of round ones
     bool pegs = true;     ///< true: pegs on part A and holes in B; false: holes in both (pins)
     int axis = 2;         ///< the axis across which the body was cut (0 = x, 1 = y, 2 = z)
     double at = 0.0;      ///< where the plane lies on that axis (mm)

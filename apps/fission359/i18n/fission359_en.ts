@@ -1514,7 +1514,7 @@
 <context>
     <name>ExportCard</name>
     <message>
-        <location filename="../qml/ExportCard.qml" line="+26"/>
+        <location filename="../qml/ExportCard.qml" line="+27"/>
         <location line="+11"/>
         <source>Export</source>
         <translation>Export</translation>
@@ -1638,7 +1638,17 @@
         <translation>Only chosen bodies</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
+        <source>Arrange on the print bed</source>
+        <translation>Arrange on the print bed</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</source>
+        <translation>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Export…</source>
         <translation>Export…</translation>
     </message>
@@ -2312,12 +2322,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+2390"/>
+        <location line="+2393"/>
         <source>Body</source>
         <translation>Body</translation>
     </message>
     <message>
-        <location line="-2389"/>
+        <location line="-2392"/>
         <source>As hole</source>
         <translation>As hole</translation>
     </message>
@@ -2348,12 +2358,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2357"/>
+        <location line="+2360"/>
         <source>Split</source>
         <translation>Split</translation>
     </message>
     <message>
-        <location line="-2354"/>
+        <location line="-2357"/>
         <source>Round edges</source>
         <translation>Round edges</translation>
     </message>
@@ -2399,23 +2409,23 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2360"/>
+        <location line="+2363"/>
         <source>Mirror</source>
         <translation>Mirror</translation>
     </message>
     <message>
-        <location line="-2356"/>
+        <location line="-2359"/>
         <source>Hollow out</source>
         <translation>Hollow out</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2353"/>
+        <location line="+2356"/>
         <source>Draft</source>
         <translation>Draft</translation>
     </message>
     <message>
-        <location line="-2351"/>
+        <location line="-2354"/>
         <source>Window</source>
         <translation>Window</translation>
     </message>
@@ -2526,18 +2536,18 @@
     </message>
     <message>
         <location line="+48"/>
-        <location line="+1547"/>
+        <location line="+1550"/>
         <source>Undo: %1</source>
         <translation>Undo: %1</translation>
     </message>
     <message>
-        <location line="-1545"/>
-        <location line="+1546"/>
+        <location line="-1548"/>
+        <location line="+1549"/>
         <source>Redo: %1</source>
         <translation>Redo: %1</translation>
     </message>
     <message>
-        <location line="-1540"/>
+        <location line="-1543"/>
         <source>Drag with the middle mouse button to move the view, with Shift + middle button to turn it, scroll to zoom.</source>
         <translation>Drag with the middle mouse button to move the view, with Shift + middle button to turn it, scroll to zoom.</translation>
     </message>
@@ -2808,7 +2818,7 @@
         <translation>STEP and IGES files (*.step *.stp *.iges *.igs)</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -2843,7 +2853,7 @@
         <translation>3MF files (*.3mf)</translation>
     </message>
     <message numerus="yes">
-        <location line="+32"/>
+        <location line="+33"/>
         <source>%n body(ies) exported.</source>
         <translation>
             <numerusform>%n body exported.</numerusform>
@@ -2851,7 +2861,7 @@
         </translation>
     </message>
     <message>
-        <location line="-1337"/>
+        <location line="-1339"/>
         <source>Arrives in a later version.</source>
         <translation>Arrives in a later version.</translation>
     </message>
@@ -2886,7 +2896,7 @@
         <translation>Copy something first.</translation>
     </message>
     <message>
-        <location line="+1584"/>
+        <location line="+1587"/>
         <source>Soft shadows are off because the graphics card could not keep up. You can switch them on again in the View menu.</source>
         <translation>Soft shadows are off because the graphics card could not keep up. You can switch them on again in the View menu.</translation>
     </message>
@@ -2901,7 +2911,7 @@
         <translation>%1 × %2 mm</translation>
     </message>
     <message>
-        <location line="-2202"/>
+        <location line="-2205"/>
         <source>Click the face the body should lie on. Esc cancels.</source>
         <translation>Click the face the body should lie on. Esc cancels.</translation>
     </message>
@@ -2961,7 +2971,7 @@
         <translation>Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.</translation>
     </message>
     <message>
-        <location line="+2264"/>
+        <location line="+2267"/>
         <source>Unit: %1</source>
         <translation>Unit: %1</translation>
     </message>
@@ -3069,13 +3079,13 @@
         <translation>%1 added</translation>
     </message>
     <message>
-        <location line="-1604"/>
+        <location line="-1607"/>
         <location line="+36"/>
         <source>This body cannot be hollowed: it may already be part of another body.</source>
         <translation>This body cannot be hollowed: it may already be part of another body.</translation>
     </message>
     <message>
-        <location line="+1103"/>
+        <location line="+1106"/>
         <source>Bevelled. Drag the grip or type a distance.</source>
         <translation>Bevelled. Drag the grip or type a distance.</translation>
     </message>
@@ -3151,12 +3161,12 @@
         <translation>Angle</translation>
     </message>
     <message>
-        <location line="-837"/>
+        <location line="-838"/>
         <source>Outline exported.</source>
         <translation>Outline exported.</translation>
     </message>
     <message>
-        <location line="-1428"/>
+        <location line="-1430"/>
         <source>Helper lines are on: what you draw is only an aid.</source>
         <translation>Helper lines are on: what you draw is only an aid.</translation>
     </message>
@@ -3176,7 +3186,7 @@
         <translation>Open a sketch first (the tool “Sketch”).</translation>
     </message>
     <message>
-        <location line="+2121"/>
+        <location line="+2124"/>
         <source>Imported body</source>
         <translation>Imported body</translation>
     </message>
@@ -3261,7 +3271,7 @@
         <translation>%1 moved in the recipe</translation>
     </message>
     <message>
-        <location line="-2461"/>
+        <location line="-2464"/>
         <source>Split for printing</source>
         <translation>Split for printing</translation>
     </message>
@@ -3420,7 +3430,7 @@
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
     </message>
     <message>
-        <location line="+1388"/>
+        <location line="+1391"/>
         <source>Blending between areas</source>
         <translation>Blending between areas</translation>
     </message>
@@ -3921,18 +3931,18 @@
         <translation>This tool group arrives in a later version.</translation>
     </message>
     <message>
-        <location line="-2240"/>
+        <location line="-2243"/>
         <location line="+570"/>
         <source>My printer</source>
         <translation>My printer</translation>
     </message>
     <message>
-        <location line="+1782"/>
+        <location line="+1785"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
     <message>
-        <location line="-2043"/>
+        <location line="-2046"/>
         <source>Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.</source>
         <translation>Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.</translation>
     </message>
@@ -3947,7 +3957,7 @@
         <translation>Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.</translation>
     </message>
     <message>
-        <location line="+2388"/>
+        <location line="+2391"/>
         <source>Slot</source>
         <translation>Slot</translation>
     </message>
@@ -3957,7 +3967,7 @@
         <translation>Polygon</translation>
     </message>
     <message numerus="yes">
-        <location line="-2279"/>
+        <location line="-2282"/>
         <source>%n closed area(s). Click one to choose it.</source>
         <translation>
             <numerusform>%n closed area. Click one to choose it.</numerusform>
@@ -3983,7 +3993,7 @@
         <translation>Type a number to set the %1</translation>
     </message>
     <message>
-        <location line="+2281"/>
+        <location line="+2284"/>
         <source>length</source>
         <translation>length</translation>
     </message>
@@ -4008,13 +4018,13 @@
         <translation>angle</translation>
     </message>
     <message>
-        <location line="-2437"/>
-        <location line="+2367"/>
+        <location line="-2440"/>
+        <location line="+2370"/>
         <source>Helper plane</source>
         <translation>Helper plane</translation>
     </message>
     <message>
-        <location line="-1585"/>
+        <location line="-1588"/>
         <source>A helper plane can only start from a flat face.</source>
         <translation>A helper plane can only start from a flat face.</translation>
     </message>
@@ -4029,12 +4039,12 @@
         <translation>Helper plane 10 mm above the bed. Type another distance in the panel.</translation>
     </message>
     <message>
-        <location line="+1688"/>
+        <location line="+1691"/>
         <source>Helper plane added</source>
         <translation>Helper plane added</translation>
     </message>
     <message>
-        <location line="-2471"/>
+        <location line="-2474"/>
         <source>Drill hole</source>
         <translation>Drill hole</translation>
     </message>
@@ -4049,7 +4059,7 @@
         <translation>Hole drilled into the middle of the face. Type the diameter, the depth and the place in the panel.</translation>
     </message>
     <message>
-        <location line="+1407"/>
+        <location line="+1410"/>
         <source>Drilling a hole</source>
         <translation>Drilling a hole</translation>
     </message>
@@ -4074,13 +4084,13 @@
         <translation>Along</translation>
     </message>
     <message>
-        <location line="-1697"/>
-        <location line="+1585"/>
+        <location line="-1700"/>
+        <location line="+1588"/>
         <source>This pull starts on the ground plane: there is no body to join or cut.</source>
         <translation>This pull starts on the ground plane: there is no body to join or cut.</translation>
     </message>
     <message>
-        <location line="-1641"/>
+        <location line="-1644"/>
         <source>This area cannot be turned.</source>
         <translation>This area cannot be turned.</translation>
     </message>
@@ -4100,23 +4110,23 @@
         <translation>Section view: drag the slider or type the place. Esc closes it.</translation>
     </message>
     <message>
-        <location line="+1552"/>
+        <location line="+1554"/>
         <source>There is nothing to cut: no body is shown.</source>
         <translation>There is nothing to cut: no body is shown.</translation>
     </message>
     <message>
-        <location line="+752"/>
+        <location line="+753"/>
         <source>Sweeping an area along a path</source>
         <translation>Sweeping an area along a path</translation>
     </message>
     <message>
-        <location line="-2393"/>
+        <location line="-2396"/>
         <source>Show right column</source>
         <translation>Show right column</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+2234"/>
+        <location line="+2237"/>
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
@@ -5431,7 +5441,7 @@
         <translation>Text “%1”, letters %2 mm, height %3 mm</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Split across %1 at %2 mm</source>
         <translation>Split across %1 at %2 mm</translation>
     </message>
@@ -5517,7 +5527,7 @@
         <translation>Turned and joined with the body (%1°)</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-62"/>
         <source>helper plane %1</source>
         <translation>helper plane %1</translation>
     </message>
@@ -5555,6 +5565,11 @@
         <location line="+6"/>
         <source>Split across %1 at %2 mm, joined with pegs</source>
         <translation>Split across %1 at %2 mm, joined with pegs</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Split across %1 at %2 mm, joined with dovetails</source>
+        <translation>Split across %1 at %2 mm, joined with dovetails</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -5798,7 +5813,7 @@
 <context>
     <name>RightPanel</name>
     <message>
-        <location filename="../qml/RightPanel.qml" line="+361"/>
+        <location filename="../qml/RightPanel.qml" line="+370"/>
         <source>Object</source>
         <translation>Object</translation>
     </message>
@@ -6037,7 +6052,7 @@
         <translation>Plane</translation>
     </message>
     <message>
-        <location line="-458"/>
+        <location line="-467"/>
         <source>Loose</source>
         <translation>Loose</translation>
     </message>
@@ -6055,6 +6070,26 @@
         <location line="+1"/>
         <source>Turn fit</source>
         <translation>Turn fit</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>No connector</source>
+        <translation>No connector</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pegs</source>
+        <translation>Pegs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Dovetail</source>
+        <translation>Dovetail</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pin holes</source>
+        <translation>Pin holes</translation>
     </message>
     <message>
         <location line="+457"/>

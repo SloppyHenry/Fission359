@@ -17,12 +17,13 @@ Float {
     property bool onlyChosen: false
     property real chordMm: 0.01
     property real angleDegrees: 5.0
+    property bool arrange: false
 
     readonly property bool hasMesh: !isOutline && format !== "step"
 
     readonly property bool isOutline: format === "svg" || format === "dxf"
 
-    signal exportRequested(string format, string quality, bool onlyChosen, real chordMm, real angleDegrees)
+    signal exportRequested(string format, string quality, bool onlyChosen, real chordMm, real angleDegrees, bool arrange)
     signal closeRequested
 
     function sizeText(bytes) {
@@ -204,6 +205,22 @@ Float {
             onToggled: root.onlyChosen = checked
         }
 
+        Toggle {
+            visible: !root.isOutline && root.format !== "step"
+            text: qsTr("Arrange on the print bed")
+            checked: root.arrange
+            onToggled: root.arrange = checked
+        }
+
+        Txt {
+            visible: !root.isOutline && root.format !== "step" && root.arrange
+            width: parent.width
+            text: qsTr("Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.")
+            color: Theme.fg3
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+        }
+
         Row {
             visible: !Exporter.exporting
             spacing: 8
@@ -211,7 +228,7 @@ Float {
             Btn {
                 text: qsTr("Export…")
                 variant: "primary"
-                onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees)
+                onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees, root.arrange && root.format !== "step")
             }
 
             Btn {

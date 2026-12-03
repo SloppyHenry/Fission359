@@ -91,6 +91,9 @@ QtObject {
             if (joined === "pegs") {
                 return qsTr("Split across %1 at %2 mm, joined with pegs").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
             }
+            if (joined === "dovetail") {
+                return qsTr("Split across %1 at %2 mm, joined with dovetails").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
+            }
             if (joined === "pinHoles") {
                 return qsTr("Split across %1 at %2 mm, with holes for pins").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
             }

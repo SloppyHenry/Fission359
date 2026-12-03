@@ -41,6 +41,15 @@ struct MeshForExport {
     geo::TriangleMesh mesh;
 };
 
+/// Lays the bodies out for printing (AP-3.7): each one is moved so that its lowest point lies on
+/// the bed (z = 0) and the bodies stand side by side in rows on plates of `bedX` x `bedY` mm with
+/// `gap` mm between them. A body that does not fit the rest of a plate starts the next plate; the
+/// plates lie side by side along x, `gap` + `bedX` apart, so that one 3MF file shows every plate.
+/// A body larger than the bed gets a plate of its own. Returns the plate of each body (0-based,
+/// in the order of `bodies`), empty when there are no bodies.
+std::vector<int> arrangeOnPlates(std::vector<MeshForExport>& bodies, double bedX, double bedY,
+                                 double gap = 5.0);
+
 /// Writes all bodies into one binary STL file (little endian, mm). STL has no names and no
 /// colours. The file is written atomically. False when it could not be written.
 bool exportStl(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path);

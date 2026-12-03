@@ -45,4 +45,6 @@ So probierst du es aus: Quader 400 mm lang → Druckcheck rot „passt nicht auf
 
 ## Nicht tun
 Keine Teilung entlang freier Kurven. Keine Puzzle-Verbinder.
-7. Magnet-Voreinstellungen (6×2, 8×3, 10×3 mm): Knöpfe neben „Stiftlöcher“ setzen Durchmesser und Gesamttiefe (zwei Magnete, je einer pro Teil). Schwalbenschwanz und Platten-Export bleiben offen (Platten-Export hängt an AP-3.8).
+7. Magnet-Voreinstellungen (6×2, 8×3, 10×3 mm): Knöpfe neben „Stiftlöcher“ setzen Durchmesser und Gesamttiefe (zwei Magnete, je einer pro Teil). 
+8. Schwalbenschwanz: Verbinder `dovetail`, ein Zapfen mit Trapezschnitt (fern 100 % des Durchmessers breit, nah 60 %, so tief wie breit) in einem um das Spiel größeren Loch; geschlossene Tasche, kein offener Schlitz. Mit eigenem Golden-Test.
+9. Platten-Export: Schalter „Auf dem Druckbett anordnen“ in der Exportkarte (3MF, STL, OBJ). `io::arrangeOnPlates` legt jeden Körper flach aufs Bett und reiht sie zeilenweise auf Platten in Bettgröße des Druckerprofils; was nicht passt, kommt auf die nächste Platte rechts daneben (alle Platten in einer Datei, ein zu großer Körper allein). Echte Mehrplatten-3MF (Slicer-eigene Plattenverwaltung) bleibt AP-3.8.

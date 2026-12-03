@@ -59,6 +59,9 @@ public:
 
     /// How many bodies an export of these would hold (all of them when `onlyIds` is empty).
     Q_INVOKABLE int exportableCount(const QStringList& onlyIds) const;
+    /// Lays the bodies of the next mesh export out on plates of this size (AP-3.7, see
+    /// `io::arrangeOnPlates`); 0 for either size switches it off. Reset after each `start`.
+    Q_INVOKABLE void setPlateBed(double bedX, double bedY);
     /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step"; `quality` (not used by "step"):
     /// "coarse" | "normal" | "fine" | "custom"
     /// (`chordMm`, `angleDegrees`); `names`: body id to the name the person sees (used for the
@@ -90,6 +93,8 @@ private:
     DocumentModel* m_model;
     std::shared_ptr<const geo::GeometryKernel> m_kernel;
     QThreadPool m_pool;
+    double m_plateX = 0.0;
+    double m_plateY = 0.0;
     std::shared_ptr<std::atomic<bool>> m_cancel = std::make_shared<std::atomic<bool>>(false);
     bool m_exporting = false;
     double m_progress = 0.0;

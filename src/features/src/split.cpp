@@ -149,12 +149,13 @@ public:
         }
         const std::string connector = textOf(input.feature, "connector", "none");
         if (connector != "none") {
-            if (connector != "pegs" && connector != "pinHoles") {
+            if (connector != "pegs" && connector != "pinHoles" && connector != "dovetail") {
                 throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                          "split: unknown connector", "connector");
             }
             ConnectorSpec spec;
-            spec.pegs = connector == "pegs";
+            spec.pegs = connector != "pinHoles";
+            spec.dovetail = connector == "dovetail";
             spec.axis = axis;
             spec.at = at;
             spec.diameter = valueOf(input.params, "pegDiameter");

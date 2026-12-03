@@ -150,6 +150,11 @@ void ExportController::cancel() {
     m_cancel->store(true);
 }
 
+void ExportController::setPlateBed(double bedX, double bedY) {
+    m_plateX = bedX;
+    m_plateY = bedY;
+}
+
 bool ExportController::start(const QString& format, const QString& quality,
                              const QStringList& onlyIds, const QUrl& url, const QVariantMap& names,
                              double chordMm, double angleDegrees) {
@@ -190,8 +195,11 @@ bool ExportController::start(const QString& format, const QString& quality,
         labels.push_back(name.isEmpty() ? "Body " + std::to_string(++number) : name.toStdString());
     }
     const geo::TessellationParams params = paramsOf(quality, chordMm, angleDegrees);
+    const double plateX = m_plateX;
+    const double plateY = m_plateY;
+    m_plateX = m_plateY = 0.0; // asked for once
     m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), params, kind, path,
-                  cancel = m_cancel, kernel = m_kernel] {
+                  cancel = m_cancel, kernel = m_kernel, plateX, plateY] {
         const auto finish = [this, path](const QString& code, int count) {
             QMetaObject::invokeMethod(
                 this,
@@ -251,6 +259,9 @@ bool ExportController::start(const QString& format, const QString& quality,
         if (cancel->load()) {
             finish(QStringLiteral("cancelled"), 0);
             return;
+        }
+        if (plateX > 0.0 && plateY > 0.0) {
+            io::arrangeOnPlates(meshes, plateX, plateY);
         }
         const bool ok = kind == QLatin1String("stl")   ? io::exportStl(meshes, target)
                         : kind == QLatin1String("obj") ? io::exportObj(meshes, target)
