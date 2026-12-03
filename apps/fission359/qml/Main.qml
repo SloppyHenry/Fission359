@@ -1762,7 +1762,9 @@ Window {
         }
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
-                       root.exportChord, root.exportAngle)
+                       root.exportChord, root.exportAngle,
+                       exportCard.changeHeight > 0
+                           ? [{ height: exportCard.changeHeight, color: exportCard.changeColor }] : [])
     }
 
     Connections {

@@ -1614,6 +1614,21 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Change colour at a height</source>
+        <translation>Change colour at a height</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>From height</source>
+        <translation>From height</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Custom</source>
         <translation>Custom</translation>
     </message>
