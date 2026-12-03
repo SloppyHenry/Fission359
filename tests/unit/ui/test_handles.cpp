@@ -281,6 +281,49 @@ double offTheBody(const Fixture& f, const QVector3D& p) {
 
 } // namespace
 
+TEST_CASE("handles: a tilted face has an arc grip that turns it about its hinge",
+          "[ui][handles][tilt]") {
+    Fixture f;
+    QString made;
+    for (int number = 1; number <= 6 && made.isEmpty(); ++number) {
+        made = f.model->tiltFace(f.model->bodyOfStep(0), number);
+    }
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    f.refresh();
+    REQUIRE(f.model->stepHandles().size() == 1);
+    CHECK(f.model->stepHandles().at(0).toMap()["kind"].toString() == "angle");
+    const double start = f.handle("angle")["value"].toDouble();
+    const double extent = f.model->stepHandles().at(0).toMap()["extent"].toDouble();
+    CHECK(extent > 1.0);
+    // The dot lies on the tilted face, its far edge.
+    const auto offTheFace = [&f]() {
+        const QString body = f.model->bodyOfStep(1);
+        const auto& made = f.model->result()->bodies.at({body.toStdString()});
+        const QVector3D p = arcDot(f);
+        double nearest = 1e30;
+        for (const auto& face : f.kernel->signatures(made.solid).faces) {
+            if (face.shape != fission::geo::SignatureShape::plane) {
+                continue;
+            }
+            nearest = std::min(nearest, std::abs((p.x() - face.centroid.x) * face.direction.x +
+                                                 (p.y() - face.centroid.y) * face.direction.y +
+                                                 (p.z() - face.centroid.z) * face.direction.z));
+        }
+        return nearest;
+    };
+    CHECK(offTheFace() < 1e-3);
+
+    const int before = f.stepsDone();
+    const double radians = std::numbers::pi / 180.0;
+    f.pull("angle", extent * (std::sin(20.0 * radians) - std::sin(start * radians)));
+    f.refresh();
+    CHECK(f.handle("angle")["value"].toDouble() == Approx(20.0));
+    CHECK(f.stepsDone() == before + 1);
+    CHECK(offTheFace() < 1e-3);
+}
+
 TEST_CASE("handles: a draft has an arc grip on the face it tilts", "[ui][handles][draft]") {
     Fixture f;
     draftedBox(f);
