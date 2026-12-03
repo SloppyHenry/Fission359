@@ -8382,4 +8382,12 @@
         <translation>Passungs-Teststifte</translation>
     </message>
 </context>
+<context>
+    <name>SectionGripLayer</name>
+    <message>
+        <location filename="../qml/SectionGripLayer.qml" line="60"/>
+        <source>Section plane</source>
+        <translation>Schnittebene</translation>
+    </message>
+</context>
 </TS>

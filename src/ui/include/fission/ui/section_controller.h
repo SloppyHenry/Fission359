@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QVariantMap>
 
 #include <memory>
 
@@ -51,6 +52,11 @@ public:
     double rangeMin() const noexcept { return m_min; }
     double rangeMax() const noexcept { return m_max; }
 
+    /// Where the grip of the plane stands, as {x, y, z} (mm, world): on the plane, in the middle of
+    /// the box round the bodies. Empty when the section view is off. Follows `planeChanged`.
+    Q_INVOKABLE QVariantMap gripPoint() const;
+    /// The unit vector the plane moves along (the axis it is perpendicular to), as {x, y, z}.
+    Q_INVOKABLE QVariantMap gripAxis() const;
     /// Cuts away the other side of the plane.
     Q_INVOKABLE void flipSide();
     /// The index of the axis: 0, 1, 2.
