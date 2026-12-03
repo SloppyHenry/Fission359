@@ -925,7 +925,7 @@ Window {
     }
 
     // Gives the chosen faces of the receiving part air (AP-3.3): a snap fit with 0.2 mm play to
-    // start with; the kind and the play are changed in the panel.
+    // start with (the play of the printer profile); the kind and the play are changed in the panel.
     function fitChosen() {
         const faces = chosenFaceItems()
         if (faces.length === 0) { return }
@@ -936,7 +936,7 @@ Window {
         }
         root.flyout = ""
         Selection.chooseBodies([made])
-        showHint(qsTr("Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel."))
+        showHint(qsTr("Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.").arg(Number(DocumentModel.printerClearance()).toLocaleString(Qt.locale(), "f", 2)))
     }
 
     // The calibration part: a plate with five holes and a comb of five pins.

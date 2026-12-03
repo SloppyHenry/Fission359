@@ -1032,7 +1032,7 @@ TEST_CASE("the examples open, calculate and are valid solids", "[fission-file]")
             CHECK(state.status == FeatureStatus::ok);
         }
     }
-    CHECK(count == 3);
+    CHECK(count == 4);
 }
 
 TEST_CASE("the preview of a file can be read alone", "[fission-file]") {

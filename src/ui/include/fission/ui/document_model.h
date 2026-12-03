@@ -730,6 +730,8 @@ public:
     /// The fit assistant (AP-3.3): gives the chosen faces of the receiving part air for a pair of
     /// parts. `kind` is loose, snap, press or turn; `clearance` the play per side in mm (the
     /// default 0.2 mm when 0 or less). Empty when a face or the kind is unknown.
+    /// The standard play of the printer profile in use (mm per side), used by `applyFit`.
+    Q_INVOKABLE double printerClearance() const;
     Q_INVOKABLE QString applyFit(const QString& bodyId, const QVariantList& faceNumbers,
                                  const QString& kind, double clearance);
     /// Adds the calibration part (AP-3.3): a plate with five holes of 10 mm plus 0.10 ... 0.30 mm

@@ -613,3 +613,11 @@ TEST_CASE("fit: the calibration part is one step with two clean bodies", "[ui][f
     f.model->waitForCalculation();
     CHECK(f.model->recipe().size() == 1);
 }
+
+TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui][fit]") {
+    Pull f;
+    CHECK(f.model->printerClearance() == Approx(0.2));
+    REQUIRE_FALSE(f.model->applyFit(f.body, {1}, QStringLiteral("snap"), 0.0).isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+}
