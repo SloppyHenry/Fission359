@@ -6449,6 +6449,11 @@ QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
                        {{"threadSize", size}});
 }
 
+double DocumentModel::printerClearance() const {
+    const double play = currentPrinter().clearance;
+    return play > 0.0 && play <= 0.5 ? play : features::kFitClearance;
+}
+
 QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceNumbers,
                                 const QString& kind, double clearance) {
     if (features::findFitKind(kind.toStdString()) == nullptr) {
@@ -6458,7 +6463,7 @@ QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceN
     for (const QVariant& number : faceNumbers) {
         numbers.push_back(number.toUInt());
     }
-    const double play = clearance > 0.0 ? clearance : features::kFitClearance;
+    const double play = clearance > 0.0 ? clearance : printerClearance();
     return addFaceStep(bodyId, "fit", numbers, "faces", {{"clearance", play}}, "applyFit", false,
                        {{"fitKind", kind.toStdString()}});
 }
