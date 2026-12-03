@@ -503,6 +503,21 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Open in slicer</source>
+        <translation>Im Slicer öffnen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</source>
+        <translation>Exportiert die Körper als 3MF-Datei und öffnet sie im Slicer des Druckers, mit den Filamentfarben.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opens the export card; choose Open in slicer there.</source>
+        <translation>Öffnet die Export-Karte; wähle dort „Im Slicer öffnen“.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Choose the file type and how fine the surface should be.</source>
         <translation>Wähle den Dateityp und wie fein die Oberfläche sein soll.</translation>
     </message>
@@ -1611,6 +1626,11 @@
         <location line="+1"/>
         <source>Show the mesh in the view</source>
         <translation>Netz in der Ansicht zeigen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open in slicer</source>
+        <translation>Im Slicer öffnen</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2920,6 +2940,26 @@
         <location line="+1"/>
         <source>Picture saved.</source>
         <translation>Bild gespeichert.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
+        <translation>%1 ist nicht installiert. Du bekommst es unter %2. Oder speichere die Datei mit Export.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
+        <translation>Ein Browser kann keinen Slicer starten. Die Datei wird heruntergeladen: öffne sie in deinem Slicer.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opened in the slicer.</source>
+        <translation>Im Slicer geöffnet.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The slicer could not be started. Save the file with Export instead.</source>
+        <translation>Der Slicer konnte nicht gestartet werden. Speichere die Datei stattdessen mit Export.</translation>
     </message>
     <message>
         <location line="+1"/>

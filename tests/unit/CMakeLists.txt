@@ -93,6 +93,8 @@ set(_app_tests
   services/test_printer_profiles.cpp
   services/test_platform.cpp
   services/test_browser_files.cpp
+  services/test_slicers.cpp
+  ui/test_slicer_controller.cpp
   render/test_camera.cpp
   render/test_navigation.cpp
   render/test_picking.cpp

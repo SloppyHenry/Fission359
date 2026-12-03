@@ -66,7 +66,7 @@
 ---
 
 ### AP-3.5 „Im Slicer öffnen“
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-3.4
+**Status:** in Arbeit (Erkennung, Start, Knopf in der Export-Karte; offen: Prüfung in echten Slicern, Untermenü) · **Größe:** S · **Abhängigkeiten:** AP-3.4
 **Bauanleitung:** [anleitungen/AP-3.5.md](anleitungen/AP-3.5.md)
 
 **Umfang:**

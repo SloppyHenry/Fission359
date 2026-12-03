@@ -503,6 +503,21 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Open in slicer</source>
+        <translation>Open in slicer</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</source>
+        <translation>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opens the export card; choose Open in slicer there.</source>
+        <translation>Opens the export card; choose Open in slicer there.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Choose the file type and how fine the surface should be.</source>
         <translation>Choose the file type and how fine the surface should be.</translation>
     </message>
@@ -1611,6 +1626,11 @@
         <location line="+1"/>
         <source>Show the mesh in the view</source>
         <translation>Show the mesh in the view</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open in slicer</source>
+        <translation>Open in slicer</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2880,6 +2900,26 @@
         <location line="+1"/>
         <source>Picture saved.</source>
         <translation>Picture saved.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
+        <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
+        <translation>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opened in the slicer.</source>
+        <translation>Opened in the slicer.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The slicer could not be started. Save the file with Export instead.</source>
+        <translation>The slicer could not be started. Save the file with Export instead.</translation>
     </message>
     <message>
         <location line="+1"/>
