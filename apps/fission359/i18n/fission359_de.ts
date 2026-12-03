@@ -1574,6 +1574,46 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>What is the file for?</source>
+        <translation>Wofür ist die Datei?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3D printing</source>
+        <translation>3D-Druck</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Other programs</source>
+        <translation>Andere Programme</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Game engines and web or AR models come later.</source>
+        <translation>Spiel-Engines und Web- oder AR-Modelle kommen später.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A picture of the view as it is now, twice the size.</source>
+        <translation>Ein Bild der Ansicht, wie sie jetzt ist, in doppelter Größe.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Without print bed and grid</source>
+        <translation>Ohne Druckbett und Raster</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the mesh in the view</source>
+        <translation>Netz in der Ansicht zeigen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Custom</source>
         <translation>Benutzerdefiniert</translation>
     </message>
@@ -2855,6 +2895,21 @@
         <location line="+1"/>
         <source>DXF files (*.dxf)</source>
         <translation>DXF-Dateien (*.dxf)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG pictures (*.png)</source>
+        <translation>PNG-Bilder (*.png)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Picture saved.</source>
+        <translation>Bild gespeichert.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The picture could not be saved.</source>
+        <translation>Das Bild konnte nicht gespeichert werden.</translation>
     </message>
     <message>
         <location line="+1"/>

@@ -1574,6 +1574,46 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>What is the file for?</source>
+        <translation>What is the file for?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3D printing</source>
+        <translation>3D printing</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Other programs</source>
+        <translation>Other programs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Game engines and web or AR models come later.</source>
+        <translation>Game engines and web or AR models come later.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A picture of the view as it is now, twice the size.</source>
+        <translation>A picture of the view as it is now, twice the size.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Without print bed and grid</source>
+        <translation>Without print bed and grid</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the mesh in the view</source>
+        <translation>Show the mesh in the view</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Custom</source>
         <translation>Custom</translation>
     </message>
@@ -2815,6 +2855,21 @@
         <location line="+1"/>
         <source>DXF files (*.dxf)</source>
         <translation>DXF files (*.dxf)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG pictures (*.png)</source>
+        <translation>PNG pictures (*.png)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Picture saved.</source>
+        <translation>Picture saved.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The picture could not be saved.</source>
+        <translation>The picture could not be saved.</translation>
     </message>
     <message>
         <location line="+1"/>

@@ -868,6 +868,12 @@ public:
     /// The level of the meshes that are on screen now (for tests and the log).
     int shownDetailLevel() const { return m_shownDetailLevel; }
 
+    /// The export preview (AP-3.8b): the view shows the meshes an export with these values would
+    /// write (chord error in mm, angle in degrees), made in the background like the detail
+    /// meshes. `off` goes back to the screen meshes. Not an undo step, nothing in the document.
+    Q_INVOKABLE void setExportPreview(bool on, double chordMm = 0.01, double angleDegrees = 5.0);
+    bool exportPreviewOn() const { return m_previewOn; }
+
 signals:
     void recipeChanged();
     void measuresChanged();
@@ -1067,6 +1073,11 @@ private:
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;
     void paletteEdited();
+    bool m_previewOn = false;
+    bool m_shownPreview = false;
+    std::uint64_t m_previewSerial = 0;
+    double m_previewChord = 0.01;
+    double m_previewAngle = 5.0;
     int m_detailLevel = 0;
     int m_shownDetailLevel = 0;
     std::uint64_t m_detailGeneration = 0;
