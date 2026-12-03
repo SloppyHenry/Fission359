@@ -2181,6 +2181,15 @@ Window {
                                                      || Scale.editing || Placement.active || root.seating
             }
 
+            // The arrow over the chosen area of the sketch: pulling it makes the body (AP-2.3).
+            RegionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
+                handleLayer: handleLayer
+                active: Sketch.engaged && Sketch.selectedRegion !== ""
+                onRequested: root.pullRegion()
+            }
+
             // Where the problem of the chosen step is, with its message (AP-2.14).
             ProblemPlaceLayer {
                 anchors.fill: parent

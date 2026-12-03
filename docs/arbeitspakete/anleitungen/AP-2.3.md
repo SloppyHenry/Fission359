@@ -165,3 +165,11 @@ Sobald Skizzen Verweise nutzt (`FeatureDraft::refs`, `ExecuteInput::refs`), geh�
 `tests/unit/naming/` (Vorbild: `test_scenarios.cpp`, die Szenarien des Prototyps in `tests/naming/test_scenarios.cpp` und `test_evil.cpp`
 mit denselben Erwartungen) und in die Zufallsprobe (`test_random.cpp`). Der Test-Schritt `markFace` (`refs_support.h`) wird dabei durch den
 echten Schritt ersetzt. Ein Schritt ohne Namens-Vertrag (alle erzeugten Flächen benennen, `ElementHistory` liefern) wird nicht aufgenommen.
+
+## Stand 2.3h (2026-12-03): Pfeil ohne Werkzeugwahl
+- In der Skizze einen Bereich anklicken: über ihm steht ein Pfeil (`RegionGripLayer.qml`, Punkt und Richtung aus `Sketch.regionGrip()`: Punkt des Bereichs und Ebenennormale, feste Länge auf dem
+  Bildschirm). Drücken und ziehen (> 5 Pixel) macht aus dem Bereich sofort den Körper (`pullRegion`, wie der Knopf „Ziehen“) und der Zug läuft am Pfeil des neuen Schritts weiter
+  (`HandleLayer.beginExternalDrag`, Wertblase und Tippen wie sonst). Ein Klick ohne Ziehen zieht um die üblichen 10 mm. Der Pfeil bleibt, solange er gehalten wird, auch wenn die Skizze darunter schließt.
+- Anlegen und Ziehen sind zwei Verlaufseinträge (wie beim Hover-Knopf des Abrundens). Der Modus (neu/vereinen/ausschneiden) kommt wie bisher aus der Lage der Skizze; negatives Ziehen schaltet auf „ausschneiden“.
+- Rezeptsatz: „durch alles“ und „bis Fläche“ nennen den getippten Abstand nicht (`RecipeSentences.qml`, schon so); der Wert steht nur noch im Feld „Ziehen“ und bleibt gespeichert.
+- Test: Fenster-Test `app_region_arrow_pull` (nur CI; neue `--simulate`-Aktion `pullitem:` zum Drücken und Ziehen eines Elements mit Objektnamen).
