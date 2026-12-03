@@ -45,7 +45,6 @@
 #include "fission/interaction/sketch_edit.h"
 #include "fission/render/detail.h"
 #include "fission/ui/numbers.h"
-#include "fission/ui/printer_catalog.h"
 #include "fission/ui/theme_tokens.h"
 
 namespace fission::ui {
@@ -260,10 +259,6 @@ constexpr int kHoleAlpha = 110;
 // How much of the other bodies one sees while a sketch is drawn (about 35 %).
 constexpr int kPaleAlpha = 90;
 
-const PrinterProfile& generic() {
-    return printerCatalog().front();
-}
-
 // How a body takes part in the recipe once steps combine bodies (ADR-0011).
 struct BodyPart {
     bool consumed = false;  ///< Part of another body's result: not shown as a body of its own.
@@ -302,48 +297,159 @@ BodyPart partOf(const core::Document& document, const core::RecomputeResult* res
 }
 } // namespace
 
+const services::PrinterProfile& DocumentModel::currentPrinter() const {
+    const services::PrinterProfile* printer = m_profiles->find(m_printerId.toStdString());
+    return printer != nullptr ? *printer : m_profiles->generic();
+}
+
 QString DocumentModel::printerName() const {
-    const PrinterProfile* printer = findPrinter(m_printerId);
-    return printer != nullptr ? printer->name : QString();
+    return QString::fromStdString(currentPrinter().name());
 }
 double DocumentModel::bedX() const {
-    const PrinterProfile* printer = findPrinter(m_printerId);
-    return (printer != nullptr ? *printer : generic()).bedX;
+    return currentPrinter().bedX;
 }
 double DocumentModel::bedY() const {
-    const PrinterProfile* printer = findPrinter(m_printerId);
-    return (printer != nullptr ? *printer : generic()).bedY;
+    return currentPrinter().bedY;
 }
 double DocumentModel::bedZ() const {
-    const PrinterProfile* printer = findPrinter(m_printerId);
-    return (printer != nullptr ? *printer : generic()).bedZ;
+    return currentPrinter().bedZ;
 }
 double DocumentModel::nozzle() const {
-    const PrinterProfile* printer = findPrinter(m_printerId);
-    return (printer != nullptr ? *printer : generic()).nozzle;
+    return currentPrinter().nozzle;
+}
+double DocumentModel::printerLayerHeight() const {
+    return currentPrinter().layerHeight;
+}
+double DocumentModel::printerMinWall() const {
+    return currentPrinter().minWall;
+}
+bool DocumentModel::printerIsOwn() const {
+    return currentPrinter().custom;
 }
 
 QVariantList DocumentModel::printers() const {
     QVariantList list;
-    for (const PrinterProfile& printer : printerCatalog()) {
-        list.push_back(QVariantMap{{QStringLiteral("id"), printer.id},
-                                   {QStringLiteral("name"), printer.name},
-                                   {QStringLiteral("bedX"), printer.bedX},
-                                   {QStringLiteral("bedY"), printer.bedY},
-                                   {QStringLiteral("bedZ"), printer.bedZ},
-                                   {QStringLiteral("nozzle"), printer.nozzle}});
+    for (const services::PrinterProfile& printer : m_profiles->all()) {
+        list.push_back(
+            QVariantMap{{QStringLiteral("id"), QString::fromStdString(printer.id)},
+                        {QStringLiteral("name"), QString::fromStdString(printer.name())},
+                        {QStringLiteral("bedX"), printer.bedX},
+                        {QStringLiteral("bedY"), printer.bedY},
+                        {QStringLiteral("bedZ"), printer.bedZ},
+                        {QStringLiteral("nozzle"), printer.nozzle},
+                        {QStringLiteral("layerHeight"), printer.layerHeight},
+                        {QStringLiteral("minWall"), printer.minWall},
+                        {QStringLiteral("holeCorrection"), printer.holeCorrection},
+                        {QStringLiteral("clearance"), printer.clearance},
+                        {QStringLiteral("colours"), printer.colours},
+                        {QStringLiteral("slicer"), QString::fromStdString(printer.slicer)},
+                        {QStringLiteral("own"), printer.custom}});
     }
     return list;
 }
 
+void DocumentModel::setPrinterProfiles(services::PrinterProfiles* profiles) {
+    m_profiles = profiles != nullptr ? profiles : &m_shippedProfiles;
+    emit printersChanged();
+    emit printerChanged();
+    rebuildScene();
+}
+
+bool DocumentModel::knowsPrinter(const QString& id) const {
+    return m_profiles->find(id.toStdString()) != nullptr;
+}
+
 bool DocumentModel::setPrinter(const QString& id) {
-    if (findPrinter(id) == nullptr) {
+    if (!knowsPrinter(id)) {
         return false;
     }
     if (id != m_printerId) {
         m_printerId = id;
         emit printerChanged();
         rebuildScene(); // the print bed has another size
+    }
+    return true;
+}
+
+QString DocumentModel::duplicatePrinter(const QString& id, const QString& name) {
+    const std::string made = m_profiles->duplicate(id.toStdString(), name.toStdString());
+    if (!made.empty()) {
+        emit printersChanged();
+    }
+    return QString::fromStdString(made);
+}
+
+QString DocumentModel::createOwnPrinter(const QString& name) {
+    const QString made = duplicatePrinter(m_printerId, name);
+    if (!made.isEmpty()) {
+        setPrinter(made);
+    }
+    return made;
+}
+
+bool DocumentModel::setPrinterNumber(const QString& id, const QString& field, double value) {
+    const services::PrinterProfile* found = m_profiles->find(id.toStdString());
+    if (found == nullptr || !found->custom) {
+        return false;
+    }
+    services::PrinterProfile edited = *found;
+    if (field == QLatin1String("bedX")) {
+        edited.bedX = value;
+    } else if (field == QLatin1String("bedY")) {
+        edited.bedY = value;
+    } else if (field == QLatin1String("bedZ")) {
+        edited.bedZ = value;
+    } else if (field == QLatin1String("nozzle")) {
+        edited.nozzle = value;
+    } else if (field == QLatin1String("layerHeight")) {
+        edited.layerHeight = value;
+    } else if (field == QLatin1String("minWall")) {
+        edited.minWall = value;
+    } else if (field == QLatin1String("holeCorrection")) {
+        edited.holeCorrection = value;
+    } else if (field == QLatin1String("clearance")) {
+        edited.clearance = value;
+    } else if (field == QLatin1String("colours")) {
+        edited.colours = static_cast<int>(value);
+    } else {
+        return false;
+    }
+    if (!m_profiles->save(edited)) {
+        return false;
+    }
+    emit printersChanged();
+    if (id == m_printerId) {
+        emit printerChanged();
+        rebuildScene();
+    }
+    return true;
+}
+
+bool DocumentModel::renamePrinter(const QString& id, const QString& name) {
+    const services::PrinterProfile* found = m_profiles->find(id.toStdString());
+    const std::string trimmed = name.trimmed().toStdString();
+    if (found == nullptr || !found->custom || trimmed.empty()) {
+        return false;
+    }
+    services::PrinterProfile edited = *found;
+    edited.model = trimmed;
+    if (!m_profiles->save(edited)) {
+        return false;
+    }
+    emit printersChanged();
+    if (id == m_printerId) {
+        emit printerChanged();
+    }
+    return true;
+}
+
+bool DocumentModel::removePrinter(const QString& id) {
+    if (!m_profiles->remove(id.toStdString())) {
+        return false;
+    }
+    emit printersChanged();
+    if (id == m_printerId) {
+        setPrinter(QString::fromStdString(m_profiles->generic().id));
     }
     return true;
 }
@@ -553,6 +659,9 @@ core::Document DocumentModel::documentForSaving() const {
                                         entry.custom});
         }
     }
+    // Only the id of the printer goes into the file, never its values (AP-3.1).
+    settings.printerId =
+        m_printerId == QLatin1String("generic") ? std::string() : m_printerId.toStdString();
     copy.setSettings(settings);
     return copy;
 }

@@ -1,0 +1,18 @@
+{
+  "id": "creality-k1",
+  "brand": "Creality",
+  "model": "K1",
+  "bed": {
+    "x": 220,
+    "y": 220,
+    "z": 250
+  },
+  "nozzle": 0.4,
+  "layerHeight": 0.2,
+  "minWall": 0.8,
+  "holeCorrection": 0.2,
+  "clearance": 0.2,
+  "colours": 1,
+  "slicer": "orca",
+  "source": "https://www.creality.com/products/creality-k1-3d-printer"
+}

@@ -88,6 +88,7 @@ set(_core_tests
 
 set(_app_tests
   services/test_settings.cpp
+  services/test_printer_profiles.cpp
   services/test_platform.cpp
   services/test_browser_files.cpp
   render/test_camera.cpp
@@ -117,7 +118,6 @@ set(_app_tests
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
   ui/test_viewport_navigation.cpp
-  ui/test_printer_catalog.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
   ui/test_scale.cpp

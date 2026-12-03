@@ -31,6 +31,7 @@
 #include "fission/geo/seat.h"
 #include "fission/geo/sketch_solver.h"
 #include "fission/render/scene.h"
+#include "fission/services/printer_profiles.h"
 #include "fission/ui/clipboard_payload.h"
 
 namespace fission::interaction {
@@ -120,7 +121,13 @@ class DocumentModel : public QObject {
     Q_PROPERTY(double bedZ READ bedZ NOTIFY printerChanged)
     Q_PROPERTY(double nozzle READ nozzle NOTIFY printerChanged)
     /// [{ id, name, bedX, bedY, bedZ, nozzle }]
-    Q_PROPERTY(QVariantList printers READ printers CONSTANT)
+    Q_PROPERTY(double printerLayerHeight READ printerLayerHeight NOTIFY printerChanged)
+    Q_PROPERTY(double printerMinWall READ printerMinWall NOTIFY printerChanged)
+    /// True when the chosen printer is one the person made (its numbers can be edited).
+    Q_PROPERTY(bool printerIsOwn READ printerIsOwn NOTIFY printerChanged)
+    /// [{ id, name, bedX, bedY, bedZ, nozzle, layerHeight, minWall, holeCorrection, clearance,
+    ///    colours, slicer, own }]
+    Q_PROPERTY(QVariantList printers READ printers NOTIFY printersChanged)
     /// The display unit for lengths of this document (P23b): "in" when a bare number in it counts
     /// as inches (defaultUnitMillimetres 25.4), else "mm".
     Q_PROPERTY(QString unit READ unit NOTIFY unitChanged)
@@ -297,6 +304,28 @@ public:
     /// Chooses the printer; false for an id that is not in the list. Not part of the history:
     /// the printer is a setting of the program, not a change of the model.
     Q_INVOKABLE bool setPrinter(const QString& id);
+    double printerLayerHeight() const;
+    const services::PrinterProfile& currentPrinter() const;
+    double printerMinWall() const;
+    bool printerIsOwn() const;
+    /// Where the printers come from (shipped ones plus the person's own). Not owned; must outlive
+    /// the model. Without a call only the shipped printers are there and none can be made.
+    void setPrinterProfiles(services::PrinterProfiles* profiles);
+    /// True when a printer with this id is known (a document names one).
+    bool knowsPrinter(const QString& id) const;
+    /// Makes an own printer as a copy of the chosen one, named `name`, and chooses it. Returns
+    /// its id, empty when it could not be stored. Not part of the history (a program setting).
+    Q_INVOKABLE QString createOwnPrinter(const QString& name);
+    /// Like createOwnPrinter, but copies the printer `id` and does not choose the copy.
+    Q_INVOKABLE QString duplicatePrinter(const QString& id, const QString& name);
+    /// Sets one number of an own printer: "bedX", "bedY", "bedZ", "nozzle", "layerHeight",
+    /// "minWall", "holeCorrection", "clearance", "colours". False (nothing changes) for a
+    /// shipped printer or a value out of range.
+    Q_INVOKABLE bool setPrinterNumber(const QString& id, const QString& field, double value);
+    /// Renames an own printer.
+    Q_INVOKABLE bool renamePrinter(const QString& id, const QString& name);
+    /// Deletes an own printer; when it was the chosen one the generic printer takes over.
+    Q_INVOKABLE bool removePrinter(const QString& id);
     /// "in" or "mm", what a bare number in this document means (P23b).
     QString unit() const;
 
@@ -847,6 +876,7 @@ signals:
     void clipboardChanged();
     void historyChanged();
     void printerChanged();
+    void printersChanged();
     void paletteChanged();
     /// The document's display unit for lengths changed (a new or opened document, P23b).
     void unitChanged();
@@ -1016,6 +1046,8 @@ private:
     void startDetailJob();
     void applyDetail(std::uint64_t generation, int level,
                      std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> meshes);
+    services::PrinterProfiles m_shippedProfiles; ///< used until setPrinterProfiles
+    services::PrinterProfiles* m_profiles = &m_shippedProfiles;
     QString m_printerId{QStringLiteral("generic")};
     struct PaletteEntry {
         QString key; ///< "black" … for the filament colours, "custom" for the person's own

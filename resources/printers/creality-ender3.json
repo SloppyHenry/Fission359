@@ -1,0 +1,18 @@
+{
+  "id": "creality-ender3",
+  "brand": "Creality",
+  "model": "Ender-3 V3",
+  "bed": {
+    "x": 220,
+    "y": 220,
+    "z": 250
+  },
+  "nozzle": 0.4,
+  "layerHeight": 0.2,
+  "minWall": 0.8,
+  "holeCorrection": 0.2,
+  "clearance": 0.2,
+  "colours": 1,
+  "slicer": "orca",
+  "source": "https://www.creality.com/products/ender-3-v3-3d-printer"
+}

@@ -125,6 +125,9 @@ struct DocumentSettings {
     /// The project's palette (AP-1.8). Empty = built-in. Edits are no commands (no undo) but are
     /// saved with the file.
     std::vector<PaletteEntry> palette;
+    /// Id of the printer profile the document was built for (AP-3.1); empty = none chosen. Only
+    /// the id is saved, the values always come from the profile.
+    std::string printerId;
 
     bool operator==(const DocumentSettings&) const = default;
 };

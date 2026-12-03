@@ -637,6 +637,13 @@ Window {
             break
         case "about": aboutWindow.show(); aboutWindow.raise(); break
         case "settings": settingsOpen = !settingsOpen; break
+        case "ownprinter":
+            if (DocumentModel.createOwnPrinter(qsTr("My printer")) !== "") {
+                Preferences.printerId = DocumentModel.printerId
+                rightTab = "printer"
+                focusMode = false
+            }
+            break
         case "search": searchOpen = !searchOpen; break
         case "undo": DocumentModel.undo(); break
         case "redo": DocumentModel.redo(); break
@@ -1803,6 +1810,10 @@ Window {
         anchors.topMargin: 10
         anchors.horizontalCenter: parent.horizontalCenter
         z: 23
+        onOtherPrinterRequested: {
+            root.rightTab = "printer"
+            root.focusMode = false
+        }
     }
 
     CommandPalette {

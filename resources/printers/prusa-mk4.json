@@ -1,0 +1,18 @@
+{
+  "id": "prusa-mk4",
+  "brand": "Prusa",
+  "model": "MK4",
+  "bed": {
+    "x": 250,
+    "y": 210,
+    "z": 220
+  },
+  "nozzle": 0.4,
+  "layerHeight": 0.2,
+  "minWall": 0.8,
+  "holeCorrection": 0.2,
+  "clearance": 0.2,
+  "colours": 1,
+  "slicer": "prusa",
+  "source": "https://www.prusa3d.com/product/original-prusa-mk4s-3d-printer-5/"
+}
