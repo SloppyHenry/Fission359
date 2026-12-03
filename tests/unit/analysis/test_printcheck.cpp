@@ -262,3 +262,14 @@ TEST_CASE("printcheck: 500 000 triangles in under 2 seconds", "[analysis][printc
     CHECK(ms < 2000.0);
 }
 #endif
+
+TEST_CASE("printcheck: placement only skips the slow checks", "[analysis][printcheck]") {
+    TriangleMesh m;
+    addBox(m, 0, 0, 0, 20, 20, 0.3F); // thin plate: would be a thin wall
+    addBox(m, 0, 0, 5, 10, 10, 15);   // floating box
+    PrintLimits l;
+    l.placementOnly = true;
+    const auto r = run(m, l);
+    CHECK(find(r, FindingCode::floating));
+    CHECK_FALSE(find(r, FindingCode::thinWall));
+}

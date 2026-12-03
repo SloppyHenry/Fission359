@@ -10,6 +10,8 @@ Float {
 
     property bool measuring: false
     signal measureToggled
+    property bool printChecking: false
+    signal printCheckToggled
 
     width: row.implicitWidth + 16
     height: row.implicitHeight + 16
@@ -30,6 +32,16 @@ Float {
             tipTitle: qsTr("Measure")
             tipText: qsTr("Click faces, edges or corners to see their length, area, radius, distance or angle. The number can be copied.")
             onClicked: root.measureToggled()
+        }
+
+        ToolButton3D {
+            width: 120
+            text: qsTr("Print check")
+            iconName: "check"
+            active: root.printChecking
+            tipTitle: qsTr("Print check")
+            tipText: qsTr("Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.")
+            onClicked: root.printCheckToggled()
         }
     }
 }
