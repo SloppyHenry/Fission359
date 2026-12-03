@@ -17,7 +17,8 @@ AP-3.2 (Überhang-Analyse), AP-1.6 (Drehung im Rezept, ADR-0010).
 | Teil | Inhalt | Stand |
 |---|---|---|
 | **3.6a** | Rechenkern `suggestOrientations` in `src/analysis/orientation.*` (ohne Qt, abbrechbar), Golden-Tests | gebaut (PR AP-3.6a) |
-| **3.6b** | Hintergrundlauf, Kärtchen mit Mini-Vorschau und Sätzen im Druckcheck-Panel, „Übernehmen“ = ein Undo-Schritt (Drehung + z) über `geo::turnOntoFace`, Lastrichtung per Pfeil | offen |
+| **3.6b** | Hintergrundlauf (`OrientationController`), Karte „Druckausrichtung“ mit Gründen und „So hinlegen“ (ein Undo-Schritt: rotX/rotY/rotZ und z), Last an gewählter Fläche | gebaut (PR AP-3.6b) |
+| **3.6c** | Mini-Vorschau je Vorschlag (kleines Offscreen-Bild), Lösung „Ausrichten“ am Überhang-Fund im Druckcheck, Lastpfeil als Griff in der Ansicht | offen |
 
 ## Festlegungen (2026-12-03)
 1. **Festigkeit (Haltepunkt 1):** Nur mit angegebener Lastrichtung `L`. Strafe = |L · hoch|: 0 = Last liegt in den Schichten (stark), 1 = quer
@@ -56,3 +57,13 @@ So probierst du es aus: Wandhalterung, Druckcheck → „Für mehr Festigkeit au
 
 ## Nicht tun
 Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
+
+## Stand 3.6b (2026-12-03)
+- `OrientationController` (Singleton `PrintOrientation`): ein Körper (der gewählte, sonst der erste sichtbare), Hintergrundlauf mit Abbruch, neuer Lauf bei jeder
+  Änderung. Zeigt höchstens 3 Vorschläge, die besser als die jetzige Lage sind (Punktzahl > jetzt + 0,05, mindestens ein Grund).
+- `DocumentModel::orientBody`: legt die vorgeschlagene Drehung auf die vorhandene (`R · T`), dreht um die Mitte der Körperbox (ADR-0010) und setzt z so, dass der
+  tiefste Punkt auf dem Bett liegt; x und y bleiben. Winkel auf 0,01° gerundet. Ein Undo-Schritt („… für den Druck gedreht“). Körper ohne `rotX/rotY/rotZ`
+  (Ergebnis von Kombinieren) sagen „lässt sich hier nicht drehen“.
+- Karte `OrientationCard.qml` (Ansicht ▸ Druckausrichtung, Gruppe Prüfen, Befehlssuche); ohne Dialog. Last: Fläche wählen, „An dieser Fläche hängt eine Last“ (nur die
+  Achse zählt, das Vorzeichen nicht).
+- Nicht gebaut: Mini-Vorschau, Knopf am Überhang-Fund im Druckcheck, Lastpfeil als Griff (3.6c).
