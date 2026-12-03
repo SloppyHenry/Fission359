@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -20,6 +21,17 @@ enum class ExportQuality { coarse, normal, fine };
 /// Chord error and angle for a quality: coarse 0.05 mm / 10°, normal 0.01 mm / 5°,
 /// fine 0.005 mm / 3°.
 geo::TessellationParams exportTessellation(ExportQuality quality) noexcept;
+
+/// Chord error (mm) and angle (degrees) of a custom quality, kept to a range the kernel can mesh:
+/// chord 0.001 to 1 mm, angle 1 to 30 degrees. Anything else is brought to the nearest limit.
+geo::TessellationParams customTessellation(double chordMm, double angleDegrees) noexcept;
+
+/// Size in bytes of a binary STL with this many triangles: 84 + 50 per triangle (exact).
+std::uint64_t stlFileSize(std::uint64_t triangles) noexcept;
+
+/// A rough size in bytes of a 3MF (zipped XML) with this many triangles; it is an estimate, shown
+/// with "about".
+std::uint64_t estimate3mfSize(std::uint64_t triangles) noexcept;
 
 /// One body ready to be written: its mesh (from `GeometryKernel::tessellate` with
 /// `exportTessellation`), the name and the colour the person gave it. Millimetres.

@@ -1653,6 +1653,8 @@ Window {
     property string exportFormat: "3mf"
     property string exportQuality: "normal"
     property bool exportOnlyChosen: false
+    property real exportChord: 0.01
+    property real exportAngle: 5.0
 
     FileDialog {
         id: exportDialog
@@ -1687,7 +1689,8 @@ Window {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
         Exporter.start(root.exportFormat, root.exportQuality,
-                       root.exportOnlyChosen ? root.chosenBodies : [], file, names)
+                       root.exportOnlyChosen ? root.chosenBodies : [], file, names,
+                       root.exportChord, root.exportAngle)
     }
 
     Connections {
@@ -1752,7 +1755,10 @@ Window {
         anyChosen: root.chosenBodies.length > 0
         faceChosen: Selection.singleFaceChosen
         onCloseRequested: root.exportOpen = false
-        onExportRequested: (format, quality, onlyChosen) => {
+        chosenIds: root.chosenBodies
+        onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees) => {
+            root.exportChord = chordMm
+            root.exportAngle = angleDegrees
             root.exportFormat = format
             root.exportQuality = quality
             root.exportOnlyChosen = onlyChosen

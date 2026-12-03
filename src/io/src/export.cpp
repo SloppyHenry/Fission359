@@ -99,6 +99,25 @@ geo::TessellationParams exportTessellation(ExportQuality quality) noexcept {
     return {0.01, 5.0 * degrees};
 }
 
+geo::TessellationParams customTessellation(double chordMm, double angleDegrees) noexcept {
+    const auto clamp = [](double value, double low, double high) {
+        return value < low ? low : (value > high ? high : value);
+    };
+    // A value that is not a number (NaN) is taken as the "Normal" setting.
+    const double chord = chordMm == chordMm ? clamp(chordMm, 0.001, 1.0) : 0.01;
+    const double angle = angleDegrees == angleDegrees ? clamp(angleDegrees, 1.0, 30.0) : 5.0;
+    return {chord, angle * degrees};
+}
+
+std::uint64_t stlFileSize(std::uint64_t triangles) noexcept {
+    return 84 + 50 * triangles;
+}
+
+std::uint64_t estimate3mfSize(std::uint64_t triangles) noexcept {
+    // About 11 bytes per triangle after zipping (shared corners, repeated tags), plus the frame.
+    return 1500 + 11 * triangles;
+}
+
 bool exportStl(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path) {
     std::size_t triangles = 0;
     for (const MeshForExport& body : bodies) {

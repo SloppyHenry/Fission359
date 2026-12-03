@@ -1528,6 +1528,51 @@
         <translation>Curves can be angular.</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Custom</source>
+        <translation>Custom</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Deviation</source>
+        <translation>Deviation</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Angle</source>
+        <translation>Angle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Counting triangles…</source>
+        <translation>Counting triangles…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 triangles, file size %2</source>
+        <translation>%1 triangles, file size %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 triangles, file size about %2</source>
+        <translation>%1 triangles, file size about %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>STL always uses millimetres, whatever unit you work in.</source>
+        <translation>STL always uses millimetres, whatever unit you work in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 KB</source>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
         <location line="+10"/>
         <source>Only chosen bodies</source>
         <translation>Only chosen bodies</translation>

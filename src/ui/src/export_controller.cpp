@@ -30,6 +30,13 @@ io::ExportQuality qualityOf(const QString& text) {
     return io::ExportQuality::normal;
 }
 
+geo::TessellationParams paramsOf(const QString& quality, double chordMm, double angleDegrees) {
+    if (quality == QLatin1String("custom")) {
+        return io::customTessellation(chordMm, angleDegrees);
+    }
+    return io::exportTessellation(qualityOf(quality));
+}
+
 } // namespace
 
 ExportController::ExportController(DocumentModel* model,
@@ -37,11 +44,14 @@ ExportController::ExportController(DocumentModel* model,
                                    QObject* parent)
     : QObject(parent), m_model(model), m_kernel(std::move(kernel)) {
     m_pool.setMaxThreadCount(1);
+    m_estimatePool.setMaxThreadCount(1);
 }
 
 ExportController::~ExportController() {
     m_cancel->store(true);
+    m_estimateRun->fetch_add(1);
     m_pool.waitForDone();
+    m_estimatePool.waitForDone();
 }
 
 int ExportController::exportableCount(const QStringList& onlyIds) const {
@@ -53,13 +63,96 @@ void ExportController::setProgress(double value) {
     emit progressChanged();
 }
 
+void ExportController::setEstimate(double triangles, double bytes, bool exact) {
+    m_estimatedTriangles = triangles;
+    m_estimatedBytes = bytes;
+    m_estimateExact = exact;
+    emit estimateChanged();
+}
+
+void ExportController::estimate(const QString& format, const QString& quality, double chordMm,
+                                double angleDegrees, const QStringList& onlyIds) {
+    if (format == QLatin1String("step") || format == QLatin1String("svg") ||
+        format == QLatin1String("dxf")) {
+        setEstimate(-1.0, -1.0, false);
+        return;
+    }
+    std::vector<DocumentModel::ExportBody> bodies = m_model->exportBodies(onlyIds);
+    const geo::TessellationParams params = paramsOf(quality, chordMm, angleDegrees);
+    // The key says what was asked: same format, values and bodies give the same answer.
+    QString key = format + QLatin1Char('|') + QString::number(params.chordTolerance, 'g', 9) +
+                  QLatin1Char('|') + QString::number(params.angleTolerance, 'g', 9);
+    for (const DocumentModel::ExportBody& body : bodies) {
+        key += QLatin1Char('|') + QString::fromStdString(body.id.value);
+    }
+    if (key == m_estimateKey && !m_estimating) {
+        return;
+    }
+    const int run = m_estimateRun->fetch_add(1) + 1; // a newer call stops the older one
+    if (bodies.empty() ||
+        std::any_of(bodies.begin(), bodies.end(), [](const auto& body) { return body.stale; })) {
+        m_estimateKey.clear();
+        setEstimate(-1.0, -1.0, false);
+        if (m_estimating) {
+            m_estimating = false;
+            emit estimatingChanged();
+        }
+        return;
+    }
+    if (!m_estimating) {
+        m_estimating = true;
+        emit estimatingChanged();
+    }
+    m_estimatePool.start([this, bodies = std::move(bodies), params, format, key, run,
+                          counter = m_estimateRun, kernel = m_kernel] {
+        std::uint64_t triangles = 0;
+        for (const DocumentModel::ExportBody& body : bodies) {
+            if (counter->load() != run) {
+                return; // replaced by a newer estimate, which reports itself
+            }
+            try {
+                triangles += kernel->tessellate(body.solid, params).triangleCount();
+            } catch (const geo::GeometryError&) {
+                QMetaObject::invokeMethod(
+                    this,
+                    [this, run] {
+                        if (m_estimateRun->load() == run) {
+                            m_estimating = false;
+                            emit estimatingChanged();
+                            setEstimate(-1.0, -1.0, false);
+                        }
+                    },
+                    Qt::QueuedConnection);
+                return;
+            }
+        }
+        const bool exact = format == QLatin1String("stl");
+        const std::uint64_t bytes = exact ? io::stlFileSize(triangles)
+                                    : format == QLatin1String("obj")
+                                        ? 60 * triangles
+                                        : io::estimate3mfSize(triangles);
+        QMetaObject::invokeMethod(
+            this,
+            [this, run, key, triangles, bytes, exact] {
+                if (m_estimateRun->load() != run) {
+                    return;
+                }
+                m_estimateKey = key;
+                m_estimating = false;
+                emit estimatingChanged();
+                setEstimate(static_cast<double>(triangles), static_cast<double>(bytes), exact);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 void ExportController::cancel() {
     m_cancel->store(true);
 }
 
 bool ExportController::start(const QString& format, const QString& quality,
-                             const QStringList& onlyIds, const QUrl& url,
-                             const QVariantMap& names) {
+                             const QStringList& onlyIds, const QUrl& url, const QVariantMap& names,
+                             double chordMm, double angleDegrees) {
     if (m_exporting) {
         return false;
     }
@@ -96,8 +189,8 @@ bool ExportController::start(const QString& format, const QString& quality,
         const QString name = names.value(QString::fromStdString(body.id.value)).toString();
         labels.push_back(name.isEmpty() ? "Body " + std::to_string(++number) : name.toStdString());
     }
-    const io::ExportQuality chosen = qualityOf(quality);
-    m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), chosen, kind, path,
+    const geo::TessellationParams params = paramsOf(quality, chordMm, angleDegrees);
+    m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), params, kind, path,
                   cancel = m_cancel, kernel = m_kernel] {
         const auto finish = [this, path](const QString& code, int count) {
             QMetaObject::invokeMethod(
@@ -135,7 +228,6 @@ bool ExportController::start(const QString& format, const QString& quality,
             return;
         }
         std::vector<io::MeshForExport> meshes;
-        const geo::TessellationParams params = io::exportTessellation(chosen);
         for (std::size_t i = 0; i < bodies.size(); ++i) {
             if (cancel->load()) {
                 finish(QStringLiteral("cancelled"), 0);

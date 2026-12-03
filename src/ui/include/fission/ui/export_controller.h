@@ -29,6 +29,14 @@ class ExportController : public QObject {
     Q_PROPERTY(bool exporting READ exporting NOTIFY exportingChanged)
     /// 0 to 1 while exporting.
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
+    /// True while the numbers for the export page (triangles, file size) are being worked out.
+    Q_PROPERTY(bool estimating READ estimating NOTIFY estimatingChanged)
+    /// What the last `estimate` found: triangles in all bodies, and the size of the file in bytes
+    /// (-1 = not known yet or for a format without a mesh, "step").
+    Q_PROPERTY(double estimatedTriangles READ estimatedTriangles NOTIFY estimateChanged)
+    Q_PROPERTY(double estimatedBytes READ estimatedBytes NOTIFY estimateChanged)
+    /// True when `estimatedBytes` is exact (STL), false when it is only about right (3MF, OBJ).
+    Q_PROPERTY(bool estimateExact READ estimateExact NOTIFY estimateChanged)
 
 public:
     ExportController(DocumentModel* model, std::shared_ptr<const geo::GeometryKernel> kernel,
@@ -37,15 +45,28 @@ public:
 
     bool exporting() const noexcept { return m_exporting; }
     double progress() const noexcept { return m_progress; }
+    bool estimating() const noexcept { return m_estimating; }
+    double estimatedTriangles() const noexcept { return m_estimatedTriangles; }
+    double estimatedBytes() const noexcept { return m_estimatedBytes; }
+    bool estimateExact() const noexcept { return m_estimateExact; }
+
+    /// Counts the triangles an export with these values would have and works out the file size, in
+    /// the background (cancelled by a newer call). The same values twice do not mesh again: the
+    /// answer of the last run is kept. `quality`: "coarse" | "normal" | "fine" | "custom" (then
+    /// `chordMm` in mm and `angleDegrees` are used). Does nothing for "step".
+    Q_INVOKABLE void estimate(const QString& format, const QString& quality, double chordMm,
+                              double angleDegrees, const QStringList& onlyIds);
 
     /// How many bodies an export of these would hold (all of them when `onlyIds` is empty).
     Q_INVOKABLE int exportableCount(const QStringList& onlyIds) const;
     /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step"; `quality` (not used by "step"):
-    /// "coarse" | "normal" | "fine"; `names`: body id to the name the person sees (used for the
+    /// "coarse" | "normal" | "fine" | "custom"
+    /// (`chordMm`, `angleDegrees`); `names`: body id to the name the person sees (used for the
     /// objects of a 3MF). False when it did not start; `finished` then says why ("nothing",
     /// "needsHelp").
     Q_INVOKABLE bool start(const QString& format, const QString& quality,
-                           const QStringList& onlyIds, const QUrl& url, const QVariantMap& names);
+                           const QStringList& onlyIds, const QUrl& url, const QVariantMap& names,
+                           double chordMm = 0.01, double angleDegrees = 5.0);
     /// Writes the outline of one flat face of a body as a drawing for a laser cutter: `format`
     /// "svg" | "dxf", `bodyId` and `faceNumber` as in the choice (`Selection.items`). False when
     /// it did not start; `finished` then says why ("nothing", "needsHelp", "notFlat").
@@ -56,12 +77,15 @@ public:
 signals:
     void exportingChanged();
     void progressChanged();
+    void estimatingChanged();
+    void estimateChanged();
     /// `code`: "" (done) | "cancelled" | "nothing" (no body to export) | "needsHelp" (a body has a
     /// problem in its recipe) | "notFlat" (the chosen face is not flat) | "cannotWrite".
     void finished(const QString& code, const QString& path, int bodies);
 
 private:
     void setProgress(double value);
+    void setEstimate(double triangles, double bytes, bool exact);
 
     DocumentModel* m_model;
     std::shared_ptr<const geo::GeometryKernel> m_kernel;
@@ -69,6 +93,13 @@ private:
     std::shared_ptr<std::atomic<bool>> m_cancel = std::make_shared<std::atomic<bool>>(false);
     bool m_exporting = false;
     double m_progress = 0.0;
+    QThreadPool m_estimatePool;
+    std::shared_ptr<std::atomic<int>> m_estimateRun = std::make_shared<std::atomic<int>>(0);
+    bool m_estimating = false;
+    double m_estimatedTriangles = -1.0;
+    double m_estimatedBytes = -1.0;
+    bool m_estimateExact = false;
+    QString m_estimateKey; ///< values of the last finished estimate
 };
 
 } // namespace fission::ui

@@ -15,11 +15,35 @@ Float {
     property string format: "3mf"
     property string quality: "normal"
     property bool onlyChosen: false
+    property real chordMm: 0.01
+    property real angleDegrees: 5.0
+
+    readonly property bool hasMesh: !isOutline && format !== "step"
 
     readonly property bool isOutline: format === "svg" || format === "dxf"
 
-    signal exportRequested(string format, string quality, bool onlyChosen)
+    signal exportRequested(string format, string quality, bool onlyChosen, real chordMm, real angleDegrees)
     signal closeRequested
+
+    function sizeText(bytes) {
+        return bytes < 1024 * 1024 ? qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
+                                   : qsTr("%1 MB").arg((bytes / (1024 * 1024)).toFixed(1))
+    }
+
+    function refreshEstimate() {
+        if (visible && hasMesh) {
+            Exporter.estimate(format, quality, chordMm, angleDegrees, onlyChosen && anyChosen ? chosenIds : [])
+        }
+    }
+
+    property var chosenIds: []
+    onVisibleChanged: refreshEstimate()
+    onFormatChanged: refreshEstimate()
+    onQualityChanged: refreshEstimate()
+    onChordMmChanged: refreshEstimate()
+    onAngleDegreesChanged: refreshEstimate()
+    onOnlyChosenChanged: refreshEstimate()
+    onChosenIdsChanged: refreshEstimate()
 
     width: 340
     height: content.implicitHeight + 32
@@ -97,7 +121,7 @@ Float {
             visible: !root.isOutline && root.format !== "step"
             accessibleName: qsTr("Quality")
             current: root.quality
-            model: [{ value: "coarse", text: qsTr("Coarse") }, { value: "normal", text: qsTr("Normal") }, { value: "fine", text: qsTr("Fine") }]
+            model: [{ value: "coarse", text: qsTr("Coarse") }, { value: "normal", text: qsTr("Normal") }, { value: "fine", text: qsTr("Fine") }, { value: "custom", text: qsTr("Custom") }]
             onActivated: value => root.quality = value
         }
 
@@ -106,6 +130,66 @@ Float {
             visible: root.quality === "coarse" && !root.isOutline && root.format !== "step"
             width: parent.width
             text: qsTr("Curves can be angular.")
+            color: Theme.fg3
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        // Custom: the two numbers behind the presets (chord error and angle).
+        Row {
+            visible: root.hasMesh && root.quality === "custom"
+            spacing: 8
+
+            NumberField {
+                width: (content.width - 8) / 2
+                label: qsTr("Deviation")
+                kind: "length"
+                decimals: 3
+                value: root.chordMm
+                onTextCommitted: text => {
+                    const typed = Numbers.evaluate(text, "length")
+                    if (!isNaN(typed) && typed > 0) {
+                        root.chordMm = typed
+                    }
+                }
+            }
+
+            NumberField {
+                width: (content.width - 8) / 2
+                label: qsTr("Angle")
+                kind: "angle"
+                unit: "°"
+                decimals: 1
+                value: root.angleDegrees
+                onTextCommitted: text => {
+                    const typed = Numbers.evaluate(text, "angle")
+                    if (!isNaN(typed) && typed > 0) {
+                        root.angleDegrees = typed
+                    }
+                }
+            }
+        }
+
+        // What the file will be like: triangles and size, worked out in the background.
+        Txt {
+            visible: root.hasMesh
+            width: parent.width
+            text: Exporter.estimating || Exporter.estimatedTriangles < 0
+                  ? qsTr("Counting triangles…")
+                  : (Exporter.estimateExact ? qsTr("%1 triangles, file size %2")
+                                              : qsTr("%1 triangles, file size about %2"))
+                        .arg(Math.round(Exporter.estimatedTriangles)).arg(root.sizeText(Exporter.estimatedBytes))
+            color: Theme.fg2
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        Txt {
+            visible: root.format === "stl"
+            width: parent.width
+            text: qsTr("STL always uses millimetres, whatever unit you work in.")
             color: Theme.fg3
             font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.WordWrap
@@ -127,7 +211,7 @@ Float {
             Btn {
                 text: qsTr("Export…")
                 variant: "primary"
-                onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen)
+                onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees)
             }
 
             Btn {

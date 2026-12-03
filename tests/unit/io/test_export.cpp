@@ -286,3 +286,67 @@ TEST_CASE("a file that cannot be written leaves nothing behind", "[export]") {
     REQUIRE(exportStl({body}, folder.path / "a.stl"));
     CHECK(std::distance(fs::directory_iterator(folder.path), {}) == 1);
 }
+
+TEST_CASE("custom quality is kept inside the range the kernel can mesh", "[export]") {
+    const auto normal = customTessellation(0.01, 5.0);
+    CHECK(normal.chordTolerance ==
+          Approx(exportTessellation(ExportQuality::normal).chordTolerance));
+    CHECK(normal.angleTolerance ==
+          Approx(exportTessellation(ExportQuality::normal).angleTolerance));
+    CHECK(customTessellation(0.0, 0.0).chordTolerance == Approx(0.001));
+    CHECK(customTessellation(50.0, 90.0).chordTolerance == Approx(1.0));
+    CHECK(customTessellation(0.01, 90.0).angleTolerance == Approx(30.0 * std::numbers::pi / 180.0));
+    CHECK(customTessellation(std::nan(""), std::nan("")).chordTolerance == Approx(0.01));
+}
+
+TEST_CASE("STL size follows 84 + 50 per triangle exactly, 3MF is an estimate", "[export]") {
+    World world;
+    Folder folder;
+    const FeatureId pin = world.add("cylinder", {{"radius", "2.5"}, {"height", "10"}});
+    const RecomputeResult result = world.run();
+    for (const ExportQuality quality :
+         {ExportQuality::coarse, ExportQuality::normal, ExportQuality::fine}) {
+        const MeshForExport body = world.meshOf(result, world.bodyOf(pin), "Stift", {}, quality);
+        const fs::path file = folder.path / "size.stl";
+        REQUIRE(exportStl({body}, file));
+        CHECK(fs::file_size(file) == stlFileSize(body.mesh.triangleCount()));
+    }
+    CHECK(stlFileSize(0) == 84);
+
+    const MeshForExport body = world.meshOf(result, world.bodyOf(pin), "Stift", {});
+    const fs::path threemf = folder.path / "size.3mf";
+    REQUIRE(export3mf({body}, threemf));
+    const double real = static_cast<double>(fs::file_size(threemf));
+    const double guess = static_cast<double>(estimate3mfSize(body.mesh.triangleCount()));
+    CHECK(guess > real / 4.0);
+    CHECK(guess < real * 4.0);
+}
+
+TEST_CASE("a pin of 5 mm diameter stays within 0.01 mm in Normal, more in Fine", "[export]") {
+    // Golden check for AP-3.8: the widest step between two corners on the circle of the top edge
+    // gives the chord error, and it must not exceed the value of the quality.
+    World world;
+    const FeatureId pin = world.add("cylinder", {{"radius", "2.5"}, {"height", "10"}});
+    const RecomputeResult result = world.run();
+    const auto deviation = [&](ExportQuality quality) {
+        const MeshForExport body = world.meshOf(result, world.bodyOf(pin), "x", {}, quality);
+        std::vector<double> angles;
+        for (const auto& p : body.mesh.positions) {
+            if (std::abs(std::hypot(p.x, p.y) - 2.5) < 1e-4 && std::abs(p.z - 10.0) < 1e-4) {
+                angles.push_back(std::atan2(p.y, p.x));
+            }
+        }
+        std::sort(angles.begin(), angles.end());
+        angles.erase(std::unique(angles.begin(), angles.end(),
+                                 [](double a, double b) { return std::abs(a - b) < 1e-4; }),
+                     angles.end());
+        REQUIRE(angles.size() >= 8);
+        double widest = 2.0 * std::numbers::pi - (angles.back() - angles.front());
+        for (std::size_t i = 1; i < angles.size(); ++i) {
+            widest = std::max(widest, angles[i] - angles[i - 1]);
+        }
+        return 2.5 * (1.0 - std::cos(widest / 2.0));
+    };
+    CHECK(deviation(ExportQuality::normal) <= 0.01);
+    CHECK(deviation(ExportQuality::fine) <= 0.005);
+}
