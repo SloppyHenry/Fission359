@@ -698,6 +698,15 @@ public:
     /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
     /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
     Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
+    /// The fit assistant (AP-3.3): gives the chosen faces of the receiving part air for a pair of
+    /// parts. `kind` is loose, snap, press or turn; `clearance` the play per side in mm (the
+    /// default 0.2 mm when 0 or less). Empty when a face or the kind is unknown.
+    Q_INVOKABLE QString applyFit(const QString& bodyId, const QVariantList& faceNumbers,
+                                 const QString& kind, double clearance);
+    /// Adds the calibration part (AP-3.3): a plate with five holes of 10 mm plus 0.10 ... 0.30 mm
+    /// play per side, and a comb of five pins of 10 mm in the same order. One step of the history.
+    /// Returns the ids of the two bodies.
+    Q_INVOKABLE QStringList addFitTestParts();
     /// Sets a drilled hole (step `index`) for a metric screw from the tables: `size` like "M3",
     /// `kind` one of plain (clearance hole), counterbore, countersink, nutTrap, tapDrill. One
     /// step of the history. False when the step is no hole or size or kind are unknown.

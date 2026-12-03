@@ -37,7 +37,7 @@
 ---
 
 ### AP-3.3 Passungs-Assistent
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-2.4
+**Status:** in Arbeit (Passung und Kalibrierteil gebaut; Druckerprofil-Anbindung, Abstandsmessung, Beispieldatei und Druckabnahme offen) · **Größe:** M · **Abhängigkeiten:** AP-2.4
 **Bauanleitung:** [anleitungen/AP-3.3.md](anleitungen/AP-3.3.md)
 
 **Umfang:**
