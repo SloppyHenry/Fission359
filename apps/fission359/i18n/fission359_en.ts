@@ -1574,6 +1574,46 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>What is the file for?</source>
+        <translation>What is the file for?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3D printing</source>
+        <translation>3D printing</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Other programs</source>
+        <translation>Other programs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Game engines and web or AR models come later.</source>
+        <translation>Game engines and web or AR models come later.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A picture of the view as it is now, twice the size.</source>
+        <translation>A picture of the view as it is now, twice the size.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Without print bed and grid</source>
+        <translation>Without print bed and grid</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the mesh in the view</source>
+        <translation>Show the mesh in the view</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Custom</source>
         <translation>Custom</translation>
     </message>
@@ -2676,7 +2716,12 @@
         <translation>Faces moved by 0.2 mm. Type another distance in the panel.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+15"/>
+        <source>Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.</source>
+        <translation>Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>This body cannot be repeated: it may already be part of another body.</source>
         <translation>This body cannot be repeated: it may already be part of another body.</translation>
     </message>
@@ -2815,6 +2860,21 @@
         <location line="+1"/>
         <source>DXF files (*.dxf)</source>
         <translation>DXF files (*.dxf)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG pictures (*.png)</source>
+        <translation>PNG pictures (*.png)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Picture saved.</source>
+        <translation>Picture saved.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The picture could not be saved.</source>
+        <translation>The picture could not be saved.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3288,12 +3348,7 @@
         <translation>A fit cannot be made on these faces: they may be part of another body, or curved in a way that is not supported yet.</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel.</source>
-        <translation>Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel.</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+14"/>
         <source>Print both parts, push the pins into the holes from left to right (0.10 to 0.30 mm). The first fit that holds and can still be pulled out gives your play: type it as the play of a fit.</source>
         <translation>Print both parts, push the pins into the holes from left to right (0.10 to 0.30 mm). The first fit that holds and can still be pulled out gives your play: type it as the play of a fit.</translation>
     </message>
@@ -7484,12 +7539,12 @@
     <name>StartPage</name>
     <message>
         <location filename="../qml/StartPage.qml" line="+22"/>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location line="-89"/>
+        <location line="-90"/>
         <source>Box with a hole</source>
         <translation>Box with a hole</translation>
     </message>
@@ -7502,6 +7557,11 @@
         <location line="+1"/>
         <source>Star</source>
         <translation>Star</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Box with a lid</source>
+        <translation>Box with a lid</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -7991,7 +8051,7 @@
 <context>
     <name>fission::ui::DocumentModel</name>
     <message>
-        <location filename="../../../src/ui/src/document_model.cpp" line="+6544"/>
+        <location filename="../../../src/ui/src/document_model.cpp" line="+6549"/>
         <source>Fit test plate</source>
         <translation>Fit test plate</translation>
     </message>

@@ -664,3 +664,11 @@ TEST_CASE("drill hole: the new step gets grips on the face it was drilled into",
     CHECK(depth == 1);
     CHECK(diameter == 4);
 }
+
+TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui][fit]") {
+    Pull f;
+    CHECK(f.model->printerClearance() == Approx(0.2));
+    REQUIRE_FALSE(f.model->applyFit(f.body, {1}, QStringLiteral("snap"), 0.0).isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+}

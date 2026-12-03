@@ -925,7 +925,7 @@ Window {
     }
 
     // Gives the chosen faces of the receiving part air (AP-3.3): a snap fit with 0.2 mm play to
-    // start with; the kind and the play are changed in the panel.
+    // start with (the play of the printer profile); the kind and the play are changed in the panel.
     function fitChosen() {
         const faces = chosenFaceItems()
         if (faces.length === 0) { return }
@@ -936,7 +936,7 @@ Window {
         }
         root.flyout = ""
         Selection.chooseBodies([made])
-        showHint(qsTr("Snap fit: 0.2 mm air on each side. Choose another kind or type the play in the panel."))
+        showHint(qsTr("Snap fit: %1 mm air on each side (the play of your printer). Choose another kind or type the play in the panel.").arg(Number(DocumentModel.printerClearance()).toLocaleString(Qt.locale(), "f", 2)))
     }
 
     // The calibration part: a plate with five holes and a comb of five pins.
@@ -1704,6 +1704,7 @@ Window {
             case "step": return [qsTr("STEP files (*.step *.stp)")]
             case "svg": return [qsTr("SVG files (*.svg)")]
             case "dxf": return [qsTr("DXF files (*.dxf)")]
+            case "png": return [qsTr("PNG pictures (*.png)")]
             default: return [qsTr("3MF files (*.3mf)")]
             }
         }
@@ -1711,7 +1712,43 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
+    // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
+    function exportImage(file) {
+        const text = file.toString()
+        let path = text.startsWith("file://") ? decodeURIComponent(text.substring(7)) : text
+        if (!path.toLowerCase().endsWith(".png")) {
+            path += ".png"
+        }
+        const wasBed = root.bedVisible
+        if (exportCard.imageNoBed) {
+            root.bedVisible = false
+        }
+        Qt.callLater(() => {
+            const ok = viewport.grabToImage(result => {
+                const saved = result.saveToFile(path)
+                root.bedVisible = wasBed
+                if (saved) {
+                    if (Platform.browser) {
+                        BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
+                    }
+                    root.showHint(qsTr("Picture saved."))
+                    root.exportOpen = false
+                } else {
+                    root.showHint(qsTr("The picture could not be saved."))
+                }
+            }, Qt.size(viewport.width * 2, viewport.height * 2))
+            if (!ok) {
+                root.bedVisible = wasBed
+                root.showHint(qsTr("The picture could not be saved."))
+            }
+        })
+    }
+
     function exportTo(file) {
+        if (root.exportFormat === "png") {
+            root.exportImage(file)
+            return
+        }
         if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
             const face = Selection.items.length === 1 ? Selection.items[0] : null
             if (face !== null) {

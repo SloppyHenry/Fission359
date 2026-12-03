@@ -41,7 +41,7 @@ qt_add_resources(fission359 "examples"
   PREFIX "/fission/examples"
   BASE resources/examples
   FILES resources/examples/box-with-hole.fission resources/examples/keychain.fission
-        resources/examples/star.fission)
+        resources/examples/star.fission resources/examples/box-with-lid.fission)
 
 # Texts are English in the source (qsTr); the German translation is a Qt Linguist file.
 # `cmake --build <dir> --target update_translations` refreshes the .ts files from the sources.

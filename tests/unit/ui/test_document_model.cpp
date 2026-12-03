@@ -1245,3 +1245,33 @@ TEST_CASE("renaming a body in the list is one step and undoes", "[ui][document-m
     REQUIRE(f.model->undo());
     CHECK(f.model->bodies().at(0).toMap()["name"].toString() == before);
 }
+
+TEST_CASE("the export preview shows the net of the export, and switching it off brings the basic "
+          "mesh back",
+          "[ui][document-model][detail]") {
+    Fixture f;
+    const auto basic = f.model->scene()->bodies.at(0);
+    const auto waitForVersion = [&](std::uint64_t other, bool different) {
+        QElapsedTimer timer;
+        timer.start();
+        while ((f.model->scene()->bodies.at(0).meshVersion != other) != different &&
+               timer.elapsed() < 5000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        }
+        return (f.model->scene()->bodies.at(0).meshVersion != other) == different;
+    };
+
+    f.model->setExportPreview(true, 0.005, 3.0);
+    REQUIRE(waitForVersion(basic.meshVersion, true));
+    CHECK(f.counter->finestChord.load() == Approx(0.005));
+    const auto net = f.model->scene()->bodies.at(0);
+    // Every side of every triangle is a line now, on top of the edges of the body.
+    CHECK(net.mesh->edges.size() > basic.mesh->edges.size() + net.mesh->triangleCount());
+
+    f.model->setExportPreview(true, 0.05, 10.0); // other values, other mesh
+    REQUIRE(waitForVersion(net.meshVersion, true));
+
+    f.model->setExportPreview(false);
+    REQUIRE(waitForVersion(basic.meshVersion, false));
+    CHECK(f.model->scene()->bodies.at(0).mesh->edges.size() == basic.mesh->edges.size());
+}
