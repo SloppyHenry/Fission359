@@ -18,6 +18,13 @@ AP-1.10 (Export STL/3MF).
    Lizenzen; kein proprietäres FBX-SDK). Empfehlung: Seite nach Mockup mit den Zwecken bauen; nur 3D-Druck (3MF, STL), Andere Programme (STEP, OBJ,
    ab AP-2.13) und Bild (PNG) aktiv; Spiel-Engine und Web & AR als „kommt später“ markiert. Eigenes AP für glTF/USDZ in der Phasendatei anlegen.
 
+## Festlegungen (2026-12-03)
+- **Teil 1 (diese Lieferung):** Qualität „Benutzerdefiniert“ (Abweichung 0,001–1 mm, Winkel 1–30°, außerhalb wird begrenzt), Dreiecksanzahl und
+  Dateigröße im Hintergrund (`ExportController::estimate`, abbrechbar durch neuere Anfrage, gleiche Werte rechnen nicht neu), STL-Größe exakt
+  `84 + 50 × Dreiecke`, 3MF/OBJ ungefähr („etwa“), STL-Hinweis „immer mm“. Die Seite bleibt die kleine Export-Karte.
+- **Noch offen (Folgepaket):** Vorschau mit Netz-Overlay in der 3D-Ansicht (Renderer mit Export-Netz füttern), Zweck-Seite nach R20 (Haltepunkt 1),
+  PNG-Export.
+
 ## Schritte
 1. Export-Seite nach Mockup (Assistent: Zweck → Format → Qualität → Speichern), nicht modal (Seite/Panel).
 2. Qualität (Festlegung 2026-10-27: „Grob“ bleibt, mit Hinweis „Rundungen können kantig sein“, ist seit PR #76 da): Voreinstellungen Grob (0,05 mm / 10°), Normal (0,01 / 5°), Fein (0,005 / 3°), Benutzerdefiniert (zwei Zahlenfelder).

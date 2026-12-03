@@ -106,7 +106,7 @@
 ---
 
 ### AP-3.8 Exportqualität und Vorschau
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (Teil 1: Benutzerdefiniert, Dreiecke/Dateigröße, STL-Hinweis; offen: Netz-Vorschau) · **Größe:** S · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.8.md](anleitungen/AP-3.8.md)
 
 **Umfang:**

@@ -148,3 +148,38 @@ TEST_CASE("cancelling stops the export without a half file", "[export-ui]") {
     }
     CHECK_FALSE(session.exporter.exporting());
 }
+
+TEST_CASE("estimate: triangles grow with quality, STL size is exact, same values are kept",
+          "[export][ui]") {
+    application();
+    Session session;
+    const auto run = [&](const QString& format, const QString& quality, double chord = 0.01) {
+        session.exporter.estimate(format, quality, chord, 5.0, {});
+        QElapsedTimer clock;
+        clock.start();
+        while ((session.exporter.estimating() || session.exporter.estimatedTriangles() < 0) &&
+               clock.elapsed() < 20000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        return session.exporter.estimatedTriangles();
+    };
+    const double coarse = run(QStringLiteral("stl"), QStringLiteral("coarse"));
+    const double fine = run(QStringLiteral("stl"), QStringLiteral("fine"));
+    CHECK(coarse > 0);
+    CHECK(fine >= coarse);
+    CHECK(session.exporter.estimateExact());
+    CHECK(session.exporter.estimatedBytes() == 84.0 + 50.0 * fine);
+
+    // Custom values equal to "Normal" give the triangles of "Normal".
+    const double normal = run(QStringLiteral("stl"), QStringLiteral("normal"));
+    CHECK(run(QStringLiteral("stl"), QStringLiteral("custom"), 0.01) == normal);
+
+    session.exporter.estimate(QStringLiteral("3mf"), QStringLiteral("normal"), 0.01, 5.0, {});
+    while (session.exporter.estimating()) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK_FALSE(session.exporter.estimateExact());
+
+    session.exporter.estimate(QStringLiteral("step"), QStringLiteral("normal"), 0.01, 5.0, {});
+    CHECK(session.exporter.estimatedBytes() < 0);
+}
