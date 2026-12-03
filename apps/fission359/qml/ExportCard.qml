@@ -15,10 +15,34 @@ Float {
     property string format: "3mf"
     property string quality: "normal"
     property bool onlyChosen: false
+    // "What is the file for?" (R20): print | other | image. Game engines and web/AR come later.
+    property string purpose: "print"
+    property bool imageNoBed: false
+    property bool preview: false
     property real chordMm: 0.01
     property real angleDegrees: 5.0
 
-    readonly property bool hasMesh: !isOutline && format !== "step"
+    readonly property bool hasMesh: !isOutline && format !== "step" && format !== "png"
+
+    onPurposeChanged: {
+        if (purpose === "image") {
+            format = "png"
+        } else if (purpose === "other" && format !== "step" && format !== "obj") {
+            format = "step"
+        } else if (purpose === "print" && format !== "3mf" && format !== "stl") {
+            format = "3mf"
+        }
+    }
+    onPreviewChanged: syncPreview()
+    onHasMeshChanged: syncPreview()
+    // The values of the chosen quality (the same as io::exportTessellation).
+    readonly property real usedChord: quality === "coarse" ? 0.05 : quality === "fine" ? 0.005
+                                    : quality === "custom" ? chordMm : 0.01
+    readonly property real usedAngle: quality === "coarse" ? 10 : quality === "fine" ? 3
+                                    : quality === "custom" ? angleDegrees : 5
+    function syncPreview() {
+        DocumentModel.setExportPreview(visible && preview && hasMesh, usedChord, usedAngle)
+    }
 
     readonly property bool isOutline: format === "svg" || format === "dxf"
 
@@ -37,11 +61,11 @@ Float {
     }
 
     property var chosenIds: []
-    onVisibleChanged: refreshEstimate()
+    onVisibleChanged: { refreshEstimate(); syncPreview() }
     onFormatChanged: refreshEstimate()
-    onQualityChanged: refreshEstimate()
-    onChordMmChanged: refreshEstimate()
-    onAngleDegreesChanged: refreshEstimate()
+    onQualityChanged: { refreshEstimate(); syncPreview() }
+    onChordMmChanged: { refreshEstimate(); syncPreview() }
+    onAngleDegreesChanged: { refreshEstimate(); syncPreview() }
     onOnlyChosenChanged: refreshEstimate()
     onChosenIdsChanged: refreshEstimate()
 
@@ -64,19 +88,67 @@ Float {
         }
 
         Txt {
+            text: qsTr("What is the file for?")
+            font.pixelSize: Theme.fontSizeSmall
+        }
+
+        Segmented {
+            accessibleName: qsTr("What is the file for?")
+            current: root.purpose
+            model: [{ value: "print", text: qsTr("3D printing") }, { value: "other", text: qsTr("Other programs") }, { value: "image", text: qsTr("Picture") }]
+            onActivated: value => root.purpose = value
+        }
+
+        Txt {
+            width: parent.width
+            text: qsTr("Game engines and web or AR models come later.")
+            color: Theme.fg3
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        Txt {
+            visible: root.purpose !== "image"
             text: qsTr("File type")
             font.pixelSize: Theme.fontSizeSmall
         }
 
         Segmented {
+            visible: root.purpose !== "image"
             accessibleName: qsTr("File type")
             current: root.format
-            model: [{ value: "3mf", text: "3MF" }, { value: "stl", text: "STL" }, { value: "obj", text: "OBJ" }, { value: "step", text: "STEP" }]
+            model: root.purpose === "print" ? [{ value: "3mf", text: "3MF" }, { value: "stl", text: "STL" }]
+                                            : [{ value: "step", text: "STEP" }, { value: "obj", text: "OBJ" }]
             onActivated: value => root.format = value
         }
 
         Txt {
-            visible: !root.isOutline
+            visible: root.purpose === "image"
+            width: parent.width
+            text: qsTr("A picture of the view as it is now, twice the size.")
+            color: Theme.fg3
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        Toggle {
+            visible: root.purpose === "image"
+            text: qsTr("Without print bed and grid")
+            checked: root.imageNoBed
+            onToggled: root.imageNoBed = checked
+        }
+
+        Toggle {
+            visible: root.hasMesh
+            text: qsTr("Show the mesh in the view")
+            checked: root.preview
+            onToggled: root.preview = checked
+        }
+
+        Txt {
+            visible: !root.isOutline && root.format !== "png"
             width: parent.width
             text: root.format === "3mf" ? qsTr("Shape and colours, for slicers.")
                 : root.format === "stl" ? qsTr("Shape only. Every program can read it.")
