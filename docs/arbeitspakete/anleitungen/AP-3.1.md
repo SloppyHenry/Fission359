@@ -11,6 +11,17 @@ Prüfregeln.
 ## Offene Fragen aus Pflege T6 (Haltepunkt)
 Der „eigene Drucker“ (Breite, Tiefe, Höhe eintippbar; wo in Einstellungen und Erststart?) ist noch nicht entschieden: Vorschlag mit Bild vorlegen. Außerdem bestätigen: Voron 2.4 ist in drei Größen (250, 300, 350) eingetragen, die Höhen 230/280/330 stammen aus dem Voron-Forum.
 
+## Festlegungen (Orchestrierung, 2026-12-03)
+1. **Profil im Dokument:** Nur die Profil-**Id** wird im Dokument gespeichert (neues optionales Feld, Roundtrip- und Migrationstest); die Werte
+   kommen immer aus dem Profil. Fehlt die Id auf einem anderen Rechner, erscheint ein Hinweis aus dem Meldungskatalog, kein Dialog.
+2. **Mitgeliefert (14):** Bambu A1, A1 mini, P1S, X1C; Prusa MK4, Core One, MINI+; Creality Ender-3 V3, K1; Voron 2.4 in 250, 300, 350;
+   Anycubic Kobra 3; Elegoo Neptune 4. Maße aus dem Datenblatt des Herstellers (`source`); Voron-Höhen 230/280/330 nach Voron-Dokumentation.
+3. **Eigener Drucker:** Einstellungen ▸ Drucker hat unter der Liste „Eigenen Drucker anlegen“; das legt eine Kopie des gewählten Profils an
+   (wie „Duplizieren“) mit Namen „Mein Drucker“ und zeigt Breite, Tiefe, Höhe, Düse als Zahlenfelder. Erster Start: letzte Kachel
+   „Anderer Drucker“ öffnet dieselbe Seite. Keine modalen Dialoge.
+4. **Browser:** Mitgelieferte Profile als Qt-Ressource (überall gleich); eigene Profile unter `AppDataLocation/printers/`, im Browser also in
+   IndexedDB (`/persist`), wie die Wiederherstellung.
+
 ## Voraussetzungen
 AP-1.11 (Einstellungen, Drucker-Auswahl).
 

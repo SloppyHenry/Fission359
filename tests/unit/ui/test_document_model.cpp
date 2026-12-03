@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QTemporaryDir>
 #include <QThread>
 #include <QVariantMap>
 
@@ -15,7 +16,9 @@
 #include <memory>
 #include <vector>
 
+#include "fission/core/serialize.h"
 #include "fission/geo/occt/kernel.h"
+#include "fission/services/printer_profiles.h"
 #include "fission/ui/document_model.h"
 #include "fission/ui/numbers.h"
 
@@ -456,6 +459,45 @@ TEST_CASE("the print bed has the size of the chosen printer", "[ui][document-mod
     CHECK(f.model->printerId() == "prusa-mk4");
     // choosing a printer is a setting, not a change of the model: no step in the history
     CHECK_FALSE(f.model->canUndo());
+}
+
+TEST_CASE("an own printer changes the bed without an undo step", "[ui][document-model][printer]") {
+    Fixture f;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    fission::services::PrinterProfiles profiles(folder.path());
+    f.model->setPrinterProfiles(&profiles);
+
+    REQUIRE(f.model->setPrinter("prusa-mini"));
+    CHECK_FALSE(f.model->printerIsOwn());
+    CHECK_FALSE(f.model->setPrinterNumber("prusa-mini", "bedX", 300.0)); // shipped: fixed
+
+    const QString id = f.model->createOwnPrinter("Mein Drucker");
+    REQUIRE_FALSE(id.isEmpty());
+    CHECK(f.model->printerId() == id); // chosen at once
+    CHECK(f.model->printerIsOwn());
+    CHECK(f.model->printerName() == "Mein Drucker");
+    CHECK(f.model->bedX() == Approx(180.0)); // a copy of the Prusa MINI+
+
+    REQUIRE(f.model->setPrinterNumber(id, "bedX", 310.0));
+    REQUIRE(f.model->setPrinterNumber(id, "nozzle", 0.6));
+    CHECK(f.model->bedX() == Approx(310.0));
+    CHECK(f.model->nozzle() == Approx(0.6));
+    CHECK(f.model->scene()->bed.sizeX == Approx(310.0F));    // the 3D view follows
+    CHECK_FALSE(f.model->setPrinterNumber(id, "bedX", 5.0)); // out of range
+    CHECK_FALSE(f.model->setPrinterNumber(id, "nothing", 5.0));
+    CHECK(f.model->bedX() == Approx(310.0));
+    CHECK_FALSE(f.model->canUndo());
+
+    // The saved document names the printer, never its values.
+    const auto text = fission::core::toJson(f.model->documentForSaving());
+    CHECK(text.find(id.toStdString()) != std::string::npos);
+    CHECK(text.find("310") == std::string::npos);
+    CHECK(f.model->knowsPrinter(id));
+
+    REQUIRE(f.model->removePrinter(id)); // the generic printer takes over
+    CHECK(f.model->printerId() == "generic");
+    CHECK_FALSE(f.model->knowsPrinter(id));
 }
 
 TEST_CASE("quick changes never take a body out of the view", "[ui][document-model]") {

@@ -1,0 +1,18 @@
+{
+  "id": "voron-24-300",
+  "brand": "Voron",
+  "model": "2.4 (300)",
+  "bed": {
+    "x": 300,
+    "y": 300,
+    "z": 280
+  },
+  "nozzle": 0.4,
+  "layerHeight": 0.2,
+  "minWall": 0.8,
+  "holeCorrection": 0.2,
+  "clearance": 0.2,
+  "colours": 1,
+  "slicer": "orca",
+  "source": "https://docs.vorondesign.com/"
+}

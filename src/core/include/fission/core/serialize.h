@@ -18,7 +18,8 @@ namespace fission::core {
 
 /// The version of `document.json` this program writes (docs/03-architektur.md §7).
 /// Version 5 (AP-2.2): a sketch carries `measures` next to its `rules`.
-inline constexpr int currentFormatVersion = 5;
+/// Version 6 (AP-3.1): the settings may carry `printerId`, the id of the printer profile.
+inline constexpr int currentFormatVersion = 6;
 
 /// What went wrong or looked odd while reading. Codes only: the interface turns them into
 /// sentences (rule 5), nothing is built as text here.
