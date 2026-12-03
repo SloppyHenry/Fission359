@@ -730,6 +730,8 @@ public:
     /// The fit assistant (AP-3.3): gives the chosen faces of the receiving part air for a pair of
     /// parts. `kind` is loose, snap, press or turn; `clearance` the play per side in mm (the
     /// default 0.2 mm when 0 or less). Empty when a face or the kind is unknown.
+    /// The standard play of the printer profile in use (mm per side), used by `applyFit`.
+    Q_INVOKABLE double printerClearance() const;
     Q_INVOKABLE QString applyFit(const QString& bodyId, const QVariantList& faceNumbers,
                                  const QString& kind, double clearance);
     /// Adds the calibration part (AP-3.3): a plate with five holes of 10 mm plus 0.10 ... 0.30 mm
@@ -867,6 +869,12 @@ public:
     int detailLevel() const { return m_detailLevel; }
     /// The level of the meshes that are on screen now (for tests and the log).
     int shownDetailLevel() const { return m_shownDetailLevel; }
+
+    /// The export preview (AP-3.8b): the view shows the meshes an export with these values would
+    /// write (chord error in mm, angle in degrees), made in the background like the detail
+    /// meshes. `off` goes back to the screen meshes. Not an undo step, nothing in the document.
+    Q_INVOKABLE void setExportPreview(bool on, double chordMm = 0.01, double angleDegrees = 5.0);
+    bool exportPreviewOn() const { return m_previewOn; }
 
 signals:
     void recipeChanged();
@@ -1067,6 +1075,11 @@ private:
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;
     void paletteEdited();
+    bool m_previewOn = false;
+    bool m_shownPreview = false;
+    std::uint64_t m_previewSerial = 0;
+    double m_previewChord = 0.01;
+    double m_previewAngle = 5.0;
     int m_detailLevel = 0;
     int m_shownDetailLevel = 0;
     std::uint64_t m_detailGeneration = 0;

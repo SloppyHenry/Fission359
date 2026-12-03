@@ -26,7 +26,10 @@ AP-2.4 (Fläche versetzen), AP-3.1 (Profilwerte).
 2. Das **aufnehmende** Teil wird verändert (Flächen weichen vom Material zurück, `offsetFaces` mit Distanz −Faktor·s); das eingesteckte bleibt maßhaltig. Die Flächen wählt man selbst (kein Erkennen).
 3. Feature-Typ `fit`: Verweis `faces`, Wort `fitKind` (loose/snap/press/turn), Zahl `clearance` (0 bis 0,5 mm). Das Spiel ist ein eigener Wert mit Standard 0,2; sobald die Druckerprofile (AP-3.1) in main sind, wird der Standard daraus gelesen (offen).
 4. Kalibrierteil: Platte 84×20×4 mit fünf Löchern Ø 10 + 2·(0,10 … 0,30) und ein **Kamm** (Träger 84×14×2 mit fünf Stiften Ø 10 in gleicher Reihenfolge), damit nichts vertauscht wird und keine Beschriftung (AP-4.4) nötig ist.
-5. Noch offen: Abstandsmessung nach dem Anwenden („Luft 0,20 mm“, AP-2.11), Beispieldatei `box-mit-deckel.fission`, Abnahme durch Druck.
+5. (3.3b) Der Standard des Spiels kommt aus dem Druckerprofil (`clearance`, `DocumentModel::printerClearance`); Spiel 0 in `applyFit` heißt „Profilwert“.
+6. (3.3b) Die Luft ist gemessen, nicht nur gerechnet: Golden-Test misst mit `measureElements` (AP-2.11) den Abstand zwischen Deckelrand und Kastenwand = 0,2 mm. Eine Anzeige „Luft 0,20 mm“ im Feld bleibt offen.
+7. (3.3b) Beispiel `box-with-lid.fission` (Startseite „Box mit Deckel“): Kasten 60×40×30, Wand 2, vier Innenwände mit Steckpassung, Deckel mit Rand 56×36 daneben, Rand nach oben.
+8. Noch offen: Anzeige der Luft im Feld, Abnahme durch Druck auf 2 Referenzdruckern.
 
 ## Schritte
 1. Feature-Typ `fit`: Eingänge zwei Körper, `refs["faces"]` (Kontaktflächen des aufnehmenden Teils), Wort `kind`, Wert `clearance` (Ausdruck,
