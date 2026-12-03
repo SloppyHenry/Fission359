@@ -87,6 +87,13 @@ QtObject {
             }
         }
         if (step.type === "split" && v.length === 2) {
+            const joined = step.texts && step.texts.connector
+            if (joined === "pegs") {
+                return qsTr("Split across %1 at %2 mm, joined with pegs").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
+            }
+            if (joined === "pinHoles") {
+                return qsTr("Split across %1 at %2 mm, with holes for pins").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
+            }
             return qsTr("Split across %1 at %2 mm").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
         }
         if (step.type === "fillet" && v.length === 2) {

@@ -839,6 +839,58 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && root.isSplitConnector
+                heading: qsTr("Join the parts")
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.connectorKinds
+
+                        delegate: AbstractButton {
+                            id: connectorButton
+
+                            required property var modelData
+
+                            objectName: "connector" + modelData.word
+                            height: 28
+                            implicitWidth: connectorLabel.implicitWidth + 14
+                            checkable: true
+                            checked: root.isSplitConnector && root.connectorText.value === modelData.word
+                            hoverEnabled: true
+                            Accessible.name: modelData.label
+                            onClicked: root.textCommitted("connector", modelData.word)
+
+                            contentItem: Txt {
+                                id: connectorLabel
+
+                                text: connectorButton.modelData.label
+                                color: connectorButton.checked ? Theme.fg : Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: connectorButton.checked ? Theme.accentSoft : (connectorButton.hovered ? Theme.field : Theme.raise)
+                                border.width: 1
+                                border.color: connectorButton.checked ? Theme.accentLine : Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.")
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.isFit
                 heading: qsTr("Kind of fit")
 

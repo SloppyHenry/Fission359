@@ -178,6 +178,7 @@ Window {
             { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
             { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
             { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
+            { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 },
             { separator: true },
             { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
             { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
@@ -708,6 +709,7 @@ Window {
             break
         case "seatOnFace": seating = true; break
         case "split": splitChosen(); break
+        case "splitForPrint": splitForPrintChosen(); break
         case "round": blendChosen("fillet"); break
         case "bevel": blendChosen("chamfer"); break
         case "roundVertical": roundVerticalChosen(); break
@@ -764,6 +766,21 @@ Window {
         }
         root.flyout = ""
         root.tool = "size" // its handle, the dot on the plane, is shown by this tool
+    }
+
+    // Splits a body that is too big for the bed in the middle and joins the parts with pegs.
+    function splitForPrintChosen() {
+        const body = root.chosenBodies[0]
+        const tooBig = DocumentModel.exceedsBed(body)
+        if (DocumentModel.splitForPrint(body) < 0) {
+            showHint(qsTr("This body cannot be split: it may be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size"
+        showHint(tooBig
+            ? qsTr("Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.")
+            : qsTr("Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split."))
     }
 
     // Rounds or bevels the chosen edges (all of one body): a new step, shown with its size.
@@ -2641,6 +2658,7 @@ Window {
         case "dropBody": return step.count === "1" ? qsTr("%1 dropped to the bed").arg(body) : qsTr("Bodies dropped to the bed")
         case "alignBodies": return qsTr("Bodies aligned")
         case "seatBody": return qsTr("%1 laid on a face").arg(body)
+        case "splitForPrint": return qsTr("%1 split and joined").arg(body)
         case "splitBody": return qsTr("%1 split in two").arg(body)
         case "roundEdges": return qsTr("%n edge(s) rounded", "", Number(step.count))
         case "bevelEdges": return qsTr("%n edge(s) bevelled", "", Number(step.count))
