@@ -1704,6 +1704,7 @@ Window {
             case "step": return [qsTr("STEP files (*.step *.stp)")]
             case "svg": return [qsTr("SVG files (*.svg)")]
             case "dxf": return [qsTr("DXF files (*.dxf)")]
+            case "png": return [qsTr("PNG pictures (*.png)")]
             default: return [qsTr("3MF files (*.3mf)")]
             }
         }
@@ -1711,7 +1712,43 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
+    // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
+    function exportImage(file) {
+        const text = file.toString()
+        let path = text.startsWith("file://") ? decodeURIComponent(text.substring(7)) : text
+        if (!path.toLowerCase().endsWith(".png")) {
+            path += ".png"
+        }
+        const wasBed = root.bedVisible
+        if (exportCard.imageNoBed) {
+            root.bedVisible = false
+        }
+        Qt.callLater(() => {
+            const ok = viewport.grabToImage(result => {
+                const saved = result.saveToFile(path)
+                root.bedVisible = wasBed
+                if (saved) {
+                    if (Platform.browser) {
+                        BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
+                    }
+                    root.showHint(qsTr("Picture saved."))
+                    root.exportOpen = false
+                } else {
+                    root.showHint(qsTr("The picture could not be saved."))
+                }
+            }, Qt.size(viewport.width * 2, viewport.height * 2))
+            if (!ok) {
+                root.bedVisible = wasBed
+                root.showHint(qsTr("The picture could not be saved."))
+            }
+        })
+    }
+
     function exportTo(file) {
+        if (root.exportFormat === "png") {
+            root.exportImage(file)
+            return
+        }
         if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
             const face = Selection.items.length === 1 ? Selection.items[0] : null
             if (face !== null) {
@@ -2188,6 +2225,12 @@ Window {
                 handleLayer: handleLayer
                 active: Sketch.engaged && Sketch.selectedRegion !== ""
                 onRequested: root.pullRegion()
+            }
+
+            // The grip of the section view (AP-2.11): drags the plane along its axis.
+            SectionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
             }
 
             // Where the problem of the chosen step is, with its message (AP-2.14).
