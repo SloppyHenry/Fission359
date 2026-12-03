@@ -2154,6 +2154,7 @@ Window {
             EdgeGripLayer {
                 anchors.fill: parent
                 viewport: viewport
+                handleLayer: handleLayer
                 hover: Selection.hover
                 active: Selection.filter === "edge" && !busyForGrip
                 onRequested: (bodyId, number, bevel) => {

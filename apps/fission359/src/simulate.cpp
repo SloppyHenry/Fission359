@@ -1195,6 +1195,44 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             continue;
         }
+        if (kind == QLatin1String("filter")) {
+            // filter:edge - what the view hands over for choosing (everything, body, face, edge).
+            const QString which = action.mid(colon + 1).trimmed();
+            delay += 350;
+            scheduleAction(delay, viewport, [selection, which] { selection->setFilter(which); });
+            continue;
+        }
+        if (kind == QLatin1String("knob")) {
+            // knob:30,30,6 - press the round grip that shows over a hovered edge (hovermm: puts
+            // the pointer there first), pull 30 x 30 view pixels in 6 moves, let go. The press
+            // waits until the grip is shown.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const int steps = spec.size() >= 3 ? std::max(1, spec[2].toInt()) : 6;
+            delay = pressAndPull(
+                window, viewport, delay,
+                [window, viewport] {
+                    std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                        if (item->objectName() == QLatin1String("edgeGripKnob") &&
+                            item->isVisible()) {
+                            return item;
+                        }
+                        for (QQuickItem* child : item->childItems()) {
+                            if (QQuickItem* found = find(child)) {
+                                return found;
+                            }
+                        }
+                        return static_cast<QQuickItem*>(nullptr);
+                    };
+                    QQuickItem* knob = find(window->contentItem());
+                    if (knob == nullptr) {
+                        return QPointF();
+                    }
+                    return viewport->mapFromScene(
+                        knob->mapToScene(QPointF(knob->width() / 2, knob->height() / 2)));
+                },
+                QPointF(spec.value(0).toDouble(), spec.value(1).toDouble()), steps, false, model);
+            continue;
+        }
         if (kind == QLatin1String("dragitem")) {
             // dragitem:leftPanelGrip,80 - press in the middle of the item with that object name,
             // pull it 80 pixels to the right (negative: left) in 6 moves, let go.
@@ -1764,6 +1802,12 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     viewport->requestPick(Viewport3D::PickIntent::click,
                                           viewport->project(numbers[0], numbers[1], numbers[2]),
                                           kind.startsWith(QLatin1String("shift")));
+                    return;
+                }
+                // hovermm:-10,0,20 - the pointer rests where that point of the room (mm) is shown.
+                if (kind == QLatin1String("hovermm") && numbers.size() >= 3) {
+                    const QPointF at = viewport->project(numbers[0], numbers[1], numbers[2]);
+                    viewport->hoverAt(at.x(), at.y());
                     return;
                 }
                 if (numbers.size() >= 2) {
