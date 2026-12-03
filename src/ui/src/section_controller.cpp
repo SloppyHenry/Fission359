@@ -173,6 +173,22 @@ void SectionController::setPosition(double position) {
     emit planeChanged();
 }
 
+QVariantMap SectionController::gripPoint() const {
+    if (!m_enabled) {
+        return {};
+    }
+    double p[3] = {m_centre[0], m_centre[1], m_centre[2]};
+    p[axisIndex()] = m_position;
+    return {{QStringLiteral("x"), p[0]}, {QStringLiteral("y"), p[1]}, {QStringLiteral("z"), p[2]}};
+}
+
+QVariantMap SectionController::gripAxis() const {
+    const int axis = axisIndex();
+    return {{QStringLiteral("x"), axis == 0 ? 1.0 : 0.0},
+            {QStringLiteral("y"), axis == 1 ? 1.0 : 0.0},
+            {QStringLiteral("z"), axis == 2 ? 1.0 : 0.0}};
+}
+
 void SectionController::flipSide() {
     if (!m_enabled) {
         return;

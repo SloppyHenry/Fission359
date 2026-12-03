@@ -41,4 +41,10 @@ So probierst du es aus: Messen, zwei Flächen anklicken → Abstand; Kopieren. K
 Kein Wandstärken-Heatmap (Druckcheck AP-3.2).
 
 ## Stand Schnittansicht (2026-11-25)
-Gebaut als reine Anzeige (Kernel `sectionMesh`, Clip-Ebene im Renderer und beim Picking, `SectionController`, Karte, Deckfläche im Hintergrund). Rest: Pfeil-Griff an der Ebene in der Ansicht, `app_section` in der CI bestätigen, Abbrechen laufender Schnitte.
+Gebaut als reine Anzeige (Kernel `sectionMesh`, Clip-Ebene im Renderer und beim Picking, `SectionController`, Karte, Deckfläche im Hintergrund). Rest: `app_section` in der CI bestätigen, Abbrechen laufender Schnitte.
+
+## Stand Schnittansicht, Griff (2026-12-03)
+Gebaut: Griff an der Schnittebene in der Ansicht (`SectionGripLayer.qml`): ein Knopf mit Pfeil auf der Ebene, in der Mitte der Körper (`SectionView.gripPoint/gripAxis`). Ziehen verschiebt die Ebene
+entlang ihrer Achse; die Bewegung des Zeigers wird auf die Bildschirmrichtung der Achse gerechnet (Pixel je mm aus zwei projizierten Punkten), die Zahl in der Karte folgt und bleibt eintippbar.
+Test: `section: the grip stands on the plane …` (Unit), Fenster-Test `app_section_grip` (nur CI; neue Prüfung `expectplanemoved` für `--simulate`).
+Offen: Abbrechen laufender Schnitte.
