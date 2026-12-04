@@ -2273,6 +2273,12 @@ Window {
                     console.warn("DIAG blend: made '" + made + "' step " + DocumentModel.currentStep + " body " + bodyId + " edge " + number)
                     if (made !== "") {
                         Selection.chooseBodies([made])
+                        console.warn("DIAG after choose: step " + DocumentModel.currentStep + " stepOfBody " + DocumentModel.stepOfBody(made))
+                        if (DocumentModel.currentStep < 0) {
+                            // The choice did not show the step (it follows the body only once
+                            // the body is known to the result): show it here.
+                            DocumentModel.selectStep(DocumentModel.stepOfBody(made))
+                        }
                         root.tool = "size"
                         showHint(bevel ? qsTr("Bevelled. Drag the grip or type a distance.")
                                        : qsTr("Rounded. Drag the grip or type a radius."))
