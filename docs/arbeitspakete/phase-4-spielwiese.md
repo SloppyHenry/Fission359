@@ -126,7 +126,7 @@
 ---
 
 ### AP-4.9 Kaleidoskop-Modus
-**Status:** in Arbeit (Teil a: Datenmodell, Dateiformat 7, abgeleitete Kopien, 2026-12-04; offen b–e) · **Größe:** M · **Abhängigkeiten:** AP-2.8, AP-2.1
+**Status:** in Arbeit (Teil a: Datenmodell, Dateiformat 7, abgeleitete Kopien; Teil b: Skizzen-Modus, beide 2026-12-04; offen c–e) · **Größe:** M · **Abhängigkeiten:** AP-2.8, AP-2.1
 **Bauanleitung:** [anleitungen/AP-4.9.md](anleitungen/AP-4.9.md)
 
 **Umfang:**

@@ -38,6 +38,11 @@ Item {
     property bool sketchHelper: false      // the switch "Helper line"
     signal sketchToolRequested(string id, int variant)
     signal sketchHelperToggled
+    property bool sketchKaleidoscope: false  // the switch "Kaleidoscope" (AP-4.9b)
+    property int sketchKaleidoN: 6
+    property bool sketchKaleidoMirror: false
+    signal sketchKaleidoscopeToggled
+    signal sketchKaleidoscopeWayChosen(int way)
     signal measureRequested()
     property bool printChecking: false
     signal printCheckRequested()
@@ -515,6 +520,11 @@ Item {
         tool: root.sketchTool
         variant: root.sketchVariant
         helper: root.sketchHelper
+        kaleidoscope: root.sketchKaleidoscope
+        kaleidoN: root.sketchKaleidoN
+        kaleidoMirror: root.sketchKaleidoMirror
+        onKaleidoscopeToggled: root.sketchKaleidoscopeToggled()
+        onKaleidoscopeWayChosen: way => root.sketchKaleidoscopeWayChosen(way)
         onToolChosen: (id, variant) => root.sketchToolRequested(id, variant)
         onHelperToggled: root.sketchHelperToggled()
         x: palette.x + palette.width + 10

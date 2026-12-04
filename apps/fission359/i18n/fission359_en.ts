@@ -2741,10 +2741,6 @@
         <translation>Shift switches catching and automatic rules off, %1 draws a helper line.</translation>
     </message>
     <message>
-        <source>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</source>
-        <translation>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</translation>
-    </message>
-    <message>
         <source>Open a sketch first (the tool “Sketch”).</source>
         <translation>Open a sketch first (the tool “Sketch”).</translation>
     </message>
@@ -2870,6 +2866,10 @@
             <numerusform>%n closed area. One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</numerusform>
             <numerusform>%n closed areas. One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</source>
+        <translation>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</translation>
     </message>
     <message>
         <source>Start with a shape first.</source>
@@ -3350,6 +3350,18 @@
     <message>
         <source>Sketch measure changed to %1</source>
         <translation>Sketch measure changed to %1</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope switched off</source>
+        <translation>Kaleidoscope switched off</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope: %1 segments, mirrored</source>
+        <translation>Kaleidoscope: %1 segments, mirrored</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope: %1 segments</source>
+        <translation>Kaleidoscope: %1 segments</translation>
     </message>
     <message>
         <source>Rule or measure removed from the sketch</source>
@@ -4086,6 +4098,14 @@
     <message>
         <source>That could not be worked out. Nothing was changed.</source>
         <translation>That could not be worked out. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>That point was outside the first segment, so it was turned back into it. Draw inside the first segment: the others follow.</source>
+        <translation>That point was outside the first segment, so it was turned back into it. Draw inside the first segment: the others follow.</translation>
+    </message>
+    <message>
+        <source>A kaleidoscope has 2 to 32 segments.</source>
+        <translation>A kaleidoscope has 2 to 32 segments.</translation>
     </message>
     <message>
         <source>Curves cannot be offset yet. Lines, arcs and circles can.</source>
@@ -6515,6 +6535,46 @@
     <message>
         <source>Click where the point goes.</source>
         <translation>Click where the point goes.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</source>
+        <translation>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</source>
+        <translation>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</translation>
+    </message>
+    <message>
+        <source>3 segments</source>
+        <translation>3 segments</translation>
+    </message>
+    <message>
+        <source>4 segments</source>
+        <translation>4 segments</translation>
+    </message>
+    <message>
+        <source>5 segments</source>
+        <translation>5 segments</translation>
+    </message>
+    <message>
+        <source>6 segments</source>
+        <translation>6 segments</translation>
+    </message>
+    <message>
+        <source>8 segments</source>
+        <translation>8 segments</translation>
+    </message>
+    <message>
+        <source>12 segments</source>
+        <translation>12 segments</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Mirrored</translation>
     </message>
     <message>
         <source>Helper line</source>
