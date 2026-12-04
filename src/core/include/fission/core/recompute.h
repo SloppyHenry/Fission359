@@ -68,6 +68,7 @@ struct BodyResult {
     BodyId id;
     FeatureId producer;
     geo::Solid solid;
+    geo::MeshBody mesh; ///< Instead of `solid` for a free-form body (ADR-0015).
     std::vector<BodyFace> faces;
     /// Faces and edges that steps up to here used up, with what they looked like. Only steps that
     /// combine bodies fill it (they are the ones that can use elements up).
@@ -75,6 +76,8 @@ struct BodyResult {
     bool stale = false;
     std::uint64_t token = 0;     ///< Identity of the result in the memory (for cache keys) ...
     std::size_t outputIndex = 0; ///< ... together with the number of the output.
+
+    bool isFree() const noexcept { return !mesh.empty(); }
 };
 
 /// A reference that was found again safely and now looks different from what is saved: the
@@ -118,10 +121,12 @@ public:
 private:
     friend std::optional<RecomputeResult> recompute(const Document&, const FeatureRegistry&,
                                                     const geo::GeometryKernel&, RecomputeCache&,
-                                                    CancelToken, const geo::SketchSolver*);
+                                                    CancelToken, const geo::SketchSolver*,
+                                                    const geo::MeshKernel*);
 
     struct Output {
         geo::Solid solid;
+        geo::MeshBody mesh;
         std::vector<geo::NamedFace> roles;
         std::vector<ConsumedElement> consumed;
     };
@@ -153,7 +158,8 @@ private:
 std::optional<RecomputeResult> recompute(const Document& document, const FeatureRegistry& registry,
                                          const geo::GeometryKernel& kernel, RecomputeCache& cache,
                                          CancelToken cancel = {},
-                                         const geo::SketchSolver* sketchSolver = nullptr);
+                                         const geo::SketchSolver* sketchSolver = nullptr,
+                                         const geo::MeshKernel* meshKernel = nullptr);
 
 /// Writes the refreshed references of `result` into `document`, as far as they still are what
 /// the recompute started from. No command, no undo step. Returns how many were written.
@@ -181,13 +187,15 @@ using RecomputeObserver = std::function<void(const RecomputeEvent&)>;
 /// Recomputes one document in a worker thread. A new request replaces a running calculation:
 /// the old one is asked to stop at once and its result is thrown away.
 ///
-/// The registry, the kernel and the sketch solver (may be null) must outlive the engine. The engine
+/// The registry, the kernel, the sketch solver and the mesh kernel (both may be null; without a
+/// mesh kernel steps that make free-form bodies fail) must outlive the engine. The engine
 /// works on a copy of the document, so the caller can keep editing.
 class RecomputeEngine {
 public:
     RecomputeEngine(const FeatureRegistry& registry, const geo::GeometryKernel& kernel,
                     RecomputeObserver observer = {},
-                    const geo::SketchSolver* sketchSolver = nullptr);
+                    const geo::SketchSolver* sketchSolver = nullptr,
+                    const geo::MeshKernel* meshKernel = nullptr);
     ~RecomputeEngine();
     RecomputeEngine(const RecomputeEngine&) = delete;
     RecomputeEngine& operator=(const RecomputeEngine&) = delete;
@@ -207,6 +215,7 @@ private:
     const FeatureRegistry& registry_;
     const geo::GeometryKernel& kernel_;
     const geo::SketchSolver* sketchSolver_;
+    const geo::MeshKernel* meshKernel_;
     RecomputeObserver observer_;
 
     mutable std::mutex mutex_;

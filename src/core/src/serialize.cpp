@@ -802,7 +802,10 @@ LoadResult fromJson(std::string_view text) {
                  }
              }
          }},
-        {5, [](Json&) {}}};
+        {5, [](Json&) {}},
+        // Version 7 only adds the step type `importMesh` (free-form bodies, AP-4.1b1); nothing to
+        // rewrite in older files.
+        {6, [](Json&) {}}};
     return read(text, builtIn, currentFormatVersion);
 }
 

@@ -43,6 +43,7 @@
 #include <vector>
 
 #include "fission/core/version.h"
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/geo/occt/layer.h"
 #include "fission/geo/sketch/planegcs_solver.h"
@@ -553,7 +554,8 @@ int main(int argc, char* argv[]) {
     fission::services::PrinterProfiles printerProfiles(
         dataFolder.isEmpty() ? fission::services::PrinterProfiles::defaultUserFolder()
                              : dataFolder + QStringLiteral("/printers"));
-    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver);
+    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver,
+                                             fission::geo::mesh::makeMeshKernel());
     documentModel.setPrinterProfiles(&printerProfiles);
     documentModel.setNumbers(&numbers);
     documentModel.addDemoBox();

@@ -549,6 +549,16 @@ TEST_CASE("a file of format 5 opens in format 6 without a printer", "[serialize]
     CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
 }
 
+TEST_CASE("a file of format 6 opens in format 7 unchanged", "[serialize]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    json["formatVersion"] = 6;
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->features().size() == everythingDocument().features().size());
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+}
+
 TEST_CASE("a printer id of the wrong type is refused", "[serialize][printer]") {
     Json json = Json::parse(toJson(everythingDocument()));
     json["settings"]["printerId"] = 7;

@@ -139,13 +139,15 @@ public:
     /// this model.
     explicit DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel,
                            QObject* parent = nullptr,
-                           std::shared_ptr<const geo::SketchSolver> sketchSolver = nullptr);
+                           std::shared_ptr<const geo::SketchSolver> sketchSolver = nullptr,
+                           std::shared_ptr<const geo::MeshKernel> meshKernel = nullptr);
     /// With more feature types than the built-in ones (tests register steps that only exist
     /// there, like one that holds a reference).
     DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel,
                   std::vector<std::unique_ptr<const core::FeatureType>> extraTypes,
                   QObject* parent = nullptr,
-                  std::shared_ptr<const geo::SketchSolver> sketchSolver = nullptr);
+                  std::shared_ptr<const geo::SketchSolver> sketchSolver = nullptr,
+                  std::shared_ptr<const geo::MeshKernel> meshKernel = nullptr);
     ~DocumentModel() override;
 
     /// The number fields use the named measures of the document in their formulas.
@@ -978,6 +980,7 @@ private:
     /// The one sketch solver of the application (null when there is none); the engine and the
     /// sketch commands hold a pointer to it.
     std::shared_ptr<const geo::SketchSolver> m_sketchSolver;
+    std::shared_ptr<const geo::MeshKernel> m_meshKernel; ///< For free-form bodies; may be null.
     core::FeatureRegistry m_registry;
     // The reference being picked again (empty feature id = none).
     core::FeatureId m_repairFeature;
