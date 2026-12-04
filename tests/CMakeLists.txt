@@ -279,6 +279,22 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "expectsection:off;menu:section;expectsection:x;clickitem:sectionFlip;expectsection:-x;menu:section;expectsection:off")
   set_tests_properties(app_section PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-3.2b: the print check opens from the menu, checks the box in the background (the traffic
+  # light is there) and closes again.
+  add_test(NAME app_printcheck
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck.png" --language en --size 1280x800
+            --camera=35,35,200 --simulate "put:box;menu:printcheck;wait:2500;clickitem:printCheckLight;clickitem:printCheckAgain;wait:1500;clickitem:printCheckClose")
+  set_tests_properties(app_printcheck PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-2.11b: the grip of the section view is pulled along the plane's axis: the plane leaves
+  # the middle of the cube.
+  add_test(NAME app_section_grip
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-section-grip.png" --language en --size 1280x800
+            --camera=35,35,200 --simulate "expectsection:off;menu:section;expectsection:x;dragitem:sectionGripKnob,40;expectplanemoved;expectsection:x")
+  set_tests_properties(app_section_grip PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # pflege P24: the side columns are dragged wider, the right one is folded away and brought back
   # (button in its head, button on the strip, menu entry); all of it lands in the settings.
   add_test(NAME app_side_columns

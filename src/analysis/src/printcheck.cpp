@@ -520,8 +520,10 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
 
     const Bvh bvh(tris);
 
+    const bool full = !limits.placementOnly;
+
     // 2. Self-intersection (skip pairs that share a corner: they touch by design).
-    {
+    if (full) {
         Finding hit{FindingCode::selfIntersect, Severity::error, {}, 0, 0, 0, {}};
         bvh.pairs(
             [&](std::uint32_t a, std::uint32_t b) {
@@ -546,7 +548,7 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
     }
 
     // 3. Overhang: angle between the normal and straight down.
-    {
+    if (full) {
         const double limitCos =
             std::cos((90.0 - limits.overhangDegrees) * std::numbers::pi / 180.0);
         double area = 0, bridgeArea = 0;
@@ -593,7 +595,7 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
 
     // 4. Wall thickness: a ray into the material from each triangle's centre. Only for
     // closed meshes (on an open mesh "inside" is undefined).
-    if (watertight) {
+    if (watertight && full) {
         parallelFor(triCount, cancel, [&](std::size_t i) {
             const Tri& t = tris[i];
             if (t.area <= 0 || report.overhangClass[i] == OverhangClass::bedContact)
