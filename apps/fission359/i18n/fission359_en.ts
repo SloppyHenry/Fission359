@@ -352,10 +352,6 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG drawing as a sketch.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG drawing as a sketch.</translation>
-    </message>
-    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</translation>
     </message>
@@ -438,6 +434,10 @@
     <message>
         <source>Import…</source>
         <translation>Import…</translation>
+    </message>
+    <message>
+        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -2373,6 +2373,10 @@
         <translation>Import</translation>
     </message>
     <message>
+        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
+        <translation>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -2924,10 +2928,6 @@
     <message>
         <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
-    </message>
-    <message>
-        <source>STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)</source>
-        <translation>STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -3813,12 +3813,20 @@
         <translation>This formula cannot be calculated.</translation>
     </message>
     <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</translation>
+    </message>
+    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>The file could not be read. Is it still there?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4076,14 +4084,6 @@
     <message>
         <source>That divides by zero.</source>
         <translation>That divides by zero.</translation>
-    </message>
-    <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</translation>
     </message>
     <message>
         <source>Try half the value</source>

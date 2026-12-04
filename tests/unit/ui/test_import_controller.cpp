@@ -308,3 +308,29 @@ TEST_CASE("import: a broken SVG changes nothing", "[import-ui][svg]") {
     CHECK(session.steps() == 0);
     CHECK_FALSE(session.importer.importSvg(10.0));
 }
+
+TEST_CASE("import: a DXF becomes a sketch at the chosen width, in one step", "[import-ui][dxf]") {
+    application();
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("square.dxf"));
+    {
+        QFile file(path);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write("0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n10\n0\n20\n0\n40\n10\n0\nENDSEC\n0\nEOF\n");
+    }
+    Session session;
+    double naturalWidth = 0.0;
+    QObject::connect(&session.importer, &ImportController::svgReady, &session.importer,
+                     [&](const QString&, double width, double) { naturalWidth = width; });
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    CHECK(naturalWidth == Approx(20.0).margin(0.05));
+    REQUIRE(session.importer.importSvg(50.0));
+    REQUIRE(session.steps() == 1);
+    const auto& circle = session.model.document().features().front().sketch->elements.front();
+    CHECK(std::hypot(circle.points[1].u - circle.points[0].u,
+                     circle.points[1].v - circle.points[0].v) == Approx(25.0).margin(0.05));
+    REQUIRE(session.model.undo());
+    CHECK(session.steps() == 0);
+    CHECK(session.model.document().assets().empty());
+}
