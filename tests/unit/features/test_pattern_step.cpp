@@ -221,3 +221,60 @@ TEST_CASE("pattern: a wrong count or mode is a problem that helps", "[pattern][f
     REQUIRE(result.state(odd) != nullptr);
     CHECK(result.state(odd)->status != core::FeatureStatus::ok);
 }
+
+TEST_CASE("pattern: a grid of 3 x 4 cubes is twelve separate valid parts",
+          "[pattern][feature][grid]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("10", "10", "10");
+    const core::FeatureId grid =
+        addPattern(world, box, "grid",
+                   {{"count", "3"}, {"spacing", "20"}, {"countB", "4"}, {"spacingB", "15"}});
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(grid)->status == core::FeatureStatus::ok);
+    const geo::SolidReport report = reportOf(world, result, grid);
+    CHECK(report.valid);
+    CHECK(report.solids == 12);
+    CHECK(report.volume == Approx(12000.0).epsilon(1e-9));
+    const std::vector<std::string> names = namesOf(world, result, grid);
+    CHECK(std::set<std::string>(names.begin(), names.end()).size() == names.size());
+    // The copy in the corner has index 3 * 4 - 1 = 11, the first of the second row 3.
+    CHECK(hasIndex(names, 3));
+    CHECK(hasIndex(names, 11));
+    // The bounding box: 2 * 20 + 10 = 50 along X, 3 * 15 + 10 = 55 along Y.
+    const geo::Bounds box3 = world.kernel->exactBounds(result.bodies.at(world.bodyOf(grid)).solid);
+    CHECK(box3.max.x - box3.min.x == Approx(50.0).epsilon(1e-6));
+    CHECK(box3.max.y - box3.min.y == Approx(55.0).epsilon(1e-6));
+}
+
+TEST_CASE("pattern: a grid along Y puts its second way up, and left-out copies stay out",
+          "[pattern][feature][grid]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("10", "10", "10");
+    const core::FeatureId grid = addPattern(world, box, "grid",
+                                            {{"count", "2"},
+                                             {"spacing", "20"},
+                                             {"countB", "2"},
+                                             {"spacingB", "20"},
+                                             {"dirX", "0"},
+                                             {"dirY", "1"}},
+                                            "3");
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(grid)->status == core::FeatureStatus::ok);
+    const geo::SolidReport report = reportOf(world, result, grid);
+    CHECK(report.solids == 3); // 2 x 2 without copy 3
+    CHECK(report.volume == Approx(3000.0).epsilon(1e-9));
+    const geo::Bounds bounds =
+        world.kernel->exactBounds(result.bodies.at(world.bodyOf(grid)).solid);
+    CHECK(bounds.max.z - bounds.min.z == Approx(30.0).epsilon(1e-6)); // the second way is up
+}
+
+TEST_CASE("pattern: a grid of 0 or too many copies is a problem that helps",
+          "[pattern][feature][grid]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("10", "10", "10");
+    const core::FeatureId none = addPattern(world, box, "grid", {{"countB", "0"}});
+    const core::RecomputeResult result = world.run();
+    REQUIRE(result.state(none)->status == core::FeatureStatus::error);
+    REQUIRE(result.state(none)->issue.has_value());
+    CHECK(result.state(none)->issue->subject == "countB");
+}

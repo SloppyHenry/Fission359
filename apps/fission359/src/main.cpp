@@ -74,6 +74,7 @@
 #include "fission/ui/placement_controller.h"
 #include "fission/ui/platform_info.h"
 #include "fission/ui/preferences.h"
+#include "fission/ui/print_check_controller.h"
 #include "fission/ui/rotate_controller.h"
 #include "fission/ui/scale_controller.h"
 #include "fission/ui/section_controller.h"
@@ -637,6 +638,8 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Measure", &measure);
     fission::ui::SectionController section(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "SectionView", &section);
+    fission::ui::PrintCheckController printCheck(&documentModel, kernel);
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "PrintCheck", &printCheck);
     fission::ui::SketchController sketch(&documentModel, &selection);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Sketch", &sketch);
     fission::ui::PlacementController placement(&documentModel);
@@ -740,6 +743,7 @@ int main(int argc, char* argv[]) {
         distances.attach(viewport);
         measure.attach(viewport);
         section.attach(viewport);
+        printCheck.attach(viewport);
         sketch.attach(viewport);
         align.attach(viewport);
         distances.attachGizmo(&gizmo);
