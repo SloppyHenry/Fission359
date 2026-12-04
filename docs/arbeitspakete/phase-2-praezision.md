@@ -88,7 +88,7 @@
 ---
 
 ### AP-2.4 Direktes Bearbeiten von Flächen
-**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #98; Teile a–e gebaut: Fläche ziehen, intelligentes Strecken, Fläche drehen, entfernen, versetzen, mit Befehlen und Pfeil; Tests aus dem Kern und der Oberfläche; Bogen-Griff zum Drehen, Fenster-Test, Körper ohne Verlauf offen) · **Größe:** L · **Abhängigkeiten:** AP-1.4, AP-2.10 (Basis)
+**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #98; Teile a–e gebaut: Fläche ziehen, intelligentes Strecken, Fläche drehen, entfernen, versetzen, mit Befehlen und Pfeil; Tests aus dem Kern und der Oberfläche; AP-2.4f: Bogen-Griff zum Drehen einer Fläche und Körper ohne Verlauf (STEP-Import); offen: Fenster-Test der Griffe) · **Größe:** L · **Abhängigkeiten:** AP-1.4, AP-2.10 (Basis)
 **Bauanleitung:** [anleitungen/AP-2.4.md](anleitungen/AP-2.4.md)
 
 **Umfang:**

@@ -1355,6 +1355,9 @@ QVariantList DocumentModel::buildStepHandles() const {
     if (feature.type == "draft" && state != nullptr && !feature.suppressed) {
         return draftHandles(feature, *state);
     }
+    if (feature.type == "tiltFace" && state != nullptr && !feature.suppressed) {
+        return tiltHandles(feature, *state);
+    }
     if (type == nullptr || state == nullptr || feature.suppressed ||
         state->status == core::FeatureStatus::error ||
         state->status == core::FeatureStatus::suppressed || !state->description) {
@@ -3409,6 +3412,77 @@ bool DocumentModel::seatBodyOnFace(const QString& bodyId, const geo::Point3d& po
     const core::FeatureId id = feature->id;
     m_history.beginTransaction(std::move(label));
     writeSeat(id, seat);
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return true;
+}
+
+bool DocumentModel::orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
+                               const std::array<double, 3>& down, double lift) {
+    const core::Body* body = findBody(bodyId);
+    const core::Feature* feature =
+        body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
+    const core::FeatureType* type = feature != nullptr ? m_registry.find(feature->type) : nullptr;
+    const core::FeatureState* state =
+        feature != nullptr && m_result ? m_result->state(feature->id) : nullptr;
+    if (type == nullptr || state == nullptr || feature->outputs.size() != 1 ||
+        !positionOfFeature(*feature) || !feature->params.contains("rotX") ||
+        !feature->params.contains("rotY") || !feature->params.contains("rotZ")) {
+        return false;
+    }
+    auto valueOf = [&](const char* name) {
+        const auto found = state->params.find(name);
+        return found != state->params.end() ? found->second.value : 0.0;
+    };
+    // The body turns about the middle of its box: the foot plus the offset (ADR-0010).
+    core::ResolvedParams params = state->params;
+    for (const char* place : {"x", "y", "z"}) {
+        const auto found = params.find(place);
+        if (found != params.end()) {
+            found->second.value = 0.0;
+        }
+    }
+    const geo::Point3d offset = type->bodyCentre(params);
+    const geo::Point3d foot{valueOf("x"), valueOf("y"), valueOf("z")};
+    const geo::Point3d pivot{foot.x + offset.x, foot.y + offset.y, foot.z + offset.z};
+    const geo::Angles now{valueOf("rotX"), valueOf("rotY"), valueOf("rotZ")};
+    geo::Matrix3 turn;
+    for (int r = 0; r < 3; ++r) {
+        for (int c = 0; c < 3; ++c) {
+            turn.m[r][c] = rotation[static_cast<std::size_t>(r * 3 + c)];
+        }
+    }
+    // Hundredths of a degree: readable numbers; at 100 mm lever the rounding moves a point by
+    // less than 0.02 mm.
+    geo::Angles next = geo::anglesOf(turn * geo::rotationOf(now), now);
+    for (double* angle : {&next.x, &next.y, &next.z}) {
+        *angle = std::round(*angle * 100.0) / 100.0;
+        if (*angle == 0.0) {
+            *angle = 0.0;
+        }
+    }
+    // The suggestion's lift is for a turn about the origin; about `pivot` it is shorter by the
+    // height the pivot itself ends at.
+    const double pivotEnds = pivot.x * down[0] + pivot.y * down[1] + pivot.z * down[2];
+    double z = foot.z + lift - pivotEnds - pivot.z;
+    z = std::round(z * 1e3) / 1e3;
+    if (z == 0.0) {
+        z = 0.0;
+    }
+    core::CommandDescription label{"orientBody", {{"type", feature->type}}};
+    if (!body->name.empty()) {
+        label.values["name"] = body->name;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    const core::FeatureId id = feature->id;
+    m_history.beginTransaction(std::move(label));
+    setValueQuietly(id, "rotX", next.x);
+    setValueQuietly(id, "rotY", next.y);
+    setValueQuietly(id, "rotZ", next.z);
+    setValueQuietly(id, "z", z);
     finishTransaction();
     if (m_history.document().revision() != before) {
         documentChanged();
@@ -6696,6 +6770,74 @@ QVariantList DocumentModel::draftHandles(const core::Feature& feature,
     return handles;
 }
 
+QVariantList DocumentModel::tiltHandles(const core::Feature& feature,
+                                        const core::FeatureState& state) const {
+    QVariantList handles;
+    const auto number = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found == state.params.end() ? 0.0 : found->second.value;
+    };
+    const auto angle = state.params.find("angle");
+    const auto tilted = state.refs.find("face");
+    if (angle == state.params.end() || tilted == state.refs.end() || tilted->second.empty() ||
+        tilted->second.front().id == 0 || feature.inputs.size() != 1) {
+        return handles;
+    }
+    const auto body = m_result->bodies.find(feature.inputs.front());
+    if (body == m_result->bodies.end()) {
+        return handles;
+    }
+    const geo::Point3d pivot{number("pivotX"), number("pivotY"), number("pivotZ")};
+    const geo::Point3d axis{number("axisX"), number("axisY"), number("axisZ")};
+    const double axisLength = std::hypot(axis.x, axis.y, axis.z);
+    if (!(axisLength > 1e-9)) {
+        return handles; // no hinge: the angle can still be typed
+    }
+    geo::Point3d zero;
+    geo::Point3d rise;
+    double radius = 0.0;
+    try {
+        const geo::FaceAnchor face =
+            m_kernel->faceAnchor(body->second.solid, tilted->second.front().id);
+        const geo::Point3d a{axis.x / axisLength, axis.y / axisLength, axis.z / axisLength};
+        const geo::Point3d across{face.point.x - pivot.x, face.point.y - pivot.y,
+                                  face.point.z - pivot.z};
+        const double along = across.x * a.x + across.y * a.y + across.z * a.z;
+        zero = {across.x - along * a.x, across.y - along * a.y, across.z - along * a.z};
+        const double length = std::hypot(zero.x, zero.y, zero.z);
+        if (!(length > 1e-6)) {
+            return handles;
+        }
+        zero = {zero.x / length, zero.y / length, zero.z / length};
+        // A growing angle turns right-handed about the hinge: the face moves along axis x zero.
+        rise = {a.y * zero.z - a.z * zero.y, a.z * zero.x - a.x * zero.z,
+                a.x * zero.y - a.y * zero.x};
+        radius = 2.0 * length; // the hinge is the lowest edge: the middle is half way up
+    } catch (const geo::GeometryError&) {
+        return handles;
+    }
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("angle");
+    entry[QStringLiteral("kind")] = QStringLiteral("angle");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = pivot.x;
+    entry[QStringLiteral("y")] = pivot.y;
+    entry[QStringLiteral("z")] = pivot.z;
+    entry[QStringLiteral("dx")] = zero.x;
+    entry[QStringLiteral("dy")] = zero.y;
+    entry[QStringLiteral("dz")] = zero.z;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = rise.x;
+    entry[QStringLiteral("riseDy")] = rise.y;
+    entry[QStringLiteral("riseDz")] = rise.z;
+    entry[QStringLiteral("extent")] = radius;
+    entry[QStringLiteral("value")] = angle->second.value;
+    handles.push_back(entry);
+    return handles;
+}
+
 QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
     const core::Body* target = findBody(bodyId);
     if (target == nullptr || faceNumber < 1 || !m_result) {
@@ -6715,10 +6857,35 @@ QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
     } catch (const geo::GeometryError&) {
         return {};
     }
-    return addFaceStep(
-        bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face",
-        {{"diameter", 3.4}, {"depth", 10.0}, {"correction", currentPrinter().holeCorrection}},
-        "drillHole");
+    // Where the grips of the hole stand: the middle of the face and its two ways (as the step
+    // itself works them out from the face).
+    std::map<std::string, double> values{
+        {"diameter", 3.4}, {"depth", 10.0}, {"correction", currentPrinter().holeCorrection}};
+    try {
+        const geo::FlatFace face =
+            m_kernel->flatFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const auto put = [&values](const std::string& prefix, const geo::Point3d& p) {
+            values[prefix + "X"] = p.x;
+            values[prefix + "Y"] = p.y;
+            values[prefix + "Z"] = p.z;
+        };
+        put("anchor", plane.origin());
+        const auto way = [&values](const char letter, const geo::Point3d& p) {
+            const std::string prefix = std::string("anchor") + letter;
+            values[prefix + "x"] = p.x;
+            values[prefix + "y"] = p.y;
+            values[prefix + "z"] = p.z;
+        };
+        way('D', face.normal);
+        way('U', plane.uAxis());
+        way('V', plane.vAxis());
+    } catch (const geo::GeometryError&) {
+        // No grips then: the hole itself is still made.
+    }
+    return addFaceStep(bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face", values,
+                       "drillHole");
 }
 
 QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {

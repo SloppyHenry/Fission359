@@ -11,15 +11,18 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "fission/core/body_looks.h"
 #include "fission/core/commands.h"
 #include "fission/core/document.h"
 #include "fission/core/feature_type.h"
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
+#include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/occt/kernel.h"
 
@@ -225,4 +228,97 @@ TEST_CASE("import: an import with no parts is refused and leaves nothing", "[fea
     CHECK_FALSE(
         importer.history.execute(makeImportFile("x.step", fixture("block-with-hole.step"), {})));
     CHECK(importer.history.document().sameContentAs(before));
+}
+
+// --- a body without a history (AP-2.4, acceptance criterion 1) -----------------------------------
+//
+// A body that came from a file has no recipe: faces can still be pulled and removed, the way they
+// are for a body made here, because the faces carry names of the import step.
+
+namespace {
+
+// A step on the first imported body that works on the face whose middle lies furthest along `way`
+// (a flat face looking that way), or on a face of the kind `shape`.
+FeatureId faceStep(Importer& importer, const char* type, const RecomputeResult& result,
+                   fission::geo::SignatureShape shape, double wx, double wy, double wz,
+                   std::map<std::string, std::string> values, const char* slot = "face") {
+    const Document& document = importer.history.document();
+    const BodyId body = document.bodies().front().id;
+    const BodyResult& made = result.bodies.at(body);
+    const BodyLooks looks = describeBody(made.faces, importer.kernel->signatures(made.solid));
+    const NamedLook* best = nullptr;
+    double furthest = -1e300;
+    for (const NamedLook& face : looks.faces) {
+        const double along =
+            face.look.direction.x * wx + face.look.direction.y * wy + face.look.direction.z * wz;
+        const double at =
+            face.look.centroid.x * wx + face.look.centroid.y * wy + face.look.centroid.z * wz;
+        const bool wanted = shape == fission::geo::SignatureShape::plane
+                                ? face.look.shape == ElementShape::plane && along > 0.9
+                                : face.look.shape == ElementShape::cylinder;
+        if (wanted && at > furthest) {
+            furthest = at;
+            best = &face;
+        }
+    }
+    REQUIRE(best != nullptr);
+    const auto ref = makeRef(looks, ElementKind::face, best->id,
+                             placementOf(document, importer.registry, result.features, best->name));
+    REQUIRE(ref.has_value());
+    FeatureDraft draft = defaultDraft(*importer.registry.find(type));
+    draft.inputs = {body};
+    draft.refs[slot] = {*ref};
+    for (const auto& [name, text] : values) {
+        draft.params.at(name).expression = text;
+    }
+    REQUIRE(importer.history.addFeature(std::move(draft)).has_value());
+    return importer.history.document().features().back().id;
+}
+
+double volumeOfLast(Importer& importer, const RecomputeResult& result, const FeatureId& step) {
+    const Feature* feature = importer.history.document().findFeature(step);
+    return importer.kernel->measure(result.bodies.at(feature->outputs.front()).solid).volume;
+}
+
+} // namespace
+
+TEST_CASE("a body from a file can have a face pulled and a hole removed",
+          "[features][import][faces]") {
+    Importer importer;
+    REQUIRE(importer.importFile("block-with-hole.step", 1, "block.step"));
+    const RecomputeResult first = importer.calculate();
+    const BodyId body = importer.history.document().bodies().front().id;
+    const double start = importer.kernel->measure(first.bodies.at(body).solid).volume;
+    REQUIRE(start > 0.0);
+
+    // The flat face on the side of the greatest x is pulled out by 5 mm: more volume by its area.
+    const fission::geo::SolidReport report = importer.kernel->measure(first.bodies.at(body).solid);
+    const FeatureId pull =
+        faceStep(importer, "pushFace", first, fission::geo::SignatureShape::plane, 1, 0, 0,
+                 {{"distance", "5"}});
+    const RecomputeResult pulled = importer.calculate();
+    REQUIRE(pulled.state(pull)->status == FeatureStatus::ok);
+    const double depth = report.boxMax.y - report.boxMin.y;
+    const double height = report.boxMax.z - report.boxMin.z;
+    // The face is a full side of the block (the hole runs along another axis): its area times 5,
+    // or smaller when the hole opens in it. Either way the body grew, stayed valid and in one
+    // piece.
+    const double grown = volumeOfLast(importer, pulled, pull);
+    CHECK(grown > start);
+    CHECK(grown <= start + 5.0 * depth * height + 1e-6);
+    CHECK(importer.kernel
+              ->measure(
+                  pulled.bodies.at(importer.history.document().findFeature(pull)->outputs.front())
+                      .solid)
+              .valid);
+
+    // The wall of the hole goes (on the imported body itself): the block is whole, a full box.
+    const RecomputeResult again = importer.calculate();
+    const FeatureId gone = faceStep(importer, "removeFaces", again,
+                                    fission::geo::SignatureShape::cylinder, 1, 0, 0, {}, "faces");
+    const RecomputeResult closed = importer.calculate();
+    REQUIRE(closed.state(gone)->status == FeatureStatus::ok);
+    CHECK(volumeOfLast(importer, closed, gone) > start);
+    CHECK(volumeOfLast(importer, closed, gone) ==
+          Approx((report.boxMax.x - report.boxMin.x) * depth * height).epsilon(1e-6));
 }

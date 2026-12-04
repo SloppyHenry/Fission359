@@ -295,6 +295,13 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "put:box;menu:printcheck;wait:2500;clickitem:printCheckLight;clickitem:printCheckAgain;wait:1500;clickitem:printCheckClose")
   set_tests_properties(app_printcheck PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
+  add_test(NAME app_orientation
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-orientation.png" --language en --size 1280x800
+            --camera=35,35,200 --simulate "put:box;menu:printorientation;wait:2500;clickitem:orientationClose")
+  set_tests_properties(app_orientation PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-2.11b: the grip of the section view is pulled along the plane's axis: the plane leaves
   # the middle of the cube.
   add_test(NAME app_section_grip
