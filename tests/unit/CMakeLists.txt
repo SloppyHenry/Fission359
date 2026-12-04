@@ -58,6 +58,8 @@ set(_core_tests
   io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp
+  io/test_svg_import.cpp
+  io/test_dxf_import.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
@@ -100,6 +102,8 @@ set(_app_tests
   services/test_printer_profiles.cpp
   services/test_platform.cpp
   services/test_browser_files.cpp
+  services/test_slicers.cpp
+  ui/test_slicer_controller.cpp
   render/test_camera.cpp
   render/test_navigation.cpp
   render/test_picking.cpp

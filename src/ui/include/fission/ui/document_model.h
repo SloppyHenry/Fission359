@@ -198,6 +198,11 @@ public:
         std::string name; ///< Empty = the interface shows the default name.
         std::optional<core::Color> color;
     };
+    /// A drawing read from an SVG file (AP-4.5a): embeds the file and adds a sketch step on the
+    /// ground plane holding `sketch`, as one step of the history. Returns the name of the embedded
+    /// file, empty when nothing was added.
+    QString addImportedSketch(const QString& fileName, std::vector<std::uint8_t> bytes,
+                              core::SketchData sketch);
     /// Embeds a STEP or IGES file that was read (AP-2.13) and adds one step per body, as one step
     /// of the history. Returns the name the file got inside the project, empty when nothing was
     /// added.
