@@ -4,6 +4,7 @@
 #include "fission/ui/selection_controller.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace fission::ui {
 
@@ -302,6 +303,13 @@ void SelectionController::chooseBodies(const QStringList& bodyIds) {
             chosen.push_back(*item);
         }
     }
+    if (chosen.empty() && !bodyIds.isEmpty()) {
+        // Bodies a step has just made are not calculated yet (a slow machine): choosing nothing
+        // now would also drop the step the panel shows. They are chosen once they are there.
+        m_pendingBodies = bodyIds;
+        return;
+    }
+    m_pendingBodies.clear();
     if (m_selection.set(std::move(chosen))) {
         choiceChanged();
     }
@@ -317,6 +325,10 @@ bool SelectionController::lookAtChosenFace() {
 }
 
 void SelectionController::onElementsChanged() {
+    if (!m_pendingBodies.isEmpty()) {
+        const QStringList waiting = std::exchange(m_pendingBodies, QStringList());
+        chooseBodies(waiting); // waits again if they are still not there
+    }
     // The document was recalculated: what is chosen is looked up again by its name.
     const std::uint64_t before = m_selection.revision();
     m_selection.reconcile(*m_model->elementNames());
