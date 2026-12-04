@@ -180,6 +180,7 @@ Window {
             { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
             { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
             { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
+            { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 },
             { separator: true },
             { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
             { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
@@ -728,6 +729,7 @@ Window {
             break
         case "seatOnFace": seating = true; break
         case "split": splitChosen(); break
+        case "splitForPrint": splitForPrintChosen(); break
         case "round": blendChosen("fillet"); break
         case "bevel": blendChosen("chamfer"); break
         case "roundVertical": roundVerticalChosen(); break
@@ -787,6 +789,21 @@ Window {
         }
         root.flyout = ""
         root.tool = "size" // its handle, the dot on the plane, is shown by this tool
+    }
+
+    // Splits a body that is too big for the bed in the middle and joins the parts with pegs.
+    function splitForPrintChosen() {
+        const body = root.chosenBodies[0]
+        const tooBig = DocumentModel.exceedsBed(body)
+        if (DocumentModel.splitForPrint(body) < 0) {
+            showHint(qsTr("This body cannot be split: it may be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size"
+        showHint(tooBig
+            ? qsTr("Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.")
+            : qsTr("Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split."))
     }
 
     // Rounds or bevels the chosen edges (all of one body): a new step, shown with its size.
@@ -1646,7 +1663,7 @@ Window {
 
     function askImport() {
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
             importDialog.open()
         }
@@ -1729,12 +1746,12 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)")]
+        nameFilters: [qsTr("STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP, IGES, SVG or DXF file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
@@ -1768,6 +1785,7 @@ Window {
     property bool exportOnlyChosen: false
     property real exportChord: 0.01
     property real exportAngle: 5.0
+    property bool exportArrange: false
 
     FileDialog {
         id: exportDialog
@@ -1838,6 +1856,7 @@ Window {
         for (let i = 0; i < DocumentModel.bodies.length; ++i) {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
+        Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
                        root.exportChord, root.exportAngle,
@@ -1968,8 +1987,32 @@ Window {
         }
     }
 
+    ImageImportCard {
+        id: imageImportCard
+
+        visible: false
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: {
+            visible = false
+            Importer.cancelSvg()
+        }
+        onImportRequested: (widthMm, threshold, lightInk, evenOut) => {
+            visible = false
+            Importer.importImage(widthMm, threshold, lightInk, evenOut)
+        }
+    }
+
     Connections {
         target: Importer
+
+        function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight)
+            imageImportCard.visible = true
+        }
 
         function onSvgReady(fileName, widthMm, heightMm) {
             svgImportCard.open(fileName, widthMm, heightMm)
@@ -1993,14 +2036,16 @@ Window {
         onSlicerRequested: (quality, onlyChosen, chordMm, angleDegrees) => {
             root.exportChord = chordMm
             root.exportAngle = angleDegrees
+            root.exportArrange = false
             root.exportFormat = "3mf"
             root.exportQuality = quality
             root.exportOnlyChosen = onlyChosen
             shell.openInSlicer()
         }
-        onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees) => {
+        onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees, arrange) => {
             root.exportChord = chordMm
             root.exportAngle = angleDegrees
+            root.exportArrange = arrange
             root.exportFormat = format
             root.exportQuality = quality
             root.exportOnlyChosen = onlyChosen
@@ -2363,12 +2408,18 @@ Window {
             EdgeGripLayer {
                 anchors.fill: parent
                 viewport: viewport
+                handleLayer: handleLayer
                 hover: Selection.hover
                 active: Selection.filter === "edge" && !busyForGrip
                 onRequested: (bodyId, number, bevel) => {
                     const made = DocumentModel.blendEdges(bodyId, [number], bevel ? "chamfer" : "fillet")
                     if (made !== "") {
                         Selection.chooseBodies([made])
+                        if (DocumentModel.currentStep < 0) {
+                            // The choice did not show the step (it follows the body only once
+                            // the body is known to the result): show it here.
+                            DocumentModel.selectStep(DocumentModel.stepOfBody(made))
+                        }
                         root.tool = "size"
                         showHint(bevel ? qsTr("Bevelled. Drag the grip or type a distance.")
                                        : qsTr("Rounded. Drag the grip or type a radius."))
@@ -2897,6 +2948,7 @@ Window {
         case "dropBody": return step.count === "1" ? qsTr("%1 dropped to the bed").arg(body) : qsTr("Bodies dropped to the bed")
         case "alignBodies": return qsTr("Bodies aligned")
         case "seatBody": return qsTr("%1 laid on a face").arg(body)
+        case "splitForPrint": return qsTr("%1 split and joined").arg(body)
         case "orientBody": return qsTr("%1 turned for printing").arg(body)
         case "splitBody": return qsTr("%1 split in two").arg(body)
         case "roundEdges": return qsTr("%n edge(s) rounded", "", Number(step.count))

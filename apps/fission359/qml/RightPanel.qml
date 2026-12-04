@@ -120,6 +120,15 @@ Rectangle {
         { word: "press", label: qsTr("Press fit") },
         { word: "turn", label: qsTr("Turn fit") }
     ]
+    // A split step (AP-3.7): how the parts are joined is chosen with buttons.
+    readonly property var connectorText: stepTexts.find(t => t.name === "connector")
+    readonly property bool isSplitConnector: connectorText !== undefined
+    readonly property var connectorKinds: [
+        { word: "none", label: qsTr("No connector") },
+        { word: "pegs", label: qsTr("Pegs") },
+        { word: "dovetail", label: qsTr("Dovetail") },
+        { word: "pinHoles", label: qsTr("Pin holes") }
+    ]
     // A helper plane (AP-2.12d): how it is made is chosen with buttons. The middle plane is made
     // with a command that takes two faces, so it has no button of its own to turn into.
     readonly property var helperModeText: shownText !== undefined ? stepTexts.find(t => t.name === "mode") : undefined
@@ -956,6 +965,101 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     color: Theme.fg2
                     text: qsTr("A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.")
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isSplitConnector
+                heading: qsTr("Join the parts")
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.connectorKinds
+
+                        delegate: AbstractButton {
+                            id: connectorButton
+
+                            required property var modelData
+
+                            objectName: "connector" + modelData.word
+                            height: 28
+                            implicitWidth: connectorLabel.implicitWidth + 14
+                            checkable: true
+                            checked: root.isSplitConnector && root.connectorText.value === modelData.word
+                            hoverEnabled: true
+                            Accessible.name: modelData.label
+                            onClicked: root.textCommitted("connector", modelData.word)
+
+                            contentItem: Txt {
+                                id: connectorLabel
+
+                                text: connectorButton.modelData.label
+                                color: connectorButton.checked ? Theme.fg : Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: connectorButton.checked ? Theme.accentSoft : (connectorButton.hovered ? Theme.field : Theme.raise)
+                                border.width: 1
+                                border.color: connectorButton.checked ? Theme.accentLine : Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    visible: root.isSplitConnector && root.connectorText.value === "pinHoles"
+
+                    Repeater {
+                        model: [[6, 2], [8, 3], [10, 3]]
+
+                        delegate: AbstractButton {
+                            id: magnetButton
+
+                            required property var modelData
+
+                            objectName: "magnet" + modelData[0] + "x" + modelData[1]
+                            height: 28
+                            implicitWidth: magnetLabel.implicitWidth + 14
+                            hoverEnabled: true
+                            Accessible.name: magnetLabel.text
+                            onClicked: {
+                                root.valueCommitted("pegDiameter", String(modelData[0]));
+                                // A magnet in each part: the holes together are twice as deep.
+                                root.valueCommitted("pegLength", String(2 * modelData[1]));
+                            }
+
+                            contentItem: Txt {
+                                id: magnetLabel
+
+                                text: qsTr("Magnet %1 × %2 mm").arg(magnetButton.modelData[0]).arg(magnetButton.modelData[1])
+                                color: Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: magnetButton.hovered ? Theme.field : Theme.raise
+                                border.width: 1
+                                border.color: Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.")
                 }
             }
 

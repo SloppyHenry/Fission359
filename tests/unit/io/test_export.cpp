@@ -351,6 +351,30 @@ TEST_CASE("a pin of 5 mm diameter stays within 0.01 mm in Normal, more in Fine",
     CHECK(deviation(ExportQuality::fine) <= 0.005);
 }
 
+TEST_CASE("arrange on plates: rows, new plates, lying on the bed", "[export][arrange]") {
+    const auto box = [](float w, float d, float z0) {
+        fission::io::MeshForExport body;
+        body.name = "b";
+        body.mesh.positions = {{100, 100, z0}, {100 + w, 100 + d, z0 + 5}};
+        return body;
+    };
+    // Bed 100 x 100: two 60 x 60 parts need two rows -> second one does not fit -> second plate.
+    std::vector<fission::io::MeshForExport> parts = {box(60, 60, 7), box(60, 60, -3),
+                                                     box(60, 60, 0), box(150, 10, 0)};
+    const std::vector<int> plates = fission::io::arrangeOnPlates(parts, 100.0, 100.0, 5.0);
+    REQUIRE(plates == std::vector<int>{0, 1, 2, 3});
+    for (const auto& part : parts) {
+        CHECK(part.mesh.positions[0].z == 0.0F);
+    }
+    CHECK(parts[0].mesh.positions[0].x == 0.0F);
+    CHECK(parts[1].mesh.positions[0].x == 105.0F); // plate 1 starts one bed + gap to the right
+    // Two small parts share a plate, side by side.
+    std::vector<fission::io::MeshForExport> small = {box(40, 40, 0), box(40, 40, 0)};
+    CHECK(fission::io::arrangeOnPlates(small, 100.0, 100.0, 5.0) == std::vector<int>{0, 0});
+    CHECK(small[1].mesh.positions[0].x == 45.0F);
+    CHECK(fission::io::arrangeOnPlates(small, 100.0, 100.0).size() == 2);
+}
+
 namespace {
 
 std::string readPart(const Lib3MF::PModel& model, const std::string& part) {

@@ -75,7 +75,6 @@ Gebaut:
 - Fenster-Test `app_fillet_edit_edges` (neue Simulations-Aktionen `clickmm:` / `shiftclickmm:`); er läuft erst in der CI.
 
 Offen:
-- Ziehen direkt aus dem Hover-Knopf heraus (siehe Stand Teil 3).
 - Fenster-Test des Hover-Knopfs.
 - Setzt sich eine Rundung entlang tangentialer Nachbarkanten fort, heißen die dortigen Streifen nicht nach einer Kante des Schritts
   (`…#corner<k>`); ein ⇧-Klick auf sie nimmt nichts heraus (nur der Streifen der gewählten Kante tut das).
@@ -109,5 +108,13 @@ echten Schritt ersetzt. Ein Schritt ohne Namens-Vertrag (alle erzeugten Flächen
   Die Suche nach dem größtmöglichen Wert skaliert beide Radien im selben Verhältnis (`maxValue` ist der Anfangsradius); der gemerkte Wert gilt je End-Radius.
 - Tests: Golden (Würfel, Kante 20 mm, Radius 1 → 4: Volumen = 8000 − (1 − π/4)·L·(a² + ab + b²)/3, Toleranz 0,5 %), gleiche Enden = konstant, Abschrägen mit End-Radius
   abgelehnt, Schritt mit Verweis: Rundung bleibt an der Kante, wenn der Körper wächst; negativer Wert.
-- **Noch offen:** Ziehen direkt aus dem Hover-Knopf (Griff-Zug beginnt im Knopf und wirkt auf den neuen Schritt in einem Undo-Schritt); Griff für den End-Radius in der Ansicht
-  (heute nur das Zahlenfeld unter „Mehr“); Fenster-Test des Hover-Knopfs.
+- **Noch offen:** Griff für den End-Radius in der Ansicht (heute nur das Zahlenfeld unter „Mehr“).
+
+## Stand Teil 4 (2026-12-03): Ziehen aus dem Hover-Knopf
+- Knopf drücken und mehr als 5 Pixel ziehen: der Schritt wird angelegt (wie beim Klick, ⌥ = Abschrägen) und der Zug geht ohne Loslassen am Griff des neuen Schritts weiter
+  (`HandleLayer.beginExternalDrag/moveExternalDrag/endExternalDrag`, derselbe Griff-Zug samt Wertblase und Tippen statt Ziehen). Der Knopf bleibt, solange er gehalten wird
+  (`engaged`), und wartet auf den Griff des neuen Schritts (`handlesChanged`). Ohne Ziehen bleibt ein Klick ein Klick.
+- **Zwei Undo-Schritte:** Anlegen („Kante abgerundet“) und das Ändern des Werts durch den Zug sind zwei Einträge im Verlauf; ein Rückgängig nimmt zuerst den Zug zurück. Eine gemeinsame Transaktion
+  wäre ein Umbau von `DocumentModel::blendEdges` und `beginChange`; bei Bedarf eigenes Paket.
+- Test-Steuerung: neue Aktionen `filter:edge`, `hovermm:x,y,z` und `knob:dx,dy,schritte` in `--simulate`; Fenster-Test `app_edge_grip_drag` (läuft erst in der CI): Zeiger auf der linken oberen
+  Kante, Knopf ziehen, Radius größer als 3.

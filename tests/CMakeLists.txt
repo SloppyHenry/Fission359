@@ -345,6 +345,15 @@ if(_fission_run_window_tests)
             --camera=0,50,120 --simulate "menu:selectnone;clickmm:0,-10,10;menu:draft;recipe:box,draft;near:angle,3;grab:angle,0,-40;least:angle,5;expectundo:setValue;type:7,enter;near:angle,7;clickitem:neutralPick;expecthint:Click a flat face;clickmm:0,0,20;expecthint:tilt about this face;expectundo:setDatum;near:angle,7")
   set_tests_properties(app_draft_angle_grip PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-2.5d: the pointer rests on the left top edge (filter "edge"), the round grip is pressed and
+  # pulled into the body: one move makes the rounding and makes it larger than the 2 mm it starts
+  # with.
+  add_test(NAME app_edge_grip_drag
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-edge-grip-drag.png" --language en --size 1280x800
+            --camera=0,90,120 --simulate "menu:selectnone;filter:edge;hovermm:-10,0,20;knob:30,30,6;least:radius,3;expectundo:setValue")
+  set_tests_properties(app_edge_grip_drag PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-2.5b: an upright view of a box; its left top edge is chosen and rounded, then, with the
   # step chosen in the recipe, Shift+click on the right top edge takes that one in (one undo
   # step "editEdges"), and undo takes it out again.

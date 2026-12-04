@@ -839,6 +839,12 @@ public:
     /// mesh, sorted; empty for an unknown body.
     Q_INVOKABLE QVariantList edgesOf(const QString& bodyId, const QString& which, int number) const;
     Q_INVOKABLE int splitBody(const QString& bodyId);
+    /// Splits across the longest side in the middle and joins the parts with pegs (AP-3.7): the
+    /// pegs grow out of the first part into the second, which gets holes with the play of the
+    /// printer. Returns the step like `splitBody`.
+    Q_INVOKABLE int splitForPrint(const QString& bodyId);
+    /// True when the body is larger than the print bed of the printer in use on any side.
+    Q_INVOKABLE bool exceedsBed(const QString& bodyId) const;
     Q_INVOKABLE QString combineBodies(const QStringList& bodyIds, const QString& mode);
     bool canPaste() const { return !m_clipboard.empty() || systemClipboardHasBodies(); }
     /// How far (mm) a copy lies from the original, in x and in y.
@@ -963,6 +969,7 @@ private:
     /// A step that works on faces of one body (AP-2.4): the faces become references in `slot`,
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
     /// body. One transaction, one undo step. Empty when the body or a face cannot be used.
+    int splitBodyWith(const QString& bodyId, const std::string& connector);
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,

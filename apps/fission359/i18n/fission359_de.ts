@@ -352,6 +352,10 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
+    </message>
+    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Wähle eine Datei; ihre Körper erscheinen im Projekt mit Farben und Namen. Bei einer Zeichnung fragt die Karte nach der Breite.</translation>
     </message>
@@ -434,10 +438,6 @@
     <message>
         <source>Import…</source>
         <translation>Importieren…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, oder eine SVG- oder DXF-Zeichnung als Skizze.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -746,6 +746,18 @@
     <message>
         <source>Choose one or more faces; on a hole or a rounding the whole feature goes.</source>
         <translation>Wähle eine oder mehrere Flächen; bei einem Loch oder einer Rundung geht das ganze Merkmal weg.</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Für den Druck teilen</translation>
+    </message>
+    <message>
+        <source>Cuts a body that is too big for your print bed in the middle and adds pegs and holes with the play of your printer, so that the printed parts click together.</source>
+        <translation>Schneidet einen Körper, der nicht aufs Druckbett passt, in der Mitte durch und setzt Zapfen und Löcher mit dem Spiel Deines Druckers ein, damit die gedruckten Teile zusammenhalten.</translation>
+    </message>
+    <message>
+        <source>Choose one body. Drag the dot to move the cut; choose pegs or pin holes in the panel.</source>
+        <translation>Wähle einen Körper. Zieh den Punkt, um den Schnitt zu verschieben; wähle im Feld rechts Zapfen oder Stiftlöcher.</translation>
     </message>
     <message>
         <source>Fit</source>
@@ -1430,6 +1442,14 @@
         <translation>Nur gewählte Körper</translation>
     </message>
     <message>
+        <source>Arrange on the print bed</source>
+        <translation>Auf dem Druckbett anordnen</translation>
+    </message>
+    <message>
+        <source>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</source>
+        <translation>Jeder Körper liegt flach auf dem Bett deines Druckers; was nicht passt, kommt auf die nächste Platte neben der ersten.</translation>
+    </message>
+    <message>
         <source>Export…</source>
         <translation>Exportieren …</translation>
     </message>
@@ -1612,6 +1632,56 @@
     <message>
         <source>Close</source>
         <translation>Schließen</translation>
+    </message>
+</context>
+<context>
+    <name>ImageImportCard</name>
+    <message>
+        <source>Trace a picture</source>
+        <translation>Bild nachzeichnen</translation>
+    </message>
+    <message>
+        <source>Outline preview</source>
+        <translation>Vorschau des Umrisses</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) found.</source>
+        <translation>
+            <numerusform>%n Umriss gefunden.</numerusform>
+            <numerusform>%n Umrisse gefunden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No outline found. Move the threshold.</source>
+        <translation>Kein Umriss gefunden. Schiebe die Schwelle.</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>Schwelle</translation>
+    </message>
+    <message>
+        <source>Light lines on dark</source>
+        <translation>Helle Linien auf dunklem Grund</translation>
+    </message>
+    <message>
+        <source>Even out the background</source>
+        <translation>Hintergrund ausgleichen</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</source>
+        <translation>Schiebe die Schwelle, bis der Umriss deiner Zeichnung folgt. Schatten auf einem Foto: Schalte „Hintergrund ausgleichen“ ein.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>
@@ -2123,6 +2193,10 @@
         <translation>Druckausrichtung</translation>
     </message>
     <message>
+        <source>Split for printing</source>
+        <translation>Für den Druck teilen</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Passung</translation>
     </message>
@@ -2251,6 +2325,14 @@
     <message>
         <source>This body cannot be split: it may be part of another body.</source>
         <translation>Dieser Körper lässt sich nicht teilen: Er ist vielleicht Teil eines anderen Körpers.</translation>
+    </message>
+    <message>
+        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
+        <translation>In der Mitte geteilt und mit Zapfen verbunden. Zieh den Punkt, um den Schnitt zu verschieben; wähle im Feld rechts Zapfen oder Stiftlöcher. Ein Teil, das noch zu groß ist, lässt sich nochmal teilen.</translation>
+    </message>
+    <message>
+        <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
+        <translation>In der Mitte geteilt und mit Zapfen verbunden. Dieser Körper passt auch so aufs Bett; mach es rückgängig, wenn Du nicht teilen wolltest.</translation>
     </message>
     <message>
         <source>Choose edges of one body that is not part of another body yet.</source>
@@ -2463,10 +2545,6 @@
     <message>
         <source>Import</source>
         <translation>Importieren</translation>
-    </message>
-    <message>
-        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
-        <translation>STEP-, IGES-, SVG- und DXF-Dateien (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
     </message>
     <message>
         <source>Export</source>
@@ -2930,6 +3008,10 @@
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
     </message>
     <message>
+        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP-, IGES-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+    </message>
+    <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
         <translation>Ein Browser kann keinen Slicer starten. Die Datei wird heruntergeladen: öffne sie in deinem Slicer.</translation>
     </message>
@@ -3036,6 +3118,10 @@
     <message>
         <source>%1 laid on a face</source>
         <translation>%1 auf eine Fläche gelegt</translation>
+    </message>
+    <message>
+        <source>%1 split and joined</source>
+        <translation>%1 geteilt und verbunden</translation>
     </message>
     <message>
         <source>%1 turned for printing</source>
@@ -3825,20 +3911,12 @@
         <translation>Diese Formel lässt sich nicht berechnen.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>Die Datei konnte nicht gelesen werden. Ist sie noch da?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>In dieser Datei ist kein fester Körper, nur Flächen oder Linien. Fission359 kann nur feste Körper benutzen.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
-        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4106,6 +4184,18 @@
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
+    </message>
+    <message>
+        <source>No outline was found in the picture. Try another threshold.</source>
+        <translation>Im Bild wurde kein Umriss gefunden. Probiere eine andere Schwelle.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei oder ein Bild?</translation>
+    </message>
+    <message>
         <source>Try half the value</source>
         <translation>Halben Wert probieren</translation>
     </message>
@@ -4214,6 +4304,18 @@
         <translation>Die Wand muss dünner sein als der Radius.</translation>
     </message>
     <message>
+        <source>Use 1 to 4 pegs.</source>
+        <translation>Nimm 1 bis 4 Zapfen.</translation>
+    </message>
+    <message>
+        <source>The peg diameter must be bigger than zero.</source>
+        <translation>Der Zapfen-Durchmesser muss größer als null sein.</translation>
+    </message>
+    <message>
+        <source>The peg length must be bigger than zero.</source>
+        <translation>Die Zapfen-Länge muss größer als null sein.</translation>
+    </message>
+    <message>
         <source>The tube must be thinner than the ring radius.</source>
         <translation>Der Ring muss dünner sein als sein Radius.</translation>
     </message>
@@ -4252,6 +4354,14 @@
     <message>
         <source>This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.</source>
         <translation>Dieser Zapfen ist %1 mm dick, keine Größe von M2 bis M12 passt. Am nächsten liegt %2: Mach den Zapfen so dick wie %2.</translation>
+    </message>
+    <message>
+        <source>The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.</source>
+        <translation>Die Zapfen passen nicht in den Schnitt: Mach sie dünner oder verschiebe den Schnitt an eine dickere Stelle.</translation>
+    </message>
+    <message>
+        <source>This kind of connector is not known. Choose pegs, pin holes or none in the panel.</source>
+        <translation>Diese Art von Verbinder kenne ich nicht. Wähle im Feld rechts Zapfen, Stiftlöcher oder keinen.</translation>
     </message>
     <message>
         <source>This kind of fit is not known. Choose loose, snap fit, press fit or turn fit in the panel.</source>
@@ -4918,6 +5028,18 @@
         <translation>Gespiegelt an: %1, das Original bleibt</translation>
     </message>
     <message>
+        <source>Split across %1 at %2 mm, joined with pegs</source>
+        <translation>Geteilt quer zu %1 bei %2 mm, mit Zapfen verbunden</translation>
+    </message>
+    <message>
+        <source>Split across %1 at %2 mm, joined with dovetails</source>
+        <translation>Geteilt quer zu %1 bei %2 mm, mit Schwalbenschwänzen verbunden</translation>
+    </message>
+    <message>
+        <source>Split across %1 at %2 mm, with holes for pins</source>
+        <translation>Geteilt quer zu %1 bei %2 mm, mit Löchern für Stifte</translation>
+    </message>
+    <message>
         <source>Turned and cut out of the body (%1°)</source>
         <translation>Gedreht und aus dem Körper ausgeschnitten (%1°)</translation>
     </message>
@@ -5359,6 +5481,22 @@
         <translation>Drehpassung</translation>
     </message>
     <message>
+        <source>No connector</source>
+        <translation>Ohne Verbinder</translation>
+    </message>
+    <message>
+        <source>Pegs</source>
+        <translation>Zapfen</translation>
+    </message>
+    <message>
+        <source>Dovetail</source>
+        <translation>Schwalbenschwanz</translation>
+    </message>
+    <message>
+        <source>Pin holes</source>
+        <translation>Stiftlöcher</translation>
+    </message>
+    <message>
         <source>Two points</source>
         <translation>Zwei Punkte</translation>
     </message>
@@ -5525,6 +5663,18 @@
     <message>
         <source>A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.</source>
         <translation>Ein Zapfen wird ein Bolzen, ein Loch eine Mutter. Das Spiel macht den Bolzen dünner und die Mutter weiter, damit sich gedruckte Teile verschrauben lassen.</translation>
+    </message>
+    <message>
+        <source>Join the parts</source>
+        <translation>Teile verbinden</translation>
+    </message>
+    <message>
+        <source>Magnet %1 × %2 mm</source>
+        <translation>Magnet %1 × %2 mm</translation>
+    </message>
+    <message>
+        <source>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</source>
+        <translation>Zapfen wachsen aus dem ersten Teil in das zweite, das Löcher mit dem Spiel Deines Druckers bekommt. Stiftlöcher: Beide Teile bekommen ein Loch für ein Stück Filament oder einen Magneten.</translation>
     </message>
     <message>
         <source>Kind of fit</source>

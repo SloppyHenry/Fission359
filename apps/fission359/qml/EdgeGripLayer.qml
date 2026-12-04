@@ -17,12 +17,16 @@ Item {
     property var hover: ({})
     /// Edges can be hovered and chosen at all (the filter of the view).
     property bool active: true
+    /// The `HandleLayer`: a pull that starts on the grip goes on as a pull of the new step's handle.
+    property var handleLayer: null
 
     signal requested(string bodyId, int number, bool bevel)
 
     property string bodyId: ""
     property int number: 0
     property var anchor: ({ valid: false })
+    // The grip is held (pressed): it stays where it is until it is let go.
+    property bool engaged: false
 
     readonly property var spot: {
         if (!viewport || !anchor.valid) {
@@ -35,9 +39,12 @@ Item {
     }
 
     objectName: "edgeGrip"
-    visible: active && spot !== null
+    visible: engaged || (active && spot !== null)
 
     onHoverChanged: {
+        if (engaged) {
+            return
+        }
         if (active && hover.kind === "edge") {
             const id = DocumentModel.bodyIdAt(hover.bodyIndex)
             bodyId = id
@@ -53,12 +60,14 @@ Item {
         id: hideTimer
 
         interval: 700
-        onTriggered: if (!grip.containsMouse) { root.anchor = ({ valid: false }) }
+        onTriggered: if (!grip.containsMouse && !root.engaged) { root.anchor = ({ valid: false }) }
     }
 
     Rectangle {
         id: dot
 
+        objectName: "edgeGripKnob"
+        opacity: root.engaged ? 0 : 1
         x: root.spot ? root.spot.x - width / 2 : 0
         y: root.spot ? root.spot.y - height / 2 : 0
         width: 22
@@ -88,15 +97,107 @@ Item {
         MouseArea {
             id: grip
 
+            // A click rounds the edge (Alt/⌥: bevels it). Pressing and pulling does that and goes
+            // on pulling the radius (the distance), so one move makes and sizes the rounding.
+            property point pressAt
+            property point lastAt
+            property bool bevelNow: false
+            property bool pulling: false
+            property bool grabbed: false
+            // The button went up before the handle of the new step was there (a slow machine):
+            // the pull waits a moment for the handle, takes it where the pointer was let go and
+            // ends there.
+            property bool releasedEarly: false
+
+            function tryGrab() {
+                if (root.handleLayer && !grabbed) {
+                    grabbed = root.handleLayer.beginExternalDrag(bevelNow ? "distance" : "radius", lastAt.x, lastAt.y)
+                }
+            }
+            function finish() {
+                if (grabbed && root.handleLayer) {
+                    root.handleLayer.endExternalDrag()
+                }
+                releasedEarly = false
+                lateTimer.stop()
+                pulling = false
+                grabbed = false
+                root.engaged = false
+                root.anchor = ({ valid: false })
+            }
+            function takeLate() {
+                tryGrab()
+                if (grabbed) {
+                    root.handleLayer.moveExternalDrag(lastAt.x, lastAt.y)
+                    finish()
+                }
+            }
+
             anchors.fill: parent
             anchors.margins: -4
             hoverEnabled: true
+            preventStealing: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: mouse => {
-                root.requested(root.bodyId, root.number, (mouse.modifiers & Qt.AltModifier) !== 0)
-                root.anchor = ({ valid: false })
+            onPressed: mouse => {
+                pressAt = mapToItem(root, mouse.x, mouse.y)
+                lastAt = pressAt
+                bevelNow = (mouse.modifiers & Qt.AltModifier) !== 0
+                pulling = false
+                grabbed = false
+                root.engaged = true
             }
-            onExited: hideTimer.restart()
+            onPositionChanged: mouse => {
+                if (!pressed) {
+                    return
+                }
+                lastAt = mapToItem(root, mouse.x, mouse.y)
+                if (!pulling && Math.hypot(lastAt.x - pressAt.x, lastAt.y - pressAt.y) > 5) {
+                    pulling = true
+                    root.requested(root.bodyId, root.number, bevelNow)
+                }
+                if (pulling) {
+                    if (grabbed) {
+                        root.handleLayer.moveExternalDrag(lastAt.x, lastAt.y)
+                    } else {
+                        tryGrab()
+                    }
+                }
+            }
+            onReleased: {
+                if (!pulling) {
+                    root.requested(root.bodyId, root.number, bevelNow)
+                } else if (!grabbed) {
+                    takeLate()
+                    if (!grabbed) {
+                        releasedEarly = true
+                        lateTimer.restart()
+                        return
+                    }
+                }
+                finish()
+            }
+            onCanceled: finish()
+            onExited: if (!root.engaged) hideTimer.restart()
+        }
+
+        Timer {
+            id: lateTimer
+
+            interval: 2000
+            onTriggered: grip.finish()
+        }
+
+        // The handle of the new step shows up a moment after the step is made.
+        Connections {
+            target: Handles
+
+            function onHandlesChanged() {
+                if (grip.pulling && !grip.grabbed && grip.pressed) {
+                    grip.tryGrab()
+                } else if (grip.releasedEarly) {
+                    grip.takeLate()
+                }
+            }
         }
     }
 }

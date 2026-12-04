@@ -492,7 +492,9 @@ TEST_CASE("an own printer changes the bed without an undo step", "[ui][document-
     // The saved document names the printer, never its values.
     const auto text = fission::core::toJson(f.model->documentForSaving());
     CHECK(text.find(id.toStdString()) != std::string::npos);
-    CHECK(text.find("310") == std::string::npos);
+    // ("310." and the key, not "310": the digits can be part of a random id.)
+    CHECK(text.find("310.") == std::string::npos);
+    CHECK(text.find("bedX") == std::string::npos);
     CHECK(f.model->knowsPrinter(id));
 
     REQUIRE(f.model->removePrinter(id)); // the generic printer takes over

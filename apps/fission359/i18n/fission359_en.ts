@@ -352,6 +352,10 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
+    </message>
+    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</translation>
     </message>
@@ -434,10 +438,6 @@
     <message>
         <source>Import…</source>
         <translation>Import…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -746,6 +746,18 @@
     <message>
         <source>Choose one or more faces; on a hole or a rounding the whole feature goes.</source>
         <translation>Choose one or more faces; on a hole or a rounding the whole feature goes.</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
+    <message>
+        <source>Cuts a body that is too big for your print bed in the middle and adds pegs and holes with the play of your printer, so that the printed parts click together.</source>
+        <translation>Cuts a body that is too big for your print bed in the middle and adds pegs and holes with the play of your printer, so that the printed parts click together.</translation>
+    </message>
+    <message>
+        <source>Choose one body. Drag the dot to move the cut; choose pegs or pin holes in the panel.</source>
+        <translation>Choose one body. Drag the dot to move the cut; choose pegs or pin holes in the panel.</translation>
     </message>
     <message>
         <source>Fit</source>
@@ -1430,6 +1442,14 @@
         <translation>Only chosen bodies</translation>
     </message>
     <message>
+        <source>Arrange on the print bed</source>
+        <translation>Arrange on the print bed</translation>
+    </message>
+    <message>
+        <source>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</source>
+        <translation>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</translation>
+    </message>
+    <message>
         <source>Export…</source>
         <translation>Export…</translation>
     </message>
@@ -1612,6 +1632,56 @@
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>ImageImportCard</name>
+    <message>
+        <source>Trace a picture</source>
+        <translation>Trace a picture</translation>
+    </message>
+    <message>
+        <source>Outline preview</source>
+        <translation>Outline preview</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) found.</source>
+        <translation>
+            <numerusform>%n outline found.</numerusform>
+            <numerusform>%n outlines found.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No outline found. Move the threshold.</source>
+        <translation>No outline found. Move the threshold.</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>Threshold</translation>
+    </message>
+    <message>
+        <source>Light lines on dark</source>
+        <translation>Light lines on dark</translation>
+    </message>
+    <message>
+        <source>Even out the background</source>
+        <translation>Even out the background</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</source>
+        <translation>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -2373,10 +2443,6 @@
         <translation>Import</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
-        <translation>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
-    </message>
-    <message>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -2755,6 +2821,10 @@
         <translation>Print orientation</translation>
     </message>
     <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Fit</translation>
     </message>
@@ -2804,6 +2874,14 @@
     <message>
         <source>Start with a shape first.</source>
         <translation>Start with a shape first.</translation>
+    </message>
+    <message>
+        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
+        <translation>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</translation>
+    </message>
+    <message>
+        <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
+        <translation>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</translation>
     </message>
     <message>
         <source>A fit cannot be made on these faces: they may be part of another body, or curved in a way that is not supported yet.</source>
@@ -2930,6 +3008,10 @@
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
     </message>
     <message>
+        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+    </message>
+    <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
         <translation>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</translation>
     </message>
@@ -3040,6 +3122,10 @@
     <message>
         <source>%1 laid on a face</source>
         <translation>%1 laid on a face</translation>
+    </message>
+    <message>
+        <source>%1 split and joined</source>
+        <translation>%1 split and joined</translation>
     </message>
     <message>
         <source>%1 turned for printing</source>
@@ -3825,20 +3911,12 @@
         <translation>This formula cannot be calculated.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>The file could not be read. Is it still there?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4106,6 +4184,18 @@
         <translation>That divides by zero.</translation>
     </message>
     <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</translation>
+    </message>
+    <message>
+        <source>No outline was found in the picture. Try another threshold.</source>
+        <translation>No outline was found in the picture. Try another threshold.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
+    </message>
+    <message>
         <source>Try half the value</source>
         <translation>Try half the value</translation>
     </message>
@@ -4214,6 +4304,18 @@
         <translation>The wall must be thinner than the radius.</translation>
     </message>
     <message>
+        <source>Use 1 to 4 pegs.</source>
+        <translation>Use 1 to 4 pegs.</translation>
+    </message>
+    <message>
+        <source>The peg diameter must be bigger than zero.</source>
+        <translation>The peg diameter must be bigger than zero.</translation>
+    </message>
+    <message>
+        <source>The peg length must be bigger than zero.</source>
+        <translation>The peg length must be bigger than zero.</translation>
+    </message>
+    <message>
         <source>The tube must be thinner than the ring radius.</source>
         <translation>The tube must be thinner than the ring radius.</translation>
     </message>
@@ -4252,6 +4354,14 @@
     <message>
         <source>This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.</source>
         <translation>This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.</translation>
+    </message>
+    <message>
+        <source>The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.</source>
+        <translation>The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.</translation>
+    </message>
+    <message>
+        <source>This kind of connector is not known. Choose pegs, pin holes or none in the panel.</source>
+        <translation>This kind of connector is not known. Choose pegs, pin holes or none in the panel.</translation>
     </message>
     <message>
         <source>This kind of fit is not known. Choose loose, snap fit, press fit or turn fit in the panel.</source>
@@ -4918,6 +5028,18 @@
         <translation>Mirrored at %1, the original stays</translation>
     </message>
     <message>
+        <source>Split across %1 at %2 mm, joined with pegs</source>
+        <translation>Split across %1 at %2 mm, joined with pegs</translation>
+    </message>
+    <message>
+        <source>Split across %1 at %2 mm, joined with dovetails</source>
+        <translation>Split across %1 at %2 mm, joined with dovetails</translation>
+    </message>
+    <message>
+        <source>Split across %1 at %2 mm, with holes for pins</source>
+        <translation>Split across %1 at %2 mm, with holes for pins</translation>
+    </message>
+    <message>
         <source>Turned and cut out of the body (%1°)</source>
         <translation>Turned and cut out of the body (%1°)</translation>
     </message>
@@ -5359,6 +5481,22 @@
         <translation>Turn fit</translation>
     </message>
     <message>
+        <source>No connector</source>
+        <translation>No connector</translation>
+    </message>
+    <message>
+        <source>Pegs</source>
+        <translation>Pegs</translation>
+    </message>
+    <message>
+        <source>Dovetail</source>
+        <translation>Dovetail</translation>
+    </message>
+    <message>
+        <source>Pin holes</source>
+        <translation>Pin holes</translation>
+    </message>
+    <message>
         <source>Two points</source>
         <translation>Two points</translation>
     </message>
@@ -5525,6 +5663,18 @@
     <message>
         <source>A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.</source>
         <translation>A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.</translation>
+    </message>
+    <message>
+        <source>Join the parts</source>
+        <translation>Join the parts</translation>
+    </message>
+    <message>
+        <source>Magnet %1 × %2 mm</source>
+        <translation>Magnet %1 × %2 mm</translation>
+    </message>
+    <message>
+        <source>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</source>
+        <translation>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</translation>
     </message>
     <message>
         <source>Kind of fit</source>
