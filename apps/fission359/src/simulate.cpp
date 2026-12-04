@@ -264,6 +264,16 @@ struct Pull : std::enable_shared_from_this<Pull> {
     }
 };
 
+// "name=value, ..." of the chosen step, for the message of a check that failed.
+QString stepValueList(fission::ui::DocumentModel* model) {
+    QStringList parts;
+    for (const QVariant& entry : model->stepValues()) {
+        const QVariantMap map = entry.toMap();
+        parts << QStringLiteral("%1=%2").arg(map["name"].toString()).arg(map["value"].toDouble());
+    }
+    return parts.join(QStringLiteral(", "));
+}
+
 int pressAndPull(QQuickWindow* window, fission::ui::Viewport3D* viewport, int delay,
                  std::function<QPointF()> start, QPointF pull, int steps, bool hold,
                  fission::ui::DocumentModel* waitFor) {
@@ -1771,9 +1781,12 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 if (std::abs(value) < spec.value(1).toDouble() || gizmo->editing() ||
                     rotate->editing() || scale->editing()) {
                     qWarning().noquote()
-                        << QStringLiteral("expected |%1| >= %2 and nothing being moved; found %3")
+                        << QStringLiteral("expected |%1| >= %2 and nothing being moved; found %3 "
+                                          "(step %4, values: %5)")
                                .arg(spec.value(0), spec.value(1))
-                               .arg(value);
+                               .arg(value)
+                               .arg(model->currentStep())
+                               .arg(stepValueList(model));
                     g_simulationFailure = 4;
                 }
             });
