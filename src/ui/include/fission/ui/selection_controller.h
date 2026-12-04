@@ -124,7 +124,6 @@ private:
     bool m_picksFaces = false;
     bool m_picksPlanes = false;
     bool m_planeTaken = false;    ///< the last click was a helper plane: its pick says nothing
-    QStringList m_pendingBodies;  ///< bodies to choose as soon as they are calculated
     bool m_followingStep = false; ///< the recipe's step is being set from here (no echo)
 };
 
