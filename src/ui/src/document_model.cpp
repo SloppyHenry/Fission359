@@ -1267,8 +1267,8 @@ QVariantList DocumentModel::buildStepValues() const {
             : (feature.type == "split" && !connectorShown(feature) &&
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
                 ? QStringLiteral("hidden")
-            : feature.type == "pattern"               ? patternGroup(feature, spec.name)
-            : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
+            : feature.type == "pattern" ? patternGroup(feature, spec.name)
+            : feature.type == "mirror"  ? mirrorGroup(feature, state, spec.name)
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
