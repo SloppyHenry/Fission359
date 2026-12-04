@@ -410,7 +410,7 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // pattern (AP-2.8b), mirror (AP-2.8c), extrude (AP-2.3b), helperPlane (AP-2.12b), revolve
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
-    const std::size_t newer = 11; // + helperAxis, helperPoint (AP-2.12d)
+    const std::size_t newer = 12; // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1)
     CHECK(count + newer == world.registry.ids().size());
 }
 

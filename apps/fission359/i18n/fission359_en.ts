@@ -4862,6 +4862,10 @@
         <translation>Imported from “%1”, part %2</translation>
     </message>
     <message>
+        <source>Free-form body from “%1”</source>
+        <translation>Free-form body from “%1”</translation>
+    </message>
+    <message>
         <source>Sketch</source>
         <translation>Sketch</translation>
     </message>

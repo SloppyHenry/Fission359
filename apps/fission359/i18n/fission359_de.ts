@@ -4862,6 +4862,10 @@
         <translation>Importiert aus „%1“, Teil %2</translation>
     </message>
     <message>
+        <source>Free-form body from “%1”</source>
+        <translation>Freier Körper aus „%1“</translation>
+    </message>
+    <message>
         <source>Sketch</source>
         <translation>Skizze</translation>
     </message>
