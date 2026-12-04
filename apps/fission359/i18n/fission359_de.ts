@@ -1342,6 +1342,18 @@
         <translation>Ohne Druckbett und Raster</translation>
     </message>
     <message>
+        <source>Change colour at a height</source>
+        <translation>Farbe ab einer Höhe wechseln</translation>
+    </message>
+    <message>
+        <source>From height</source>
+        <translation>Ab Höhe</translation>
+    </message>
+    <message>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 heißt kein Wechsel. Slicer zeigen den Wechsel an der nächsten Schicht.</translation>
+    </message>
+    <message>
         <source>Show the mesh in the view</source>
         <translation>Netz in der Ansicht zeigen</translation>
     </message>

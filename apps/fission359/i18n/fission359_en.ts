@@ -1342,6 +1342,18 @@
         <translation>Without print bed and grid</translation>
     </message>
     <message>
+        <source>Change colour at a height</source>
+        <translation>Change colour at a height</translation>
+    </message>
+    <message>
+        <source>From height</source>
+        <translation>From height</translation>
+    </message>
+    <message>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
+    </message>
+    <message>
         <source>Show the mesh in the view</source>
         <translation>Show the mesh in the view</translation>
     </message>

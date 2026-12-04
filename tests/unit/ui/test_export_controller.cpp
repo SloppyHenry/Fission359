@@ -183,3 +183,21 @@ TEST_CASE("estimate: triangles grow with quality, STL size is exact, same values
     session.exporter.estimate(QStringLiteral("step"), QStringLiteral("normal"), 0.01, 5.0, {});
     CHECK(session.exporter.estimatedBytes() < 0);
 }
+
+TEST_CASE("a colour change at a height goes into the 3MF", "[export][ui][colour]") {
+    application();
+    Session session;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString file = folder.filePath(QStringLiteral("change.3mf"));
+    QVariantMap change;
+    change.insert(QStringLiteral("height"), 2.4);
+    change.insert(QStringLiteral("color"), QStringLiteral("#ff0000"));
+    REQUIRE(session.exporter.start(QStringLiteral("3mf"), QStringLiteral("normal"), {},
+                                   QUrl::fromLocalFile(file), {}, 0.01, 5.0, {change}));
+    session.waitForAnswer();
+    REQUIRE(session.code == QString());
+    QFile written(file);
+    REQUIRE(written.open(QIODevice::ReadOnly));
+    CHECK(written.readAll().contains("Prusa_Slicer_custom_gcode_per_print_z.xml"));
+}

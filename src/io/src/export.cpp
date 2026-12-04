@@ -3,6 +3,7 @@
 
 #include "fission/io/export.h"
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -167,7 +168,102 @@ bool exportStl(const std::vector<MeshForExport>& bodies, const std::filesystem::
     return writeFileAtomically(path, out);
 }
 
-bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path) {
+namespace {
+
+int slotOf(const std::vector<FilamentSlot>& palette, const core::Color& color) {
+    for (std::size_t i = 0; i < palette.size(); ++i) {
+        const core::Color& other = palette[i].color;
+        if (other.red == color.red && other.green == color.green && other.blue == color.blue) {
+            return static_cast<int>(i) + 1; // slicers count filaments from 1
+        }
+    }
+    return 1;
+}
+
+std::string xmlEscaped(const std::string& text) {
+    std::string out;
+    for (const char c : text) {
+        switch (c) {
+        case '&':
+            out += "&amp;";
+            break;
+        case '<':
+            out += "&lt;";
+            break;
+        case '>':
+            out += "&gt;";
+            break;
+        case '"':
+            out += "&quot;";
+            break;
+        default:
+            out += c;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies) {
+    std::vector<FilamentSlot> palette;
+    for (const MeshForExport& body : bodies) {
+        const bool known = std::any_of(palette.begin(), palette.end(), [&](const FilamentSlot& s) {
+            return s.color.red == body.color.red && s.color.green == body.color.green &&
+                   s.color.blue == body.color.blue;
+        });
+        if (!known) {
+            palette.push_back({"Filament " + std::to_string(palette.size() + 1), body.color});
+        }
+    }
+    return palette;
+}
+
+std::string hexColor(const core::Color& color) {
+    static const char* digits = "0123456789ABCDEF";
+    std::string out = "#";
+    for (const unsigned value :
+         {unsigned(color.red), unsigned(color.green), unsigned(color.blue)}) {
+        out += digits[(value >> 4) & 15];
+        out += digits[value & 15];
+    }
+    return out;
+}
+
+std::string slicerObjectSettings(const std::vector<MeshForExport>& bodies,
+                                 const std::vector<std::uint32_t>& objectIds) {
+    const std::vector<FilamentSlot> palette = filamentPalette(bodies);
+    std::string out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<config>\n";
+    for (std::size_t i = 0; i < bodies.size() && i < objectIds.size(); ++i) {
+        out += "  <object id=\"" + std::to_string(objectIds[i]) +
+               "\">\n    <metadata key=\"name\" value=\"" + xmlEscaped(bodies[i].name) +
+               "\"/>\n    <metadata key=\"extruder\" value=\"" +
+               std::to_string(slotOf(palette, bodies[i].color)) + "\"/>\n  </object>\n";
+    }
+    return out + "</config>\n";
+}
+
+std::string slicerProjectSettings(const std::vector<FilamentSlot>& palette) {
+    std::string out = "{\n  \"filament_colour\": [";
+    for (std::size_t i = 0; i < palette.size(); ++i) {
+        out += (i == 0 ? "\"" : ", \"") + hexColor(palette[i].color) + "\"";
+    }
+    return out + "]\n}\n";
+}
+
+std::string prusaColorChanges(const std::vector<ColorChange>& changes,
+                              const std::vector<FilamentSlot>& palette) {
+    std::string out = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<custom_gcodes_per_print_z>\n";
+    for (const ColorChange& change : changes) {
+        out += "<code print_z=\"" + plainNumber(static_cast<float>(change.heightMm)) +
+               "\" type=\"0\" extruder=\"" + std::to_string(slotOf(palette, change.color)) +
+               "\" color=\"" + hexColor(change.color) + "\" extra=\"\" gcode=\"M600\"/>\n";
+    }
+    return out + "<mode value=\"SingleExtruder\"/>\n</custom_gcodes_per_print_z>\n";
+}
+
+bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path,
+               const std::vector<ColorChange>& colorChanges) {
     try {
         const auto wrapper = Lib3MF::CWrapper::loadLibrary();
         auto model = wrapper->CreateModel();
@@ -179,6 +275,7 @@ bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::
             identity.m_Fields[row][row] = 1.0F;
         }
 
+        std::vector<std::uint32_t> objectIds;
         for (const MeshForExport& body : bodies) {
             const MergedMesh merged = mergeCorners(body.mesh);
             std::vector<Lib3MF::sPosition> vertices;
@@ -198,6 +295,24 @@ bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::
                 wrapper->RGBAToColor(body.color.red, body.color.green, body.color.blue, 255));
             object->SetObjectLevelProperty(materials->GetUniqueResourceID(), property);
             model->AddBuildItem(object.get(), identity);
+            objectIds.push_back(object->GetModelResourceID());
+        }
+
+        // The extras for slicers: which filament each object uses (Bambu Studio, OrcaSlicer) and
+        // the colour changes at heights (PrusaSlicer). Only when there is something to say.
+        const std::vector<FilamentSlot> palette = filamentPalette(bodies);
+        const auto attach = [&](const std::string& part, const std::string& text) {
+            const auto attachment = model->AddAttachment(
+                part, "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");
+            attachment->ReadFromBuffer(std::vector<Lib3MF_uint8>(text.begin(), text.end()));
+        };
+        if (palette.size() > 1) {
+            attach("/Metadata/model_settings.config", slicerObjectSettings(bodies, objectIds));
+            attach("/Metadata/project_settings.config", slicerProjectSettings(palette));
+        }
+        if (!colorChanges.empty()) {
+            attach("/Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml",
+                   prusaColorChanges(colorChanges, palette));
         }
 
         std::vector<Lib3MF_uint8> bytes;
