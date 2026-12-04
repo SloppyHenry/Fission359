@@ -570,6 +570,8 @@ public:
     Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
+    /// Whether the face is a cylinder wall (a pin or a hole).
+    Q_INVOKABLE bool faceIsRound(const QString& bodyId, int faceNumber) const;
     /// Removes the sketch step when nothing was drawn in it (a normal command, so that undo
     /// brings it back). Returns true when it was removed.
     Q_INVOKABLE bool removeSketchIfEmpty(const QString& stepId);
@@ -681,6 +683,18 @@ public:
     /// plane when `bodyId` is empty (AP-2.12): a step without a body. Returns the id of the step,
     /// empty when nothing can be done.
     Q_INVOKABLE QString addHelperPlane(const QString& bodyId, int faceNumber);
+    /// A helper plane half way between two parallel flat faces of one body (AP-2.12d). Empty when
+    /// a face is not flat or not there; faces that are not parallel give a step with an error
+    /// that says so.
+    Q_INVOKABLE QString addMidPlane(const QString& bodyId, int faceA, int faceB);
+    /// A helper axis (AP-2.12d): along the axis of a round face, across a flat face through its
+    /// middle, or (no face) through two points that are typed. Empty when the face is neither.
+    Q_INVOKABLE QString addHelperAxis(const QString& bodyId, int faceNumber);
+    /// A helper point: the middle of a flat face, or (no face) at typed coordinates.
+    Q_INVOKABLE QString addHelperPoint(const QString& bodyId, int faceNumber);
+    /// The lines the view draws for the helper axes (a long line) and points (a small cross), in
+    /// mm; hidden ones and ones that do not calculate are left out.
+    std::vector<std::array<geo::Point3d, 2>> helperDatumLines() const;
     /// Adds a pattern step for the body (AP-2.8b), one step of the history: `mode` is "linear"
     /// (3 copies along +X, one body width and 5 mm apart) or "circular" (6 copies in a full turn
     /// about the z axis; a body that stands on the axis moves the axis aside by its width and
@@ -906,6 +920,8 @@ signals:
     void sceneReady(std::shared_ptr<const fission::render::RenderScene> scene);
 
 private:
+    QString addHelperDatum(const char* typeName, const QString& bodyId, int faceNumber,
+                           const char* faceMode);
     void onEngineEvent(const core::RecomputeEvent& event);
     void applyResult(std::shared_ptr<const core::RecomputeResult> result);
     void requestRecompute();
