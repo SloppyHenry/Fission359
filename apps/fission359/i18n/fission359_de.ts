@@ -2160,6 +2160,10 @@
         <translation>Diese Kante kann nicht in diesen Schritt aufgenommen werden.</translation>
     </message>
     <message>
+        <source>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</source>
+        <translation>Skizzieren: Wähle links ein Werkzeug (L Linie, R Rechteck, C Kreis, A Bogen, S Langloch, G Vieleck, K Kurve, T Trimmen, E Verlängern, O Versetzen, F Ecke abrunden, M Spiegeln, W Muster, U Kante übernehmen, P Punkt, Q Kaleidoskop, X Hilfslinie). Der Zeiger rastet an Punkten, Mitten und am Raster ein; mit Shift rastet er nicht ein. „Fertig“ oder Esc verlässt die Skizze.</translation>
+    </message>
+    <message>
         <source>Undo: %1</source>
         <translation>Rückgängig: %1</translation>
     </message>
@@ -2732,10 +2736,6 @@
         <translation>Shift schaltet Einrasten und automatische Regeln aus, %1 zeichnet eine Hilfslinie.</translation>
     </message>
     <message>
-        <source>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</source>
-        <translation>Skizzieren: Wähle links ein Werkzeug (L Linie, R Rechteck, C Kreis, A Bogen, S Langloch, G Vieleck, K Kurve, T Trimmen, E Verlängern, O Versetzen, F Ecke abrunden, M Spiegeln, W Muster, U Kante übernehmen, P Punkt, X Hilfslinie). Der Zeiger rastet an Punkten, Mitten und am Raster ein; mit Shift rastet er nicht ein. „Fertig“ oder Esc verlässt die Skizze.</translation>
-    </message>
-    <message>
         <source>Open a sketch first (the tool “Sketch”).</source>
         <translation>Öffne zuerst eine Skizze (Werkzeug „Skizze“).</translation>
     </message>
@@ -3217,6 +3217,18 @@
     <message>
         <source>Sketch measure changed to %1</source>
         <translation>Skizzenmaß auf %1 geändert</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope switched off</source>
+        <translation>Kaleidoskop ausgeschaltet</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope: %1 segments, mirrored</source>
+        <translation>Kaleidoskop: %1 Segmente, gespiegelt</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope: %1 segments</source>
+        <translation>Kaleidoskop: %1 Segmente</translation>
     </message>
     <message>
         <source>Rule or measure removed from the sketch</source>
@@ -3965,6 +3977,14 @@
     <message>
         <source>That could not be worked out. Nothing was changed.</source>
         <translation>Das ließ sich nicht berechnen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>That point was outside the first segment, so it was turned back into it. Draw inside the first segment: the others follow.</source>
+        <translation>Der Punkt lag außerhalb des ersten Segments und wurde zurückgedreht. Zeichne im ersten Segment: die anderen folgen.</translation>
+    </message>
+    <message>
+        <source>A kaleidoscope has 2 to 32 segments.</source>
+        <translation>Ein Kaleidoskop hat 2 bis 32 Segmente.</translation>
     </message>
     <message>
         <source>Curves cannot be offset yet. Lines, arcs and circles can.</source>
@@ -6322,6 +6342,46 @@
     <message>
         <source>Click where the point goes.</source>
         <translation>Klicke dorthin, wo der Punkt hin soll.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoskop</translation>
+    </message>
+    <message>
+        <source>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</source>
+        <translation>Schalter: Du zeichnest in einem Segment, alle anderen folgen sofort, um die Mitte gedreht (auf Wunsch auch gespiegelt). Für Mandalas und Schneeflocken. Was du außerhalb des ersten Segments zeichnest, wird hineingedreht. Die Kopien lassen sich nicht ändern, nur das Original.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</source>
+        <translation>Kaleidoskop ist an: Zeichne im ersten Segment, die anderen folgen. Drücke die Taste noch einmal, um es auszuschalten.</translation>
+    </message>
+    <message>
+        <source>3 segments</source>
+        <translation>3 Segmente</translation>
+    </message>
+    <message>
+        <source>4 segments</source>
+        <translation>4 Segmente</translation>
+    </message>
+    <message>
+        <source>5 segments</source>
+        <translation>5 Segmente</translation>
+    </message>
+    <message>
+        <source>6 segments</source>
+        <translation>6 Segmente</translation>
+    </message>
+    <message>
+        <source>8 segments</source>
+        <translation>8 Segmente</translation>
+    </message>
+    <message>
+        <source>12 segments</source>
+        <translation>12 Segmente</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Gespiegelt</translation>
     </message>
     <message>
         <source>Helper line</source>

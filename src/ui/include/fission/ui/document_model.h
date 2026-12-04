@@ -648,6 +648,12 @@ public:
     /// history; the coordinates stay as they are. False (nothing changed) when the step has no
     /// sketch or neither a rule nor a measure has that id.
     bool removeSketchConstraint(const QString& step, const QString& id);
+    /// The kaleidoscope setting of the sketch step (AP-4.9b); nullopt when it is off.
+    std::optional<core::SketchKaleidoscope> sketchKaleidoscope(const QString& stepId) const;
+    /// Sets or switches off the kaleidoscope of a sketch step: one undo step. False when the step
+    /// is no sketch or the setting is not usable.
+    bool setSketchKaleidoscope(const QString& stepId,
+                               const std::optional<core::SketchKaleidoscope>& mode);
     /// What `expression` is worth now, in mm (in degrees when `angle`), with the named measures
     /// of the document; nothing when it cannot be evaluated.
     std::optional<double> evaluateSketchValue(const QString& expression, bool angle) const;

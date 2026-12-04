@@ -5630,6 +5630,40 @@ bool DocumentModel::removeSketchConstraint(const QString& step, const QString& i
     return true;
 }
 
+std::optional<core::SketchKaleidoscope>
+DocumentModel::sketchKaleidoscope(const QString& stepId) const {
+    const core::Feature* step =
+        m_history.document().findFeature(core::FeatureId{stepId.toStdString()});
+    if (step == nullptr || !step->sketch) {
+        return std::nullopt;
+    }
+    return step->sketch->kaleidoscope;
+}
+
+bool DocumentModel::setSketchKaleidoscope(const QString& stepId,
+                                          const std::optional<core::SketchKaleidoscope>& mode) {
+    const core::FeatureId featureId{stepId.toStdString()};
+    const core::Feature* feature = m_history.document().findFeature(featureId);
+    if (feature == nullptr || !feature->sketch) {
+        return false;
+    }
+    m_history.beginTransaction(
+        {"setSketchKaleidoscope",
+         {{"type", "sketch"},
+          {"number", std::to_string(m_history.document().indexOf(featureId).value_or(0) + 1)},
+          {"n", std::to_string(mode ? mode->n : 0)},
+          {"mirror", mode && mode->mirror ? "true" : "false"}}});
+    if (!m_history.execute(core::makeSetSketchKaleidoscope(featureId, mode))) {
+        m_history.cancelTransaction();
+        documentChanged();
+        return false;
+    }
+    finishTransaction();
+    documentChanged();
+    emit historyChanged();
+    return true;
+}
+
 // --- taking over edges (AP-2.1f) --------------------------------------------------------
 
 QStringList DocumentModel::takeableBodies(const QString& stepId) const {

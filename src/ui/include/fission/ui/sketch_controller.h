@@ -71,6 +71,10 @@ class SketchController : public QObject {
     /// The switch "Helper line": what is drawn is an aid (dashed). Alt does the same while held.
     Q_PROPERTY(bool helperLine READ helperLine WRITE setHelperLine NOTIFY toolChanged)
     /// An element is being pulled (the first click was made).
+    /// The kaleidoscope mode of the sketch (AP-4.9b): on, number of segments, mirrored.
+    Q_PROPERTY(bool kaleidoscopeOn READ kaleidoscopeOn NOTIFY kaleidoscopeChanged)
+    Q_PROPERTY(int kaleidoN READ kaleidoN NOTIFY kaleidoscopeChanged)
+    Q_PROPERTY(bool kaleidoMirror READ kaleidoMirror NOTIFY kaleidoscopeChanged)
     Q_PROPERTY(bool drawing READ drawing NOTIFY draftChanged)
     /// How many clicks of the element being pulled are made (0 when none): the hint line.
     Q_PROPERTY(int placed READ placed NOTIFY draftChanged)
@@ -171,6 +175,19 @@ public:
     bool draggingPoint() const noexcept { return m_pointDrag != nullptr; }
     QVariantMap snap() const { return m_snapMap; }
     double gridStep() const noexcept { return m_gridStep; }
+
+    bool kaleidoscopeOn() const noexcept { return m_kaleido.has_value(); }
+    int kaleidoN() const noexcept { return m_kaleido ? m_kaleido->n : 6; }
+    bool kaleidoMirror() const noexcept { return m_kaleido && m_kaleido->mirror; }
+    /// Switches the kaleidoscope mode of the open sketch on (6 segments, or the last setting) or
+    /// off: one undo step.
+    Q_INVOKABLE void toggleKaleidoscope();
+    /// A way of the kaleidoscope in the tool's menu: 0..5 the number of segments (3, 4, 5, 6, 8,
+    /// 12), 6 turns "mirrored" on or off. Switches the mode on if it is off. One undo step.
+    Q_INVOKABLE void chooseKaleidoscopeWay(int way);
+    /// Sets the mode as typed: `n` segments (2 to 32), mirrored or not. False when `n` is out of
+    /// range (a hint tells why).
+    Q_INVOKABLE bool setKaleidoscope(int n, bool mirror);
 
     /// Starts choosing the plane. Does nothing while a sketch mode is on.
     Q_INVOKABLE void start();
@@ -313,6 +330,7 @@ public:
 
 signals:
     void stateChanged();
+    void kaleidoscopeChanged();
     void snapChanged();
     void coloursChanged();
     /// The tool, its variant or the helper switch changed.
@@ -325,12 +343,14 @@ signals:
     /// on flat faces), "faceUnusable" (this face cannot be drawn on), "needsHelp" (the sketch has
     /// no plane at the moment), "collinear" (three points on one line make no circle), "tooSmall"
     /// (shorter than 0.01 mm: nothing was drawn), "badSides" (the polygon has 3 to 64 sides),
-    /// "curveFailed" (the kernel could make no curve through the points; nothing was added),
-    /// "curvePartial" (a curve that is crossed cannot be trimmed in part yet), "nothingToExtend"
-    /// (no curve in the way of the end), "editFailed" (the crossings could not be calculated).
-    /// AP-2.1e2: "curveOffset", "offsetTooBig", "offsetCrossing" (offsetting), "curveCorner",
-    /// "noCorner" (nothing near), "notACorner" (they go on smoothly), "cornerTooBig" and
-    /// "chamferTooBig" (with `noticeNumber`: the biggest that fits).
+    /// "kaleidoFolded" (a point outside the first segment was turned back into it; once per
+    /// session), "kaleidoBadN" (the number of segments is 2 to 32), "curveFailed" (the kernel could
+    /// make no curve through the points; nothing was added), "curvePartial" (a curve that is
+    /// crossed cannot be trimmed in part yet), "nothingToExtend" (no curve in the way of the end),
+    /// "editFailed" (the crossings could not be calculated). AP-2.1e2: "curveOffset",
+    /// "offsetTooBig", "offsetCrossing" (offsetting), "curveCorner", "noCorner" (nothing near),
+    /// "notACorner" (they go on smoothly), "cornerTooBig" and "chamferTooBig" (with `noticeNumber`:
+    /// the biggest that fits).
     void notice(const QString& code);
     void noticeNumberChanged();
     void blockedChanged();
@@ -456,6 +476,13 @@ private:
     QString m_step;
     bool m_planeReady = false;
     bool m_cameraTurned = false;
+    /// The kaleidoscope setting of the open sketch (AP-4.9b), the one used last, and whether the
+    /// hint about a point that was turned back has been shown (once per session).
+    std::optional<core::SketchKaleidoscope> m_kaleido;
+    core::SketchKaleidoscope m_kaleidoLast;
+    bool m_foldNoticed = false;
+    /// The points of `batch` turned back into the first segment; true when one moved.
+    bool foldIntoSegment(interaction::SketchBatch& batch) const;
     core::SketchPlane m_plane;
     std::vector<core::SketchElement> m_elements;
     std::vector<std::string> m_movable; ///< the elements that can still move (AP-2.2c1)
