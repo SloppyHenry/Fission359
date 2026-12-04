@@ -111,12 +111,13 @@ TEST_CASE("the built-in feature types are registered", "[features]") {
     Setup setup;
     CHECK(setup.registry.ids() ==
           std::vector<std::string>{
-              "box",     "chamfer",  "combine",  "cone",        "cylinder",   "draft",
-              "extrude", "fillet",   "fit",      "helperPlane", "hemisphere", "hole",
-              "import",  "loft",     "mirror",   "offsetFaces", "pattern",    "place",
-              "prism",   "pushFace", "pyramid",  "removeFaces", "revolve",    "shell",
-              "sketch",  "sphere",   "split",    "star",        "stretch",    "sweep",
-              "text",    "thread",   "tiltFace", "torus",       "tube",       "wedge"});
+              "box",        "chamfer", "combine", "cone",       "cylinder",    "draft",
+              "extrude",    "fillet",  "fit",     "helperAxis", "helperPlane", "helperPoint",
+              "hemisphere", "hole",    "import",  "loft",       "mirror",      "offsetFaces",
+              "pattern",    "place",   "prism",   "pushFace",   "pyramid",     "removeFaces",
+              "revolve",    "shell",   "sketch",  "sphere",     "split",       "star",
+              "stretch",    "sweep",   "text",    "thread",     "tiltFace",    "torus",
+              "tube",       "wedge"});
 }
 
 TEST_CASE("box: size, place, faces and their names", "[features]") {

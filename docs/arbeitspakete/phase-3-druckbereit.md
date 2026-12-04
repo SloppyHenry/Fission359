@@ -80,7 +80,7 @@
 ---
 
 ### AP-3.6 Druckausrichtung vorschlagen
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-3.2
+**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b offen) · **Größe:** M · **Abhängigkeiten:** AP-3.2
 **Bauanleitung:** [anleitungen/AP-3.6.md](anleitungen/AP-3.6.md)
 
 **Umfang:**

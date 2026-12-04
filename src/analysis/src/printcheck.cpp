@@ -473,11 +473,15 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
                  ? static_cast<std::size_t>(*std::max_element(weld.begin(), weld.end())) + 1
                  : 0);
     for (std::size_t i = 0; i < triCount; ++i) {
+        // A triangle that collapsed to a line or a point (the pole of a sphere, the tip of a
+        // cone) has no say in the edges: its edges are doubled by design.
+        const bool collapsed = corner(i, 0) == corner(i, 1) || corner(i, 1) == corner(i, 2) ||
+                               corner(i, 0) == corner(i, 2);
         for (int k = 0; k < 3; ++k) {
             const std::uint32_t a = corner(i, k);
             const std::uint32_t b = corner(i, (k + 1) % 3);
             comp.join(a, b);
-            if (a == b)
+            if (a == b || collapsed)
                 continue;
             const bool fwd = a < b;
             const std::uint64_t key =
@@ -520,8 +524,10 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
 
     const Bvh bvh(tris);
 
+    const bool full = !limits.placementOnly;
+
     // 2. Self-intersection (skip pairs that share a corner: they touch by design).
-    {
+    if (full) {
         Finding hit{FindingCode::selfIntersect, Severity::error, {}, 0, 0, 0, {}};
         bvh.pairs(
             [&](std::uint32_t a, std::uint32_t b) {
@@ -546,7 +552,7 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
     }
 
     // 3. Overhang: angle between the normal and straight down.
-    {
+    if (full) {
         const double limitCos =
             std::cos((90.0 - limits.overhangDegrees) * std::numbers::pi / 180.0);
         double area = 0, bridgeArea = 0;
@@ -593,7 +599,7 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
 
     // 4. Wall thickness: a ray into the material from each triangle's centre. Only for
     // closed meshes (on an open mesh "inside" is undefined).
-    if (watertight) {
+    if (watertight && full) {
         parallelFor(triCount, cancel, [&](std::size_t i) {
             const Tri& t = tris[i];
             if (t.area <= 0 || report.overhangClass[i] == OverhangClass::bedContact)
@@ -646,7 +652,7 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
         Finding wall{FindingCode::thinWall, Severity::warning, {}, 1e300, limits.minWall, 0, {}};
         Finding spike{FindingCode::thinSpike, Severity::error, {}, 1e300, limits.nozzle, 0, {}};
         Finding small{
-            FindingCode::tooSmallDetail, Severity::error, {}, 1e300, limits.nozzle, 0, {}};
+            FindingCode::tooSmallDetail, Severity::warning, {}, 1e300, limits.nozzle, 0, {}};
         for (auto& [root, g] : byRoot) {
             std::array<double, 3> ext{g.hi[0] - g.lo[0], g.hi[1] - g.lo[1], g.hi[2] - g.lo[2]};
             std::sort(ext.begin(), ext.end(), std::greater<>());
@@ -684,11 +690,33 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
         for (const auto& [root, l] : lowest) {
             if (l.first <= kBedEps)
                 continue;
-            // Something underneath within reach? Then it rests on another body.
+            // Something underneath within reach? Then it rests on another body. The lowest
+            // triangles are sampled on a small grid: a lintel rests on its posts, not on the
+            // spot under its middle.
             const Tri& t = tris[l.second];
-            double th = 0;
-            const long h = bvh.nearest(t.centroid, {0, 0, -1}, 1e-4, kBedEps + 1e-3, l.second, th);
-            if (h >= 0 && comp.find(corner(static_cast<std::size_t>(h), 0)) != root)
+            bool rests = false;
+            std::size_t sampled = 0;
+            for (std::size_t i = 0; i < triCount && !rests && sampled < 64; ++i) {
+                if (tris[i].lo[2] > l.first + kBedEps || comp.find(corner(i, 0)) != root)
+                    continue;
+                ++sampled;
+                constexpr int n = 8;
+                for (int a = 0; a <= n && !rests; ++a) {
+                    for (int b = 0; a + b <= n && !rests; ++b) {
+                        const double u = static_cast<double>(a) / n, v = static_cast<double>(b) / n;
+                        const double w = 1.0 - u - v;
+                        const Vec o{tris[i].p[0][0] * w + tris[i].p[1][0] * u + tris[i].p[2][0] * v,
+                                    tris[i].p[0][1] * w + tris[i].p[1][1] * u + tris[i].p[2][1] * v,
+                                    tris[i].p[0][2] * w + tris[i].p[1][2] * u +
+                                        tris[i].p[2][2] * v + 1e-3};
+                        double th = 0;
+                        const long h = bvh.nearest(o, {0, 0, -1}, 1e-5, kBedEps + 2e-3,
+                                                   static_cast<std::uint32_t>(i), th);
+                        rests = h >= 0 && comp.find(corner(static_cast<std::size_t>(h), 0)) != root;
+                    }
+                }
+            }
+            if (rests)
                 continue;
             Finding f{FindingCode::floating,
                       Severity::error,
