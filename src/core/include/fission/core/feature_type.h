@@ -16,6 +16,7 @@
 #include "fission/core/help_reason.h"
 #include "fission/core/sketch_solve.h"
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
 #include "fission/geo/rotation.h"
 #include "fission/geo/sketch_solver.h"
 
@@ -41,7 +42,9 @@ enum class FeatureIssueCode {
     combineNoOverlap,       ///< A tool does not touch the body it was to cut.
     importFileUnreadable,   ///< The embedded file is not a STEP or IGES file.
     importFileEmpty,        ///< The embedded file holds no usable solid body.
-    referenceNeedsHelp,     ///< A face or edge the step points to cannot be found safely again.
+    inputFreeForm, ///< The step needs exact edges and faces, but an input is a free-form (mesh)
+                   ///< body.
+    referenceNeedsHelp, ///< A face or edge the step points to cannot be found safely again.
 };
 
 struct FeatureIssue {
@@ -125,6 +128,11 @@ struct FeatureOutput {
     /// What the step did to the names of its inputs' faces (empty for steps that do not change
     /// faces). The recompute uses it to decide whether elements were used up.
     geo::ElementHistory history = {};
+    /// Set instead of `solid` for a free-form body (a mesh): exactly one of the two is filled.
+    /// Free bodies have no named faces; `faces` and `history` stay empty (ADR-0015).
+    geo::MeshBody mesh = {};
+
+    bool isFree() const noexcept { return !mesh.empty(); }
 };
 
 /// What a sketch step leaves behind (ADR-0013). Curves and areas follow with the later parts of
@@ -208,6 +216,7 @@ struct ExecuteContext {
     /// The sketch solver (a second GAL interface next to the kernel, ADR-0013 addendum 2.2a). Null
     /// where nobody solves sketches (tests, previews); a step that needs it says so.
     const geo::SketchSolver* sketchSolver = nullptr;
+    const geo::MeshKernel* meshKernel = nullptr; ///< For free-form bodies; may be null.
 };
 
 /// A kind of step (box, cylinder, later extrude, fillet ...). Feature types are plug-ins: a new
@@ -228,6 +237,10 @@ public:
 
     /// How many new bodies a new step of this type makes.
     virtual int newBodies() const { return 1; }
+
+    /// Whether the step can work with free-form (mesh) bodies as inputs. Steps that need exact
+    /// edges and faces keep the default; the recompute then reports `inputFreeForm` for them.
+    virtual bool acceptsFreeBodies() const { return false; }
 
     /// True for a type whose steps hold a sketch (`Feature::sketch`, ADR-0013): a new step then
     /// starts with an empty one.

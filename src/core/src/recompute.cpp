@@ -338,8 +338,8 @@ std::vector<ConsumedElement> consumedBy(const Feature& feature, const FeatureTyp
 
 std::optional<RecomputeResult> recompute(const Document& document, const FeatureRegistry& registry,
                                          const geo::GeometryKernel& kernel, RecomputeCache& cache,
-                                         CancelToken cancel,
-                                         const geo::SketchSolver* sketchSolver) {
+                                         CancelToken cancel, const geo::SketchSolver* sketchSolver,
+                                         const geo::MeshKernel* meshKernel) {
     RecomputeResult result;
     result.revision = document.revision();
     result.measures =
@@ -361,6 +361,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             body.id = feature.outputs[i];
             body.producer = feature.id;
             body.solid = entry.outputs[i].solid;
+            body.mesh = entry.outputs[i].mesh;
             body.stale = stale;
             body.consumed = entry.outputs[i].consumed;
             body.token = entry.token;
@@ -448,11 +449,17 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 inputIssue = true;
                 break;
             }
+            if (found->second.isFree() && !type->acceptsFreeBodies()) {
+                fail(issueOf(FeatureIssueCode::inputFreeForm));
+                inputIssue = true;
+                break;
+            }
             staleInput = staleInput || found->second.stale;
             inputBodies.push_back(&found->second);
             FeatureOutput input;
             input.body = id;
             input.solid = found->second.solid;
+            input.mesh = found->second.mesh;
             for (const BodyFace& face : found->second.faces) {
                 input.faces.push_back({face.faceId, face.name});
             }
@@ -638,7 +645,8 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             std::vector<Output> outputs;
             std::optional<SketchResult> sketch;
             try {
-                const ExecuteContext context{kernel, cancel, &document.assets(), sketchSolver};
+                const ExecuteContext context{kernel, cancel, &document.assets(), sketchSolver,
+                                             meshKernel};
                 FeatureResult made = type->execute(
                     {feature, state.params, inputs, std::move(producers), resolvedRefs,
                      state.sketchMeasures.empty() ? nullptr : &state.sketchMeasures,
@@ -657,6 +665,18 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 sketch = std::move(made.sketch);
                 bool violated = false;
                 for (FeatureOutput& output : made.outputs) {
+                    if (output.isFree()) {
+                        // A free-form body has no faces to name and no B-Rep to check; the mesh
+                        // kernel only hands out meshes that are closed (ADR-0015).
+                        if (!output.solid.empty()) {
+                            fail(issueOf(FeatureIssueCode::kernelFailed, {},
+                                         "an output holds both a solid and a mesh"));
+                            violated = true;
+                            break;
+                        }
+                        outputs.push_back({geo::Solid{}, std::move(output.mesh), {}, {}});
+                        continue;
+                    }
                     const geo::SolidReport report = kernel.measure(output.solid);
                     if (auto issue = checkNamingContract(output, report)) {
                         fail(std::move(*issue));
@@ -665,8 +685,8 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     }
                     std::vector<ConsumedElement> consumed =
                         consumedBy(feature, *type, output, inputBodies, kernel, placementHere);
-                    outputs.push_back(
-                        {std::move(output.solid), std::move(output.faces), std::move(consumed)});
+                    outputs.push_back({std::move(output.solid), geo::MeshBody{},
+                                       std::move(output.faces), std::move(consumed)});
                 }
                 if (violated) {
                     continue;
@@ -752,8 +772,9 @@ std::size_t applyHealedRefs(Document& document, const RecomputeResult& result) {
 // --- worker ------------------------------------------------------------------------------
 
 RecomputeEngine::RecomputeEngine(const FeatureRegistry& registry, const geo::GeometryKernel& kernel,
-                                 RecomputeObserver observer, const geo::SketchSolver* sketchSolver)
-    : registry_(registry), kernel_(kernel), sketchSolver_(sketchSolver),
+                                 RecomputeObserver observer, const geo::SketchSolver* sketchSolver,
+                                 const geo::MeshKernel* meshKernel)
+    : registry_(registry), kernel_(kernel), sketchSolver_(sketchSolver), meshKernel_(meshKernel),
       observer_(std::move(observer)), worker_([this] { run(); }) {}
 
 RecomputeEngine::~RecomputeEngine() {
@@ -819,8 +840,8 @@ void RecomputeEngine::run() {
         started.revision = snapshot.revision();
         emit(started);
 
-        std::optional<RecomputeResult> result =
-            recompute(snapshot, registry_, kernel_, cache_, mine.token(), sketchSolver_);
+        std::optional<RecomputeResult> result = recompute(snapshot, registry_, kernel_, cache_,
+                                                          mine.token(), sketchSolver_, meshKernel_);
         if (!result || mine.stop_requested()) {
             RecomputeEvent cancelled;
             cancelled.type = RecomputeEventType::cancelled;

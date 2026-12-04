@@ -4170,6 +4170,10 @@
         <translation>Es gibt nicht genug Bereiche für einen Übergang.</translation>
     </message>
     <message>
+        <source>This body is free-form.</source>
+        <translation>Dieser Körper ist frei geformt.</translation>
+    </message>
+    <message>
         <source>The wall is thicker than the body at its thinnest place (%1 mm).</source>
         <translation>Die Wand ist dicker als der Körper an seiner dünnsten Stelle (%1 mm).</translation>
     </message>
@@ -4432,6 +4436,10 @@
     <message>
         <source>The bodies do not overlap, so nothing is left. Move them so that they touch.</source>
         <translation>Die Körper überlappen sich nicht, deshalb bleibt nichts übrig. Verschiebe sie so, dass sie sich berühren.</translation>
+    </message>
+    <message>
+        <source>This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.</source>
+        <translation>Dieser Schritt braucht exakte Kanten und Flächen, und ein frei geformter Körper hat keine. Nimm stattdessen einen Körper, den du aus Formen gebaut hast.</translation>
     </message>
     <message>
         <source>This is a fault in the program, not yours. If you copy the details, you can report it.</source>
@@ -5070,6 +5078,10 @@
     <message>
         <source>Imported from “%1”, part %2</source>
         <translation>Importiert aus „%1“, Teil %2</translation>
+    </message>
+    <message>
+        <source>Free-form body from “%1”</source>
+        <translation>Freier Körper aus „%1“</translation>
     </message>
     <message>
         <source>Sketch</source>

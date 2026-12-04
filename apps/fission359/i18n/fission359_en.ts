@@ -4170,6 +4170,10 @@
         <translation>There are not enough areas to blend.</translation>
     </message>
     <message>
+        <source>This body is free-form.</source>
+        <translation>This body is free-form.</translation>
+    </message>
+    <message>
         <source>The wall is thicker than the body at its thinnest place (%1 mm).</source>
         <translation>The wall is thicker than the body at its thinnest place (%1 mm).</translation>
     </message>
@@ -4432,6 +4436,10 @@
     <message>
         <source>The bodies do not overlap, so nothing is left. Move them so that they touch.</source>
         <translation>The bodies do not overlap, so nothing is left. Move them so that they touch.</translation>
+    </message>
+    <message>
+        <source>This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.</source>
+        <translation>This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.</translation>
     </message>
     <message>
         <source>This is a fault in the program, not yours. If you copy the details, you can report it.</source>
@@ -5070,6 +5078,10 @@
     <message>
         <source>Imported from “%1”, part %2</source>
         <translation>Imported from “%1”, part %2</translation>
+    </message>
+    <message>
+        <source>Free-form body from “%1”</source>
+        <translation>Free-form body from “%1”</translation>
     </message>
     <message>
         <source>Sketch</source>

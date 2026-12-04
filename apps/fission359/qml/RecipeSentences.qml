@@ -192,6 +192,9 @@ QtObject {
         if (step.type === "import" && v.length === 1) {
             return qsTr("Imported from “%1”, part %2").arg(step.texts.asset).arg(n(v[0]))
         }
+        if (step.type === "importMesh") {
+            return qsTr("Free-form body from “%1”").arg(step.texts.asset)
+        }
         if (step.type === "sketch") {
             return qsTr("Sketch")
         }
@@ -247,7 +250,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)
