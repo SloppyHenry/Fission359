@@ -2147,6 +2147,41 @@ bool DocumentModel::useMaximum(int stepIndex) {
                         QString::number(value, 'f', 2));
 }
 
+bool DocumentModel::halveValue(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
+    const core::FeatureType* type = m_registry.find(step.type);
+    if (type == nullptr) {
+        return false;
+    }
+    std::string name;
+    const std::vector<std::string> sizes = type->sizeParameters();
+    if (!sizes.empty()) {
+        name = sizes.front();
+    } else if (const auto own = type->parameters(); !own.empty()) {
+        name = own.front().name;
+    }
+    const auto given = step.params.find(name);
+    if (name.empty() || given == step.params.end()) {
+        return false;
+    }
+    const auto number =
+        core::evaluateExpression(given->second.expression, core::QuantityKind::plain);
+    const core::FeatureState* state = m_result ? m_result->state(step.id) : nullptr;
+    const auto done = state != nullptr ? state->params.find(name) : decltype(state->params.end()){};
+    double value = number.value_or(0.0);
+    if (state != nullptr && done != state->params.end()) {
+        value = done->second.value; // as calculated, in mm or degrees
+    }
+    if (!(std::abs(value) > 1e-9)) {
+        return false;
+    }
+    return setStepValue(stepIndex, toQString(name), QString::number(value / 2.0, 'f', 3));
+}
+
 QString DocumentModel::problemReport(int stepIndex) const {
     const auto& features = m_history.document().features();
     if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {

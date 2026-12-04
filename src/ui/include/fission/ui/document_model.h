@@ -494,6 +494,11 @@ public:
     /// largest that works (`numbers.maxValue`, rounded down to 0.01 mm) as one undo step. False
     /// when the problem names none.
     Q_INVOKABLE bool useMaximum(int stepIndex);
+    /// "Try half the value": halves the main size of the step (its first size value: the radius of
+    /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
+    /// step, for a problem that names no largest value. False when the step has no such value or
+    /// it is zero.
+    Q_INVOKABLE bool halveValue(int stepIndex);
     /// What "Copy details for a bug report" puts on the clipboard: code, the details for the log,
     /// version and kind of step. Empty when the step has no problem. Never sent anywhere.
     Q_INVOKABLE QString problemReport(int stepIndex) const;

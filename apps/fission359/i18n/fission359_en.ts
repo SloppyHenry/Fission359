@@ -3995,6 +3995,10 @@
         <translation>That divides by zero.</translation>
     </message>
     <message>
+        <source>Try half the value</source>
+        <translation>Try half the value</translation>
+    </message>
+    <message>
         <source>The helper plane is gone.</source>
         <translation>The helper plane is gone.</translation>
     </message>
@@ -4195,6 +4199,18 @@
         <translation>A taken-over edge is no straight line, circle or arc seen from straight above any more, so the sketch cannot follow it exactly. Undo the change to the body, or open the sketch and let go of the link.</translation>
     </message>
     <message>
+        <source>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</source>
+        <translation>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</translation>
+    </message>
+    <message>
+        <source>rounded</source>
+        <translation>rounded</translation>
+    </message>
+    <message>
+        <source>beveled</source>
+        <translation>beveled</translation>
+    </message>
+    <message>
         <source>The shape cannot be built with these values. Try changing a value a little.</source>
         <translation>The shape cannot be built with these values. Try changing a value a little.</translation>
     </message>
@@ -4237,6 +4253,22 @@
     <message>
         <source>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</source>
         <translation>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</translation>
+    </message>
+    <message>
+        <source>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</source>
+        <translation>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</translation>
+    </message>
+    <message>
+        <source>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</source>
+        <translation>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</translation>
+    </message>
+    <message>
+        <source>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</source>
+        <translation>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</translation>
+    </message>
+    <message>
+        <source>Moving the face gave no clean shape. Try a smaller value, or choose another face.</source>
+        <translation>Moving the face gave no clean shape. Try a smaller value, or choose another face.</translation>
     </message>
     <message>
         <source>These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.</source>

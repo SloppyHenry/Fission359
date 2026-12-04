@@ -2059,6 +2059,8 @@ Window {
             onStepProblemActionRequested: (index, id) => {
                 if (id === "useMaximum") {
                     DocumentModel.useMaximum(index)
+                } else if (id === "halveValue") {
+                    DocumentModel.halveValue(index)
                 } else if (id === "makeFlush") {
                     DocumentModel.setStepText(index, "fuzzy", "yes")
                 } else if (id === "copyDetails") {

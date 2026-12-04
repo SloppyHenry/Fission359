@@ -170,3 +170,28 @@ TEST_CASE("messages: the largest value is one undo step and the raw text stays i
     model.waitForCalculation();
     CHECK(model.recipe().at(0).toMap().value("state").toString() == "fails");
 }
+
+TEST_CASE("messages: half the value is one undo step", "[messages][ui]") {
+    application();
+    core::FeatureRegistry registry;
+    fission::features::registerBuiltinFeatures(registry);
+    registry.add(std::make_unique<LimitedType>());
+    const core::Document document = documentWith(registry, "50");
+
+    std::shared_ptr<const geo::GeometryKernel> kernel = geo::occt::makeKernel();
+    std::vector<std::unique_ptr<const core::FeatureType>> extra;
+    extra.push_back(std::make_unique<LimitedType>());
+    DocumentModel model(kernel, std::move(extra));
+    model.replaceDocument(document);
+    model.waitForCalculation();
+
+    const int before = model.historyPosition();
+    REQUIRE(model.halveValue(0));
+    model.waitForCalculation();
+    CHECK(model.historyPosition() == before + 1);
+    CHECK(model.recipe().at(0).toMap().value("values").toList().at(0).toDouble() == Approx(25.0));
+    CHECK_FALSE(model.halveValue(7)); // no such step
+    REQUIRE(model.undo());
+    model.waitForCalculation();
+    CHECK(model.recipe().at(0).toMap().value("values").toList().at(0).toDouble() == Approx(50.0));
+}

@@ -3995,6 +3995,10 @@
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
+        <source>Try half the value</source>
+        <translation>Halben Wert probieren</translation>
+    </message>
+    <message>
         <source>The helper plane is gone.</source>
         <translation>Die Hilfsebene fehlt.</translation>
     </message>
@@ -4195,6 +4199,18 @@
         <translation>Eine übernommene Kante ist keine Gerade und kein Kreis oder Bogen mehr, auf den man senkrecht schaut, deshalb kann die Skizze ihr nicht genau folgen. Mache die Änderung am Körper rückgängig, oder öffne die Skizze und löse die Verknüpfung.</translation>
     </message>
     <message>
+        <source>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</source>
+        <translation>Die Kanten lassen sich mit dieser Größe nicht %1. Ein kleinerer Wert klappt meistens; weniger Kanten zu wählen auch.</translation>
+    </message>
+    <message>
+        <source>rounded</source>
+        <translation>abrunden</translation>
+    </message>
+    <message>
+        <source>beveled</source>
+        <translation>abschrägen</translation>
+    </message>
+    <message>
         <source>The shape cannot be built with these values. Try changing a value a little.</source>
         <translation>Die Form lässt sich mit diesen Werten nicht bauen. Ändere einen Wert ein wenig.</translation>
     </message>
@@ -4237,6 +4253,22 @@
     <message>
         <source>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</source>
         <translation>Ein Ausschneider berührt den Körper nicht, deshalb wird nichts ausgeschnitten. Schiebe ihn auf den Körper.</translation>
+    </message>
+    <message>
+        <source>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</source>
+        <translation>Diese Rundung ergibt hier keine saubere Form, zum Beispiel wo Kanten in ungewöhnlichen Winkeln zusammenlaufen. Probiere einen kleineren Radius oder wähle weniger Kanten.</translation>
+    </message>
+    <message>
+        <source>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</source>
+        <translation>Diese Fase ergibt hier keine saubere Form. Probiere einen kleineren Abstand oder wähle weniger Kanten.</translation>
+    </message>
+    <message>
+        <source>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</source>
+        <translation>Das Aushöhlen ergab keine saubere Form. Probiere eine dünnere Wand oder lass andere Flächen offen.</translation>
+    </message>
+    <message>
+        <source>Moving the face gave no clean shape. Try a smaller value, or choose another face.</source>
+        <translation>Das Bewegen der Fläche ergab keine saubere Form. Probiere einen kleineren Wert oder wähle eine andere Fläche.</translation>
     </message>
     <message>
         <source>These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.</source>
