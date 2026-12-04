@@ -142,6 +142,7 @@ Window {
         { title: qsTr("View"), items: [
             { id: "measure", text: qsTr("Measure"), checked: Measure.enabled },
             { id: "section", text: qsTr("Section view"), checked: SectionView.enabled },
+            { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
@@ -626,6 +627,10 @@ Window {
         case "section":
             root.flyout = ""
             SectionView.enabled = !SectionView.enabled
+            break
+        case "printcheck":
+            root.flyout = ""
+            PrintCheck.enabled = !PrintCheck.enabled
             break
         case "sketchdone": Sketch.finish(); break
         case "sketchpull": pullRegion(); break
@@ -1807,6 +1812,26 @@ Window {
         onCloseRequested: SectionView.enabled = false
     }
 
+    PrintCheckCard {
+        id: printCheckCard
+
+        visible: PrintCheck.enabled
+        anchors.top: docTabs.bottom
+        anchors.topMargin: Measure.enabled ? 330 : SectionView.enabled ? 280 : 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: PrintCheck.enabled = false
+    }
+
+    Connections {
+        target: PrintCheck
+
+        function onNothingToCheck() {
+            root.showHint(qsTr("There is nothing to check: no body is shown."))
+        }
+    }
+
     Connections {
         target: SectionView
 
@@ -2242,6 +2267,15 @@ Window {
                 text: root.chosenProblem !== null ? problemText(root.chosenProblem, root.chosenStepData) : ""
             }
 
+            // The place of the print check finding the person asked to see (AP-3.2b).
+            ProblemPlaceLayer {
+                anchors.fill: parent
+                viewport: viewport
+                spot: PrintCheck.enabled && PrintCheck.shown >= 0 ? PrintCheck.shownSpot : null
+                title: PrintCheck.enabled && PrintCheck.shown >= 0 ? printCheckCard.title(PrintCheck.findings[PrintCheck.shown]) : ""
+                text: PrintCheck.enabled && PrintCheck.shown >= 0 ? printCheckCard.explain(PrintCheck.findings[PrintCheck.shown]) : ""
+            }
+
             // The label "Cuts out: …" on a chosen hole.
             CutLayer {
                 anchors.fill: parent
@@ -2321,6 +2355,8 @@ Window {
                 flyout: root.flyout
                 measuring: Measure.enabled
                 onMeasureRequested: root.run("measure")
+                printChecking: PrintCheck.enabled
+                onPrintCheckRequested: root.run("printcheck")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
                 sketching: Sketch.engaged
