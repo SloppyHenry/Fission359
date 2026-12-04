@@ -3,6 +3,7 @@
 
 #include "fission/ui/export_controller.h"
 
+#include <QColor>
 #include <QFileInfo>
 #include <QMetaObject>
 
@@ -157,7 +158,8 @@ void ExportController::setPlateBed(double bedX, double bedY) {
 
 bool ExportController::start(const QString& format, const QString& quality,
                              const QStringList& onlyIds, const QUrl& url, const QVariantMap& names,
-                             double chordMm, double angleDegrees) {
+                             double chordMm, double angleDegrees,
+                             const QVariantList& colorChanges) {
     if (m_exporting) {
         return false;
     }
@@ -194,12 +196,27 @@ bool ExportController::start(const QString& format, const QString& quality,
         const QString name = names.value(QString::fromStdString(body.id.value)).toString();
         labels.push_back(name.isEmpty() ? "Body " + std::to_string(++number) : name.toStdString());
     }
+    std::vector<io::ColorChange> changes;
+    for (const QVariant& entry : colorChanges) {
+        const QVariantMap map = entry.toMap();
+        const QColor color(map.value(QStringLiteral("color")).toString());
+        const double height = map.value(QStringLiteral("height")).toDouble();
+        if (color.isValid() && height > 0.0) {
+            changes.push_back(
+                {height,
+                 {static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()),
+                  static_cast<std::uint8_t>(color.blue())}});
+        }
+    }
+    std::sort(
+        changes.begin(), changes.end(),
+        [](const io::ColorChange& a, const io::ColorChange& b) { return a.heightMm < b.heightMm; });
     const geo::TessellationParams params = paramsOf(quality, chordMm, angleDegrees);
     const double plateX = m_plateX;
     const double plateY = m_plateY;
     m_plateX = m_plateY = 0.0; // asked for once
-    m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), params, kind, path,
-                  cancel = m_cancel, kernel = m_kernel, plateX, plateY] {
+    m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), params, changes,
+                  kind, path, cancel = m_cancel, kernel = m_kernel, plateX, plateY] {
         const auto finish = [this, path](const QString& code, int count) {
             QMetaObject::invokeMethod(
                 this,
@@ -265,7 +282,7 @@ bool ExportController::start(const QString& format, const QString& quality,
         }
         const bool ok = kind == QLatin1String("stl")   ? io::exportStl(meshes, target)
                         : kind == QLatin1String("obj") ? io::exportObj(meshes, target)
-                                                       : io::export3mf(meshes, target);
+                                                       : io::export3mf(meshes, target, changes);
         finish(ok ? QString() : QStringLiteral("cannotWrite"),
                ok ? static_cast<int>(meshes.size()) : 0);
     });

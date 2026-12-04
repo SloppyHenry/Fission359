@@ -448,6 +448,13 @@ public:
     /// there): the same turn and foot as when it is put down there.
     bool seatBodyOnFace(const QString& bodyId, const geo::Point3d& point,
                         const geo::Point3d& normal);
+    /// Turns an existing body for printing (AP-3.6b): the turn `rotation` (row-major 3x3, as the
+    /// print orientation suggestion gives it) is put on top of the turn the step has, the body
+    /// turns about the middle of its box and is then lowered or lifted so that its lowest point
+    /// touches the bed (`down` and `lift` are the suggestion's). x and y stay. One undo step; only
+    /// the values rotX, rotY, rotZ and z change. False when the step cannot turn.
+    bool orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
+                    const std::array<double, 3>& down, double lift);
     /// Copies the bodies for pasting. Only bodies of steps that work on nothing (shapes and
     /// lettering) can be copied; false (the clipboard stays as it was) if one cannot.
     Q_INVOKABLE bool copyBodies(const QStringList& bodyIds);
@@ -494,6 +501,11 @@ public:
     /// largest that works (`numbers.maxValue`, rounded down to 0.01 mm) as one undo step. False
     /// when the problem names none.
     Q_INVOKABLE bool useMaximum(int stepIndex);
+    /// "Try half the value": halves the main size of the step (its first size value: the radius of
+    /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
+    /// step, for a problem that names no largest value. False when the step has no such value or
+    /// it is zero.
+    Q_INVOKABLE bool halveValue(int stepIndex);
     /// What "Copy details for a bug report" puts on the clipboard: code, the details for the log,
     /// version and kind of step. Empty when the step has no problem. Never sent anywhere.
     Q_INVOKABLE QString problemReport(int stepIndex) const;
@@ -970,6 +982,9 @@ private:
     QVariantList buildStepHandles() const;
     /// The arc grip for the angle of a draft step, placed on the first face it tilts.
     QVariantList draftHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
+    /// face, rising the way a growing angle takes the face.
+    QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);

@@ -91,7 +91,25 @@ public:
                 {"headDiameter", QuantityKind::length, "0"},
                 {"headDepth", QuantityKind::length, "0"},
                 {"nutWidth", QuantityKind::length, "0"},
-                {"nutDepth", QuantityKind::length, "0"}};
+                {"nutDepth", QuantityKind::length, "0"},
+                // What the printer takes away from a hole (AP-2.7f): added to the diameter, the
+                // head diameter and the nut width. 0 = the table sizes as they are.
+                {"correction", QuantityKind::length, "0"},
+                // Where the grips stand (AP-2.7g): the middle of the face (u = v = 0), the way
+                // out of the body and the two ways along the face. Set when the step is made, not
+                // shown (all 0 = no grips).
+                {"anchorX", QuantityKind::length, "0"},
+                {"anchorY", QuantityKind::length, "0"},
+                {"anchorZ", QuantityKind::length, "0"},
+                {"anchorDx", QuantityKind::plain, "0"},
+                {"anchorDy", QuantityKind::plain, "0"},
+                {"anchorDz", QuantityKind::plain, "0"},
+                {"anchorUx", QuantityKind::plain, "0"},
+                {"anchorUy", QuantityKind::plain, "0"},
+                {"anchorUz", QuantityKind::plain, "0"},
+                {"anchorVx", QuantityKind::plain, "0"},
+                {"anchorVy", QuantityKind::plain, "0"},
+                {"anchorVz", QuantityKind::plain, "0"}};
     }
 
     std::vector<TextFieldSpec> texts() const override { return {{"kind", "plain"}}; }
@@ -99,6 +117,10 @@ public:
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
         if (auto issue = requirePositive(params, {"diameter", "depth"})) {
             return issue;
+        }
+        if (const double correction = valueOf(params, "correction");
+            !(correction >= 0.0 && correction <= 2.0)) {
+            return outOfRange("correction");
         }
         // The head and nut measures count only when they are set (the word `kind` says which);
         // the kernel refuses the combinations that do not fit (requireFitting).
@@ -128,11 +150,17 @@ public:
         const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
         geo::HoleToolSpec spec;
         spec.kind = *kind;
-        spec.diameter = valueOf(input.params, "diameter");
+        const double correction = valueOf(input.params, "correction");
+        spec.diameter = valueOf(input.params, "diameter") + correction;
         spec.depth = valueOf(input.params, "depth");
-        spec.headDiameter = valueOf(input.params, "headDiameter");
+        // The head and the nut pocket grow with the hole, when they are there at all.
+        const auto corrected = [&](const char* name) {
+            const double size = valueOf(input.params, name);
+            return size > 0.0 ? size + correction : size;
+        };
+        spec.headDiameter = corrected("headDiameter");
         spec.headDepth = valueOf(input.params, "headDepth");
-        spec.nutWidth = valueOf(input.params, "nutWidth");
+        spec.nutWidth = corrected("nutWidth");
         spec.nutDepth = valueOf(input.params, "nutDepth");
         spec.at = plane.toWorld({valueOf(input.params, "u"), valueOf(input.params, "v")});
         spec.up = face.normal;
@@ -147,8 +175,44 @@ public:
     }
 
     bool passesOnNames() const override { return true; }
-    // The place and the sizes are typed in the panel, there is no single place for a grip.
-    std::vector<HandleSpec> handles(const ResolvedParams&) const override { return {}; }
+    // A ring of grips for the diameter around the hole and an arrow for the depth at its bottom
+    // (UX 2.2). They stand where the hole was put; without that place there are none.
+    std::vector<HandleSpec> handles(const ResolvedParams& params) const override {
+        const auto vector = [&](const char* x, const char* y, const char* z) {
+            return geo::Point3d{valueOf(params, x), valueOf(params, y), valueOf(params, z)};
+        };
+        const geo::Point3d out = vector("anchorDx", "anchorDy", "anchorDz");
+        if (std::hypot(out.x, out.y, out.z) < 1e-9) {
+            return {};
+        }
+        const geo::Point3d from = vector("anchorX", "anchorY", "anchorZ");
+        const geo::Point3d along = vector("anchorUx", "anchorUy", "anchorUz");
+        const geo::Point3d across = vector("anchorVx", "anchorVy", "anchorVz");
+        const double u = valueOf(params, "u");
+        const double v = valueOf(params, "v");
+        const geo::Point3d centre{from.x + u * along.x + v * across.x,
+                                  from.y + u * along.y + v * across.y,
+                                  from.z + u * along.z + v * across.z};
+        const double depth = valueOf(params, "depth");
+        const double radius = 0.5 * (valueOf(params, "diameter") + valueOf(params, "correction"));
+        std::vector<HandleSpec> grips;
+        // The hole goes into the body: the arrow points that way and stands on the bottom.
+        grips.push_back(makeHandle(
+            "depth", HandleKind::distance,
+            {centre.x - depth * out.x, centre.y - depth * out.y, centre.z - depth * out.z},
+            {-out.x, -out.y, -out.z}, depth));
+        for (const geo::Point3d& way : {along, across}) {
+            for (const double side : {1.0, -1.0}) {
+                // The edge of the hole moves half as far as the diameter grows.
+                grips.push_back(
+                    makeHandle("diameter", HandleKind::distance,
+                               {centre.x + side * radius * way.x, centre.y + side * radius * way.y,
+                                centre.z + side * radius * way.z},
+                               {side * way.x, side * way.y, side * way.z}, radius, 0.5));
+            }
+        }
+        return grips;
+    }
     // `u` and `v` place the hole, they are no sizes of it.
     std::vector<std::string> sizeParameters() const override {
         return {"diameter", "depth", "headDiameter", "headDepth", "nutWidth", "nutDepth"};

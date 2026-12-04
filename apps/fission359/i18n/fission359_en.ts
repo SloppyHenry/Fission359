@@ -115,6 +115,14 @@
         <source>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</source>
         <translation>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</translation>
     </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</translation>
+    </message>
 </context>
 <context>
     <name>ColorField</name>
@@ -344,6 +352,10 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
+        <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
+    </message>
+    <message>
         <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
         <translation>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</translation>
     </message>
@@ -374,6 +386,18 @@
     <message>
         <source>Named measures</source>
         <translation>Named measures</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</translation>
+    </message>
+    <message>
+        <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
+        <translation>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</translation>
     </message>
     <message>
         <source>Print check</source>
@@ -666,10 +690,6 @@
     <message>
         <source>Choose one body, then place the plane.</source>
         <translation>Choose one body, then place the plane.</translation>
-    </message>
-    <message>
-        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
-        <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
     </message>
     <message>
         <source>Choose one or more edges, then type a radius or change it in the panel.</source>
@@ -1352,6 +1372,18 @@
     <message>
         <source>Without print bed and grid</source>
         <translation>Without print bed and grid</translation>
+    </message>
+    <message>
+        <source>Change colour at a height</source>
+        <translation>Change colour at a height</translation>
+    </message>
+    <message>
+        <source>From height</source>
+        <translation>From height</translation>
+    </message>
+    <message>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
     </message>
     <message>
         <source>Show the mesh in the view</source>
@@ -2716,6 +2748,10 @@
         <translation>Print check</translation>
     </message>
     <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
         <source>Split for printing</source>
         <translation>Split for printing</translation>
     </message>
@@ -2895,6 +2931,10 @@
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
     </message>
     <message>
+        <source>There is nothing to turn: no body is shown.</source>
+        <translation>There is nothing to turn: no body is shown.</translation>
+    </message>
+    <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>There is nothing to check: no body is shown.</translation>
     </message>
@@ -2925,6 +2965,10 @@
     <message>
         <source>Pattern</source>
         <translation>Pattern</translation>
+    </message>
+    <message>
+        <source>End radius</source>
+        <translation>End radius</translation>
     </message>
     <message>
         <source>Mirror plane at x</source>
@@ -2989,6 +3033,10 @@
     <message>
         <source>%1 split and joined</source>
         <translation>%1 split and joined</translation>
+    </message>
+    <message>
+        <source>%1 turned for printing</source>
+        <translation>%1 turned for printing</translation>
     </message>
     <message>
         <source>%1 split in two</source>
@@ -4031,6 +4079,10 @@
         <translation>That divides by zero.</translation>
     </message>
     <message>
+        <source>Try half the value</source>
+        <translation>Try half the value</translation>
+    </message>
+    <message>
         <source>The helper plane is gone.</source>
         <translation>The helper plane is gone.</translation>
     </message>
@@ -4117,6 +4169,10 @@
     <message>
         <source>Type some text.</source>
         <translation>Type some text.</translation>
+    </message>
+    <message>
+        <source>The end radius cannot be negative. 0 means: the radius stays the same all along.</source>
+        <translation>The end radius cannot be negative. 0 means: the radius stays the same all along.</translation>
     </message>
     <message>
         <source>The corners are too round for this size.</source>
@@ -4251,6 +4307,18 @@
         <translation>A taken-over edge is no straight line, circle or arc seen from straight above any more, so the sketch cannot follow it exactly. Undo the change to the body, or open the sketch and let go of the link.</translation>
     </message>
     <message>
+        <source>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</source>
+        <translation>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</translation>
+    </message>
+    <message>
+        <source>rounded</source>
+        <translation>rounded</translation>
+    </message>
+    <message>
+        <source>beveled</source>
+        <translation>beveled</translation>
+    </message>
+    <message>
         <source>The shape cannot be built with these values. Try changing a value a little.</source>
         <translation>The shape cannot be built with these values. Try changing a value a little.</translation>
     </message>
@@ -4293,6 +4361,22 @@
     <message>
         <source>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</source>
         <translation>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</translation>
+    </message>
+    <message>
+        <source>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</source>
+        <translation>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</translation>
+    </message>
+    <message>
+        <source>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</source>
+        <translation>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</translation>
+    </message>
+    <message>
+        <source>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</source>
+        <translation>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</translation>
+    </message>
+    <message>
+        <source>Moving the face gave no clean shape. Try a smaller value, or choose another face.</source>
+        <translation>Moving the face gave no clean shape. Try a smaller value, or choose another face.</translation>
     </message>
     <message>
         <source>These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.</source>
@@ -4432,6 +4516,69 @@
     <message>
         <source>Save as named measure</source>
         <translation>Save as named measure</translation>
+    </message>
+</context>
+<context>
+    <name>OrientationCard</name>
+    <message>
+        <source>Less overhang: %1 % instead of %2 %</source>
+        <translation>Less overhang: %1 % instead of %2 %</translation>
+    </message>
+    <message>
+        <source>Bigger base: %1 mm² instead of %2 mm²</source>
+        <translation>Bigger base: %1 mm² instead of %2 mm²</translation>
+    </message>
+    <message>
+        <source>Stronger: the layers lie along the load, not across it.</source>
+        <translation>Stronger: the layers lie along the load, not across it.</translation>
+    </message>
+    <message>
+        <source>Lower: %1 mm instead of %2 mm</source>
+        <translation>Lower: %1 mm instead of %2 mm</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Better ways to lay the body on the bed. Nothing changes until you press the button.</source>
+        <translation>Better ways to lay the body on the bed. Nothing changes until you press the button.</translation>
+    </message>
+    <message>
+        <source>Looking for better positions…</source>
+        <translation>Looking for better positions…</translation>
+    </message>
+    <message>
+        <source>It lies well as it is: none of the other positions is clearly better.</source>
+        <translation>It lies well as it is: none of the other positions is clearly better.</translation>
+    </message>
+    <message>
+        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
+        <translation>This body cannot be turned here. Turn the step it is made from instead.</translation>
+    </message>
+    <message>
+        <source>Lay it this way</source>
+        <translation>Lay it this way</translation>
+    </message>
+    <message>
+        <source>A load is set: the layers should run along it.</source>
+        <translation>A load is set: the layers should run along it.</translation>
+    </message>
+    <message>
+        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
+        <translation>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</translation>
+    </message>
+    <message>
+        <source>A load hangs on this face</source>
+        <translation>A load hangs on this face</translation>
+    </message>
+    <message>
+        <source>No load</source>
+        <translation>No load</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>
@@ -5419,6 +5566,10 @@
     <message>
         <source>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</source>
         <translation>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</translation>
+    </message>
+    <message>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</translation>
     </message>
     <message>
         <source>Along Path</source>

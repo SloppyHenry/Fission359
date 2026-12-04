@@ -261,3 +261,43 @@ TEST_CASE("fillet: the largest size is searched once for the same body and edges
     (void)run();
     CHECK(counting.blends > 10);
 }
+
+TEST_CASE("fillet: a variable radius rounds by the change from start to end and stays on its edge",
+          "[blend][golden][naming]") {
+    RefWorld world;
+    const core::FeatureId plate = world.plate("40", "40", "20");
+    const core::RecomputeResult first = world.run();
+    const std::string name = verticalEdge(world, first, plate);
+    const core::FeatureId round =
+        blend(world, "fillet", plate, world.pick(first, plate, core::ElementKind::edge, name), "1");
+    REQUIRE(world.document.setFeatureValue(round, "endRadius", "4"));
+    const core::RecomputeResult done = world.run();
+    REQUIRE(done.state(round)->status == core::FeatureStatus::ok);
+    const double removed = (1.0 - kPi / 4.0) * 20.0 * (1.0 + 4.0 + 16.0) / 3.0;
+    CHECK(world.kernel->measure(done.bodies.at(world.bodyOf(round)).solid).volume ==
+          Approx(40.0 * 40.0 * 20.0 - removed).epsilon(5e-3));
+
+    // The body grows: the rounding stays on its edge, with the same two radii.
+    REQUIRE(world.document.setFeatureValue(plate, "height", "30"));
+    const core::RecomputeResult taller = world.run();
+    REQUIRE(taller.state(round)->status == core::FeatureStatus::ok);
+    const double removedTall = (1.0 - kPi / 4.0) * 30.0 * (1.0 + 4.0 + 16.0) / 3.0;
+    CHECK(world.kernel->measure(taller.bodies.at(world.bodyOf(round)).solid).volume ==
+          Approx(40.0 * 40.0 * 30.0 - removedTall).epsilon(5e-3));
+}
+
+TEST_CASE("fillet: a negative end radius is out of range, none means the radius stays", "[blend]") {
+    RefWorld world;
+    const core::FeatureId plate = world.plate("40", "40", "20");
+    const core::RecomputeResult first = world.run();
+    const std::string name = verticalEdge(world, first, plate);
+    const core::FeatureId round =
+        blend(world, "fillet", plate, world.pick(first, plate, core::ElementKind::edge, name), "3");
+    REQUIRE(world.document.setFeatureValue(round, "endRadius", "-1"));
+    CHECK(world.run().state(round)->status != core::FeatureStatus::ok);
+    REQUIRE(world.document.setFeatureValue(round, "endRadius", "0"));
+    const core::RecomputeResult same = world.run();
+    REQUIRE(same.state(round)->status == core::FeatureStatus::ok);
+    CHECK(world.kernel->measure(same.bodies.at(world.bodyOf(round)).solid).volume ==
+          Approx(40.0 * 40.0 * 20.0 - 9.0 * (1.0 - kPi / 4.0) * 20.0).epsilon(1e-6));
+}

@@ -36,6 +36,11 @@ public:
 
     std::vector<ParamSpec> parameters() const override {
         std::vector<ParamSpec> own{{sizeName_, QuantityKind::length, "2"}};
+        if (kind_ == geo::BlendKind::round) {
+            // A variable radius: this one at the far end of the edge. 0: not used, the radius
+            // stays the same all along.
+            own.push_back({"endRadius", QuantityKind::length, "0", true});
+        }
         if (kind_ == geo::BlendKind::chamfer) {
             // 0: the same distance on both sides.
             own.push_back({"distance2", QuantityKind::length, "0", true});
@@ -57,6 +62,13 @@ public:
 
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
         if (auto issue = requirePositive(params, {sizeName_.c_str()})) {
+            return issue;
+        }
+        const auto end = params.find("endRadius");
+        if (end != params.end() && (!std::isfinite(end->second.value) || end->second.value < 0.0)) {
+            FeatureIssue issue;
+            issue.code = FeatureIssueCode::parameterOutOfRange;
+            issue.subject = "endRadius";
             return issue;
         }
         const auto second = params.find("distance2");
@@ -106,6 +118,8 @@ public:
         spec.size2 = second != input.params.end() ? second->second.value : 0.0;
         const auto angle = input.params.find("angle");
         spec.angle = angle != input.params.end() ? angle->second.value : 0.0;
+        const auto end = input.params.find("endRadius");
+        spec.endSize = end != input.params.end() ? end->second.value : 0.0;
         const std::string prefix =
             elementName(input.feature, kind_ == geo::BlendKind::round ? "round" : "bevel");
         try {
@@ -164,6 +178,8 @@ private:
     bool works(const geo::NamedSolid& whole, const std::vector<geo::BlendEdge>& edges,
                geo::BlendSpec spec, double size, const std::string& prefix,
                const ExecuteContext& context) const {
+        // A variable radius keeps its proportion while the size is searched for.
+        spec.endSize = spec.size > 0.0 ? spec.endSize * size / spec.size : 0.0;
         spec.size = size;
         try {
             (void)context.kernel.blendEdges(whole, edges, spec, prefix);
@@ -191,7 +207,8 @@ private:
         }
         const auto same = [&](const Largest& known) {
             return known.body.data() == whole.solid.data() && known.edges == ids &&
-                   known.size2 == spec.size2 && known.angle == spec.angle;
+                   known.size2 == spec.size2 && known.angle == spec.angle &&
+                   known.endSize == spec.endSize;
         };
         {
             const std::scoped_lock lock(mutex_);
@@ -223,7 +240,8 @@ private:
             if (largest_.size() >= kKeptAnswers) {
                 largest_.erase(largest_.begin());
             }
-            largest_.push_back({whole.solid, std::move(ids), spec.size2, spec.angle, *found});
+            largest_.push_back(
+                {whole.solid, std::move(ids), spec.size2, spec.angle, spec.endSize, *found});
         }
         return found;
     }
@@ -267,6 +285,7 @@ private:
         std::vector<std::uint32_t> edges;
         double size2 = 0.0;
         double angle = 0.0;
+        double endSize = 0.0;
         double size = 0.0;
     };
     mutable std::mutex mutex_; ///< Steps may be calculated off the thread that made the type.

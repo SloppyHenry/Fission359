@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <QThreadPool>
 #include <QUrl>
+#include <QVariantList>
 #include <QVariantMap>
 
 #include <atomic>
@@ -64,12 +65,14 @@ public:
     Q_INVOKABLE void setPlateBed(double bedX, double bedY);
     /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step"; `quality` (not used by "step"):
     /// "coarse" | "normal" | "fine" | "custom"
-    /// (`chordMm`, `angleDegrees`); `names`: body id to the name the person sees (used for the
-    /// objects of a 3MF). False when it did not start; `finished` then says why ("nothing",
-    /// "needsHelp").
+    /// (`chordMm`, `angleDegrees`); `colorChanges` (3MF only):
+    /// [{ height (mm), color ("#rrggbb") }] changes of filament at heights (AP-3.4d); `names`: body
+    /// id to the name the person sees (used for the objects of a 3MF). False when it did not start;
+    /// `finished` then says why ("nothing", "needsHelp").
     Q_INVOKABLE bool start(const QString& format, const QString& quality,
                            const QStringList& onlyIds, const QUrl& url, const QVariantMap& names,
-                           double chordMm = 0.01, double angleDegrees = 5.0);
+                           double chordMm = 0.01, double angleDegrees = 5.0,
+                           const QVariantList& colorChanges = {});
     /// Writes the outline of one flat face of a body as a drawing for a laser cutter: `format`
     /// "svg" | "dxf", `bodyId` and `faceNumber` as in the choice (`Selection.items`). False when
     /// it did not start; `finished` then says why ("nothing", "needsHelp", "notFlat").

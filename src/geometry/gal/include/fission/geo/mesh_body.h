@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: Fission359 contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <utility>
+#include <vector>
+
+#include "fission/geo/kernel.h"
+#include "fission/geo/mesh.h"
+#include "fission/geo/pattern.h"
+#include "fission/geo/types.h"
+
+namespace fission::geo {
+
+/// Kernel-specific data of a mesh body; opaque like `SolidData`.
+class MeshBodyData {
+public:
+    MeshBodyData() = default;
+    MeshBodyData(const MeshBodyData&) = delete;
+    MeshBodyData& operator=(const MeshBodyData&) = delete;
+    virtual ~MeshBodyData() = default;
+};
+
+/// A free-form body (AP-4.1, ADR-0015): a closed triangle mesh without exact faces. It is
+/// opaque like `Solid`; it has no face names, so nothing can refer to a part of it. Cheap to
+/// copy: copies share the immutable data.
+class MeshBody {
+public:
+    MeshBody() = default;
+    explicit MeshBody(std::shared_ptr<const MeshBodyData> data) : data_(std::move(data)) {}
+
+    bool empty() const noexcept { return data_ == nullptr; }
+    const MeshBodyData* data() const noexcept { return data_.get(); }
+
+private:
+    std::shared_ptr<const MeshBodyData> data_;
+};
+
+/// Raw triangles to build a mesh body from (mm): three indices per triangle, counter-clockwise
+/// seen from outside.
+struct TriangleSoup {
+    std::vector<Point3d> positions;
+    std::vector<std::uint32_t> indices;
+};
+
+/// What golden tests and the property panel need to know about a mesh body.
+struct MeshReport {
+    double volume = 0.0; ///< mm³
+    double area = 0.0;   ///< mm²
+    Point3d boxMin;
+    Point3d boxMax;
+    std::size_t triangles = 0;
+    std::size_t vertices = 0;
+    bool manifold = false; ///< Closed, every edge shared by exactly two triangles.
+};
+
+/// What features may ask of mesh bodies. Like `GeometryKernel`, safe to call from several
+/// threads; throws `GeometryError` for input it cannot work with.
+class MeshKernel {
+public:
+    MeshKernel() = default;
+    MeshKernel(const MeshKernel&) = delete;
+    MeshKernel& operator=(const MeshKernel&) = delete;
+    virtual ~MeshKernel() = default;
+
+    /// Builds a body from triangles. Points that coincide are merged. Throws `invalidInput`
+    /// (subject "notManifold") when the triangles do not form a closed surface, and
+    /// `invalidInput` for indices out of range or coordinates that are not numbers.
+    virtual MeshBody fromTriangles(const TriangleSoup& soup) const = 0;
+
+    /// The body moved and turned by `transform` (a reflection is allowed; the body stays
+    /// outward-facing).
+    virtual MeshBody transformed(const MeshBody& body, const Transform3& transform) const = 0;
+
+    /// Combines two bodies. Throws `emptyResult` when nothing is left.
+    virtual MeshBody boolean(BooleanOp op, const MeshBody& target, const MeshBody& tool) const = 0;
+
+    virtual MeshReport report(const MeshBody& body) const = 0;
+
+    /// The triangles of the body (merged points).
+    virtual TriangleSoup triangles(const MeshBody& body) const = 0;
+
+    /// The display mesh: every triangle has its own vertices and a flat normal; all triangles
+    /// belong to face 1 (a free-form body has no named faces), no edge lines.
+    virtual TriangleMesh tessellate(const MeshBody& body) const = 0;
+};
+
+} // namespace fission::geo

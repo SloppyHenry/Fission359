@@ -1200,6 +1200,15 @@ Rectangle {
                 }
             }
 
+            Txt {
+                visible: root.showsStep && root.isDrill
+                width: parent.width
+                wrapMode: Text.WordWrap
+                color: Theme.fg3
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.")
+            }
+
             Section {
                 visible: root.showsStep && root.isSweep
                 heading: qsTr("Along Path")

@@ -54,10 +54,45 @@ std::vector<int> arrangeOnPlates(std::vector<MeshForExport>& bodies, double bedX
 /// colours. The file is written atomically. False when it could not be written.
 bool exportStl(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path);
 
+/// A change of filament at a height, for a printer with one nozzle (AP-3.4d): "from `heightMm`
+/// print with the filament of the colour `color`".
+struct ColorChange {
+    double heightMm = 0.0;
+    core::Color color;
+};
+
+/// The filaments a set of bodies needs: every different colour is one filament, in the order the
+/// colours first appear (AP-3.4b). Names are "Filament 1", "Filament 2", …
+struct FilamentSlot {
+    std::string name;
+    core::Color color;
+};
+std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies);
+
+/// "#RRGGBB" in capitals.
+std::string hexColor(const core::Color& color);
+
+/// The text of `Metadata/model_settings.config` (Bambu Studio and OrcaSlicer): the filament of
+/// every object, by the number of the object in the 3MF. `objectIds` follow `bodies`.
+std::string slicerObjectSettings(const std::vector<MeshForExport>& bodies,
+                                 const std::vector<std::uint32_t>& objectIds);
+
+/// The text of `Metadata/project_settings.config` (a JSON object holding only the filament
+/// colours, so the slicer knows how many filaments there are).
+std::string slicerProjectSettings(const std::vector<FilamentSlot>& palette);
+
+/// The text of `Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml`: a colour change at each
+/// height.
+std::string prusaColorChanges(const std::vector<ColorChange>& changes,
+                              const std::vector<FilamentSlot>& palette);
+
 /// Writes a 3MF file: one object per body with its name, in millimetres, coloured by a base
-/// material. Shared corners are merged, so every object is a closed mesh. Written atomically.
+/// material. Shared corners are merged, so every object is a closed mesh. With more than one colour
+/// the file also carries the filament of each object and the filament colours (Bambu Studio,
+/// OrcaSlicer), and `colorChanges` the changes at heights (PrusaSlicer). Written atomically.
 /// False when it could not be written.
-bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path);
+bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path,
+               const std::vector<ColorChange>& colorChanges = {});
 
 /// Writes a Wavefront OBJ file (and the colours as `<name>.mtl` next to it): one object per
 /// body with its name, in millimetres, shared corners merged, counter-clockwise triangles seen

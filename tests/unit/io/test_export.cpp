@@ -374,3 +374,69 @@ TEST_CASE("arrange on plates: rows, new plates, lying on the bed", "[export][arr
     CHECK(small[1].mesh.positions[0].x == 45.0F);
     CHECK(fission::io::arrangeOnPlates(small, 100.0, 100.0).size() == 2);
 }
+
+namespace {
+
+std::string readPart(const Lib3MF::PModel& model, const std::string& part) {
+    const auto attachment = model->FindAttachment(part);
+    REQUIRE(attachment);
+    std::vector<Lib3MF_uint8> bytes;
+    attachment->WriteToBuffer(bytes);
+    return {bytes.begin(), bytes.end()};
+}
+
+} // namespace
+
+TEST_CASE("3MF with several colours names the filament of every object", "[export][colour]") {
+    World world;
+    Folder folder;
+    const FeatureId plate = world.add("box", {{"width", "30"}, {"depth", "20"}, {"height", "3"}});
+    const FeatureId pin = world.add("cylinder", {{"radius", "2"}, {"height", "5"}, {"x", "50"}});
+    const FeatureId pin2 = world.add("cylinder", {{"radius", "2"}, {"height", "5"}, {"x", "70"}});
+    const RecomputeResult result = world.run();
+    const MeshForExport base = world.meshOf(result, world.bodyOf(plate), "Platte", {200, 200, 200});
+    const MeshForExport red = world.meshOf(result, world.bodyOf(pin), "Text", {255, 0, 0});
+    const MeshForExport red2 = world.meshOf(result, world.bodyOf(pin2), "Punkt", {255, 0, 0});
+
+    CHECK(filamentPalette({base, red, red2}).size() == 2);
+    CHECK(hexColor({255, 0, 10}) == "#FF000A");
+
+    const fs::path file = folder.path / "multi.3mf";
+    REQUIRE(export3mf({base, red, red2}, file, {{2.4, {255, 0, 0}}}));
+    const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+    auto model = wrapper->CreateModel();
+    auto reader = model->QueryReader("3mf");
+    reader->AddRelationToRead("http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");
+    reader->ReadFromFile(file.string());
+    CHECK(model->GetBuildItems()->Count() == 3);
+
+    const std::string settings = readPart(model, "/Metadata/model_settings.config");
+    // Grey is filament 1, red filament 2 (also for the second red body).
+    CHECK(settings.find("value=\"Text\"/>\n    <metadata key=\"extruder\" value=\"2\"") !=
+          std::string::npos);
+    CHECK(settings.find("value=\"Punkt\"/>\n    <metadata key=\"extruder\" value=\"2\"") !=
+          std::string::npos);
+    CHECK(settings.find("value=\"Platte\"/>\n    <metadata key=\"extruder\" value=\"1\"") !=
+          std::string::npos);
+    CHECK(readPart(model, "/Metadata/project_settings.config").find("\"#C8C8C8\", \"#FF0000\"") !=
+          std::string::npos);
+    const std::string changes =
+        readPart(model, "/Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml");
+    CHECK(changes.find("print_z=\"2.4\"") != std::string::npos);
+    CHECK(changes.find("color=\"#FF0000\"") != std::string::npos);
+}
+
+TEST_CASE("3MF with one colour carries no slicer extras", "[export][colour]") {
+    World world;
+    Folder folder;
+    const FeatureId box = world.add("box", {{"width", "30"}, {"depth", "20"}, {"height", "3"}});
+    const RecomputeResult result = world.run();
+    const fs::path file = folder.path / "one.3mf";
+    REQUIRE(export3mf({world.meshOf(result, world.bodyOf(box), "A", {9, 9, 9})}, file));
+    const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+    auto model = wrapper->CreateModel();
+    auto reader = model->QueryReader("3mf");
+    reader->AddRelationToRead("http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");
+    reader->ReadFromFile(file.string());
+    CHECK_THROWS(model->FindAttachment("/Metadata/model_settings.config"));
+}

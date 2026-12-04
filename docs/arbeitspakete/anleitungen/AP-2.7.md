@@ -82,7 +82,19 @@ Werkzeug „Gewinde“ im Körper-Menü und in der Befehlssuche, Größenknöpfe
 die Volumenformel (Pappus, ganze Steigungen, 2e-3). Testteile: `tests/fixtures/print/` (M3-Durchgangsloch, M8-Bolzen,
 M8-Mutter; `.fission` + 3MF, neu schreiben mit `fission_unit_tests "[.generate-print-parts]"`).
 
+**Gebaut (2026-12-03, AP-2.7f, Lochkorrektur):** Wert `correction` am Schritt `hole` (Standard 0 = Tabellenmaß, 0…2 mm); die Geometrie
+addiert ihn zu Durchmesser, Kopf-Ø und Schlüsselweite (nur wo sie gesetzt sind). „Bohrung“ und der Schraubenwähler tragen die Lochkorrektur
+des Druckerprofils ein (`DocumentModel::currentPrinter().holeCorrection`, Standard 0,2 mm); die Tabellenmaße bleiben unverändert, so liest
+`holeScrewOf` weiter die Schraube zurück. Alte Dateien ohne den Wert laufen unverändert (Standard 0). Erklärung im Panel. Golden:
+Volumen gegen die Formel mit 0,2 mm, Senkung, ungültige Werte.
+
+**Gebaut (2026-12-03, AP-2.7g, Griffe):** Bohrung: Pfeil für die Tiefe am Lochgrund, vier Griffe für den Durchmesser am Rand (je halber
+Weg, `travel` 0,5). Die Lage steht in versteckten Werten `anchor…` (Flächenmitte, Richtung nach außen, die beiden Flächenrichtungen), die
+„Bohrung“ beim Anlegen einträgt; Griffe folgen `u`, `v` und der Korrektur. Ohne diese Werte (ältere Schritte) keine Griffe. Das Gewinde
+hat nur Größe und Spiel, aber keine Länge oder Tiefe zum Ziehen: **keine Griffe** (Festlegung), das Spiel bleibt Zahlenfeld.
+
 **Offen:**
+- Länge/Auslauf des Gewindes (dann auch ein Griff dafür).
 - Druckprüfung auf P1S und MK4 (Akzeptanzkriterium 1); Testteil Einschmelzmutter M3 folgt mit der Händlertabelle.
 - Gewinde nur auf einem Teil der Fläche (Länge), Gewindeauslauf/Fase am Anfang, kosmetische Darstellung.
 - Ein-Klick-Lösung in der Meldung („M8 nehmen“) statt Hinweis aufs Panel.

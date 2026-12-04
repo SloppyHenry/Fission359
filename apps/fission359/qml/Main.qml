@@ -143,6 +143,7 @@ Window {
             { id: "measure", text: qsTr("Measure"), checked: Measure.enabled },
             { id: "section", text: qsTr("Section view"), checked: SectionView.enabled },
             { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
+            { id: "printorientation", text: qsTr("Print orientation"), checked: PrintOrientation.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
@@ -635,6 +636,15 @@ Window {
         case "printcheck":
             root.flyout = ""
             PrintCheck.enabled = !PrintCheck.enabled
+            break
+        case "printorientation":
+            root.flyout = ""
+            if (PrintOrientation.enabled) {
+                PrintOrientation.enabled = false
+            } else {
+                PrintOrientation.run(root.chosenBodies.length > 0 ? root.chosenBodies[0] : "")
+                PrintOrientation.enabled = true
+            }
             break
         case "sketchdone": Sketch.finish(); break
         case "sketchpull": pullRegion(); break
@@ -1825,7 +1835,9 @@ Window {
         Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
-                       root.exportChord, root.exportAngle)
+                       root.exportChord, root.exportAngle,
+                       exportCard.changeHeight > 0
+                           ? [{ height: exportCard.changeHeight, color: exportCard.changeColor }] : [])
     }
 
     Connections {
@@ -1880,6 +1892,26 @@ Window {
         anchors.rightMargin: 16
         z: 19
         onCloseRequested: PrintCheck.enabled = false
+    }
+
+    OrientationCard {
+        id: orientationCard
+
+        visible: PrintOrientation.enabled
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: printCheckCard.visible ? printCheckCard.left : parent.right
+        anchors.rightMargin: printCheckCard.visible ? 10 : 16
+        z: 19
+        onCloseRequested: PrintOrientation.enabled = false
+    }
+
+    Connections {
+        target: PrintOrientation
+
+        function onNothingToTurn() {
+            root.showHint(qsTr("There is nothing to turn: no body is shown."))
+        }
     }
 
     Connections {
@@ -2079,6 +2111,8 @@ Window {
             onStepProblemActionRequested: (index, id) => {
                 if (id === "useMaximum") {
                     DocumentModel.useMaximum(index)
+                } else if (id === "halveValue") {
+                    DocumentModel.halveValue(index)
                 } else if (id === "makeFlush") {
                     DocumentModel.setStepText(index, "fuzzy", "yes")
                 } else if (id === "copyDetails") {
@@ -2416,6 +2450,8 @@ Window {
                 onMeasureRequested: root.run("measure")
                 printChecking: PrintCheck.enabled
                 onPrintCheckRequested: root.run("printcheck")
+                orienting: PrintOrientation.enabled
+                onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
                 sketching: Sketch.engaged
@@ -2717,6 +2753,7 @@ Window {
         case "radius": return qsTr("Radius")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
+        case "endRadius": return qsTr("End radius")
         case "cornerRadius": return qsTr("Corner radius")
         case "font": return qsTr("Font")
         case "style": return qsTr("Style")
@@ -2802,6 +2839,7 @@ Window {
         case "alignBodies": return qsTr("Bodies aligned")
         case "seatBody": return qsTr("%1 laid on a face").arg(body)
         case "splitForPrint": return qsTr("%1 split and joined").arg(body)
+        case "orientBody": return qsTr("%1 turned for printing").arg(body)
         case "splitBody": return qsTr("%1 split in two").arg(body)
         case "roundEdges": return qsTr("%n edge(s) rounded", "", Number(step.count))
         case "bevelEdges": return qsTr("%n edge(s) bevelled", "", Number(step.count))

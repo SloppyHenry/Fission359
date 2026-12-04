@@ -41,6 +41,8 @@ Item {
     signal measureRequested()
     property bool printChecking: false
     signal printCheckRequested()
+    property bool orienting: false
+    signal orientationRequested()
     signal flyoutCloseRequested
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
@@ -532,6 +534,8 @@ Item {
         onMeasureToggled: root.measureRequested()
         printChecking: root.printChecking
         onPrintCheckToggled: root.printCheckRequested()
+        orienting: root.orienting
+        onOrientationToggled: root.orientationRequested()
         x: palette.x + palette.width + 10
         y: {
             const button = groupRepeater.itemAt(6)

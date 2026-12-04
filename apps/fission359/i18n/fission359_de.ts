@@ -115,6 +115,14 @@
         <source>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</source>
         <translation>Prüft, ob sich dein Modell drucken lässt: Lücken, dünne Wände, Überhänge und schwebende Teile. Zeigt, wo das Problem liegt.</translation>
     </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Schlägt bessere Lagen für den Körper auf dem Druckbett vor: weniger Überhang, größere Auflage, niedriger, stabiler. Es ändert sich nichts, bis du den Knopf drückst.</translation>
+    </message>
 </context>
 <context>
     <name>ColorField</name>
@@ -344,6 +352,10 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
+        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
+        <translation>Rundet die gewählten Kanten ab. Kanten, die ohne Ecke weiterlaufen, werden zusammen gerundet. Unter „Mehr“ lässt ein Endradius die Rundung gleichmäßig entlang der Kante wachsen oder schrumpfen. Wähle später den Schritt im Rezept und halte beim Klicken ⇧, um Kanten dazuzunehmen oder wegzulassen.</translation>
+    </message>
+    <message>
         <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
         <translation>Schneidet die gewählten Kanten flach ab. Zweiter Abstand oder Winkel stehen unter „Mehr“.</translation>
     </message>
@@ -374,6 +386,18 @@
     <message>
         <source>Named measures</source>
         <translation>Benannte Maße</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Schlägt bessere Lagen für den Körper auf dem Druckbett vor: weniger Überhang, größere Auflage, niedriger, stabiler. Es ändert sich nichts, bis du den Knopf drückst.</translation>
+    </message>
+    <message>
+        <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
+        <translation>Lies die Gründe und drücke „So hinlegen“; wähle eine Fläche und sag, dass dort etwas hängt, dann bekommst du eine stabilere Lage.</translation>
     </message>
     <message>
         <source>Print check</source>
@@ -666,10 +690,6 @@
     <message>
         <source>Choose one body, then place the plane.</source>
         <translation>Wähle einen Körper und setze dann die Ebene.</translation>
-    </message>
-    <message>
-        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
-        <translation>Rundet die gewählten Kanten ab. Kanten, die ohne Ecke weiterlaufen, werden mit gerundet. Später den Schritt im Rezept wählen und mit Umschalt+Klick Kanten dazunehmen oder wegnehmen.</translation>
     </message>
     <message>
         <source>Choose one or more edges, then type a radius or change it in the panel.</source>
@@ -1352,6 +1372,18 @@
     <message>
         <source>Without print bed and grid</source>
         <translation>Ohne Druckbett und Raster</translation>
+    </message>
+    <message>
+        <source>Change colour at a height</source>
+        <translation>Farbe ab einer Höhe wechseln</translation>
+    </message>
+    <message>
+        <source>From height</source>
+        <translation>Ab Höhe</translation>
+    </message>
+    <message>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 heißt kein Wechsel. Slicer zeigen den Wechsel an der nächsten Schicht.</translation>
     </message>
     <message>
         <source>Show the mesh in the view</source>
@@ -2078,6 +2110,10 @@
     <message>
         <source>Print check</source>
         <translation>Druckcheck</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
     </message>
     <message>
         <source>Split for printing</source>
@@ -2895,6 +2931,10 @@
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
     </message>
     <message>
+        <source>There is nothing to turn: no body is shown.</source>
+        <translation>Es gibt nichts zu drehen: Kein Körper ist sichtbar.</translation>
+    </message>
+    <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
     </message>
@@ -2921,6 +2961,10 @@
     <message>
         <source>Cutting a thread</source>
         <translation>Gewinde schneiden</translation>
+    </message>
+    <message>
+        <source>End radius</source>
+        <translation>Endradius</translation>
     </message>
     <message>
         <source>Mirror plane at x</source>
@@ -2985,6 +3029,10 @@
     <message>
         <source>%1 split and joined</source>
         <translation>%1 geteilt und verbunden</translation>
+    </message>
+    <message>
+        <source>%1 turned for printing</source>
+        <translation>%1 für den Druck gedreht</translation>
     </message>
     <message>
         <source>%1 split in two</source>
@@ -4031,6 +4079,10 @@
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
+        <source>Try half the value</source>
+        <translation>Halben Wert probieren</translation>
+    </message>
+    <message>
         <source>The helper plane is gone.</source>
         <translation>Die Hilfsebene fehlt.</translation>
     </message>
@@ -4117,6 +4169,10 @@
     <message>
         <source>Type some text.</source>
         <translation>Gib einen Text ein.</translation>
+    </message>
+    <message>
+        <source>The end radius cannot be negative. 0 means: the radius stays the same all along.</source>
+        <translation>Der Endradius darf nicht negativ sein. 0 heißt: Der Radius bleibt überall gleich.</translation>
     </message>
     <message>
         <source>The corners are too round for this size.</source>
@@ -4251,6 +4307,18 @@
         <translation>Eine übernommene Kante ist keine Gerade und kein Kreis oder Bogen mehr, auf den man senkrecht schaut, deshalb kann die Skizze ihr nicht genau folgen. Mache die Änderung am Körper rückgängig, oder öffne die Skizze und löse die Verknüpfung.</translation>
     </message>
     <message>
+        <source>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</source>
+        <translation>Die Kanten lassen sich mit dieser Größe nicht %1. Ein kleinerer Wert klappt meistens; weniger Kanten zu wählen auch.</translation>
+    </message>
+    <message>
+        <source>rounded</source>
+        <translation>abrunden</translation>
+    </message>
+    <message>
+        <source>beveled</source>
+        <translation>abschrägen</translation>
+    </message>
+    <message>
         <source>The shape cannot be built with these values. Try changing a value a little.</source>
         <translation>Die Form lässt sich mit diesen Werten nicht bauen. Ändere einen Wert ein wenig.</translation>
     </message>
@@ -4293,6 +4361,22 @@
     <message>
         <source>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</source>
         <translation>Ein Ausschneider berührt den Körper nicht, deshalb wird nichts ausgeschnitten. Schiebe ihn auf den Körper.</translation>
+    </message>
+    <message>
+        <source>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</source>
+        <translation>Diese Rundung ergibt hier keine saubere Form, zum Beispiel wo Kanten in ungewöhnlichen Winkeln zusammenlaufen. Probiere einen kleineren Radius oder wähle weniger Kanten.</translation>
+    </message>
+    <message>
+        <source>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</source>
+        <translation>Diese Fase ergibt hier keine saubere Form. Probiere einen kleineren Abstand oder wähle weniger Kanten.</translation>
+    </message>
+    <message>
+        <source>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</source>
+        <translation>Das Aushöhlen ergab keine saubere Form. Probiere eine dünnere Wand oder lass andere Flächen offen.</translation>
+    </message>
+    <message>
+        <source>Moving the face gave no clean shape. Try a smaller value, or choose another face.</source>
+        <translation>Das Bewegen der Fläche ergab keine saubere Form. Probiere einen kleineren Wert oder wähle eine andere Fläche.</translation>
     </message>
     <message>
         <source>These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.</source>
@@ -4432,6 +4516,69 @@
     <message>
         <source>Save as named measure</source>
         <translation>Als benanntes Maß speichern</translation>
+    </message>
+</context>
+<context>
+    <name>OrientationCard</name>
+    <message>
+        <source>Less overhang: %1 % instead of %2 %</source>
+        <translation>Weniger Überhang: %1 % statt %2 %</translation>
+    </message>
+    <message>
+        <source>Bigger base: %1 mm² instead of %2 mm²</source>
+        <translation>Größere Auflage: %1 mm² statt %2 mm²</translation>
+    </message>
+    <message>
+        <source>Stronger: the layers lie along the load, not across it.</source>
+        <translation>Stabiler: Die Schichten liegen längs der Last, nicht quer dazu.</translation>
+    </message>
+    <message>
+        <source>Lower: %1 mm instead of %2 mm</source>
+        <translation>Niedriger: %1 mm statt %2 mm</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
+        <source>Better ways to lay the body on the bed. Nothing changes until you press the button.</source>
+        <translation>Bessere Lagen für den Körper auf dem Druckbett. Es ändert sich nichts, bis du den Knopf drückst.</translation>
+    </message>
+    <message>
+        <source>Looking for better positions…</source>
+        <translation>Suche bessere Lagen …</translation>
+    </message>
+    <message>
+        <source>It lies well as it is: none of the other positions is clearly better.</source>
+        <translation>Er liegt schon gut: Keine der anderen Lagen ist deutlich besser.</translation>
+    </message>
+    <message>
+        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
+        <translation>Dieser Körper lässt sich hier nicht drehen. Dreh stattdessen den Schritt, aus dem er entsteht.</translation>
+    </message>
+    <message>
+        <source>Lay it this way</source>
+        <translation>So hinlegen</translation>
+    </message>
+    <message>
+        <source>A load is set: the layers should run along it.</source>
+        <translation>Eine Last ist gesetzt: Die Schichten sollen längs dazu laufen.</translation>
+    </message>
+    <message>
+        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
+        <translation>Hängt etwas an diesem Körper? Wähle die Fläche und drücke den Knopf: Die Schichten sollen dann längs der Last laufen.</translation>
+    </message>
+    <message>
+        <source>A load hangs on this face</source>
+        <translation>An dieser Fläche hängt eine Last</translation>
+    </message>
+    <message>
+        <source>No load</source>
+        <translation>Keine Last</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>
@@ -5419,6 +5566,10 @@
     <message>
         <source>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</source>
         <translation>Das Spiel ist die Luft auf jeder Seite des Teils, das das andere aufnimmt. Locker: doppeltes Spiel, ein Deckel, der schiebt. Steckpassung: das Spiel selbst, hält und lässt sich lösen. Presspassung: etwas zu eng, hält durch Kraft. Drehpassung: anderthalbfaches Spiel, eine Achse, die sich dreht.</translation>
+    </message>
+    <message>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>Das Loch ist etwas weiter als das Tabellenmaß, damit die Schraube nach dem Druck passt. Der Betrag kommt aus deinem Druckerprofil (Lochkorrektur) und steht als Wert Korrektur in diesem Schritt: 0 ergibt genau das Tabellenmaß.</translation>
     </message>
     <message>
         <source>Along Path</source>
