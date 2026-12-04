@@ -1197,6 +1197,37 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             continue;
         }
+        if (kind == QLatin1String("pullitem")) {
+            // pullitem:regionGripKnob,0,-60,6 - press the middle of the item with that object name
+            // (it may show up only a moment later), pull it 0 x -60 view pixels in 6 moves, let go
+            // (real mouse events, as for grab). The press waits until the item is shown.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const QString name = spec.value(0).trimmed();
+            const int steps = spec.size() >= 4 ? std::max(1, spec[3].toInt()) : 6;
+            delay = pressAndPull(
+                window, viewport, delay,
+                [window, viewport, name] {
+                    std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                        if (item->objectName() == name && item->isVisible()) {
+                            return item;
+                        }
+                        for (QQuickItem* child : item->childItems()) {
+                            if (QQuickItem* found = find(child)) {
+                                return found;
+                            }
+                        }
+                        return static_cast<QQuickItem*>(nullptr);
+                    };
+                    QQuickItem* item = find(window->contentItem());
+                    if (item == nullptr) {
+                        return QPointF();
+                    }
+                    return viewport->mapFromScene(
+                        item->mapToScene(QPointF(item->width() / 2, item->height() / 2)));
+                },
+                QPointF(spec.value(1).toDouble(), spec.value(2).toDouble()), steps, false, model);
+            continue;
+        }
         if (kind == QLatin1String("dragitem")) {
             // dragitem:leftPanelGrip,80 - press in the middle of the item with that object name,
             // pull it 80 pixels to the right (negative: left) in 6 moves, let go.

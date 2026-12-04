@@ -1904,7 +1904,7 @@
 <context>
     <name>HandleLayer</name>
     <message>
-        <location filename="../qml/HandleLayer.qml" line="+110"/>
+        <location filename="../qml/HandleLayer.qml" line="+137"/>
         <source>Joins</source>
         <translation>Vereint</translation>
     </message>
@@ -2409,12 +2409,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+2498"/>
+        <location line="+2507"/>
         <source>Body</source>
         <translation>Körper</translation>
     </message>
     <message>
-        <location line="-2497"/>
+        <location line="-2506"/>
         <source>As hole</source>
         <translation>Als Loch</translation>
     </message>
@@ -2445,12 +2445,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2463"/>
+        <location line="+2472"/>
         <source>Split</source>
         <translation>Teilen</translation>
     </message>
     <message>
-        <location line="-2461"/>
+        <location line="-2470"/>
         <source>Round edges</source>
         <translation>Kanten abrunden</translation>
     </message>
@@ -2496,23 +2496,23 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2464"/>
+        <location line="+2473"/>
         <source>Mirror</source>
         <translation>Spiegeln</translation>
     </message>
     <message>
-        <location line="-2460"/>
+        <location line="-2469"/>
         <source>Hollow out</source>
         <translation>Aushöhlen</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2457"/>
+        <location line="+2466"/>
         <source>Draft</source>
         <translation>Schräge</translation>
     </message>
     <message>
-        <location line="-2455"/>
+        <location line="-2464"/>
         <source>Window</source>
         <translation>Fenster</translation>
     </message>
@@ -2593,18 +2593,18 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2473"/>
+        <location line="+2482"/>
         <source>Helper axis</source>
         <translation>Hilfsachse</translation>
     </message>
     <message>
-        <location line="-2472"/>
-        <location line="+2473"/>
+        <location line="-2481"/>
+        <location line="+2482"/>
         <source>Helper point</source>
         <translation>Hilfspunkt</translation>
     </message>
     <message>
-        <location line="-2468"/>
+        <location line="-2477"/>
         <source>Thread</source>
         <translation>Gewinde</translation>
     </message>
@@ -3105,7 +3105,7 @@
         <translation>Die weichen Schatten sind aus, weil die Grafikkarte nicht mehr hinterherkam. Im Menü Ansicht kannst du sie wieder einschalten.</translation>
     </message>
     <message>
-        <location line="+205"/>
+        <location line="+214"/>
         <source>Click a face of the print bed or of another body.</source>
         <translation>Klicke auf eine Fläche des Druckbetts oder eines anderen Körpers.</translation>
     </message>
@@ -3115,7 +3115,7 @@
         <translation>%1 × %2 mm</translation>
     </message>
     <message>
-        <location line="-2306"/>
+        <location line="-2315"/>
         <source>Click the face the body should lie on. Esc cancels.</source>
         <translation>Klicke auf die Fläche, auf die der Körper soll. Esc bricht ab.</translation>
     </message>
@@ -3175,7 +3175,7 @@
         <translation>Ziehe eine Form aufs Druckbett oder auf eine Fläche, oder klicke sie an; auf dem Bett fängt sie an Ecken und Mitten. Mit gehaltener Umschalt-Taste ist das Fangen aus. Mit „Als Loch“ wird sie zum Loch.</translation>
     </message>
     <message>
-        <location line="+2368"/>
+        <location line="+2377"/>
         <source>Unit: %1</source>
         <translation>Einheit: %1</translation>
     </message>
@@ -3283,7 +3283,7 @@
         <translation>%1 hinzugefügt</translation>
     </message>
     <message>
-        <location line="-1686"/>
+        <location line="-1695"/>
         <location line="+36"/>
         <source>This body cannot be hollowed: it may already be part of another body.</source>
         <translation>Dieser Körper lässt sich nicht aushöhlen: Er gehört vielleicht schon zu einem anderen Körper.</translation>
@@ -3299,7 +3299,7 @@
         <translation>Abgerundet. Ziehe am Griff oder tippe einen Radius.</translation>
     </message>
     <message>
-        <location line="+379"/>
+        <location line="+388"/>
         <source>Rounding</source>
         <translation>Rundung</translation>
     </message>
@@ -3365,7 +3365,7 @@
         <translation>Winkel</translation>
     </message>
     <message>
-        <location line="-879"/>
+        <location line="-888"/>
         <source>Outline exported.</source>
         <translation>Umriss exportiert.</translation>
     </message>
@@ -3390,7 +3390,7 @@
         <translation>Öffne zuerst eine Skizze (Werkzeug „Skizze“).</translation>
     </message>
     <message>
-        <location line="+2225"/>
+        <location line="+2234"/>
         <source>Imported body</source>
         <translation>Importierter Körper</translation>
     </message>
@@ -3475,7 +3475,7 @@
         <translation>%1 im Rezept verschoben</translation>
     </message>
     <message>
-        <location line="-2466"/>
+        <location line="-2475"/>
         <source>The faces tilt about this helper plane now. Drag the arc or type the angle.</source>
         <translation>Die Flächen neigen sich jetzt um diese Hilfsebene. Ziehe am Bogen oder tippe den Winkel.</translation>
     </message>
@@ -3594,7 +3594,7 @@
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
     </message>
     <message>
-        <location line="+781"/>
+        <location line="+790"/>
         <source>Blending between areas</source>
         <translation>Übergang zwischen Bereichen</translation>
     </message>
@@ -4095,18 +4095,18 @@
         <translation>Diese Werkzeuggruppe kommt in einer späteren Version.</translation>
     </message>
     <message>
-        <location line="-2347"/>
+        <location line="-2356"/>
         <location line="+577"/>
         <source>My printer</source>
         <translation>Mein Drucker</translation>
     </message>
     <message>
-        <location line="+1882"/>
+        <location line="+1891"/>
         <source>%1 mm</source>
         <translation>%1 mm</translation>
     </message>
     <message>
-        <location line="-2147"/>
+        <location line="-2156"/>
         <source>Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.</source>
         <translation>Rechte Maustaste ziehen dreht die Ansicht, mittlere Taste verschiebt sie, das Mausrad zoomt.</translation>
     </message>
@@ -4121,7 +4121,7 @@
         <translation>Loslassen legt die Form hier ab; an einer Wand liegt sie auf ihr (%1 lässt sie aufrecht). Esc nimmt sie zurück.</translation>
     </message>
     <message>
-        <location line="+2494"/>
+        <location line="+2503"/>
         <source>Slot</source>
         <translation>Langloch</translation>
     </message>
@@ -4131,7 +4131,7 @@
         <translation>Polygon</translation>
     </message>
     <message numerus="yes">
-        <location line="-2385"/>
+        <location line="-2394"/>
         <source>%n closed area(s). Click one to choose it.</source>
         <translation>
             <numerusform>%n geschlossener Bereich. Klicke einen an, um ihn zu wählen.</numerusform>
@@ -4157,7 +4157,7 @@
         <translation>Zahl tippen: %1 setzen</translation>
     </message>
     <message>
-        <location line="+2387"/>
+        <location line="+2396"/>
         <source>length</source>
         <translation>Länge</translation>
     </message>
@@ -4187,23 +4187,23 @@
         <translation>Muster</translation>
     </message>
     <message>
-        <location line="-2469"/>
-        <location line="+2474"/>
+        <location line="-2478"/>
+        <location line="+2483"/>
         <source>Helper plane</source>
         <translation>Hilfsebene</translation>
     </message>
     <message>
-        <location line="-1693"/>
+        <location line="-1702"/>
         <source>Helper plane 10 mm above the bed. Type another distance in the panel.</source>
         <translation>Hilfsebene 10 mm über dem Druckbett. Einen anderen Abstand trägst du im Feld ein.</translation>
     </message>
     <message>
-        <location line="+1802"/>
+        <location line="+1811"/>
         <source>Helper plane added</source>
         <translation>Hilfsebene hinzugefügt</translation>
     </message>
     <message>
-        <location line="-2576"/>
+        <location line="-2585"/>
         <source>Drill hole</source>
         <translation>Bohren</translation>
     </message>
@@ -4218,7 +4218,7 @@
         <translation>Bohrung in die Mitte der Fläche gesetzt. Durchmesser, Tiefe und Lage trägst du im Feld ein.</translation>
     </message>
     <message>
-        <location line="+1487"/>
+        <location line="+1496"/>
         <source>Drilling a hole</source>
         <translation>Bohren</translation>
     </message>
@@ -4243,13 +4243,13 @@
         <translation>Längs</translation>
     </message>
     <message>
-        <location line="-1812"/>
-        <location line="+1698"/>
+        <location line="-1821"/>
+        <location line="+1707"/>
         <source>This pull starts on the ground plane: there is no body to join or cut.</source>
         <translation>Dieses Ziehen beginnt auf der Grundebene: Es gibt keinen Körper zum Vereinen oder Ausschneiden.</translation>
     </message>
     <message>
-        <location line="-1754"/>
+        <location line="-1763"/>
         <source>This area cannot be turned.</source>
         <translation>Dieser Bereich lässt sich nicht drehen.</translation>
     </message>
@@ -4274,18 +4274,18 @@
         <translation>Es gibt nichts zu schneiden: Kein Körper ist sichtbar.</translation>
     </message>
     <message>
-        <location line="+772"/>
+        <location line="+781"/>
         <source>Sweeping an area along a path</source>
         <translation>Bereich entlang eines Pfads ziehen</translation>
     </message>
     <message>
-        <location line="-2499"/>
+        <location line="-2508"/>
         <source>Show right column</source>
         <translation>Rechte Spalte zeigen</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+2340"/>
+        <location line="+2349"/>
         <source>Ctrl+Alt+P</source>
         <translation>Strg+Alt+P</translation>
     </message>
@@ -6135,6 +6135,14 @@
         <location line="+1"/>
         <source>Swept an area along a path into a body</source>
         <translation>Bereich entlang eines Pfads zu einem Körper gezogen</translation>
+    </message>
+</context>
+<context>
+    <name>RegionGripLayer</name>
+    <message>
+        <location filename="../qml/RegionGripLayer.qml" line="+80"/>
+        <source>Pull this area into a body</source>
+        <translation>Diesen Bereich zu einem Körper ziehen</translation>
     </message>
 </context>
 <context>
