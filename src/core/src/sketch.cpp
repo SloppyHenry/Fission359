@@ -355,7 +355,15 @@ SketchElement* SketchData::find(std::string_view id) noexcept {
     return index ? &elements[*index] : nullptr;
 }
 
+bool kaleidoscopeUsable(const SketchKaleidoscope& value) noexcept {
+    return value.n >= kaleidoscopeMinN && value.n <= kaleidoscopeMaxN &&
+           std::isfinite(value.centre.u) && std::isfinite(value.centre.v);
+}
+
 bool SketchData::consistent() const {
+    if (kaleidoscope && !kaleidoscopeUsable(*kaleidoscope)) {
+        return false;
+    }
     std::set<std::string> seen;
     for (const SketchElement& element : elements) {
         const auto parsed = parseSketchId(element.id);
@@ -411,6 +419,10 @@ std::string SketchData::fingerprint() const {
             text += ';';
         }
         text += '|';
+    }
+    if (kaleidoscope) {
+        text += "@K" + std::to_string(kaleidoscope->n) + (kaleidoscope->mirror ? "m" : "r") +
+                number(kaleidoscope->centre.u) + "," + number(kaleidoscope->centre.v);
     }
     for (const SketchRule& rule : rules) {
         text += "#" + rule.id + ":" + rule.kind;
