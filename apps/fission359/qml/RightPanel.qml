@@ -115,7 +115,6 @@ Rectangle {
         { word: "press", label: qsTr("Press fit") },
         { word: "turn", label: qsTr("Turn fit") }
     ]
-<<<<<<< HEAD
     // A split step (AP-3.7): how the parts are joined is chosen with buttons.
     readonly property var connectorText: stepTexts.find(t => t.name === "connector")
     readonly property bool isSplitConnector: connectorText !== undefined
@@ -125,7 +124,6 @@ Rectangle {
         { word: "dovetail", label: qsTr("Dovetail") },
         { word: "pinHoles", label: qsTr("Pin holes") }
     ]
-=======
     // A helper plane (AP-2.12d): how it is made is chosen with buttons. The middle plane is made
     // with a command that takes two faces, so it has no button of its own to turn into.
     readonly property var helperModeText: shownText !== undefined ? stepTexts.find(t => t.name === "mode") : undefined
@@ -156,7 +154,6 @@ Rectangle {
         }
         return modes
     }
->>>>>>> origin/main
     // What the numbers of the step say: { size, kind }, size is "" when they match no table row.
     property var holeScrew: ({ size: "", kind: "plain" })
     readonly property string drillKind: holeScrew.kind

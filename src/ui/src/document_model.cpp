@@ -1204,7 +1204,6 @@ static QString mirrorGroup(const core::Feature& step, const core::FeatureState* 
     return name == planes[axis] ? QStringLiteral("size") : QStringLiteral("hidden");
 }
 
-<<<<<<< HEAD
 namespace {
 // A split step that joins its parts shows the numbers of the connectors (AP-3.7).
 bool connectorShown(const core::Feature& feature) {
@@ -1212,7 +1211,6 @@ bool connectorShown(const core::Feature& feature) {
     return found != feature.texts.end() && found->second != "none";
 }
 } // namespace
-=======
 // Which numbers of a helper plane are shown: those of its mode (offset: the distance, angle: the
 // angle, threePoints: the nine coordinates, midPlane: none).
 static QString helperGroup(const core::Feature& step, const std::string& name) {
@@ -1229,7 +1227,6 @@ static QString helperGroup(const core::Feature& step, const std::string& name) {
                        (mode == "threePoints" && name.size() == 3 && name[0] == 'p');
     return shown ? QStringLiteral("size") : QStringLiteral("hidden");
 }
->>>>>>> origin/main
 
 QVariantList DocumentModel::buildStepValues() const {
     QVariantList values;
@@ -1267,19 +1264,14 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name == "axis"               ? QStringLiteral("axis")
             : spec.name == "position"           ? QStringLiteral("cut")
             : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
-<<<<<<< HEAD
             : (feature.type == "split" && !connectorShown(feature) &&
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
                 ? QStringLiteral("hidden")
             : feature.type == "pattern"               ? patternGroup(feature, spec.name)
             : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
-=======
-            : feature.type == "pattern"         ? patternGroup(feature, spec.name)
-            : feature.type == "mirror"          ? mirrorGroup(feature, state, spec.name)
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
->>>>>>> origin/main
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
                                                       : QStringLiteral("size");
         // The coloured letter in front of a place or a turn: x, y, z (empty for sizes).
