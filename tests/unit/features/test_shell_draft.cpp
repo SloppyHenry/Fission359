@@ -278,3 +278,58 @@ TEST_CASE("draft: a curved face is refused as the neutral plane", "[draft]") {
     REQUIRE(result.state(step)->issue.has_value());
     CHECK(result.state(step)->issue->subject == "neutral");
 }
+
+namespace {
+
+core::FeatureId wallsStep(RefWorld& world, const core::FeatureId& box,
+                          const core::RecomputeResult& first, const std::string& open,
+                          const std::vector<std::string>& thick, const char* wall,
+                          const char* other) {
+    core::FeatureDraft draft = core::defaultDraft(*world.registry.find("shell"));
+    draft.inputs = {world.bodyOf(box)};
+    draft.refs["openFaces"] = {world.pick(first, box, core::ElementKind::face, open)};
+    for (const std::string& name : thick) {
+        draft.refs["wallFaces"].push_back(world.pick(first, box, core::ElementKind::face, name));
+    }
+    draft.params.at("thickness").expression = wall;
+    draft.params.at("wallThickness").expression = other;
+    return *world.document.addFeature(std::move(draft));
+}
+
+} // namespace
+
+TEST_CASE("shell: one wall thicker than the others, golden volume", "[hollow][golden]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("40", "40", "20");
+    const core::RecomputeResult first = world.run();
+    const core::FeatureId step = wallsStep(world, box, first, faceNamed(world, first, box, "/top"),
+                                           {faceNamed(world, first, box, "/left")}, "2", "5");
+    const core::RecomputeResult result = world.run();
+    INFO(why(result, step));
+    REQUIRE(result.state(step)->status == core::FeatureStatus::ok);
+    const auto report = world.kernel->measure(result.bodies.at(world.bodyOf(step)).solid);
+    CHECK(report.valid);
+    // Inside: 40 - 5 - 2 = 33 wide, 40 - 4 = 36 deep, 20 - 2 = 18 high (the top is open).
+    CHECK(report.volume == Approx(40.0 * 40.0 * 20.0 - 33.0 * 36.0 * 18.0).epsilon(1e-6));
+    // The faces of the cavity are named after the step.
+    bool inner = false;
+    for (const core::NamedLook& face : world.looksOf(result, step).faces) {
+        inner = inner || face.name.find("/shell/inner") != std::string::npos;
+    }
+    CHECK(inner);
+
+    // Another wall by typing: the numbers follow.
+    REQUIRE(world.document.setFeatureValue(step, "wallThickness", "3"));
+    const core::RecomputeResult again = world.run();
+    CHECK(world.kernel->measure(again.bodies.at(world.bodyOf(step)).solid).volume ==
+          Approx(40.0 * 40.0 * 20.0 - 35.0 * 36.0 * 18.0).epsilon(1e-6));
+}
+
+TEST_CASE("shell: walls per face are refused outside and when too thick", "[hollow]") {
+    RefWorld world;
+    const core::FeatureId box = world.plate("40", "40", "20");
+    const core::RecomputeResult first = world.run();
+    const core::FeatureId thick = wallsStep(world, box, first, faceNamed(world, first, box, "/top"),
+                                            {faceNamed(world, first, box, "/left")}, "2", "15");
+    CHECK(world.run().state(thick)->status != core::FeatureStatus::ok);
+}

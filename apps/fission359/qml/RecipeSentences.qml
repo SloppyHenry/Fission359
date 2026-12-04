@@ -185,8 +185,20 @@ QtObject {
         if (step.type === "sketch") {
             return qsTr("Sketch")
         }
-        if (step.type === "helperPlane" && v.length === 1) {
-            return qsTr("Helper plane, %1 mm offset").arg(len(v[0]))
+        if (step.type === "helperAxis") {
+            return qsTr("Helper axis")
+        }
+        if (step.type === "helperPoint") {
+            return qsTr("Helper point")
+        }
+        if (step.type === "helperPlane") {
+            switch (step.texts && step.texts.mode) {
+            case "angle": return v.length === 1 ? qsTr("Helper plane, turned by %1°").arg(n(v[0])) : qsTr("Helper plane, turned")
+            case "threePoints": return qsTr("Helper plane through three points")
+            case "midPlane": return qsTr("Helper plane half way between two faces")
+            case "tangent": return qsTr("Helper plane touching a round face")
+            default: if (v.length === 1) { return qsTr("Helper plane, %1 mm offset").arg(len(v[0])) }
+            }
         }
         if (step.type === "combine" && v.length === 1) {
             switch (step.texts.mode) {
@@ -213,18 +225,19 @@ QtObject {
             default: return qsTr("Mirrored at %1 = %2 mm, the original stays").arg(letter).arg(place)
             }
         }
-        if (step.type === "pattern" && v.length === 2) {
+        if (step.type === "pattern" && v.length >= 2) {
             const left = String(step.texts.skip === undefined ? "" : step.texts.skip)
                 .split(",").map(t => parseInt(t.trim())).filter(k => !isNaN(k) && k > 0 && k < v[0])
                 .map(k => k + 1)
             const without = left.length > 0 ? qsTr(", without %1").arg(left.join(", ")) : ""
             switch (step.texts.mode) {
             case "circular": return qsTr("Circle of %n copy(ies), %1° in all", "", v[0]).arg(n(v[1])) + without
+            case "grid": return qsTr("Grid of %1 × %2 copies, %3 and %4 mm apart").arg(n(v[0])).arg(n(v[2])).arg(len(v[1])).arg(len(v[3])) + without
             default: return qsTr("Row of %n copy(ies), %1 mm apart", "", v[0]).arg(len(v[1])) + without
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

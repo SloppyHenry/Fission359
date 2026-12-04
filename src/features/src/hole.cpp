@@ -91,7 +91,10 @@ public:
                 {"headDiameter", QuantityKind::length, "0"},
                 {"headDepth", QuantityKind::length, "0"},
                 {"nutWidth", QuantityKind::length, "0"},
-                {"nutDepth", QuantityKind::length, "0"}};
+                {"nutDepth", QuantityKind::length, "0"},
+                // What the printer takes away from a hole (AP-2.7f): added to the diameter, the
+                // head diameter and the nut width. 0 = the table sizes as they are.
+                {"correction", QuantityKind::length, "0"}};
     }
 
     std::vector<TextFieldSpec> texts() const override { return {{"kind", "plain"}}; }
@@ -99,6 +102,10 @@ public:
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
         if (auto issue = requirePositive(params, {"diameter", "depth"})) {
             return issue;
+        }
+        if (const double correction = valueOf(params, "correction");
+            !(correction >= 0.0 && correction <= 2.0)) {
+            return outOfRange("correction");
         }
         // The head and nut measures count only when they are set (the word `kind` says which);
         // the kernel refuses the combinations that do not fit (requireFitting).
@@ -128,11 +135,17 @@ public:
         const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
         geo::HoleToolSpec spec;
         spec.kind = *kind;
-        spec.diameter = valueOf(input.params, "diameter");
+        const double correction = valueOf(input.params, "correction");
+        spec.diameter = valueOf(input.params, "diameter") + correction;
         spec.depth = valueOf(input.params, "depth");
-        spec.headDiameter = valueOf(input.params, "headDiameter");
+        // The head and the nut pocket grow with the hole, when they are there at all.
+        const auto corrected = [&](const char* name) {
+            const double size = valueOf(input.params, name);
+            return size > 0.0 ? size + correction : size;
+        };
+        spec.headDiameter = corrected("headDiameter");
         spec.headDepth = valueOf(input.params, "headDepth");
-        spec.nutWidth = valueOf(input.params, "nutWidth");
+        spec.nutWidth = corrected("nutWidth");
         spec.nutDepth = valueOf(input.params, "nutDepth");
         spec.at = plane.toWorld({valueOf(input.params, "u"), valueOf(input.params, "v")});
         spec.up = face.normal;

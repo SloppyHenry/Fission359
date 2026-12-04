@@ -52,8 +52,13 @@ Umgesetzt: Muster Reihe und Kreis (Schritt `pattern`: Anzahl, Abstand bzw. Gesam
 Auslassen je Exemplar, Pfeil für den Abstand der Reihe, Namen der Exemplare mit `[i]`) und Spiegeln eines Körpers
 (Schritt `mirror`: Ebene als Punkt und Normale, Ergebnis `copy`, `merge` oder `only`; die Art des Ergebnisses wird beim
 Anlegen gewählt, weil sie die Zahl der Ausgabekörper des Schritts festlegt; Spiegelbild-Flächen tragen `[mirror]`).
+**Gebaut (2026-12-03, AP-2.8c):** Raster als dritte Art des Schritts `pattern` (`mode` = `grid`): Anzahl und Abstand in beiden Richtungen
+(`count`, `spacing`, `countB`, `spacingB`), erste Richtung wie bei der Reihe, zweite Richtung von selbst quer dazu (Y, bei Reihe längs Y
+nach oben); Auslassen und Namen `[i]` mit dem Index des ganzen Rasters (erste Reihe zuerst). Alte Dateien laufen unverändert (neue Werte
+mit Standard). Umschalten im Panel („Raster“), Satz im Rezept. Golden: 3 × 4 Würfel = 12 Teile, Volumen, Hüllquader, Auslassen.
+
 Offen:
-- Pfad-Muster und 2D-Reihe (Raster) als Schritt; die Rechnung (`geo::gridPattern`) liegt vor.
+- Pfad-Muster; Wahl der zweiten Richtung des Rasters (bisher selbsttätig); „Raster“ als eigener Eintrag im Werkzeugmenü (bisher über die Art im Panel).
 - Muster und Spiegeln von Schritten (Löcher, Rundungen) statt von Körpern.
 - Klick auf ein Exemplar in der Ansicht zum Auslassen; Ring-Griff für Anzahl und Winkel des Kreises.
 - Spiegeln an einer gewählten Körperfläche; ohne Hilfsebene (AP-2.12c) steht die Ebene senkrecht zu X, Y oder Z.

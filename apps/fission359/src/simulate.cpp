@@ -95,6 +95,8 @@ namespace {
 // time to show its result.
 // Set by --simulate "expect:..." when what was expected did not happen.
 int g_simulationFailure = 0;
+// Where `expectsection:` last saw the section plane (mm along its axis).
+double g_planeSeen = 0.0;
 
 // A mouse event through the window, at a point of the 3D view: as a hand would do it.
 void sendMouse(QQuickWindow* window, fission::ui::Viewport3D* viewport, QEvent::Type type,
@@ -108,6 +110,12 @@ void sendMouse(QQuickWindow* window, fission::ui::Viewport3D* viewport, QEvent::
     QCoreApplication::sendEvent(window, &event);
     viewport->setPlayedInput(false);
 }
+
+// The queue of steps (see `drainActions`): steps that are due but wait behind a step that waits
+// for the model. A check must not run before them, or it sees the document without the steps
+// written before it (an undo and the choosing of a step after it, for example).
+std::deque<std::function<void()>> g_actionQueue;
+int g_waitingSteps = 0;
 
 // Pulls that have been started and are not let go yet. A check waits for them, so that it never
 // sees the middle of a pull (a loaded machine may fire the timer of a check before the last move).
@@ -126,10 +134,12 @@ int g_pullsWaiting = 0;
 // after it at once; without this the check came too early now and then. Gives up waiting after
 // `patience` milliseconds and checks anyway.
 void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
-                    std::function<void()> check, int patience = 5000, bool countWaiting = true) {
+                    std::function<void()> check, int patience = 5000, bool countWaiting = true,
+                    bool countSteps = true) {
     // Also not while a shape is still being put down: on a slow machine (CI with the memory
     // checker) the check came before the shape was let go, and a hole cuts only then.
     const bool done = (!countWaiting || g_pullsWaiting == 0) && g_pullsRunning == 0 &&
+                      (!countSteps || (g_waitingSteps == 0 && g_actionQueue.empty())) &&
                       !model->placing() && !model->calculating() && model->result() &&
                       model->result()->revision == model->document().revision();
     if (done || patience <= 0) {
@@ -137,8 +147,10 @@ void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
         return;
     }
     QTimer::singleShot(
-        50, context, [context, model, check = std::move(check), patience, countWaiting]() mutable {
-            whenCalculated(context, model, std::move(check), patience - 50, countWaiting);
+        50, context,
+        [context, model, check = std::move(check), patience, countWaiting, countSteps]() mutable {
+            whenCalculated(context, model, std::move(check), patience - 50, countWaiting,
+                           countSteps);
         });
 }
 
@@ -294,9 +306,6 @@ int simulationFailure() {
 // (`whenCalculated`) holds back every later step whose timer is already due: they queue up behind
 // it and run when it has run, otherwise a later `value:` could meet a shape that a waiting `put:`
 // has not made yet.
-std::deque<std::function<void()>> g_actionQueue;
-int g_waitingSteps = 0;
-
 void drainActions() {
     while (g_waitingSteps == 0 && !g_actionQueue.empty()) {
         auto step = std::move(g_actionQueue.front());
@@ -309,11 +318,15 @@ void drainActions() {
 void whenCalculatedInOrder(QObject* context, fission::ui::DocumentModel* model,
                            std::function<void()> check) {
     ++g_waitingSteps;
-    whenCalculated(context, model, [check = std::move(check)] {
-        check();
-        --g_waitingSteps;
-        drainActions();
-    });
+    // countSteps = false: this step is itself counted in `g_waitingSteps`.
+    whenCalculated(
+        context, model,
+        [check = std::move(check)] {
+            check();
+            --g_waitingSteps;
+            drainActions();
+        },
+        5000, true, false);
 }
 
 void scheduleAction(int delay, QObject* context, std::function<void()> step) {
@@ -1233,6 +1246,37 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 QPointF(spec.value(0).toDouble(), spec.value(1).toDouble()), steps, false, model);
             continue;
         }
+        if (kind == QLatin1String("pullitem")) {
+            // pullitem:regionGripKnob,0,-60,6 - press the middle of the item with that object name
+            // (it may show up only a moment later), pull it 0 x -60 view pixels in 6 moves, let go
+            // (real mouse events, as for grab). The press waits until the item is shown.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const QString name = spec.value(0).trimmed();
+            const int steps = spec.size() >= 4 ? std::max(1, spec[3].toInt()) : 6;
+            delay = pressAndPull(
+                window, viewport, delay,
+                [window, viewport, name] {
+                    std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                        if (item->objectName() == name && item->isVisible()) {
+                            return item;
+                        }
+                        for (QQuickItem* child : item->childItems()) {
+                            if (QQuickItem* found = find(child)) {
+                                return found;
+                            }
+                        }
+                        return static_cast<QQuickItem*>(nullptr);
+                    };
+                    QQuickItem* item = find(window->contentItem());
+                    if (item == nullptr) {
+                        return QPointF();
+                    }
+                    return viewport->mapFromScene(
+                        item->mapToScene(QPointF(item->width() / 2, item->height() / 2)));
+                },
+                QPointF(spec.value(1).toDouble(), spec.value(2).toDouble()), steps, false, model);
+            continue;
+        }
         if (kind == QLatin1String("dragitem")) {
             // dragitem:leftPanelGrip,80 - press in the middle of the item with that object name,
             // pull it 80 pixels to the right (negative: left) in 6 moves, let go.
@@ -1382,6 +1426,22 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("expectplanemoved")) {
+            // expectplanemoved - the section plane has been moved away from where the last
+            // `expectsection:` saw it: the grip of the plane was pulled (AP-2.11).
+            delay += 600;
+            QTimer::singleShot(delay, Qt::PreciseTimer, viewport, [viewport] {
+                const auto& plane = viewport->clipPlane();
+                const QVector3D n = plane ? plane->normal : QVector3D();
+                const int axis = std::abs(n.x()) > 0.5F ? 0 : std::abs(n.y()) > 0.5F ? 1 : 2;
+                if (!plane || std::abs(plane->point[axis] - g_planeSeen) < 0.5) {
+                    qWarning().noquote()
+                        << QStringLiteral("the section plane is still at %1 mm").arg(g_planeSeen);
+                    g_simulationFailure = 11;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("expectsection")) {
             // expectsection:off | x | -x | y | -y | z | -z - the section view is off, or cuts
             // away the side the named axis points to (AP-2.11).
@@ -1396,6 +1456,12 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                             QString::fromLatin1(axis == 0   ? "x"
                                                 : axis == 1 ? "y"
                                                             : "z");
+                }
+                if (const auto& plane = viewport->clipPlane()) {
+                    const QVector3D n = plane->normal;
+                    g_planeSeen = plane->point[std::abs(n.x()) > 0.5F   ? 0
+                                               : std::abs(n.y()) > 0.5F ? 1
+                                                                        : 2];
                 }
                 if (found != wanted) {
                     qWarning().noquote() << QStringLiteral("expected the section view %1; found %2")
@@ -1458,13 +1524,18 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // actions"): a refused input must not have added one.
             const QString key = action.mid(colon + 1).trimmed();
             delay += 400;
-            scheduleAction(delay, viewport, [model, key] {
-                const QString found = model->nextUndo()[QStringLiteral("key")].toString();
-                if (found != key) {
-                    qWarning().noquote()
-                        << QStringLiteral("the next undo is \"%1\", expected %2").arg(found, key);
-                    g_simulationFailure = 10;
-                }
+            // Not in the middle of a pull: until the handle is let go the change is still open
+            // and there is no step to undo yet (a slow machine runs the timer before the end).
+            scheduleAction(delay, viewport, [viewport, model, key] {
+                whenCalculatedInOrder(viewport, model, [model, key] {
+                    const QString found = model->nextUndo()[QStringLiteral("key")].toString();
+                    if (found != key) {
+                        qWarning().noquote()
+                            << QStringLiteral("the next undo is \"%1\", expected %2")
+                                   .arg(found, key);
+                        g_simulationFailure = 10;
+                    }
+                });
             });
             continue;
         }
@@ -1472,13 +1543,16 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // expecthint:Start with a shape - the hint line says this (a part of it).
             const QString part = action.mid(colon + 1).trimmed();
             delay += 400;
-            scheduleAction(delay, viewport, [window, part] {
-                const QString hint = window->property("currentHint").toString();
-                if (!hint.contains(part)) {
-                    qWarning().noquote()
-                        << QStringLiteral("the hint line says \"%1\", expected %2").arg(hint, part);
-                    g_simulationFailure = 9;
-                }
+            scheduleAction(delay, viewport, [viewport, model, window, part] {
+                whenCalculatedInOrder(viewport, model, [window, part] {
+                    const QString hint = window->property("currentHint").toString();
+                    if (!hint.contains(part)) {
+                        qWarning().noquote()
+                            << QStringLiteral("the hint line says \"%1\", expected %2")
+                                   .arg(hint, part);
+                        g_simulationFailure = 9;
+                    }
+                });
             });
             continue;
         }
