@@ -1061,6 +1061,24 @@ bool Viewport3D::lookAtFace(const QString& body, int face) {
     return false;
 }
 
+QVariantList Viewport3D::faceNormal(const QString& body, int face) const {
+    if (!m_shown || face <= 0) {
+        return {};
+    }
+    const std::string id = body.toStdString();
+    for (const render::RenderBody& drawn : m_shown->bodies) {
+        if (drawn.id != id) {
+            continue;
+        }
+        const auto shape = render::faceShape(drawn.geometry(), static_cast<std::uint32_t>(face));
+        if (!shape) {
+            return {};
+        }
+        return {shape->normal.x(), shape->normal.y(), shape->normal.z()};
+    }
+    return {};
+}
+
 void Viewport3D::lookAtPlane(const QVector3D& normal, const QVector3D& centre) {
     render::CameraPose pose = m_camera.poseLookingFrom(normal);
     pose.target = centre;

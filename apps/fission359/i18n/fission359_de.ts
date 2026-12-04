@@ -115,6 +115,14 @@
         <source>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</source>
         <translation>Prüft, ob sich dein Modell drucken lässt: Lücken, dünne Wände, Überhänge und schwebende Teile. Zeigt, wo das Problem liegt.</translation>
     </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Schlägt bessere Lagen für den Körper auf dem Druckbett vor: weniger Überhang, größere Auflage, niedriger, stabiler. Es ändert sich nichts, bis du den Knopf drückst.</translation>
+    </message>
 </context>
 <context>
     <name>ColorField</name>
@@ -378,6 +386,18 @@
     <message>
         <source>Named measures</source>
         <translation>Benannte Maße</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Schlägt bessere Lagen für den Körper auf dem Druckbett vor: weniger Überhang, größere Auflage, niedriger, stabiler. Es ändert sich nichts, bis du den Knopf drückst.</translation>
+    </message>
+    <message>
+        <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
+        <translation>Lies die Gründe und drücke „So hinlegen“; wähle eine Fläche und sag, dass dort etwas hängt, dann bekommst du eine stabilere Lage.</translation>
     </message>
     <message>
         <source>Print check</source>
@@ -2072,6 +2092,10 @@
         <translation>Druckcheck</translation>
     </message>
     <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Passung</translation>
     </message>
@@ -2875,6 +2899,10 @@
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
     </message>
     <message>
+        <source>There is nothing to turn: no body is shown.</source>
+        <translation>Es gibt nichts zu drehen: Kein Körper ist sichtbar.</translation>
+    </message>
+    <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
     </message>
@@ -2965,6 +2993,10 @@
     <message>
         <source>%1 laid on a face</source>
         <translation>%1 auf eine Fläche gelegt</translation>
+    </message>
+    <message>
+        <source>%1 turned for printing</source>
+        <translation>%1 für den Druck gedreht</translation>
     </message>
     <message>
         <source>%1 split in two</source>
@@ -4428,6 +4460,69 @@
     <message>
         <source>Save as named measure</source>
         <translation>Als benanntes Maß speichern</translation>
+    </message>
+</context>
+<context>
+    <name>OrientationCard</name>
+    <message>
+        <source>Less overhang: %1 % instead of %2 %</source>
+        <translation>Weniger Überhang: %1 % statt %2 %</translation>
+    </message>
+    <message>
+        <source>Bigger base: %1 mm² instead of %2 mm²</source>
+        <translation>Größere Auflage: %1 mm² statt %2 mm²</translation>
+    </message>
+    <message>
+        <source>Stronger: the layers lie along the load, not across it.</source>
+        <translation>Stabiler: Die Schichten liegen längs der Last, nicht quer dazu.</translation>
+    </message>
+    <message>
+        <source>Lower: %1 mm instead of %2 mm</source>
+        <translation>Niedriger: %1 mm statt %2 mm</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Druckausrichtung</translation>
+    </message>
+    <message>
+        <source>Better ways to lay the body on the bed. Nothing changes until you press the button.</source>
+        <translation>Bessere Lagen für den Körper auf dem Druckbett. Es ändert sich nichts, bis du den Knopf drückst.</translation>
+    </message>
+    <message>
+        <source>Looking for better positions…</source>
+        <translation>Suche bessere Lagen …</translation>
+    </message>
+    <message>
+        <source>It lies well as it is: none of the other positions is clearly better.</source>
+        <translation>Er liegt schon gut: Keine der anderen Lagen ist deutlich besser.</translation>
+    </message>
+    <message>
+        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
+        <translation>Dieser Körper lässt sich hier nicht drehen. Dreh stattdessen den Schritt, aus dem er entsteht.</translation>
+    </message>
+    <message>
+        <source>Lay it this way</source>
+        <translation>So hinlegen</translation>
+    </message>
+    <message>
+        <source>A load is set: the layers should run along it.</source>
+        <translation>Eine Last ist gesetzt: Die Schichten sollen längs dazu laufen.</translation>
+    </message>
+    <message>
+        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
+        <translation>Hängt etwas an diesem Körper? Wähle die Fläche und drücke den Knopf: Die Schichten sollen dann längs der Last laufen.</translation>
+    </message>
+    <message>
+        <source>A load hangs on this face</source>
+        <translation>An dieser Fläche hängt eine Last</translation>
+    </message>
+    <message>
+        <source>No load</source>
+        <translation>Keine Last</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>

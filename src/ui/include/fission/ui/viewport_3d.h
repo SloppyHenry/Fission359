@@ -152,6 +152,9 @@ public:
     /// Turns the view to look squarely at a face of a body (by `RenderBody::id` and face number)
     /// and makes the face the new centre. Returns false if the body or face is not shown.
     Q_INVOKABLE bool lookAtFace(const QString& body, int face);
+    /// The outward direction of a face of a shown body (by `RenderBody::id` and face number), as
+    /// {x, y, z}; empty when the body or face is not shown.
+    QVariantList faceNormal(const QString& body, int face) const;
     /// Turns the view to look squarely at a plane (its normal points to the viewer) and puts
     /// the point `centre` (mm) in the middle; the sketch mode (AP-2.1b). Animated.
     void lookAtPlane(const QVector3D& normal, const QVector3D& centre);
