@@ -5,7 +5,9 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QMetaObject>
+#include <QPainter>
 
 #include <utility>
 
@@ -19,7 +21,7 @@ namespace fission::ui {
 
 namespace {
 
-enum class Kind { unknown, step, iges, svg, dxf };
+enum class Kind { unknown, step, iges, svg, dxf, image };
 
 Kind kindOfName(const QString& path) {
     const QString ending = QFileInfo(path).suffix().toLower();
@@ -34,6 +36,11 @@ Kind kindOfName(const QString& path) {
     }
     if (ending == QLatin1String("dxf")) {
         return Kind::dxf;
+    }
+    for (const char* picture : {"png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff"}) {
+        if (ending == QLatin1String(picture)) {
+            return Kind::image;
+        }
     }
     return Kind::unknown;
 }
@@ -84,6 +91,46 @@ bool ImportController::importFrom(const QUrl& url) {
     if (byName == Kind::unknown) {
         emit finished(QStringLiteral("unsupported"), name, 0, {});
         return false;
+    }
+    if (byName == Kind::image) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            emit finished(QStringLiteral("cannotRead"), name, 0, {});
+            return false;
+        }
+        const QByteArray content = file.readAll();
+        QImage picture = QImage::fromData(content);
+        if (picture.isNull() || picture.width() < 8 || picture.height() < 8) {
+            emit finished(QStringLiteral("unreadable"), name, 0, {});
+            return false;
+        }
+        // Grey values on a white ground (a transparent picture is drawn on white), not too big
+        // for a live preview.
+        QImage flat(picture.size(), QImage::Format_RGB32);
+        flat.fill(Qt::white);
+        {
+            QPainter painter(&flat);
+            painter.drawImage(0, 0, picture);
+        }
+        QImage grey = flat.convertToFormat(QImage::Format_Grayscale8);
+        if (grey.width() > 800 || grey.height() > 800) {
+            grey = grey.scaled(800, 800, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        m_gray = {};
+        m_gray.width = grey.width();
+        m_gray.height = grey.height();
+        m_gray.pixels.resize(static_cast<std::size_t>(grey.width()) *
+                             static_cast<std::size_t>(grey.height()));
+        for (int y = 0; y < grey.height(); ++y) {
+            std::copy_n(grey.constScanLine(y), grey.width(),
+                        m_gray.pixels.begin() + static_cast<std::ptrdiff_t>(y) * grey.width());
+        }
+        m_grayEvened = {};
+        m_svgName = name;
+        m_svgBytes.assign(content.begin(), content.end());
+        emit imageReady(name, m_gray.width, m_gray.height, io::otsuThreshold(m_gray),
+                        io::needsBackgroundFix(m_gray));
+        return true;
     }
     if (byName == Kind::svg || byName == Kind::dxf) {
         QFile file(path);
@@ -213,7 +260,82 @@ bool ImportController::importSvg(double widthMm) {
     return true;
 }
 
+namespace {
+
+io::TraceOptions optionsOf(int threshold, bool lightInk) {
+    io::TraceOptions options;
+    options.threshold = threshold;
+    options.lightInk = lightInk;
+    return options;
+}
+
+} // namespace
+
+QVariantMap ImportController::traceOutline(int threshold, bool lightInk, bool evenOut) {
+    QVariantMap answer;
+    answer[QStringLiteral("ok")] = false;
+    if (m_gray.pixels.empty()) {
+        return answer;
+    }
+    if (evenOut && m_grayEvened.pixels.empty()) {
+        m_grayEvened = io::evenedOut(m_gray);
+    }
+    io::TraceResult traced;
+    if (!io::traceImage(evenOut ? m_grayEvened : m_gray, optionsOf(threshold, lightInk), 0.0,
+                        traced)) {
+        return answer;
+    }
+    QVariantList lines;
+    for (const auto& outline : traced.outlines) {
+        QVariantList flat;
+        for (const core::SketchPoint& p : outline) {
+            flat << p.u << p.v;
+        }
+        lines << QVariant(flat);
+    }
+    answer[QStringLiteral("ok")] = true;
+    answer[QStringLiteral("imageWidth")] = m_gray.width;
+    answer[QStringLiteral("imageHeight")] = m_gray.height;
+    answer[QStringLiteral("threshold")] = traced.threshold;
+    answer[QStringLiteral("count")] = static_cast<int>(traced.sketch.elements.size());
+    answer[QStringLiteral("polylines")] = lines;
+    return answer;
+}
+
+bool ImportController::importImage(double widthMm, int threshold, bool lightInk, bool evenOut) {
+    if (m_gray.pixels.empty()) {
+        return false;
+    }
+    if (evenOut && m_grayEvened.pixels.empty()) {
+        m_grayEvened = io::evenedOut(m_gray);
+    }
+    io::TraceResult traced;
+    const QString name = m_svgName;
+    if (!io::traceImage(evenOut ? m_grayEvened : m_gray, optionsOf(threshold, lightInk), widthMm,
+                        traced)) {
+        emit finished(QStringLiteral("nothingTraced"), name, 0, {});
+        return false;
+    }
+    const QString asset =
+        m_model->addImportedSketch(name, std::move(m_svgBytes), std::move(traced.sketch));
+    cancelSvg();
+    if (asset.isEmpty()) {
+        emit finished(QStringLiteral("unreadable"), name, 0, {});
+        return false;
+    }
+    QVariantMap notes;
+    notes[QStringLiteral("asset")] = asset;
+    notes[QStringLiteral("skipped")] = 0;
+    notes[QStringLiteral("sketch")] = true;
+    notes[QStringLiteral("width")] = traced.widthMm;
+    notes[QStringLiteral("height")] = traced.heightMm;
+    emit finished(QString(), name, 0, notes);
+    return true;
+}
+
 void ImportController::cancelSvg() {
+    m_gray = {};
+    m_grayEvened = {};
     m_svgBytes.clear();
     m_svgName.clear();
 }

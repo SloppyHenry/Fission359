@@ -352,6 +352,10 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
+    </message>
+    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Wähle eine Datei; ihre Körper erscheinen im Projekt mit Farben und Namen. Bei einer Zeichnung fragt die Karte nach der Breite.</translation>
     </message>
@@ -434,10 +438,6 @@
     <message>
         <source>Import…</source>
         <translation>Importieren…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, oder eine SVG- oder DXF-Zeichnung als Skizze.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -1615,6 +1615,56 @@
     </message>
 </context>
 <context>
+    <name>ImageImportCard</name>
+    <message>
+        <source>Trace a picture</source>
+        <translation>Bild nachzeichnen</translation>
+    </message>
+    <message>
+        <source>Outline preview</source>
+        <translation>Vorschau des Umrisses</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) found.</source>
+        <translation>
+            <numerusform>%n Umriss gefunden.</numerusform>
+            <numerusform>%n Umrisse gefunden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No outline found. Move the threshold.</source>
+        <translation>Kein Umriss gefunden. Schiebe die Schwelle.</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>Schwelle</translation>
+    </message>
+    <message>
+        <source>Light lines on dark</source>
+        <translation>Helle Linien auf dunklem Grund</translation>
+    </message>
+    <message>
+        <source>Even out the background</source>
+        <translation>Hintergrund ausgleichen</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</source>
+        <translation>Schiebe die Schwelle, bis der Umriss deiner Zeichnung folgt. Schatten auf einem Foto: Schalte „Hintergrund ausgleichen“ ein.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
     <name>LeftPanel</name>
     <message>
         <source>Bodies</source>
@@ -2461,10 +2511,6 @@
         <translation>Importieren</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
-        <translation>STEP-, IGES-, SVG- und DXF-Dateien (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
-    </message>
-    <message>
         <source>Export</source>
         <translation>Exportieren</translation>
     </message>
@@ -2928,6 +2974,10 @@
     <message>
         <source>Draft added. Drag the arc or type an angle: plus makes the body narrower going up.</source>
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
+    </message>
+    <message>
+        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP-, IGES-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -3813,20 +3863,12 @@
         <translation>Diese Formel lässt sich nicht berechnen.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>Die Datei konnte nicht gelesen werden. Ist sie noch da?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>In dieser Datei ist kein fester Körper, nur Flächen oder Linien. Fission359 kann nur feste Körper benutzen.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
-        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4084,6 +4126,18 @@
     <message>
         <source>That divides by zero.</source>
         <translation>Das teilt durch null.</translation>
+    </message>
+    <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
+    </message>
+    <message>
+        <source>No outline was found in the picture. Try another threshold.</source>
+        <translation>Im Bild wurde kein Umriss gefunden. Probiere eine andere Schwelle.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei oder ein Bild?</translation>
     </message>
     <message>
         <source>Try half the value</source>

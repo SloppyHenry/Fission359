@@ -1643,7 +1643,7 @@ Window {
 
     function askImport() {
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
             importDialog.open()
         }
@@ -1726,12 +1726,12 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)")]
+        nameFilters: [qsTr("STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP, IGES, SVG or DXF file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
@@ -1965,8 +1965,32 @@ Window {
         }
     }
 
+    ImageImportCard {
+        id: imageImportCard
+
+        visible: false
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: {
+            visible = false
+            Importer.cancelSvg()
+        }
+        onImportRequested: (widthMm, threshold, lightInk, evenOut) => {
+            visible = false
+            Importer.importImage(widthMm, threshold, lightInk, evenOut)
+        }
+    }
+
     Connections {
         target: Importer
+
+        function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight)
+            imageImportCard.visible = true
+        }
 
         function onSvgReady(fileName, widthMm, heightMm) {
             svgImportCard.open(fileName, widthMm, heightMm)
