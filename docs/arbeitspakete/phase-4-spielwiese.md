@@ -146,3 +146,15 @@
 - Ergebnis als freier Körper; später ggf. Umwandlung in präzise Flächen (NURBS)
 
 > Erst nach Nutzerfeedback zu Phase 4 entscheiden, ob das gebraucht wird oder ob „Weich verschmelzen“ und „Verformen“ ausreichen.
+
+
+---
+
+## Reihenfolge und Zerlegung (Stand 2026-12-03)
+Alle Bauanleitungen `anleitungen/AP-4.1.md` bis `AP-4.9.md` sind in Teilpakete zerlegt (Abschnitt „Zerlegung“) und enthalten die Festlegungen zu den früheren Haltepunkten
+(Abschnitt „Festlegungen“). Empfohlene Reihenfolge:
+1. **AP-4.1** (Teile a–d): alles Weitere der Phase baut darauf auf.
+2. Parallel möglich, sobald 4.1b steht: **AP-4.2 S0** (Spike), **AP-4.3a/b** (Verformer), **AP-4.6a**, **AP-4.5a–c** (ohne 4.1; nur AP-2.1), **AP-4.9a–c** (ohne 4.1; nur AP-2.8).
+3. Danach **AP-4.2a–c**, **AP-4.3c/d**, **AP-4.4**, **AP-4.7** (c ohne Netze), **AP-4.5d**, **AP-4.6b–d**.
+4. **AP-4.8** zuletzt (braucht AP-2.9, 4.3, 3.3, 4.4); Meilenstein M4 (Ablauf C) nach 4.1, 4.2, 4.3a, 4.4d und dem Stern-Generator.
+Nie mehr als drei Bau-Sitzungen gleichzeitig; keine zwei an denselben Dateien (4.1b und 4.1c berühren verschiedene Schichten, 4.2a und 4.3a beide `src/geometry/mesh`: nacheinander).

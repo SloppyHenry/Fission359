@@ -39,6 +39,8 @@ Item {
     signal sketchToolRequested(string id, int variant)
     signal sketchHelperToggled
     signal measureRequested()
+    property bool printChecking: false
+    signal printCheckRequested()
     signal flyoutCloseRequested
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
@@ -528,6 +530,8 @@ Item {
         visible: root.flyout === "check"
         measuring: root.measuring
         onMeasureToggled: root.measureRequested()
+        printChecking: root.printChecking
+        onPrintCheckToggled: root.printCheckRequested()
         x: palette.x + palette.width + 10
         y: {
             const button = groupRepeater.itemAt(6)

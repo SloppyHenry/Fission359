@@ -494,6 +494,11 @@ public:
     /// largest that works (`numbers.maxValue`, rounded down to 0.01 mm) as one undo step. False
     /// when the problem names none.
     Q_INVOKABLE bool useMaximum(int stepIndex);
+    /// "Try half the value": halves the main size of the step (its first size value: the radius of
+    /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
+    /// step, for a problem that names no largest value. False when the step has no such value or
+    /// it is zero.
+    Q_INVOKABLE bool halveValue(int stepIndex);
     /// What "Copy details for a bug report" puts on the clipboard: code, the details for the log,
     /// version and kind of step. Empty when the step has no problem. Never sent anywhere.
     Q_INVOKABLE QString problemReport(int stepIndex) const;
@@ -570,6 +575,8 @@ public:
     Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
+    /// Whether the face is a cylinder wall (a pin or a hole).
+    Q_INVOKABLE bool faceIsRound(const QString& bodyId, int faceNumber) const;
     /// Removes the sketch step when nothing was drawn in it (a normal command, so that undo
     /// brings it back). Returns true when it was removed.
     Q_INVOKABLE bool removeSketchIfEmpty(const QString& stepId);
@@ -681,6 +688,18 @@ public:
     /// plane when `bodyId` is empty (AP-2.12): a step without a body. Returns the id of the step,
     /// empty when nothing can be done.
     Q_INVOKABLE QString addHelperPlane(const QString& bodyId, int faceNumber);
+    /// A helper plane half way between two parallel flat faces of one body (AP-2.12d). Empty when
+    /// a face is not flat or not there; faces that are not parallel give a step with an error
+    /// that says so.
+    Q_INVOKABLE QString addMidPlane(const QString& bodyId, int faceA, int faceB);
+    /// A helper axis (AP-2.12d): along the axis of a round face, across a flat face through its
+    /// middle, or (no face) through two points that are typed. Empty when the face is neither.
+    Q_INVOKABLE QString addHelperAxis(const QString& bodyId, int faceNumber);
+    /// A helper point: the middle of a flat face, or (no face) at typed coordinates.
+    Q_INVOKABLE QString addHelperPoint(const QString& bodyId, int faceNumber);
+    /// The lines the view draws for the helper axes (a long line) and points (a small cross), in
+    /// mm; hidden ones and ones that do not calculate are left out.
+    std::vector<std::array<geo::Point3d, 2>> helperDatumLines() const;
     /// Adds a pattern step for the body (AP-2.8b), one step of the history: `mode` is "linear"
     /// (3 copies along +X, one body width and 5 mm apart) or "circular" (6 copies in a full turn
     /// about the z axis; a body that stands on the axis moves the axis aside by its width and
@@ -760,6 +779,11 @@ public:
     /// "made", "chosen", "set", "added", "removed", "same", "last" (the only opening stays),
     /// "inner" (not a face of the outside), "help" (the step needs help first), "busy" or
     /// "failed".
+    /// Gives the chosen faces (numbers on the body `bodyId` that the shell step shown in the panel
+    /// made) another wall than the rest (AP-2.6c): the step takes them as `wallFaces` and, when
+    /// `wallThickness` was 0, twice the wall to start with. No faces switches it off again. False
+    /// when the step shown is no shell, or a face is not one of the outside of the body.
+    Q_INVOKABLE bool setShellWallFaces(const QString& bodyId, const QVariantList& faceNumbers);
     Q_INVOKABLE QVariantMap shellToolClick(const QString& target, const QString& bodyId,
                                            int faceNumber, bool extend);
     /// Drafts faces by 3 degrees about a neutral plane at the bottom of the body, the mould pulled
@@ -906,6 +930,8 @@ signals:
     void sceneReady(std::shared_ptr<const fission::render::RenderScene> scene);
 
 private:
+    QString addHelperDatum(const char* typeName, const QString& bodyId, int faceNumber,
+                           const char* faceMode);
     void onEngineEvent(const core::RecomputeEvent& event);
     void applyResult(std::shared_ptr<const core::RecomputeResult> result);
     void requestRecompute();

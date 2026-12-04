@@ -13,7 +13,25 @@ AP-3.2 (Überhang-Analyse), AP-1.6 (Drehung im Rezept, ADR-0010).
 ## Vorher lesen
 `docs/02-ux-konzept.md` §15 B Schritt 6 („Für mehr Festigkeit auf die Seite legen.“); AP-3.2-Anleitung; ADR-0010 (Drehung = drei Winkel am Schritt).
 
-## Haltepunkte
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | Stand |
+|---|---|---|
+| **3.6a** | Rechenkern `suggestOrientations` in `src/analysis/orientation.*` (ohne Qt, abbrechbar), Golden-Tests | gebaut (PR AP-3.6a) |
+| **3.6b** | Hintergrundlauf, Kärtchen mit Mini-Vorschau und Sätzen im Druckcheck-Panel, „Übernehmen“ = ein Undo-Schritt (Drehung + z) über `geo::turnOntoFace`, Lastrichtung per Pfeil | offen |
+
+## Festlegungen (2026-12-03)
+1. **Festigkeit (Haltepunkt 1):** Nur mit angegebener Lastrichtung `L`. Strafe = |L · hoch|: 0 = Last liegt in den Schichten (stark), 1 = quer
+   zu den Schichten (schwach). Ohne Last zählt die Festigkeit nicht. Die Annahme „Last senkrecht zur Bohrungsfläche“ bei Halterungen setzt die Oberfläche (3.6b), der Kern bekommt nur `L`.
+2. **Mehrere Körper (Haltepunkt 2):** je Körper ein Lauf (Vorschlag je gewähltem Körper), wie beim Druckcheck.
+3. **Kandidaten:** die gegenwärtige Lage, die 5 übrigen Hauptrichtungen und die 10 größten ebenen Flächen (Fläche ≥ 4 mm² und ≥ 0,5 % der Oberfläche; Normalen
+   innerhalb 0,3°, Ebene innerhalb 0,05 mm zusammengefasst); gleiche Richtungen (< 1°) nur einmal.
+4. **Bewertung** (höher ist besser): `−3·Überhanganteil + 1,5·Auflage/größte Auflage − 0,5·(Höhe−min)/(max−min) − 2,5·|L·hoch|`. Überhang = nach unten
+   gerichtete Fläche über der Grenze (Profil, 45°), die nicht flach auf dem Bett liegt; Brücken zählen als Überhang (brauchen Stützen). Gewichte sind Konstanten in
+   `orientation.cpp`: Überhang entscheidet, ob der Druck gelingt, dann Last, Auflage, Höhe.
+5. **Gründe** gegen die gegenwärtige Lage: `lessOverhang` (Anteil um ≥ 2 Punkte kleiner), `stronger` (|L·hoch| um ≥ 0,2 kleiner), `bigBase` (≥ 1,5-fache
+   Auflage), `lower` (≤ 0,8-fache Höhe). Die Oberfläche zeigt die Top 3 ohne die gegenwärtige Lage und nur, wenn sie besser ist als diese.
+6. Ergebnis je Kandidat: `down` (Richtung, die nach unten zeigt), 3×3-Drehung, `lift` (mm, danach liegt der tiefste Punkt auf dem Bett). Die Euler-Winkel
+   für das Rezept (ADR-0010) rechnet 3.6b.
 1. **Festigkeit:** Empfehlung einfache, erklärbare Heuristik: Der Nutzer gibt optional die **Lastrichtung** an (Pfeil an einer Fläche: „hier hängt
    etwas dran“); ohne Angabe nimmt das Programm bei Halterungen (Körper mit Bohrungen in einer Fläche) an, dass die Last senkrecht zur
    Bohrungsfläche wirkt. Bewertung: Schichten sollen nicht senkrecht zur Biegespannung liegen → Lage, in der die Biegekante parallel zu den

@@ -61,6 +61,11 @@ Gebaut (Schritte 1, 3–7):
 - `check_messages.py` prüft zusätzlich jeden `GeometryErrorCode`, jeden `HelpReason` und dass das rohe `detail` nur in `problemReport` vorkommt.
 - Tests: `tests/unit/ui/test_messages.cpp`.
 
+## Stand 2026-12-03 (AP-2.14b)
+- Neue Ein-Klick-Aktion **„Halben Wert probieren“** (`halveValue`, `DocumentModel::halveValue`, ein Undo-Schritt) für Abrunden, Abschrägen, Aushöhlen und die Flächenschritte (ziehen, versetzen, kippen, strecken, Schräge), wenn der Fehler keinen größten Wert nennt (sonst bleibt „Größtmöglichen Wert verwenden“). Sie halbiert den ersten Größenwert des Schritts (Radius, Wand, Abstand, sonst den ersten Wert).
+- Eigene Texte für „Ergebnis nicht sauber“ und „geht mit diesen Werten nicht“ bei Abrunden, Abschrägen, Aushöhlen und Flächenschritten, mit dem Rat (kleinerer Wert, weniger Kanten, andere Fläche); „Aushöhlen nicht sicher“ und „Wand dicker als der Körper“ (mit größtmöglichem Wert) bestanden schon.
+- Die Meldungskarte nennt nirgends einen rohen Kernel-Text (Test aus 2.14 bleibt); `check_messages` grün.
+
 Offen (braucht Erzeuger):
 - **Karte an der Stelle in 3D:** seit AP-2.5 gebaut (`ProblemPlaceLayer.qml`, roter Ring und Karte an `where` für den gewählten Schritt). Noch offen: die betroffenen Kanten/Flächen (`elements`) rot im Netz hervorheben.
 - **Pflichtfälle aus „Bekannte Problemfälle“:** „Radius zu groß“ ist mit AP-2.5 da (Zahl + „Größtmöglichen Wert verwenden“). Offen: fast bündig, Spalt, Aushöhlen, Kante-zu-Kante. Die Codes setzen AP-2.4/2.6 beim Bau ihrer Werkzeuge (`numbers.maxValue`, neue `FeatureIssueCode`); der Katalog und `check_messages.py` zwingen dann zu Text. `Verbinden` und `Anderes Verfahren versuchen` sind erst dann möglich.

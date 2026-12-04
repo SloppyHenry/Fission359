@@ -284,6 +284,9 @@ QtObject {
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
         }
+        if (halvable(problem, step)) {
+            extra.push("halveValue")
+        }
         if (isFault(problem)) {
             extra.push("copyDetails")
         }
@@ -293,8 +296,21 @@ QtObject {
         }))
     }
 
+    /// A rounding, bevel, hollow or face step that failed without naming a largest value: half
+    /// the size is worth a try with one click.
+    function halvable(problem, step) {
+        if (!problem || !step || (problem.numbers && problem.numbers.maxValue !== undefined)) {
+            return false
+        }
+        const sizeSteps = ["fillet", "chamfer", "shell", "pushFace", "offsetFaces", "tiltFace", "stretch", "draft"]
+        return sizeSteps.indexOf(step.type) >= 0
+                && (problem.code === "kernelRejected" || problem.code === "kernelResultInvalid")
+                && problem.field !== "position" && problem.field !== "neutral" && problem.field !== "plane"
+    }
+
     function actionLabel(id, largest) {
         switch (id) {
+        case "halveValue": return qsTr("Try half the value")
         case "editValue": return qsTr("Change value")
         case "pickAgain": return qsTr("Choose again")
         case "useMaximum": return qsTr("Use the largest value (%1 mm)").arg(mm(Math.floor(largest * 100) / 100))
@@ -461,6 +477,7 @@ QtObject {
             }
             switch (problem.field) {
             case "text": return qsTr("Type some text.")
+            case "endRadius": return qsTr("The end radius cannot be negative. 0 means: the radius stays the same all along.")
             case "cornerRadius": return qsTr("The corners are too round for this size.")
             case "sides":
             case "points": return qsTr("Use a whole number from 3 to 64.")
@@ -558,6 +575,10 @@ QtObject {
             if (problem.field === "edges") {
                 return qsTr("A taken-over edge is no straight line, circle or arc seen from straight above any more, so the sketch cannot follow it exactly. Undo the change to the body, or open the sketch and let go of the link.")
             }
+            if (step && (step.type === "fillet" || step.type === "chamfer")) {
+                return qsTr("The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.")
+                    .arg(step.type === "fillet" ? qsTr("rounded") : qsTr("beveled"))
+            }
             return qsTr("The shape cannot be built with these values. Try changing a value a little.")
         case "referenceNeedsHelp": {
             if (problem.field === "datum") {
@@ -578,6 +599,17 @@ QtObject {
         case "combineNoOverlap":
             return qsTr("A cutter does not touch the body, so nothing is cut out. Move it onto the body.")
         case "kernelResultInvalid":
+            if (step && (step.type === "fillet" || step.type === "chamfer")) {
+                return step.type === "fillet"
+                    ? qsTr("This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.")
+                    : qsTr("This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.")
+            }
+            if (step && step.type === "shell") {
+                return qsTr("Hollowing gave no clean shape. Try a thinner wall or leave other faces open.")
+            }
+            if (step && ["pushFace", "offsetFaces", "tiltFace", "stretch"].indexOf(step.type) >= 0) {
+                return qsTr("Moving the face gave no clean shape. Try a smaller value, or choose another face.")
+            }
             if (step && step.type === "combine") {
                 return qsTr("These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.")
             }

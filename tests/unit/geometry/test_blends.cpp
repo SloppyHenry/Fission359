@@ -226,3 +226,50 @@ TEST_CASE("blend: all twelve edges of a cube, rounded or bevelled, stay valid an
         CHECK(roles.size() == 26);
     }
 }
+
+TEST_CASE("blend: a variable radius takes the volume of its linear change",
+          "[geometry][blend][golden]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid cube = kernel->makeBox(20, 20, 20, {0, 0, 0}, 0.0);
+    const geo::BlendEdge edge = verticalEdgeAtOrigin(*kernel, cube);
+
+    geo::BlendSpec spec{geo::BlendKind::round, 1.0, 0.0};
+    spec.endSize = 4.0;
+    const geo::NamedSolid made = kernel->blendEdges(cube, {edge}, spec, "F2/fillet/round");
+    const geo::SolidReport report = kernel->measure(made.solid);
+    CHECK(report.valid);
+    CHECK(report.faces == 7);
+    // The removed strip has the area (1 - pi/4) r(z)^2 at every height; r goes from 1 to 4 (or
+    // from 4 to 1, the sum is the same) along 20 mm: the integral of r^2 is L (a^2 + ab + b^2) / 3.
+    const double removed = (1.0 - kPi / 4.0) * 20.0 * (1.0 + 4.0 + 16.0) / 3.0;
+    CHECK(report.volume == Approx(8000.0 - removed).epsilon(5e-3));
+    // The faces keep their names, the new one belongs to the edge.
+    std::set<std::string> roles;
+    for (const geo::NamedFace& face : made.faces) {
+        roles.insert(face.role);
+    }
+    CHECK(roles.size() == 7);
+    CHECK(roles.count("F2/fillet/round[origin]") == 1);
+}
+
+TEST_CASE("blend: a variable radius with the same ends is the constant radius",
+          "[geometry][blend]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid cube = kernel->makeBox(20, 20, 20, {0, 0, 0}, 0.0);
+    const geo::BlendEdge edge = verticalEdgeAtOrigin(*kernel, cube);
+    geo::BlendSpec spec{geo::BlendKind::round, 3.0, 0.0};
+    spec.endSize = 3.0;
+    const geo::NamedSolid made = kernel->blendEdges(cube, {edge}, spec, "F2/fillet/round");
+    CHECK(kernel->measure(made.solid).volume ==
+          Approx(8000.0 - 9.0 * (1.0 - kPi / 4.0) * 20.0).epsilon(1e-6));
+}
+
+TEST_CASE("blend: only a rounding can have an end radius", "[geometry][blend]") {
+    const auto kernel = geo::occt::makeKernel();
+    const geo::NamedSolid cube = kernel->makeBox(20, 20, 20, {0, 0, 0}, 0.0);
+    const geo::BlendEdge edge = verticalEdgeAtOrigin(*kernel, cube);
+    geo::BlendSpec bevel{geo::BlendKind::chamfer, 2.0, 0.0};
+    bevel.endSize = 3.0;
+    CHECK_THROWS_AS(kernel->blendEdges(cube, {edge}, bevel, "F2/chamfer/bevel"),
+                    geo::GeometryError);
+}

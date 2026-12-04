@@ -13,6 +13,22 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 ## Vorher lesen
 `docs/03-architektur.md` §7, §8 (nanosvg, stb_image), Backlog B-17 (Nachzeichnen in Skizzen: verwandt, nicht hier).
 
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | Größe |
+|---|---|---|
+| **a** | SVG → Skizze (Béziers → Splines/Linien/Bögen, Zielbreite, Einheiten), Import-Karte | M |
+| **b** | DXF-Leser (LINE, ARC, CIRCLE, LWPOLYLINE, SPLINE) | S |
+| **c** | Bild nachzeichnen: Otsu, Schwelle, Marching Squares, Glättung, Kurven-Anpassung; Vergleich mit potrace an 10 Bildern (Bericht, Entscheidung per ADR) | M |
+| **d** | Ausstechform-Generator `cookieCutter`, Meldungen, Zeit-Ablauf < 2 min | M |
+
+## Festlegungen (2026-12-03)
+1. **Haltepunkt 1 entschieden:** eigene Umsetzung; potrace wird **nur offline als Vergleichsmaß** benutzt (nicht eingebunden, nicht ausgeliefert). Gleichwertig heißt: mittlere
+   Flächenabweichung der Konturen ≤ 2 % und höchstens 1,5-fache Zahl an Stützpunkten. Wird das verfehlt, kommt ein ADR „potrace einbinden“ mit Lizenzprüfung (GPL-2.0-or-later ist kompatibel).
+2. **Haltepunkt 2 bestätigt, mit Düsenbindung:** Schneide `max(1,0 mm; 2 × Düse)`, Höhe 12 mm, Griffkante 6 mm breit und 2 mm hoch; alle Werte stehen im Rezept und sind änderbar.
+3. Import-Karte ohne Dialog: Zielbreite als Zahlenfeld (Höhe folgt dem Seitenverhältnis); der Regler „Schwelle“ zeigt die Kontur live.
+4. Skizzen aus SVG/DXF/Bild sind gewöhnliche Skizzen (Regeln, Maße, Bereiche funktionieren); die Quelle wird als Asset gespeichert, damit „Neu nachzeichnen“ möglich bleibt.
+5. Fotos (Kinderzeichnung): vor der Schwelle Graustufen und Hintergrundausgleich (großes Weichzeichnen abziehen), damit Schatten nicht zur Kontur werden.
+
 ## Haltepunkte
 1. **potrace** (GPL-2.0-or-later, kompatibel) einbinden **oder** eigene Umsetzung (Schwelle, Marching Squares, Kurvenglättung)? Phasendatei verlangt
    Entscheidung nach Qualitätsvergleich: beides an 10 Testbildern vergleichen (Bilder + Ergebnisse in den PR), dann ADR. Empfehlung vorab: eigene
