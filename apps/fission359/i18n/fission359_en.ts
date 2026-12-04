@@ -115,6 +115,14 @@
         <source>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</source>
         <translation>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</translation>
     </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</translation>
+    </message>
 </context>
 <context>
     <name>ColorField</name>
@@ -378,6 +386,18 @@
     <message>
         <source>Named measures</source>
         <translation>Named measures</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</translation>
+    </message>
+    <message>
+        <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
+        <translation>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</translation>
     </message>
     <message>
         <source>Print check</source>
@@ -1340,6 +1360,18 @@
     <message>
         <source>Without print bed and grid</source>
         <translation>Without print bed and grid</translation>
+    </message>
+    <message>
+        <source>Change colour at a height</source>
+        <translation>Change colour at a height</translation>
+    </message>
+    <message>
+        <source>From height</source>
+        <translation>From height</translation>
+    </message>
+    <message>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
     </message>
     <message>
         <source>Show the mesh in the view</source>
@@ -2696,6 +2728,10 @@
         <translation>Print check</translation>
     </message>
     <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Fit</translation>
     </message>
@@ -2863,6 +2899,10 @@
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
     </message>
     <message>
+        <source>There is nothing to turn: no body is shown.</source>
+        <translation>There is nothing to turn: no body is shown.</translation>
+    </message>
+    <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>There is nothing to check: no body is shown.</translation>
     </message>
@@ -2957,6 +2997,10 @@
     <message>
         <source>%1 laid on a face</source>
         <translation>%1 laid on a face</translation>
+    </message>
+    <message>
+        <source>%1 turned for printing</source>
+        <translation>%1 turned for printing</translation>
     </message>
     <message>
         <source>%1 split in two</source>
@@ -4424,6 +4468,69 @@
     <message>
         <source>Save as named measure</source>
         <translation>Save as named measure</translation>
+    </message>
+</context>
+<context>
+    <name>OrientationCard</name>
+    <message>
+        <source>Less overhang: %1 % instead of %2 %</source>
+        <translation>Less overhang: %1 % instead of %2 %</translation>
+    </message>
+    <message>
+        <source>Bigger base: %1 mm² instead of %2 mm²</source>
+        <translation>Bigger base: %1 mm² instead of %2 mm²</translation>
+    </message>
+    <message>
+        <source>Stronger: the layers lie along the load, not across it.</source>
+        <translation>Stronger: the layers lie along the load, not across it.</translation>
+    </message>
+    <message>
+        <source>Lower: %1 mm instead of %2 mm</source>
+        <translation>Lower: %1 mm instead of %2 mm</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Better ways to lay the body on the bed. Nothing changes until you press the button.</source>
+        <translation>Better ways to lay the body on the bed. Nothing changes until you press the button.</translation>
+    </message>
+    <message>
+        <source>Looking for better positions…</source>
+        <translation>Looking for better positions…</translation>
+    </message>
+    <message>
+        <source>It lies well as it is: none of the other positions is clearly better.</source>
+        <translation>It lies well as it is: none of the other positions is clearly better.</translation>
+    </message>
+    <message>
+        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
+        <translation>This body cannot be turned here. Turn the step it is made from instead.</translation>
+    </message>
+    <message>
+        <source>Lay it this way</source>
+        <translation>Lay it this way</translation>
+    </message>
+    <message>
+        <source>A load is set: the layers should run along it.</source>
+        <translation>A load is set: the layers should run along it.</translation>
+    </message>
+    <message>
+        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
+        <translation>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</translation>
+    </message>
+    <message>
+        <source>A load hangs on this face</source>
+        <translation>A load hangs on this face</translation>
+    </message>
+    <message>
+        <source>No load</source>
+        <translation>No load</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>

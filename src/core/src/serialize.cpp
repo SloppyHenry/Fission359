@@ -136,11 +136,18 @@ Json sketchJson(const SketchData& sketch) {
                             {"expression", measure.value.expression},
                             {"lastValue", measure.lastValue}});
     }
-    return {{"elements", std::move(elements)},
-            {"lastNumber", std::move(lastNumber)},
-            {"rules", std::move(rules)},
-            {"measures", std::move(measures)},
-            {"lastRuleNumber", sketch.lastRuleNumber}};
+    Json made = {{"elements", std::move(elements)},
+                 {"lastNumber", std::move(lastNumber)},
+                 {"rules", std::move(rules)},
+                 {"measures", std::move(measures)},
+                 {"lastRuleNumber", sketch.lastRuleNumber}};
+    if (sketch.kaleidoscope) { // only a sketch with the mode on has the field (format 7)
+        made["kaleidoscope"] = {{"n", sketch.kaleidoscope->n},
+                                {"mirror", sketch.kaleidoscope->mirror},
+                                {"centre", Json::array({sketch.kaleidoscope->centre.u,
+                                                        sketch.kaleidoscope->centre.v})}};
+    }
+    return made;
 }
 
 Json featureJson(const Feature& feature) {
@@ -489,6 +496,23 @@ SketchData sketchFrom(const Json& json, const std::string& path, Problems& probl
         sketch.measures.push_back(std::move(measure));
     }
     sketch.lastRuleNumber = reader.integer("lastRuleNumber");
+    if (const Json* mode = reader.optionalField("kaleidoscope")) {
+        ObjectReader item(*mode, reader.path("kaleidoscope"), problems);
+        SketchKaleidoscope made;
+        made.n = item.integer("n");
+        made.mirror = item.flag("mirror");
+        const Json& centre = item.array("centre");
+        if (centre.size() != 2 || !centre[0].is_number() || !centre[1].is_number()) {
+            fail(LoadProblemCode::wrongType, item.path("centre"));
+        } else {
+            made.centre = {centre[0].get<double>(), centre[1].get<double>()};
+        }
+        item.finish();
+        if (!kaleidoscopeUsable(made)) {
+            fail(LoadProblemCode::inconsistent, reader.path("kaleidoscope"));
+        }
+        sketch.kaleidoscope = made;
+    }
     reader.finish();
     if (!sketch.consistent()) { // repeated ids, a counter behind an id, unusable points
         fail(LoadProblemCode::inconsistent, path);
@@ -768,6 +792,8 @@ LoadResult fromJson(std::string_view text) {
     // Version 4 -> 5 (AP-2.2): a sketch carries `measures` next to `rules`; a sketch that has
     // `rules` but no `measures` gets an empty list.
     // Version 5 -> 6 (AP-3.1): the settings may carry `printerId`; a missing field means none.
+    // Version 6 -> 7 (AP-4.9a): a sketch may carry `kaleidoscope` ({n, mirror, centre}); a
+    // missing field means the mode is off, so there is nothing to rewrite.
     static const MigrationTable builtIn = {
         {1,
          [](Json& root) {
@@ -803,9 +829,10 @@ LoadResult fromJson(std::string_view text) {
              }
          }},
         {5, [](Json&) {}},
-        // Version 7 only adds the step type `importMesh` (free-form bodies, AP-4.1b1); nothing to
+        {6, [](Json&) {}},
+        // Version 8 only adds the step type `importMesh` (free-form bodies, AP-4.1b1); nothing to
         // rewrite in older files.
-        {6, [](Json&) {}}};
+        {7, [](Json&) {}}};
     return read(text, builtIn, currentFormatVersion);
 }
 

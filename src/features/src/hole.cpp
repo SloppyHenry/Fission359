@@ -94,7 +94,22 @@ public:
                 {"nutDepth", QuantityKind::length, "0"},
                 // What the printer takes away from a hole (AP-2.7f): added to the diameter, the
                 // head diameter and the nut width. 0 = the table sizes as they are.
-                {"correction", QuantityKind::length, "0"}};
+                {"correction", QuantityKind::length, "0"},
+                // Where the grips stand (AP-2.7g): the middle of the face (u = v = 0), the way
+                // out of the body and the two ways along the face. Set when the step is made, not
+                // shown (all 0 = no grips).
+                {"anchorX", QuantityKind::length, "0"},
+                {"anchorY", QuantityKind::length, "0"},
+                {"anchorZ", QuantityKind::length, "0"},
+                {"anchorDx", QuantityKind::plain, "0"},
+                {"anchorDy", QuantityKind::plain, "0"},
+                {"anchorDz", QuantityKind::plain, "0"},
+                {"anchorUx", QuantityKind::plain, "0"},
+                {"anchorUy", QuantityKind::plain, "0"},
+                {"anchorUz", QuantityKind::plain, "0"},
+                {"anchorVx", QuantityKind::plain, "0"},
+                {"anchorVy", QuantityKind::plain, "0"},
+                {"anchorVz", QuantityKind::plain, "0"}};
     }
 
     std::vector<TextFieldSpec> texts() const override { return {{"kind", "plain"}}; }
@@ -160,8 +175,44 @@ public:
     }
 
     bool passesOnNames() const override { return true; }
-    // The place and the sizes are typed in the panel, there is no single place for a grip.
-    std::vector<HandleSpec> handles(const ResolvedParams&) const override { return {}; }
+    // A ring of grips for the diameter around the hole and an arrow for the depth at its bottom
+    // (UX 2.2). They stand where the hole was put; without that place there are none.
+    std::vector<HandleSpec> handles(const ResolvedParams& params) const override {
+        const auto vector = [&](const char* x, const char* y, const char* z) {
+            return geo::Point3d{valueOf(params, x), valueOf(params, y), valueOf(params, z)};
+        };
+        const geo::Point3d out = vector("anchorDx", "anchorDy", "anchorDz");
+        if (std::hypot(out.x, out.y, out.z) < 1e-9) {
+            return {};
+        }
+        const geo::Point3d from = vector("anchorX", "anchorY", "anchorZ");
+        const geo::Point3d along = vector("anchorUx", "anchorUy", "anchorUz");
+        const geo::Point3d across = vector("anchorVx", "anchorVy", "anchorVz");
+        const double u = valueOf(params, "u");
+        const double v = valueOf(params, "v");
+        const geo::Point3d centre{from.x + u * along.x + v * across.x,
+                                  from.y + u * along.y + v * across.y,
+                                  from.z + u * along.z + v * across.z};
+        const double depth = valueOf(params, "depth");
+        const double radius = 0.5 * (valueOf(params, "diameter") + valueOf(params, "correction"));
+        std::vector<HandleSpec> grips;
+        // The hole goes into the body: the arrow points that way and stands on the bottom.
+        grips.push_back(makeHandle(
+            "depth", HandleKind::distance,
+            {centre.x - depth * out.x, centre.y - depth * out.y, centre.z - depth * out.z},
+            {-out.x, -out.y, -out.z}, depth));
+        for (const geo::Point3d& way : {along, across}) {
+            for (const double side : {1.0, -1.0}) {
+                // The edge of the hole moves half as far as the diameter grows.
+                grips.push_back(
+                    makeHandle("diameter", HandleKind::distance,
+                               {centre.x + side * radius * way.x, centre.y + side * radius * way.y,
+                                centre.z + side * radius * way.z},
+                               {side * way.x, side * way.y, side * way.z}, radius, 0.5));
+            }
+        }
+        return grips;
+    }
     // `u` and `v` place the hole, they are no sizes of it.
     std::vector<std::string> sizeParameters() const override {
         return {"diameter", "depth", "headDiameter", "headDepth", "nutWidth", "nutDepth"};

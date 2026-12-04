@@ -450,6 +450,13 @@ public:
     /// there): the same turn and foot as when it is put down there.
     bool seatBodyOnFace(const QString& bodyId, const geo::Point3d& point,
                         const geo::Point3d& normal);
+    /// Turns an existing body for printing (AP-3.6b): the turn `rotation` (row-major 3x3, as the
+    /// print orientation suggestion gives it) is put on top of the turn the step has, the body
+    /// turns about the middle of its box and is then lowered or lifted so that its lowest point
+    /// touches the bed (`down` and `lift` are the suggestion's). x and y stay. One undo step; only
+    /// the values rotX, rotY, rotZ and z change. False when the step cannot turn.
+    bool orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
+                    const std::array<double, 3>& down, double lift);
     /// Copies the bodies for pasting. Only bodies of steps that work on nothing (shapes and
     /// lettering) can be copied; false (the clipboard stays as it was) if one cannot.
     Q_INVOKABLE bool copyBodies(const QStringList& bodyIds);
@@ -970,6 +977,9 @@ private:
     QVariantList buildStepHandles() const;
     /// The arc grip for the angle of a draft step, placed on the first face it tilts.
     QVariantList draftHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
+    /// face, rising the way a growing angle takes the face.
+    QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);

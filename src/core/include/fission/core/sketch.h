@@ -182,8 +182,26 @@ std::optional<geo::SketchMeasureKind> sketchMeasureKindFromWord(std::string_view
 
 /// The content of a `sketch` step beyond its plane (the plane is in the step's values, words and
 /// references, see ADR-0013).
+/// Radial symmetry of a sketch (AP-4.9, "Kaleidoskop"): what is drawn in the first segment is
+/// copied round `centre` into the others. The copies are derived (`kaleidoscopeCopies`), never
+/// stored. `n` segments (2 to 32); `mirror` doubles them: every segment is also mirrored at the
+/// line through `centre` along the u axis of the sketch (and, turned, at the others).
+struct SketchKaleidoscope {
+    int n = 6;
+    bool mirror = false;
+    SketchPoint centre; ///< In plane coordinates; default the origin of the sketch.
+
+    bool operator==(const SketchKaleidoscope&) const = default;
+};
+inline constexpr int kaleidoscopeMinN = 2;
+inline constexpr int kaleidoscopeMaxN = 32;
+/// n a whole number from 2 to 32 and a finite centre.
+bool kaleidoscopeUsable(const SketchKaleidoscope& value) noexcept;
+
 struct SketchData {
     std::vector<SketchElement> elements;
+    /// Set while the kaleidoscope mode is on; absent otherwise (older files have none).
+    std::optional<SketchKaleidoscope> kaleidoscope;
     /// The number each kind of id got last, indexed by `SketchElementKind`. Removing an element
     /// never frees its number.
     std::array<int, sketchElementKindCount> lastNumber{};

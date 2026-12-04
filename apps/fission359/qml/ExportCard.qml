@@ -19,6 +19,10 @@ Float {
     property string purpose: "print"
     property bool imageNoBed: false
     property bool preview: false
+    // A change of filament at a height for printers with one nozzle (AP-3.4d); 0 = none.
+    property real changeHeight: 0
+    property string changeColor: "#e5534b"
+    readonly property bool canChangeColor: format === "3mf"
     property real chordMm: 0.01
     property real angleDegrees: 5.0
 
@@ -138,6 +142,43 @@ Float {
             text: qsTr("Without print bed and grid")
             checked: root.imageNoBed
             onToggled: root.imageNoBed = checked
+        }
+
+        Txt {
+            visible: root.canChangeColor
+            text: qsTr("Change colour at a height")
+            font.pixelSize: Theme.fontSizeSmall
+        }
+
+        NumberField {
+            visible: root.canChangeColor
+            width: parent.width
+            label: qsTr("From height")
+            kind: "length"
+            decimals: 2
+            value: root.changeHeight
+            onTextCommitted: text => {
+                const typed = Numbers.evaluate(text, "length")
+                if (!isNaN(typed) && typed >= 0) {
+                    root.changeHeight = typed
+                }
+            }
+        }
+
+        ColorField {
+            visible: root.canChangeColor && root.changeHeight > 0
+            current: root.changeColor
+            onChosen: color => root.changeColor = color
+        }
+
+        Txt {
+            visible: root.canChangeColor
+            width: parent.width
+            text: qsTr("0 means no change. Slicers show the change at the nearest layer.")
+            color: Theme.fg3
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
         }
 
         Toggle {

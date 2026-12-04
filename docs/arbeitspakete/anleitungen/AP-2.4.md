@@ -82,10 +82,13 @@ Gebaut (alle Teile a–e im Kern, als Schritt, mit Befehl und Tests):
 - Ankerzahlen werden als einfache Ziffern geschrieben (kein `1e-15`): das Zahlenfeld liest keinen Exponenten, der Schritt schlug sonst mit „parameterInvalid“ fehl. Gilt auch für Abrunden/Abschrägen. Andere Stellen in `document_model.cpp` schreiben noch mit `'g', 12`; prüfen, ob dort derselbe Fehler möglich ist.
 - Tests: `tests/unit/geometry/test_faces.cpp`, `test_stretch.cpp`, `tests/unit/features/test_push_face.cpp`, `test_face_ops.cpp`, `tests/unit/ui/test_push_face_ui.cpp`, Namens-Szenarien in `tests/unit/naming/test_scenarios.cpp` (Ziehen und Strecken behalten alle Namen).
 
+## Stand 2026-12-03 (AP-2.4f, Bogen-Griff und Körper ohne Verlauf)
+- **Bogen-Griff für „Fläche kippen“:** dieselbe Griffart wie bei der Schräge (`DocumentModel::tiltHandles`): Mitte auf dem Gelenk, Null längs der Fläche, der Punkt sitzt an der Oberkante der Fläche (Radius = doppelter Abstand der Flächenmitte vom Gelenk) und steigt in die Richtung Achse × Nullrichtung, in die ein wachsender Winkel die Fläche bewegt. Ganze Grad, Umschalt frei, bis ±44° (wie die Schräge), Tippen ersetzt Ziehen. Test: Punkt liegt auf der gekippten Fläche, Ziehen von 10° auf 20° (ein Schritt).
+- **Körper ohne Verlauf (Kriterium 1):** ein STEP-Körper aus dem Import (`block-with-hole.step`): Fläche ziehen (Körper wächst, bleibt gültig, höchstens Fläche × Abstand), Lochwand entfernen (Ergebnis ist der volle Quader, Volumen nach Formel); Test in `tests/unit/features/test_import.cpp`.
+
 Offen:
-- **Griff zum Drehen:** der Winkel von „Fläche kippen“ wird in der Leiste getippt; ein Bogen-Griff (neue Griffart) fehlt (Regel 1).
 - **Gesten:** der Pfeil legt den Schritt per Klick an, ein einziger Zug aus dem Pfeil heraus ist nicht gebaut. Die Schnittebene des Streckens hat einen Griff, aber keine eigene Darstellung als Ebene in der Ansicht (nur der Punkt).
 - **Fälle, die der Kern ablehnt:** schräge Nachbarflächen beim Ziehen und Kippen (die Wand müsste mitgestreckt werden), Teilstücke einer Zylinderwand, Kugel, Kegel und Freiformflächen. Heute kommt dann eine Meldung, nie ein falsches Ergebnis.
 - **Entfernen:** „Merkmal erkennen“ ist eine Heuristik (gekrümmte Nachbarn, Sackloch-Boden); lange Rundungsketten und Fasen mit ebenen Flächen sind nicht erkannt, man wählt sie von Hand.
-- Akzeptanzkriterium 1 mit einem Körper ohne Verlauf (wartet auf AP-2.13 oder ein `importedSolid`-Testfeature), Fenster-Test der Griffe und des Pfeils (am Mac nur von Hand), Streckenfall mit Text im Körper.
+- Fenster-Test der Griffe und des Pfeils (am Mac nur von Hand), Streckenfall mit Text im Körper.
 - Eigener Meldungstext für „diese Fläche lässt sich nicht ziehen“ beim Anlegen (heute ein Hinweis beim Befehl).

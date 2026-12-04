@@ -12,6 +12,8 @@ Float {
     signal measureToggled
     property bool printChecking: false
     signal printCheckToggled
+    property bool orienting: false
+    signal orientationToggled
 
     width: row.implicitWidth + 16
     height: row.implicitHeight + 16
@@ -42,6 +44,16 @@ Float {
             tipTitle: qsTr("Print check")
             tipText: qsTr("Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.")
             onClicked: root.printCheckToggled()
+        }
+
+        ToolButton3D {
+            width: 150
+            text: qsTr("Print orientation")
+            iconName: "check"
+            active: root.orienting
+            tipTitle: qsTr("Print orientation")
+            tipText: qsTr("Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.")
+            onClicked: root.orientationToggled()
         }
     }
 }

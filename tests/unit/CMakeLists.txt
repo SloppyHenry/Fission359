@@ -13,6 +13,7 @@ set(_core_tests
   core/test_recompute.cpp
   core/test_history.cpp
   core/test_sketch.cpp
+  core/test_kaleidoscope.cpp
   core/test_sketch_solve.cpp
   core/test_selection.cpp
   core/test_scaling.cpp
@@ -116,6 +117,7 @@ set(_app_tests
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
   ui/test_print_check_controller.cpp
+  ui/test_orientation_controller.cpp
   ui/test_measures_model.cpp
   ui/test_selection_controller.cpp
   ui/test_sketch_mode.cpp
