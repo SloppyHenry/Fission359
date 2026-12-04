@@ -51,7 +51,7 @@
 ---
 
 ### AP-3.4 Farben und Mehrfarbdruck
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (3MF mit Filament je Objekt, Farbwechsel nach Höhe; offen: Farbe je Fläche, Profil-Palette, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.4.md](anleitungen/AP-3.4.md)
 
 **Umfang:**
@@ -66,7 +66,7 @@
 ---
 
 ### AP-3.5 „Im Slicer öffnen“
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-3.4
+**Status:** in Arbeit (Erkennung, Start, Knopf in der Export-Karte; offen: Prüfung in echten Slicern, Untermenü) · **Größe:** S · **Abhängigkeiten:** AP-3.4
 **Bauanleitung:** [anleitungen/AP-3.5.md](anleitungen/AP-3.5.md)
 
 **Umfang:**

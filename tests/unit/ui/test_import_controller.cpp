@@ -15,6 +15,7 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <cmath>
 #include <memory>
 
 #include "fission/geo/occt/kernel.h"
@@ -252,4 +253,84 @@ TEST_CASE("export: the outline of a flat face, and a refusal for a round one", "
     CHECK_FALSE(session.exporter.startOutline(QStringLiteral("svg"), box, 0,
                                               QUrl::fromLocalFile(folder.filePath("no.svg"))));
     CHECK(session.exportCode == QStringLiteral("nothing"));
+}
+
+TEST_CASE("import: an SVG becomes a sketch at the chosen width, in one step", "[import-ui][svg]") {
+    application();
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("circle.svg"));
+    {
+        QFile file(path);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write("<svg xmlns='http://www.w3.org/2000/svg' width='50mm' height='50mm' "
+                   "viewBox='0 0 50 50'><circle cx='25' cy='25' r='25'/></svg>");
+    }
+    Session session;
+    double naturalWidth = 0.0;
+    QObject::connect(&session.importer, &ImportController::svgReady, &session.importer,
+                     [&](const QString&, double width, double) { naturalWidth = width; });
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    CHECK(naturalWidth == Approx(50.0).margin(0.1));
+    CHECK(session.steps() == 0); // nothing changes before the person says "Import"
+
+    REQUIRE(session.importer.importSvg(80.0));
+    CHECK(session.code.isEmpty());
+    REQUIRE(session.steps() == 1);
+    const auto& step = session.model.document().features().front();
+    CHECK(step.type == "sketch");
+    REQUIRE(step.sketch.has_value());
+    REQUIRE(step.sketch->elements.size() == 1);
+    const auto& circle = step.sketch->elements.front();
+    CHECK(std::hypot(circle.points[1].u - circle.points[0].u,
+                     circle.points[1].v - circle.points[0].v) == Approx(40.0).margin(0.05));
+    CHECK(session.model.document().usedAssetNames().size() == 1);
+
+    REQUIRE(session.model.undo());
+    CHECK(session.steps() == 0);
+    CHECK(session.model.document().assets().empty());
+    REQUIRE(session.model.redo());
+    CHECK(session.steps() == 1);
+}
+
+TEST_CASE("import: a broken SVG changes nothing", "[import-ui][svg]") {
+    application();
+    QTemporaryDir folder;
+    const QString path = folder.filePath(QStringLiteral("broken.svg"));
+    {
+        QFile file(path);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write("this is not a drawing");
+    }
+    Session session;
+    session.importer.importFrom(QUrl::fromLocalFile(path));
+    CHECK(session.code == QStringLiteral("unreadable"));
+    CHECK(session.steps() == 0);
+    CHECK_FALSE(session.importer.importSvg(10.0));
+}
+
+TEST_CASE("import: a DXF becomes a sketch at the chosen width, in one step", "[import-ui][dxf]") {
+    application();
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("square.dxf"));
+    {
+        QFile file(path);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write("0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n10\n0\n20\n0\n40\n10\n0\nENDSEC\n0\nEOF\n");
+    }
+    Session session;
+    double naturalWidth = 0.0;
+    QObject::connect(&session.importer, &ImportController::svgReady, &session.importer,
+                     [&](const QString&, double width, double) { naturalWidth = width; });
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    CHECK(naturalWidth == Approx(20.0).margin(0.05));
+    REQUIRE(session.importer.importSvg(50.0));
+    REQUIRE(session.steps() == 1);
+    const auto& circle = session.model.document().features().front().sketch->elements.front();
+    CHECK(std::hypot(circle.points[1].u - circle.points[0].u,
+                     circle.points[1].v - circle.points[0].v) == Approx(25.0).margin(0.05));
+    REQUIRE(session.model.undo());
+    CHECK(session.steps() == 0);
+    CHECK(session.model.document().assets().empty());
 }

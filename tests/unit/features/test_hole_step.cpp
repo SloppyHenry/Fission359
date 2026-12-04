@@ -155,3 +155,54 @@ TEST_CASE("hole: a correction that is negative or far too big is a problem that 
         CHECK(d.result.state(d.step)->issue->subject == "correction");
     }
 }
+
+TEST_CASE("hole: grips for the depth and the diameter stand where the hole was put",
+          "[holes][handles]") {
+    using fission::core::ResolvedParams;
+    RefWorld world;
+    const fission::core::FeatureType* type = world.registry.find("hole");
+    REQUIRE(type != nullptr);
+    ResolvedParams params;
+    const auto set = [&](const char* name, double value) { params[name] = {value, {}}; };
+    set("diameter", 4.0);
+    set("correction", 0.0);
+    set("depth", 10.0);
+    set("u", 0.0);
+    set("v", 0.0);
+    for (const char* name :
+         {"anchorX", "anchorY", "anchorZ", "anchorDx", "anchorDy", "anchorDz", "anchorUx",
+          "anchorUy", "anchorUz", "anchorVx", "anchorVy", "anchorVz"}) {
+        set(name, 0.0);
+    }
+    // Without a place there are no grips.
+    CHECK(type->handles(params).empty());
+
+    // A hole in the top of a plate (z = 10): out of the body is +z, along the face x and y.
+    set("anchorZ", 10.0);
+    set("anchorDz", 1.0);
+    set("anchorUx", 1.0);
+    set("anchorVy", 1.0);
+    const auto grips = type->handles(params);
+    REQUIRE(grips.size() == 5);
+    // The arrow stands on the bottom (z = 0), points further down, measures the depth.
+    CHECK(grips[0].parameter == "depth");
+    CHECK(grips[0].origin.z == Approx(0.0));
+    CHECK(grips[0].direction.z == Approx(-1.0));
+    CHECK(grips[0].extent == Approx(10.0));
+    // Four grips on the edge of the hole at 2 mm, each moving half as far as the diameter grows.
+    for (std::size_t i = 1; i < grips.size(); ++i) {
+        CHECK(grips[i].parameter == "diameter");
+        CHECK(grips[i].origin.z == Approx(10.0));
+        CHECK(std::hypot(grips[i].origin.x, grips[i].origin.y) == Approx(2.0));
+        CHECK(grips[i].travel == Approx(0.5));
+    }
+
+    // They follow u and v, and the corrected diameter.
+    set("u", 5.0);
+    set("v", -3.0);
+    set("correction", 0.2);
+    const auto moved = type->handles(params);
+    CHECK(moved[0].origin.x == Approx(5.0));
+    CHECK(moved[0].origin.y == Approx(-3.0));
+    CHECK(moved[1].origin.x == Approx(5.0 + 2.1));
+}

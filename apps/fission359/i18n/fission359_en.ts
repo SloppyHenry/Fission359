@@ -115,6 +115,14 @@
         <source>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</source>
         <translation>Checks whether your model can be printed: gaps, thin walls, overhangs and parts that float. Shows where each problem is.</translation>
     </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</translation>
+    </message>
 </context>
 <context>
     <name>ColorField</name>
@@ -344,6 +352,10 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
+        <translation>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</translation>
+    </message>
+    <message>
         <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
         <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
     </message>
@@ -380,6 +392,18 @@
         <translation>Named measures</translation>
     </message>
     <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</source>
+        <translation>Suggests better ways to lay the body on the bed: less overhang, a bigger base, lower, stronger. Nothing changes until you press the button.</translation>
+    </message>
+    <message>
+        <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
+        <translation>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Print check</translation>
     </message>
@@ -412,12 +436,8 @@
         <translation>Import…</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program.</translation>
-    </message>
-    <message>
-        <source>Choose a file; its bodies appear in the project with their colours and names.</source>
-        <translation>Choose a file; its bodies appear in the project with their colours and names.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -430,6 +450,18 @@
     <message>
         <source>Choose the file type and how fine the surface should be.</source>
         <translation>Choose the file type and how fine the surface should be.</translation>
+    </message>
+    <message>
+        <source>Open in slicer</source>
+        <translation>Open in slicer</translation>
+    </message>
+    <message>
+        <source>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</source>
+        <translation>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</translation>
+    </message>
+    <message>
+        <source>Opens the export card; choose Open in slicer there.</source>
+        <translation>Opens the export card; choose Open in slicer there.</translation>
     </message>
     <message>
         <source>Close</source>
@@ -1342,6 +1374,18 @@
         <translation>Without print bed and grid</translation>
     </message>
     <message>
+        <source>Change colour at a height</source>
+        <translation>Change colour at a height</translation>
+    </message>
+    <message>
+        <source>From height</source>
+        <translation>From height</translation>
+    </message>
+    <message>
+        <source>0 means no change. Slicers show the change at the nearest layer.</source>
+        <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
+    </message>
+    <message>
         <source>Show the mesh in the view</source>
         <translation>Show the mesh in the view</translation>
     </message>
@@ -1390,6 +1434,10 @@
         <translation>Export…</translation>
     </message>
     <message>
+        <source>Open in slicer</source>
+        <translation>Open in slicer</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -1419,6 +1467,17 @@
     <message>
         <source>Discard</source>
         <translation>Discard</translation>
+    </message>
+    <message numerus="yes">
+        <source>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</source>
+        <translation>
+            <numerusform>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</numerusform>
+            <numerusform>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Drawing imported as a sketch, %1 × %2 mm.</source>
+        <translation>Drawing imported as a sketch, %1 × %2 mm.</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) imported.</source>
@@ -2314,8 +2373,8 @@
         <translation>Import</translation>
     </message>
     <message>
-        <source>STEP and IGES files (*.step *.stp *.iges *.igs)</source>
-        <translation>STEP and IGES files (*.step *.stp *.iges *.igs)</translation>
+        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
+        <translation>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
     </message>
     <message>
         <source>Export</source>
@@ -2696,6 +2755,10 @@
         <translation>Print check</translation>
     </message>
     <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Fit</translation>
     </message>
@@ -2863,6 +2926,26 @@
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
     </message>
     <message>
+        <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
+        <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
+    </message>
+    <message>
+        <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
+        <translation>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</translation>
+    </message>
+    <message>
+        <source>Opened in the slicer.</source>
+        <translation>Opened in the slicer.</translation>
+    </message>
+    <message>
+        <source>The slicer could not be started. Save the file with Export instead.</source>
+        <translation>The slicer could not be started. Save the file with Export instead.</translation>
+    </message>
+    <message>
+        <source>There is nothing to turn: no body is shown.</source>
+        <translation>There is nothing to turn: no body is shown.</translation>
+    </message>
+    <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>There is nothing to check: no body is shown.</translation>
     </message>
@@ -2957,6 +3040,10 @@
     <message>
         <source>%1 laid on a face</source>
         <translation>%1 laid on a face</translation>
+    </message>
+    <message>
+        <source>%1 turned for printing</source>
+        <translation>%1 turned for printing</translation>
     </message>
     <message>
         <source>%1 split in two</source>
@@ -3726,8 +3813,8 @@
         <translation>This formula cannot be calculated.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP and IGES files.</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP and IGES files.</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</translation>
     </message>
     <message>
         <source>The file could not be read. Is it still there?</source>
@@ -3738,8 +3825,8 @@
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
     </message>
     <message>
-        <source>This file could not be read. Is it a STEP or IGES file that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP or IGES file that is not damaged?</translation>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4416,6 +4503,69 @@
     <message>
         <source>Save as named measure</source>
         <translation>Save as named measure</translation>
+    </message>
+</context>
+<context>
+    <name>OrientationCard</name>
+    <message>
+        <source>Less overhang: %1 % instead of %2 %</source>
+        <translation>Less overhang: %1 % instead of %2 %</translation>
+    </message>
+    <message>
+        <source>Bigger base: %1 mm² instead of %2 mm²</source>
+        <translation>Bigger base: %1 mm² instead of %2 mm²</translation>
+    </message>
+    <message>
+        <source>Stronger: the layers lie along the load, not across it.</source>
+        <translation>Stronger: the layers lie along the load, not across it.</translation>
+    </message>
+    <message>
+        <source>Lower: %1 mm instead of %2 mm</source>
+        <translation>Lower: %1 mm instead of %2 mm</translation>
+    </message>
+    <message>
+        <source>Print orientation</source>
+        <translation>Print orientation</translation>
+    </message>
+    <message>
+        <source>Better ways to lay the body on the bed. Nothing changes until you press the button.</source>
+        <translation>Better ways to lay the body on the bed. Nothing changes until you press the button.</translation>
+    </message>
+    <message>
+        <source>Looking for better positions…</source>
+        <translation>Looking for better positions…</translation>
+    </message>
+    <message>
+        <source>It lies well as it is: none of the other positions is clearly better.</source>
+        <translation>It lies well as it is: none of the other positions is clearly better.</translation>
+    </message>
+    <message>
+        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
+        <translation>This body cannot be turned here. Turn the step it is made from instead.</translation>
+    </message>
+    <message>
+        <source>Lay it this way</source>
+        <translation>Lay it this way</translation>
+    </message>
+    <message>
+        <source>A load is set: the layers should run along it.</source>
+        <translation>A load is set: the layers should run along it.</translation>
+    </message>
+    <message>
+        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
+        <translation>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</translation>
+    </message>
+    <message>
+        <source>A load hangs on this face</source>
+        <translation>A load hangs on this face</translation>
+    </message>
+    <message>
+        <source>No load</source>
+        <translation>No load</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>
@@ -6536,6 +6686,33 @@
     <message>
         <source>Let go of the link</source>
         <translation>Let go of the link</translation>
+    </message>
+</context>
+<context>
+    <name>SvgImportCard</name>
+    <message>
+        <source>Import a drawing</source>
+        <translation>Import a drawing</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Height %1 mm. The shape is never stretched.</source>
+        <translation>Height %1 mm. The shape is never stretched.</translation>
+    </message>
+    <message>
+        <source>The drawing becomes a sketch on the bed. Curves stay curves.</source>
+        <translation>The drawing becomes a sketch on the bed. Curves stay curves.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>

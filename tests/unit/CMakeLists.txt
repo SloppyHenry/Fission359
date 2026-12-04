@@ -13,6 +13,7 @@ set(_core_tests
   core/test_recompute.cpp
   core/test_history.cpp
   core/test_sketch.cpp
+  core/test_kaleidoscope.cpp
   core/test_sketch_solve.cpp
   core/test_selection.cpp
   core/test_scaling.cpp
@@ -20,6 +21,7 @@ set(_core_tests
   core/test_serialize.cpp
   core/test_body_looks.cpp
   core/test_resolve.cpp
+  geometry/test_mesh_kernel.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
   naming/test_blend_scenarios.cpp
@@ -54,6 +56,8 @@ set(_core_tests
   io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp
+  io/test_svg_import.cpp
+  io/test_dxf_import.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
@@ -96,6 +100,8 @@ set(_app_tests
   services/test_printer_profiles.cpp
   services/test_platform.cpp
   services/test_browser_files.cpp
+  services/test_slicers.cpp
+  ui/test_slicer_controller.cpp
   render/test_camera.cpp
   render/test_navigation.cpp
   render/test_picking.cpp
@@ -113,6 +119,7 @@ set(_app_tests
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
   ui/test_print_check_controller.cpp
+  ui/test_orientation_controller.cpp
   ui/test_measures_model.cpp
   ui/test_selection_controller.cpp
   ui/test_sketch_mode.cpp
@@ -151,12 +158,12 @@ set(_app_tests
 if(NOT FISSION_WEB_CORE)
   add_executable(fission_unit_tests ${_core_tests} ${_app_tests})
   target_link_libraries(fission_unit_tests PRIVATE
-    fission_core fission_services fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_sketch fission_render fission_interaction fission_ui Catch2::Catch2WithMain)
+    fission_core fission_services fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_mesh fission_geometry_sketch fission_render fission_interaction fission_ui Catch2::Catch2WithMain)
 else()
   # Web core: only the Qt-free libraries, the tests run as WebAssembly under Node.
   add_executable(fission_unit_tests ${_core_tests})
   target_link_libraries(fission_unit_tests PRIVATE
-    fission_core fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_sketch Catch2::Catch2WithMain)
+    fission_core fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_mesh fission_geometry_sketch Catch2::Catch2WithMain)
 endif()
 fission_apply_compiler_options(fission_unit_tests)
 fission_web_test_options(fission_unit_tests)

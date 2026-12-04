@@ -726,6 +726,29 @@ TEST_CASE("drill hole: the hole correction of the printer is put into the step",
     CHECK(f.model->holeScrewOf(index).value("size").toString() == QLatin1String("M3"));
 }
 
+TEST_CASE("drill hole: the new step gets grips on the face it was drilled into",
+          "[ui][faces][holes][handles]") {
+    Pull f;
+    QString made;
+    for (int number = 1; number <= 6 && made.isEmpty(); ++number) {
+        made = f.model->drillHole(f.body, number);
+    }
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(static_cast<int>(f.model->recipe().size()) - 1);
+    const QVariantList grips = f.model->stepHandles();
+    REQUIRE(grips.size() == 5);
+    int depth = 0;
+    int diameter = 0;
+    for (const QVariant& grip : grips) {
+        const QString parameter = grip.toMap().value("parameter").toString();
+        depth += parameter == QLatin1String("depth") ? 1 : 0;
+        diameter += parameter == QLatin1String("diameter") ? 1 : 0;
+    }
+    CHECK(depth == 1);
+    CHECK(diameter == 4);
+}
+
 TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui][fit]") {
     Pull f;
     CHECK(f.model->printerClearance() == Approx(0.2));

@@ -143,6 +143,7 @@ Window {
             { id: "measure", text: qsTr("Measure"), checked: Measure.enabled },
             { id: "section", text: qsTr("Section view"), checked: SectionView.enabled },
             { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
+            { id: "printorientation", text: qsTr("Print orientation"), checked: PrintOrientation.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
@@ -634,6 +635,15 @@ Window {
         case "printcheck":
             root.flyout = ""
             PrintCheck.enabled = !PrintCheck.enabled
+            break
+        case "printorientation":
+            root.flyout = ""
+            if (PrintOrientation.enabled) {
+                PrintOrientation.enabled = false
+            } else {
+                PrintOrientation.run(root.chosenBodies.length > 0 ? root.chosenBodies[0] : "")
+                PrintOrientation.enabled = true
+            }
             break
         case "sketchdone": Sketch.finish(); break
         case "sketchpull": pullRegion(); break
@@ -1633,7 +1643,7 @@ Window {
 
     function askImport() {
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf", "import")
         } else {
             importDialog.open()
         }
@@ -1646,6 +1656,27 @@ Window {
         } else {
             saveDialog.open()
         }
+    }
+
+    // "Open in slicer" (AP-3.5): the 3MF goes to a temporary file and the slicer is started with
+    // it when it is written (see onFinished). In the browser the file is downloaded instead.
+    property bool slicerOpening: false
+
+    function openInSlicer() {
+        const name = Files.fileName !== "" ? Files.fileName.replace(/\.[^.]*$/, "") : "Fission359"
+        if (Platform.browser) {
+            root.slicerOpening = true
+            shell.exportTo(BrowserFiles.scratchFile(name + ".3mf"))
+            return
+        }
+        if (Slicers.installed.length === 0) {
+            const info = Slicers.missingInfo("")
+            root.showHint(qsTr("%1 is not installed. You can get it at %2. Or save the file with Export.")
+                              .arg(info.name).arg(info.url))
+            return
+        }
+        root.slicerOpening = true
+        shell.exportTo(Slicers.tempFile(name))
     }
 
     function askExport() {
@@ -1695,12 +1726,12 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP and IGES files (*.step *.stp *.iges *.igs)")]
+        nameFilters: [qsTr("STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP or IGES file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, SVG or DXF file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
@@ -1806,7 +1837,9 @@ Window {
         }
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
-                       root.exportChord, root.exportAngle)
+                       root.exportChord, root.exportAngle,
+                       exportCard.changeHeight > 0
+                           ? [{ height: exportCard.changeHeight, color: exportCard.changeColor }] : [])
     }
 
     Connections {
@@ -1816,6 +1849,20 @@ Window {
             if (code === "" && Platform.browser) {
                 const slash = path.lastIndexOf("/")
                 BrowserFiles.download("file://" + path, path.substring(slash + 1))
+            }
+            if (root.slicerOpening) {
+                root.slicerOpening = false
+                if (code === "") {
+                    if (Platform.browser) {
+                        root.showHint(qsTr("A browser cannot start a slicer. The file is downloaded: open it in your slicer."))
+                    } else {
+                        const result = Slicers.open("", "file://" + path)
+                        root.showHint(result === "" ? qsTr("Opened in the slicer.")
+                                                    : qsTr("The slicer could not be started. Save the file with Export instead."))
+                    }
+                    root.exportOpen = false
+                    return
+                }
             }
             if (code === "" && root.exportFormat !== "svg" && root.exportFormat !== "dxf") {
                 root.showHint(qsTr("%n body(ies) exported.", "", bodies))
@@ -1863,6 +1910,26 @@ Window {
         onCloseRequested: PrintCheck.enabled = false
     }
 
+    OrientationCard {
+        id: orientationCard
+
+        visible: PrintOrientation.enabled
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: printCheckCard.visible ? printCheckCard.left : parent.right
+        anchors.rightMargin: printCheckCard.visible ? 10 : 16
+        z: 19
+        onCloseRequested: PrintOrientation.enabled = false
+    }
+
+    Connections {
+        target: PrintOrientation
+
+        function onNothingToTurn() {
+            root.showHint(qsTr("There is nothing to turn: no body is shown."))
+        }
+    }
+
     Connections {
         target: PrintCheck
 
@@ -1879,6 +1946,34 @@ Window {
         }
     }
 
+    SvgImportCard {
+        id: svgImportCard
+
+        visible: false
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: {
+            visible = false
+            Importer.cancelSvg()
+        }
+        onImportRequested: widthMm => {
+            visible = false
+            Importer.importSvg(widthMm)
+        }
+    }
+
+    Connections {
+        target: Importer
+
+        function onSvgReady(fileName, widthMm, heightMm) {
+            svgImportCard.open(fileName, widthMm, heightMm)
+            svgImportCard.visible = true
+        }
+    }
+
     ExportCard {
         id: exportCard
 
@@ -1892,6 +1987,14 @@ Window {
         faceChosen: Selection.singleFaceChosen
         onCloseRequested: root.exportOpen = false
         chosenIds: root.chosenBodies
+        onSlicerRequested: (quality, onlyChosen, chordMm, angleDegrees) => {
+            root.exportChord = chordMm
+            root.exportAngle = angleDegrees
+            root.exportFormat = "3mf"
+            root.exportQuality = quality
+            root.exportOnlyChosen = onlyChosen
+            shell.openInSlicer()
+        }
         onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees) => {
             root.exportChord = chordMm
             root.exportAngle = angleDegrees
@@ -2404,6 +2507,8 @@ Window {
                 onMeasureRequested: root.run("measure")
                 printChecking: PrintCheck.enabled
                 onPrintCheckRequested: root.run("printcheck")
+                orienting: PrintOrientation.enabled
+                onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
                 sketching: Sketch.engaged
@@ -2790,6 +2895,7 @@ Window {
         case "dropBody": return step.count === "1" ? qsTr("%1 dropped to the bed").arg(body) : qsTr("Bodies dropped to the bed")
         case "alignBodies": return qsTr("Bodies aligned")
         case "seatBody": return qsTr("%1 laid on a face").arg(body)
+        case "orientBody": return qsTr("%1 turned for printing").arg(body)
         case "splitBody": return qsTr("%1 split in two").arg(body)
         case "roundEdges": return qsTr("%n edge(s) rounded", "", Number(step.count))
         case "bevelEdges": return qsTr("%n edge(s) bevelled", "", Number(step.count))
