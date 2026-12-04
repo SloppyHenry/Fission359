@@ -756,3 +756,44 @@ TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui
     f.model->waitForCalculation();
     CHECK(f.step(1).value("state").toString() == "ok");
 }
+
+TEST_CASE("split for printing: pegs, one undo, the bed check", "[ui][split][connectors]") {
+    Pull f;
+    CHECK_FALSE(f.model->exceedsBed(f.body)); // 20 mm fits every bed
+    const int before = f.model->historyPosition();
+    const int step = f.model->splitForPrint(f.body);
+    REQUIRE(step >= 0);
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.step(step).value("type").toString() == "split");
+    CHECK(f.step(step).value("state").toString() == "ok");
+    CHECK(f.step(step).value("texts").toMap().value("connector").toString() == "pegs");
+    for (const auto& body : f.model->result()->bodies) {
+        CHECK(f.kernel->measure(body.second.solid).valid);
+    }
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->recipe().size() == 1);
+    CHECK(f.model->splitForPrint(QStringLiteral("nobody")) < 0);
+}
+
+TEST_CASE("split: the numbers of the connectors are shown only with a connector",
+          "[ui][split][connectors]") {
+    Pull f;
+    const auto groupOf = [&](const char* name) {
+        for (const QVariant& value : f.model->stepValues()) {
+            if (value.toMap().value("name").toString() == name) {
+                return value.toMap().value("group").toString();
+            }
+        }
+        return QString("none");
+    };
+    const int step = f.model->splitBody(f.body);
+    REQUIRE(step >= 0);
+    f.model->waitForCalculation();
+    f.model->selectStep(step);
+    CHECK(groupOf("pegDiameter") == "hidden");
+    CHECK(f.model->setStepText(step, QStringLiteral("connector"), QStringLiteral("pegs")));
+    f.model->waitForCalculation();
+    CHECK(groupOf("pegDiameter") == "size");
+}

@@ -748,6 +748,18 @@
         <translation>Choose one or more faces; on a hole or a rounding the whole feature goes.</translation>
     </message>
     <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
+    <message>
+        <source>Cuts a body that is too big for your print bed in the middle and adds pegs and holes with the play of your printer, so that the printed parts click together.</source>
+        <translation>Cuts a body that is too big for your print bed in the middle and adds pegs and holes with the play of your printer, so that the printed parts click together.</translation>
+    </message>
+    <message>
+        <source>Choose one body. Drag the dot to move the cut; choose pegs or pin holes in the panel.</source>
+        <translation>Choose one body. Drag the dot to move the cut; choose pegs or pin holes in the panel.</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Fit</translation>
     </message>
@@ -1428,6 +1440,14 @@
     <message>
         <source>Only chosen bodies</source>
         <translation>Only chosen bodies</translation>
+    </message>
+    <message>
+        <source>Arrange on the print bed</source>
+        <translation>Arrange on the print bed</translation>
+    </message>
+    <message>
+        <source>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</source>
+        <translation>Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -2759,6 +2779,10 @@
         <translation>Print orientation</translation>
     </message>
     <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Fit</translation>
     </message>
@@ -2804,6 +2828,14 @@
     <message>
         <source>Start with a shape first.</source>
         <translation>Start with a shape first.</translation>
+    </message>
+    <message>
+        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
+        <translation>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</translation>
+    </message>
+    <message>
+        <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
+        <translation>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</translation>
     </message>
     <message>
         <source>A fit cannot be made on these faces: they may be part of another body, or curved in a way that is not supported yet.</source>
@@ -3040,6 +3072,10 @@
     <message>
         <source>%1 laid on a face</source>
         <translation>%1 laid on a face</translation>
+    </message>
+    <message>
+        <source>%1 split and joined</source>
+        <translation>%1 split and joined</translation>
     </message>
     <message>
         <source>%1 turned for printing</source>
@@ -4198,6 +4234,18 @@
         <translation>The wall must be thinner than the radius.</translation>
     </message>
     <message>
+        <source>Use 1 to 4 pegs.</source>
+        <translation>Use 1 to 4 pegs.</translation>
+    </message>
+    <message>
+        <source>The peg diameter must be bigger than zero.</source>
+        <translation>The peg diameter must be bigger than zero.</translation>
+    </message>
+    <message>
+        <source>The peg length must be bigger than zero.</source>
+        <translation>The peg length must be bigger than zero.</translation>
+    </message>
+    <message>
         <source>The tube must be thinner than the ring radius.</source>
         <translation>The tube must be thinner than the ring radius.</translation>
     </message>
@@ -4236,6 +4284,14 @@
     <message>
         <source>This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.</source>
         <translation>This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.</translation>
+    </message>
+    <message>
+        <source>The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.</source>
+        <translation>The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.</translation>
+    </message>
+    <message>
+        <source>This kind of connector is not known. Choose pegs, pin holes or none in the panel.</source>
+        <translation>This kind of connector is not known. Choose pegs, pin holes or none in the panel.</translation>
     </message>
     <message>
         <source>This kind of fit is not known. Choose loose, snap fit, press fit or turn fit in the panel.</source>
@@ -4906,6 +4962,18 @@
         <translation>Mirrored at %1, the original stays</translation>
     </message>
     <message>
+        <source>Split across %1 at %2 mm, joined with pegs</source>
+        <translation>Split across %1 at %2 mm, joined with pegs</translation>
+    </message>
+    <message>
+        <source>Split across %1 at %2 mm, joined with dovetails</source>
+        <translation>Split across %1 at %2 mm, joined with dovetails</translation>
+    </message>
+    <message>
+        <source>Split across %1 at %2 mm, with holes for pins</source>
+        <translation>Split across %1 at %2 mm, with holes for pins</translation>
+    </message>
+    <message>
         <source>Turned and cut out of the body (%1°)</source>
         <translation>Turned and cut out of the body (%1°)</translation>
     </message>
@@ -5351,6 +5419,22 @@
         <translation>Turn fit</translation>
     </message>
     <message>
+        <source>No connector</source>
+        <translation>No connector</translation>
+    </message>
+    <message>
+        <source>Pegs</source>
+        <translation>Pegs</translation>
+    </message>
+    <message>
+        <source>Dovetail</source>
+        <translation>Dovetail</translation>
+    </message>
+    <message>
+        <source>Pin holes</source>
+        <translation>Pin holes</translation>
+    </message>
+    <message>
         <source>Two points</source>
         <translation>Two points</translation>
     </message>
@@ -5517,6 +5601,18 @@
     <message>
         <source>A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.</source>
         <translation>A pin becomes a bolt, a hole a nut. The play makes the bolt thinner and the nut wider, so that printed parts screw together.</translation>
+    </message>
+    <message>
+        <source>Join the parts</source>
+        <translation>Join the parts</translation>
+    </message>
+    <message>
+        <source>Magnet %1 × %2 mm</source>
+        <translation>Magnet %1 × %2 mm</translation>
+    </message>
+    <message>
+        <source>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</source>
+        <translation>Pegs grow out of the first part into the second, which gets holes with the play of your printer. Pin holes: both parts get a hole for a piece of filament or a magnet.</translation>
     </message>
     <message>
         <source>Kind of fit</source>

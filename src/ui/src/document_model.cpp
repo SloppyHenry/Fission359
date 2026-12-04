@@ -1227,6 +1227,13 @@ static QString mirrorGroup(const core::Feature& step, const core::FeatureState* 
     return name == planes[axis] ? QStringLiteral("size") : QStringLiteral("hidden");
 }
 
+namespace {
+// A split step that joins its parts shows the numbers of the connectors (AP-3.7).
+bool connectorShown(const core::Feature& feature) {
+    const auto found = feature.texts.find("connector");
+    return found != feature.texts.end() && found->second != "none";
+}
+} // namespace
 // Which numbers of a helper plane are shown: those of its mode (offset: the distance, angle: the
 // angle, threePoints: the nine coordinates, midPlane: none).
 static QString helperGroup(const core::Feature& step, const std::string& name) {
@@ -1280,8 +1287,11 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name == "axis"               ? QStringLiteral("axis")
             : spec.name == "position"           ? QStringLiteral("cut")
             : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
-            : feature.type == "pattern"         ? patternGroup(feature, spec.name)
-            : feature.type == "mirror"          ? mirrorGroup(feature, state, spec.name)
+            : (feature.type == "split" && !connectorShown(feature) &&
+               (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
+                ? QStringLiteral("hidden")
+            : feature.type == "pattern" ? patternGroup(feature, spec.name)
+            : feature.type == "mirror"  ? mirrorGroup(feature, state, spec.name)
             : (feature.type == "shell" && spec.name == "wallThickness" &&
                feature.refs.find("wallFaces") == feature.refs.end())
                 ? QStringLiteral("hidden")
@@ -1352,6 +1362,7 @@ QVariantList DocumentModel::buildStepTexts() const {
                 ? QStringLiteral("flag")
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
                     spec.name == "threadSize" || spec.name == "fitKind" ||
+                    spec.name == "connector" ||
                     (feature.type == "pattern" && spec.name == "skip") || spec.name == "sketch" ||
                     spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -4271,6 +4282,32 @@ bool DocumentModel::setSplitAxis(int stepIndex, int axis) {
 }
 
 int DocumentModel::splitBody(const QString& bodyId) {
+    return splitBodyWith(bodyId, "none");
+}
+
+int DocumentModel::splitForPrint(const QString& bodyId) {
+    const auto box = bodyBounds(bodyId);
+    if (!box) {
+        return -1;
+    }
+    // Pegs are the way to join parts without glue; the diameter follows the thinnest side of the
+    // cut (a third of it, at most 6 mm), so that the pegs always fit.
+    return splitBodyWith(bodyId, "pegs");
+}
+
+bool DocumentModel::exceedsBed(const QString& bodyId) const {
+    const auto box = bodyBounds(bodyId);
+    if (!box) {
+        return false;
+    }
+    const services::PrinterProfile& printer = currentPrinter();
+    const double size[3] = {box->max.x - box->min.x, box->max.y - box->min.y,
+                            box->max.z - box->min.z};
+    return size[0] > printer.bedX + 1e-6 || size[1] > printer.bedY + 1e-6 ||
+           size[2] > printer.bedZ + 1e-6;
+}
+
+int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& connector) {
     const core::Body* body = findBody(bodyId);
     const auto box = bodyBounds(bodyId);
     if (body == nullptr || !box || m_history.document().consumerOf(body->id)) {
@@ -4297,8 +4334,18 @@ int DocumentModel::splitBody(const QString& bodyId) {
     draft.params["position"] = number(low[axis] + size[axis] / 2.0);
     draft.params["anchorU"] = number(low[u] + size[u] / 2.0);
     draft.params["anchorV"] = number(low[v] + size[v] / 2.0);
+    if (connector != "none") {
+        draft.texts["connector"] = connector;
+        // A third of the thinner side of the cut, at most 6 mm; the play is the printer's.
+        const double thin = std::min(size[u], size[v]);
+        draft.params["pegDiameter"] =
+            number(std::max(2.0, std::min(6.0, std::floor(thin / 3.0 * 2.0) / 2.0)));
+        draft.params["pegLength"] = number(8.0);
+        draft.params["clearance"] = number(printerClearance());
+    }
 
-    core::CommandDescription label{"splitBody", {{"name", body->name}}};
+    core::CommandDescription label{connector == "none" ? "splitBody" : "splitForPrint",
+                                   {{"name", body->name}}};
     if (const core::Feature* maker = m_history.document().findFeature(body->createdBy)) {
         label.values["type"] = maker->type;
         label.values["number"] = std::to_string(maker->number);

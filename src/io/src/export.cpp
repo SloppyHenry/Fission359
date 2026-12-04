@@ -88,6 +88,78 @@ std::string oneLine(std::string name) {
 
 } // namespace
 
+std::vector<int> arrangeOnPlates(std::vector<MeshForExport>& bodies, double bedX, double bedY,
+                                 double gap) {
+    std::vector<int> plates;
+    plates.reserve(bodies.size());
+    int plate = 0;
+    double rowX = 0.0;     // next free x on the current row
+    double rowY = 0.0;     // y of the current row
+    double rowDepth = 0.0; // deepest body of the current row
+    bool plateEmpty = true;
+    bool afterOversize = false; // the last body filled a plate alone
+    for (MeshForExport& body : bodies) {
+        auto& points = body.mesh.positions;
+        if (points.empty()) {
+            plates.push_back(plate);
+            continue;
+        }
+        float lo[3] = {points[0].x, points[0].y, points[0].z};
+        float hi[3] = {lo[0], lo[1], lo[2]};
+        for (const geo::Point3f& p : points) {
+            lo[0] = std::min(lo[0], p.x);
+            lo[1] = std::min(lo[1], p.y);
+            lo[2] = std::min(lo[2], p.z);
+            hi[0] = std::max(hi[0], p.x);
+            hi[1] = std::max(hi[1], p.y);
+        }
+        const double w = hi[0] - lo[0];
+        const double d = hi[1] - lo[1];
+        const bool oversize = w > bedX || d > bedY;
+        if (!plateEmpty && (oversize || afterOversize)) { // alone on a plate
+            ++plate;
+            plateEmpty = true;
+            rowX = rowY = rowDepth = 0.0;
+        }
+        if (!plateEmpty && rowX > 0.0 && rowX + w > bedX) { // next row
+            rowY += rowDepth + gap;
+            rowX = 0.0;
+            rowDepth = 0.0;
+        }
+        if (!plateEmpty && rowY + d > bedY) { // next plate
+            ++plate;
+            plateEmpty = true;
+            rowX = rowY = rowDepth = 0.0;
+        }
+        const double plateX = static_cast<double>(plate) * (bedX + gap);
+        const auto dx = static_cast<float>(plateX + rowX - lo[0]);
+        const auto dy = static_cast<float>(rowY - lo[1]);
+        const float dz = -lo[2];
+        const auto shift = [&](geo::Point3f& p) {
+            p.x += dx;
+            p.y += dy;
+            p.z += dz;
+        };
+        for (geo::Point3f& p : points) {
+            shift(p);
+        }
+        for (auto& edge : body.mesh.edges) {
+            for (geo::Point3f& p : edge.points) {
+                shift(p);
+            }
+        }
+        for (auto& corner : body.mesh.corners) {
+            shift(corner.position);
+        }
+        plates.push_back(plate);
+        plateEmpty = false;
+        afterOversize = oversize;
+        rowX += w + gap;
+        rowDepth = std::max(rowDepth, d);
+    }
+    return plates;
+}
+
 geo::TessellationParams exportTessellation(ExportQuality quality) noexcept {
     switch (quality) {
     case ExportQuality::coarse:

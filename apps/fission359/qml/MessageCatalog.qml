@@ -485,6 +485,9 @@ QtObject {
             case "points": return qsTr("Use a whole number from 3 to 64.")
             case "wall": return qsTr("The wall must be thinner than the radius.")
             case "clearance": return qsTr("The play of a thread or a fit lies between 0 and 0.5 mm.")
+            case "pegCount": return qsTr("Use 1 to 4 pegs.")
+            case "pegDiameter": return qsTr("The peg diameter must be bigger than zero.")
+            case "pegLength": return qsTr("The peg length must be bigger than zero.")
             case "tubeRadius": return qsTr("The tube must be thinner than the ring radius.")
             case "innerRadius": return qsTr("The notches must lie closer to the middle than the tips.")
             case "topRadius": return qsTr("The top radius cannot be negative.")
@@ -506,6 +509,12 @@ QtObject {
                 return nums.nut === 1
                     ? qsTr("This hole is %1 mm wide, no size from M2 to M12 fits. The nearest is %2: make the hole as wide as its core hole.").arg(across).arg(better)
                     : qsTr("This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.").arg(across).arg(better)
+            }
+            if (problem.field === "pegDiameter") {
+                return qsTr("The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.")
+            }
+            if (problem.field === "connector") {
+                return qsTr("This kind of connector is not known. Choose pegs, pin holes or none in the panel.")
             }
             if (problem.field === "fitKind") {
                 return qsTr("This kind of fit is not known. Choose loose, snap fit, press fit or turn fit in the panel.")
