@@ -279,6 +279,14 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "expectsection:off;menu:section;expectsection:x;clickitem:sectionFlip;expectsection:-x;menu:section;expectsection:off")
   set_tests_properties(app_section PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-2.3h: a rectangle is drawn and chosen as an area; its arrow is pressed and pulled: the area
+  # becomes a body at once and the pull goes on at the arrow of the new step (no tool chosen).
+  add_test(NAME app_region_arrow_pull
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-region-arrow-pull.png" --language en --size 1280x800
+            --camera=35,35,260 --simulate "menu:sketch;click:60,60;expectsketch:active;menu:sketchtool.rectangle;sketchclickmm:-40,-20;sketchclickmm:40,20;key:Escape;sketchclickmm:0,0;expectsketchregions:1,selected;pullitem:regionGripKnob,0,-60,6;expectsketch:idle;recipe:box,sketch,extrude;least:distance,12")
+  set_tests_properties(app_region_arrow_pull PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-3.2b: the print check opens from the menu, checks the box in the background (the traffic
   # light is there) and closes again.
   add_test(NAME app_printcheck
