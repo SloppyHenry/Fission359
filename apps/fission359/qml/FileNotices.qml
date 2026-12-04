@@ -72,6 +72,12 @@ Item {
                 root.showNotice(root.catalog.importNotice(code))
                 return
             }
+            if (notes.sketch) {
+                root.hintRequested(notes.skipped > 0
+                    ? qsTr("Drawing imported as a sketch. %n part(s) were too much or empty and were left out.", "", notes.skipped)
+                    : qsTr("Drawing imported as a sketch, %1 × %2 mm.").arg(notes.width.toFixed(1)).arg(notes.height.toFixed(1)))
+                return
+            }
             const notice = root.catalog.importedNotice(notes)
             if (notice.card) {
                 root.showNotice(notice, notes.asset)

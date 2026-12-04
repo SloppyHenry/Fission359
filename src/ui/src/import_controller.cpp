@@ -11,13 +11,15 @@
 
 #include "fission/geo/error.h"
 #include "fission/geo/exchange.h"
+#include "fission/io/dxf_import.h"
+#include "fission/io/svg_import.h"
 #include "fission/ui/document_model.h"
 
 namespace fission::ui {
 
 namespace {
 
-enum class Kind { unknown, step, iges };
+enum class Kind { unknown, step, iges, svg, dxf };
 
 Kind kindOfName(const QString& path) {
     const QString ending = QFileInfo(path).suffix().toLower();
@@ -26,6 +28,12 @@ Kind kindOfName(const QString& path) {
     }
     if (ending == QLatin1String("iges") || ending == QLatin1String("igs")) {
         return Kind::iges;
+    }
+    if (ending == QLatin1String("svg")) {
+        return Kind::svg;
+    }
+    if (ending == QLatin1String("dxf")) {
+        return Kind::dxf;
     }
     return Kind::unknown;
 }
@@ -76,6 +84,26 @@ bool ImportController::importFrom(const QUrl& url) {
     if (byName == Kind::unknown) {
         emit finished(QStringLiteral("unsupported"), name, 0, {});
         return false;
+    }
+    if (byName == Kind::svg || byName == Kind::dxf) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            emit finished(QStringLiteral("cannotRead"), name, 0, {});
+            return false;
+        }
+        const QByteArray content = file.readAll();
+        std::vector<std::uint8_t> bytes(content.begin(), content.end());
+        m_drawingIsDxf = byName == Kind::dxf;
+        io::SvgSketch probe;
+        if (!(m_drawingIsDxf ? io::importDxf(bytes, 0.0, probe)
+                             : io::importSvg(bytes, 0.0, probe))) {
+            emit finished(QStringLiteral("unreadable"), name, 0, {});
+            return false;
+        }
+        m_svgName = name;
+        m_svgBytes = std::move(bytes);
+        emit svgReady(name, probe.naturalWidthMm, probe.naturalHeightMm);
+        return true;
     }
     m_importing = true;
     emit importingChanged();
@@ -154,6 +182,40 @@ bool ImportController::importFrom(const QUrl& url) {
             Qt::QueuedConnection);
     });
     return true;
+}
+
+bool ImportController::importSvg(double widthMm) {
+    if (m_svgBytes.empty()) {
+        return false;
+    }
+    io::SvgSketch drawing;
+    if (!(m_drawingIsDxf ? io::importDxf(m_svgBytes, widthMm, drawing)
+                         : io::importSvg(m_svgBytes, widthMm, drawing))) {
+        emit finished(QStringLiteral("unreadable"), m_svgName, 0, {});
+        return false;
+    }
+    const QString name = m_svgName;
+    const QString asset =
+        m_model->addImportedSketch(name, std::move(m_svgBytes), std::move(drawing.sketch));
+    m_svgBytes.clear();
+    m_svgName.clear();
+    if (asset.isEmpty()) {
+        emit finished(QStringLiteral("unreadable"), name, 0, {});
+        return false;
+    }
+    QVariantMap notes;
+    notes[QStringLiteral("asset")] = asset;
+    notes[QStringLiteral("skipped")] = drawing.skippedPaths;
+    notes[QStringLiteral("sketch")] = true;
+    notes[QStringLiteral("width")] = drawing.widthMm;
+    notes[QStringLiteral("height")] = drawing.heightMm;
+    emit finished(QString(), name, 0, notes);
+    return true;
+}
+
+void ImportController::cancelSvg() {
+    m_svgBytes.clear();
+    m_svgName.clear();
 }
 
 bool ImportController::setInches(const QString& asset) {
