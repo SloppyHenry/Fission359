@@ -300,10 +300,10 @@ TEST_CASE("handles: a tilted face has an arc grip that turns it about its hinge"
     // The dot lies on the tilted face, its far edge.
     const auto offTheFace = [&f]() {
         const QString body = f.model->bodyOfStep(1);
-        const auto& made = f.model->result()->bodies.at({body.toStdString()});
+        const auto& tilted = f.model->result()->bodies.at({body.toStdString()});
         const QVector3D p = arcDot(f);
         double nearest = 1e30;
-        for (const auto& face : f.kernel->signatures(made.solid).faces) {
+        for (const auto& face : f.kernel->signatures(tilted.solid).faces) {
             if (face.shape != fission::geo::SignatureShape::plane) {
                 continue;
             }
