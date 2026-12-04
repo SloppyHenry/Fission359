@@ -1448,6 +1448,22 @@ QVariantMap SketchController::regionPull() const {
     return map;
 }
 
+QVariantMap SketchController::regionGrip() const {
+    QVariantMap map;
+    if (m_selectedRegion.empty() || m_mode != Mode::sketching) {
+        return map;
+    }
+    const geo::Point3d world = m_plane.toWorld({m_selectedRegionU, m_selectedRegionV});
+    const geo::Point3d& n = m_plane.normal();
+    map[QStringLiteral("x")] = world.x;
+    map[QStringLiteral("y")] = world.y;
+    map[QStringLiteral("z")] = world.z;
+    map[QStringLiteral("dx")] = n.x;
+    map[QStringLiteral("dy")] = n.y;
+    map[QStringLiteral("dz")] = n.z;
+    return map;
+}
+
 // --- drawing (AP-2.1c1) -----------------------------------------------------------------
 
 QString SketchController::toolName() const {
