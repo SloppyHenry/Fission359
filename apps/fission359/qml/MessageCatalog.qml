@@ -205,14 +205,14 @@ QtObject {
     function importText(code) {
         switch (code) {
         case "unsupported":
-            return qsTr("This kind of file cannot be imported. Fission359 reads STEP and IGES files.")
+            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.")
         case "cannotRead":
             return qsTr("The file could not be read. Is it still there?")
         case "empty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "unreadable":
         default:
-            return qsTr("This file could not be read. Is it a STEP or IGES file that is not damaged?")
+            return qsTr("This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?")
         }
     }
 
@@ -617,7 +617,7 @@ QtObject {
         case "combineEmpty":
             return qsTr("The bodies do not overlap, so nothing is left. Move them so that they touch.")
         case "importFileUnreadable":
-            return qsTr("This file could not be read. Is it a STEP or IGES file that is not damaged?")
+            return qsTr("This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?")
         case "importFileEmpty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "inputFailed":

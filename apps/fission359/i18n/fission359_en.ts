@@ -352,6 +352,14 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, or an SVG drawing as a sketch.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG drawing as a sketch.</translation>
+    </message>
+    <message>
+        <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
+        <translation>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</translation>
+    </message>
+    <message>
         <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
         <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
     </message>
@@ -430,14 +438,6 @@
     <message>
         <source>Import…</source>
         <translation>Import…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program.</translation>
-    </message>
-    <message>
-        <source>Choose a file; its bodies appear in the project with their colours and names.</source>
-        <translation>Choose a file; its bodies appear in the project with their colours and names.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -1453,6 +1453,17 @@
         <translation>Discard</translation>
     </message>
     <message numerus="yes">
+        <source>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</source>
+        <translation>
+            <numerusform>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</numerusform>
+            <numerusform>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Drawing imported as a sketch, %1 × %2 mm.</source>
+        <translation>Drawing imported as a sketch, %1 × %2 mm.</translation>
+    </message>
+    <message numerus="yes">
         <source>%n body(ies) imported.</source>
         <translation>
             <numerusform>%n body imported.</numerusform>
@@ -2346,10 +2357,6 @@
         <translation>Import</translation>
     </message>
     <message>
-        <source>STEP and IGES files (*.step *.stp *.iges *.igs)</source>
-        <translation>STEP and IGES files (*.step *.stp *.iges *.igs)</translation>
-    </message>
-    <message>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -2897,6 +2904,10 @@
     <message>
         <source>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</source>
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
+    </message>
+    <message>
+        <source>STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)</source>
+        <translation>STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)</translation>
     </message>
     <message>
         <source>There is nothing to turn: no body is shown.</source>
@@ -3770,20 +3781,12 @@
         <translation>This formula cannot be calculated.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP and IGES files.</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP and IGES files.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>The file could not be read. Is it still there?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP or IGES file that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP or IGES file that is not damaged?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4041,6 +4044,14 @@
     <message>
         <source>That divides by zero.</source>
         <translation>That divides by zero.</translation>
+    </message>
+    <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -6643,6 +6654,33 @@
     <message>
         <source>Let go of the link</source>
         <translation>Let go of the link</translation>
+    </message>
+</context>
+<context>
+    <name>SvgImportCard</name>
+    <message>
+        <source>Import a drawing</source>
+        <translation>Import a drawing</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Height %1 mm. The shape is never stretched.</source>
+        <translation>Height %1 mm. The shape is never stretched.</translation>
+    </message>
+    <message>
+        <source>The drawing becomes a sketch on the bed. Curves stay curves.</source>
+        <translation>The drawing becomes a sketch on the bed. Curves stay curves.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
