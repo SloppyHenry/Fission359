@@ -5357,6 +5357,10 @@
         <translation>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</translation>
     </message>
     <message>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</translation>
+    </message>
+    <message>
         <source>Along Path</source>
         <translation>Along Path</translation>
     </message>

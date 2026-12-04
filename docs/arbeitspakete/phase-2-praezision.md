@@ -136,7 +136,7 @@
 ---
 
 ### AP-2.7 Bohrungen, Gewinde und Schraubverbindungen
-**Status:** in Arbeit (Bohrungs-Assistent in main seit 2026-11-24, PR #134; echte Gewinde M2–M12 als Schritt `thread` seit 2026-11-30, AP-2.7e; offen: Druckprüfung der Testteile, Lochkorrektur, Griffe) · **Größe:** L · **Abhängigkeiten:** AP-2.3, AP-2.10, AP-1.6
+**Status:** in Arbeit (Bohrungs-Assistent in main seit 2026-11-24, PR #134; echte Gewinde M2–M12 als Schritt `thread` seit 2026-11-30, AP-2.7e; Lochkorrektur seit 2026-12-03; offen: Druckprüfung der Testteile, Griffe) · **Größe:** L · **Abhängigkeiten:** AP-2.3, AP-2.10, AP-1.6
 **Bauanleitung:** [anleitungen/AP-2.7.md](anleitungen/AP-2.7.md)
 
 **Umfang:**

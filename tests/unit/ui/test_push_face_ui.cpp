@@ -698,6 +698,34 @@ TEST_CASE("fit: the calibration part is one step with two clean bodies", "[ui][f
     CHECK(f.model->recipe().size() == 1);
 }
 
+TEST_CASE("drill hole: the hole correction of the printer is put into the step",
+          "[ui][faces][holes][correction]") {
+    Pull f;
+    QString made;
+    for (int number = 1; number <= 6 && made.isEmpty(); ++number) {
+        made = f.model->drillHole(f.body, number);
+    }
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    const int index = static_cast<int>(f.model->recipe().size()) - 1;
+    const double wanted = f.model->currentPrinter().holeCorrection;
+    const auto correction = [&] {
+        f.model->selectStep(index);
+        for (const QVariant& entry : f.model->stepValues()) {
+            if (entry.toMap().value("name").toString() == QLatin1String("correction")) {
+                return entry.toMap().value("value").toDouble();
+            }
+        }
+        return -1.0;
+    };
+    CHECK(correction() == Catch::Approx(wanted));
+    // The assistant keeps it too: the table size stays, the printer's amount is added on top.
+    REQUIRE(f.model->setHoleScrew(index, QStringLiteral("M3"), QStringLiteral("countersink")));
+    f.model->waitForCalculation();
+    CHECK(correction() == Catch::Approx(wanted));
+    CHECK(f.model->holeScrewOf(index).value("size").toString() == QLatin1String("M3"));
+}
+
 TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui][fit]") {
     Pull f;
     CHECK(f.model->printerClearance() == Approx(0.2));
