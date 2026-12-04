@@ -13,6 +13,7 @@ set(_core_tests
   core/test_recompute.cpp
   core/test_history.cpp
   core/test_sketch.cpp
+  core/test_kaleidoscope.cpp
   core/test_sketch_solve.cpp
   core/test_selection.cpp
   core/test_scaling.cpp

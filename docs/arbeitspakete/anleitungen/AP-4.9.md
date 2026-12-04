@@ -27,6 +27,13 @@ AP-2.8-Anleitung (`circularPattern`, `mirror`); AP-2.1/2.2 (Skizzen-Datenmodell)
 3. Zeichnen außerhalb des Segments: der Punkt wird in das Segment zurückgedreht (nicht abgelehnt), ein Hinweis erscheint einmal je Sitzung.
 4. Dateiformat: neue Format-Version (Skizzen-Felder optional, alte Dateien unverändert lesbar), Roundtrip- und Migrationstest.
 
+## Abschlussvermerk Teil a (2026-12-04)
+- Datenmodell: `SketchData::kaleidoscope` (optional) = `SketchKaleidoscope {n, mirror, centre}`; n 2 bis 32, Mittelpunkt endlich (`kaleidoscopeUsable`, Teil von `consistent()` und `fingerprint()`).
+- Dateiformat **7**: Skizzen-Feld `kaleidoscope` {n, mirror, centre}, nur geschrieben, wenn der Modus an ist; Migration 6 → 7 ohne Umschreiben (fehlendes Feld = aus). Tests: Roundtrip (exakte Zahlen), Datei im Format 6 öffnet, beschädigtes Feld (n, Mittelpunkt, fehlendes Wort) abgelehnt, unbekanntes Feld wird gemeldet. Falls ein anderes Paket Format 7 zuerst belegt, wird dieses 8 (nur `currentFormatVersion`, Migrationstabelle und Tests).
+- Abgeleitete Kopien als reine Funktion (`core/kaleidoscope.h`): `kaleidoscopeCopies` (Drehungen um 360°/n; mit „gespiegelt“ zusätzlich je Drehung die Spiegelung an der u-Linie durch den Mittelpunkt; Kopie-Ids `L1@1` …, Bogen bleiben gegen den Uhrzeigersinn), `kaleidoscopeElements` (Original + Kopien für die Bereichserkennung), `kaleidoscopeFold` (Punkt außerhalb des Segments zurückdrehen, Festlegung 3). Nichts wird gespeichert.
+- Festlegung: das Segment ist 360°/n (gespiegelt 180°/n) breit und beginnt an der u-Achse der Skizze.
+- Offen: Teile b bis e (Skizzen-Modus, Bereiche, Körperschritt, Leistung/Fenster-Test).
+
 ## Haltepunkte
 1. **Umsetzung in Skizzen:** Empfehlung: Kaleidoskop ist eine **Eigenschaft der Skizze** (Werte `kaleidoN`, Wort `kaleidoMirror`, Mittelpunkt);
    gezeichnet wird im Segment, die Kopien sind abgeleitete Kurven (nicht editierbar, aber Teil der Bereichserkennung). Bei Körpern: ein Schritt

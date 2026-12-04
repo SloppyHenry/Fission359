@@ -554,3 +554,71 @@ TEST_CASE("a printer id of the wrong type is refused", "[serialize][printer]") {
     json["settings"]["printerId"] = 7;
     CHECK_FALSE(load(json.dump()).document);
 }
+
+// --- kaleidoscope (format 7, AP-4.9a) ---------------------------------------------------------
+
+namespace {
+
+Document withKaleidoscope(bool mirror) {
+    Document document = everythingDocument();
+    const Feature& step = sketchStep(document);
+    SketchData sketch = *step.sketch;
+    sketch.kaleidoscope = SketchKaleidoscope{12, mirror, {1.0 / 3.0, -2.5}};
+    REQUIRE(document.setSketchData(step.id, std::move(sketch)));
+    return document;
+}
+
+} // namespace
+
+TEST_CASE("the kaleidoscope setting survives the round trip", "[serialize][kaleidoscope]") {
+    for (const bool mirror : {false, true}) {
+        const Document document = withKaleidoscope(mirror);
+        const LoadResult loaded = load(toJson(document));
+        REQUIRE(loaded.document);
+        CHECK(loaded.problems.empty());
+        const auto& mode = sketchStep(*loaded.document).sketch->kaleidoscope;
+        REQUIRE(mode.has_value());
+        CHECK(mode->n == 12);
+        CHECK(mode->mirror == mirror);
+        CHECK(mode->centre == SketchPoint{1.0 / 3.0, -2.5}); // exactly, not rounded
+        CHECK(toJson(*loaded.document) == toJson(document));
+    }
+}
+
+TEST_CASE("a sketch without the mode has no field, and a file of format 6 opens in format 7",
+          "[serialize][kaleidoscope]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    for (const Json& feature : json.at("features")) {
+        if (feature.contains("sketch")) {
+            CHECK_FALSE(feature.at("sketch").contains("kaleidoscope"));
+        }
+    }
+    json["formatVersion"] = 6;
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK_FALSE(sketchStep(*loaded.document).sketch->kaleidoscope.has_value());
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == 7);
+    CHECK(currentFormatVersion == 7);
+}
+
+TEST_CASE("a damaged kaleidoscope field is refused", "[serialize][kaleidoscope]") {
+    const auto broken = [](auto change) {
+        Json json = Json::parse(toJson(withKaleidoscope(false)));
+        for (Json& feature : json.at("features")) {
+            if (feature.contains("sketch")) {
+                change(feature["sketch"]["kaleidoscope"]);
+            }
+        }
+        return load(json.dump());
+    };
+    CHECK_FALSE(broken([](Json& mode) { mode["n"] = 1; }).document);
+    CHECK_FALSE(broken([](Json& mode) { mode["n"] = 33; }).document);
+    CHECK_FALSE(broken([](Json& mode) { mode["centre"] = Json::array({1.0}); }).document);
+    CHECK_FALSE(broken([](Json& mode) { mode["centre"] = "middle"; }).document);
+    CHECK_FALSE(broken([](Json& mode) { mode.erase("mirror"); }).document);
+    // A field this version does not know is a problem that is reported (the file still opens).
+    const LoadResult extra = broken([](Json& mode) { mode["colour"] = 1; });
+    REQUIRE_FALSE(extra.problems.empty());
+    CHECK(extra.problems.front().code == LoadProblemCode::unknownField);
+}
