@@ -7,7 +7,7 @@
 ---
 
 ### AP-3.1 Druckerprofile
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-1.11
+**Status:** erledigt (2026-12-03, PR #167) · **Größe:** S · **Abhängigkeiten:** AP-1.11
 **Bauanleitung:** [anleitungen/AP-3.1.md](anleitungen/AP-3.1.md)
 
 **Umfang:**
@@ -16,12 +16,12 @@
 - Profilwechsel aktualisiert Druckbett und Prüfregeln sofort
 
 **Akzeptanzkriterien:**
-- [ ] ≥ 12 mitgelieferte Profile; Profil-Schema mit Validierung
+- [x] ≥ 12 mitgelieferte Profile; Profil-Schema mit Validierung (15 Profile, Schema-Test in `test_printer_profiles.cpp`)
 
 ---
 
 ### AP-3.2 Druckcheck
-**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b, c offen) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
+**Status:** in Arbeit (gemergt: Rechenkern PR #169, Anzeige PR #170, Testkatalog PR #173; offen: Heatmap-Overlay, Lösungsvorschläge, Einstellung „abschaltbar“ speichern) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
 **Bauanleitung:** [anleitungen/AP-3.2.md](anleitungen/AP-3.2.md)
 
 **Umfang:**
@@ -31,13 +31,13 @@
 - Läuft im Hintergrund und aktualisiert sich nach Änderungen (abschaltbar)
 
 **Akzeptanzkriterien:**
-- [ ] Testkatalog mit 20 bekannten Problemteilen wird korrekt bewertet
-- [ ] Analyse eines Modells mit 500k Dreiecken in < 2 s
+- [x] Testkatalog mit 20 bekannten Problemteilen wird korrekt bewertet (`test_printcheck_catalog.cpp`)
+- [x] Analyse eines Modells mit 500k Dreiecken in < 2 s (Unit-Test „printcheck: 500 000 triangles in under 2 seconds“)
 
 ---
 
 ### AP-3.3 Passungs-Assistent
-**Status:** in Arbeit (Passung und Kalibrierteil gebaut; Druckerprofil-Anbindung, Abstandsmessung, Beispieldatei und Druckabnahme offen) · **Größe:** M · **Abhängigkeiten:** AP-2.4
+**Status:** in Arbeit (gemergt: Passung und Kalibrierteil PR #168, Beispiel „Box mit Deckel“, Spiel aus dem Profil und gemessene Luft PR #171; offen: Anzeige der Luft im Feld, Druckabnahme auf 2 Referenzdruckern) · **Größe:** M · **Abhängigkeiten:** AP-2.4
 **Bauanleitung:** [anleitungen/AP-3.3.md](anleitungen/AP-3.3.md)
 
 **Umfang:**
@@ -51,7 +51,7 @@
 ---
 
 ### AP-3.4 Farben und Mehrfarbdruck
-**Status:** in Arbeit (3MF mit Filament je Objekt, Farbwechsel nach Höhe; offen: Farbe je Fläche, Profil-Palette, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (gemergt: 3MF mit Filament je Objekt, Farbwechsel nach Höhe, PR #180; offen: Farbe je Fläche, Profil-Palette, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.4.md](anleitungen/AP-3.4.md)
 
 **Umfang:**
@@ -66,7 +66,7 @@
 ---
 
 ### AP-3.5 „Im Slicer öffnen“
-**Status:** in Arbeit (Erkennung, Start, Knopf in der Export-Karte; offen: Prüfung in echten Slicern, Untermenü) · **Größe:** S · **Abhängigkeiten:** AP-3.4
+**Status:** in Arbeit (gemergt: Erkennung, Start, Knopf in der Export-Karte, PR #181; offen: Prüfung in echten Slicern, Untermenü) · **Größe:** S · **Abhängigkeiten:** AP-3.4
 **Bauanleitung:** [anleitungen/AP-3.5.md](anleitungen/AP-3.5.md)
 
 **Umfang:**
@@ -80,7 +80,7 @@
 ---
 
 ### AP-3.6 Druckausrichtung vorschlagen
-**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b offen) · **Größe:** M · **Abhängigkeiten:** AP-3.2
+**Status:** in Arbeit (gemergt: Rechenkern PR #175, Karte mit Gründen und „So hinlegen“ PR #176; offen: Mini-Vorschau, Lösung am Überhang-Fund, Lastpfeil als Griff) · **Größe:** M · **Abhängigkeiten:** AP-3.2
 **Bauanleitung:** [anleitungen/AP-3.6.md](anleitungen/AP-3.6.md)
 
 **Umfang:**
@@ -93,7 +93,7 @@
 ---
 
 ### AP-3.7 Große Modelle teilen
-**Status:** in Arbeit (Zapfen und Stiftlöcher mit Spiel, „Für den Druck teilen“; Schwalbenschwanz, Magnete, Platten-Export, Druckcheck-Vorschlag offen) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
+**Status:** in Arbeit (gemergt, PR #174: „Für den Druck teilen“ mit Zapfen, Schwalbenschwanz, Stiftlöchern und Magnet-Voreinstellungen, Platten-Export; offen: Griff je Verbinder, Vorschlag im Druckcheck, mehr als zwei Teile in einem Schritt) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
 **Bauanleitung:** [anleitungen/AP-3.7.md](anleitungen/AP-3.7.md)
 
 **Umfang:**
@@ -106,7 +106,7 @@
 ---
 
 ### AP-3.8 Exportqualität und Vorschau
-**Status:** in Arbeit (Teil 1: Benutzerdefiniert, Dreiecke/Dateigröße, STL-Hinweis; offen: Netz-Vorschau) · **Größe:** S · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (gemergt: Qualität „Benutzerdefiniert“, Dreiecke und Dateigröße, STL-Hinweis PR #172; Netz-Vorschau, Zweck-Seite, PNG-Export PR #178; offen: Abnahme durch Druck des Zylinders) · **Größe:** S · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.8.md](anleitungen/AP-3.8.md)
 
 **Umfang:**
