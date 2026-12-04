@@ -8280,4 +8280,12 @@
         <translation>Section plane</translation>
     </message>
 </context>
+<context>
+    <name>RegionGripLayer</name>
+    <message>
+        <location filename="../qml/RegionGripLayer.qml" line="76"/>
+        <source>Pull this area into a body</source>
+        <translation>Pull this area into a body</translation>
+    </message>
+</context>
 </TS>
