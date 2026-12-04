@@ -12,6 +12,21 @@ AP-4.1 (Ergebnis ist frei).
 ## Vorher lesen
 `docs/02-ux-konzept.md` §7.2 (Verzerren nur ausdrücklich, mit Hinweis – Ablauf D Schritt 7), §7.3; AP-4.1-Anleitung.
 
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | Größe |
+|---|---|---|
+| **a** | Verformer als reine Funktionen (`twist`, `bend`, `taper`, `noise`, `spherize`) + adaptive Verfeinerung; Golden (Volumen, wasserdicht) | M |
+| **b** | Low-Poly (Vereinfachung auf N Facetten) | S |
+| **c** | Feature `deform`, Griffe (Achse, Ring/Pfeil), Tippen, Regel 10, Rezeptsatz; Test „verdrehte Vase in 3 Klicks“ | M |
+| **d** | „Verzerren“ (ungleichmäßig) mit Warnkarte, Ablauf D Schritt 7 als Test | S |
+
+## Festlegungen (2026-12-03)
+1. **Haltepunkt 1 bestätigt:** „Verzerren“ gehört hierher (AP-2.4 baut nur das gleichmäßige Strecken `stretch`). Warnung als Karte, nicht modal: nichts ändert sich bis zur Bestätigung.
+2. **Verfeinerung:** Zielkantenlänge `L = max(Düse/2, Weg der Verformung / 200)`; Kanten länger als `L` werden geteilt (längste zuerst, Obergrenze 2 Mio. Dreiecke, dann Hinweis).
+3. **Verdrehen** nimmt Grad je mm **oder** Gesamtwinkel (Umschalter, der Wert bleibt eintippbar); Standardachse Z, Achse wählbar (X, Y, Z oder Skizzenlinie wie beim Drehkörper).
+4. Low-Poly: Quadric-Vereinfachung, Ziel „Facetten“ = Zahl ebener Dreiecksgruppen; Wert 4–500.
+5. Eingang präziser Körper: Export-Qualität-Netz (0,01 mm), Ergebnis immer neuer freier Körper; kein Verformen an Ort und Stelle.
+
 ## Haltepunkte
 1. **„Verzerren“** (ungleichmäßiges Skalieren, UX §7.2 / Ablauf D Schritt 7) hier als Verformer mit Warnung „Rundungen und Löcher werden dabei oval.
    Möchtest du stattdessen strecken?“ – bestätigen, dass es hierher gehört (wenn nicht schon in AP-2.4 gebaut).

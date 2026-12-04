@@ -72,8 +72,13 @@ Gebaut:
 - **Schräge:** Bogen-Griff für den Winkel (ganze Grad, Umschalt frei, bis ±44°, Tippen ersetzt Ziehen; bleibt auch bei Problem sichtbar; aus der Geometrie berechnet, auch für alte Dateien). Neutrale Ebene wählbar: ebene Fläche (Verweis `neutral`) oder Hilfsebene (Verweis `datum`), in der Leiste „In der Ansicht wählen“ / „Zurück zum Boden“. Zugrichtung = deren Normale, von der Ebene in den Körper (bei einer Hilfsebene mitten im Körper deren Normale). Ohne Verweis wie bisher: Boden, nach oben. Die technischen Zahlen der Ebene stehen nicht mehr in der Leiste.
 - Tests: `test_hollow.cpp`, `test_shell_draft.cpp`, `test_fission_file.cpp`, `test_push_face_ui.cpp`, `test_handles.cpp`; Fenster-Tests `app_shell_tool`, `app_draft_angle_grip` (laufen in der CI).
 
+## Stand 2026-12-03 (AP-2.6c, Wand je Fläche)
+- Schritt `shell`: Verweis `wallFaces` (Flächen des Ausgangskörpers) und Wert `wallThickness` (0 = wie `thickness`). Mit gesetzten Flächen und `wallThickness` > 0 entsteht der Hohlraum als Körper mit nach innen verschobenen Flächen (jede um ihre Wand, offene Flächen nach außen darüber hinaus) und wird abgezogen (`hollowWithWalls` in `shell_draft.cpp`, nur über die GAL). Geglaubt wird das Ergebnis nur, wenn es ein gültiger Körper ist und sein Volumen zu Fläche × Wand passt (±25 %); sonst „nicht sicher“, nichts kommt zurück. Nur „innen“; die größte Wand höchstens ein Viertel der dünnsten Ausdehnung (Meldung mit Zahlen wie bisher).
+- Eine zweite Stärke für eine Flächenmenge (nicht je Fläche eigene Zahl); Flächen der Außenseite des hohlen Körpers wählen, Knöpfe „Andere Wand an gewählten Flächen“ / „Überall dieselbe Wand“ im Feld rechts (`DocumentModel::setShellWallFaces`, ein Undo-Schritt). Der Wert erscheint erst, wenn Flächen gesetzt sind.
+- Golden: Quader 40×40×20, Oberseite offen, Wand 2, linke Wand 5 → Volumen 40·40·20 − 33·36·18; Wert später ändern folgt.
+
 Offen:
-- **Je Fläche andere Stärke** (▸ Mehr), Schnittbild zum Prüfen der Wand (AP-2.11).
+- Je Fläche eine eigene Zahl, Schnittbild zum Prüfen der Wand (AP-2.11), „außen“ mit Flächen-Wänden.
 - **Andere Körper** (Rundungen an waagerechten Kanten, Verbundenes, Extrusionen mit Schräge, „außen“, offene Seitenflächen eines Prismas) laufen über den Bibliotheks-Weg mit Prüfung und kommen oft mit „nicht sicher“ zurück; nie falsch.
 - **Geschlossener Hohlkörper** nur für Quader und Zylinder; die Oberfläche bietet ihn nicht an.
 - **Zugrichtung** unabhängig von der neutralen Ebene ist nicht wählbar.
