@@ -29,6 +29,14 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 4. Skizzen aus SVG/DXF/Bild sind gewöhnliche Skizzen (Regeln, Maße, Bereiche funktionieren); die Quelle wird als Asset gespeichert, damit „Neu nachzeichnen“ möglich bleibt.
 5. Fotos (Kinderzeichnung): vor der Schwelle Graustufen und Hintergrundausgleich (großes Weichzeichnen abziehen), damit Schatten nicht zur Kontur werden.
 
+## Abschlussvermerk Teil a (2026-12-04)
+- `io::importSvg` (`src/io/src/svg_import.cpp`, nanosvg, keine neue Abhängigkeit): gerade Béziers → Linie, Kreisstück → Bogen (vier Viertel, geschlossen → Kreis), sonst Spline durch Punkte auf der Kurve, getrennt an Knicken (> 5°). Genauigkeit 0,01 mm, bei großen Radien 0,1 % des Radius.
+- Einheiten: nanosvg rechnet mit 96 px je Zoll; Zielbreite 0 = Größe der Datei. Mitte der Zeichnung auf dem Ursprung, y nach oben, Seitenverhältnis fest.
+- Import als **ein** Undo-Schritt über `makeImportFile`: Skizzen-Schritt auf der Bodenebene, die SVG-Datei liegt als Asset (Wort `asset`).
+- Import-Karte `SvgImportCard.qml` (Zielbreite als Zahlenfeld), Dateiauswahl und Ablegen nehmen `.svg`.
+- Grenzen: höchstens 5000 Elemente (Rest wird gezählt und gemeldet); Füllungen, Farben, Text und Bilder in der SVG werden ignoriert; die Skizze liegt immer auf der Bodenebene.
+- Offen: „Neu nachzeichnen“ aus dem Asset (kommt mit Teil c), SVG auf eine Fläche legen.
+
 ## Haltepunkte
 1. **potrace** (GPL-2.0-or-later, kompatibel) einbinden **oder** eigene Umsetzung (Schwelle, Marching Squares, Kurvenglättung)? Phasendatei verlangt
    Entscheidung nach Qualitätsvergleich: beides an 10 Testbildern vergleichen (Bilder + Ergebnisse in den PR), dann ADR. Empfehlung vorab: eigene

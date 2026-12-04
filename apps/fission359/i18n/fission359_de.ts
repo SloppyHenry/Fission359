@@ -344,6 +344,14 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, or an SVG drawing as a sketch.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, oder eine SVG-Zeichnung als Skizze.</translation>
+    </message>
+    <message>
+        <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
+        <translation>Wähle eine Datei; ihre Körper erscheinen im Projekt mit Farben und Namen. Bei einer Zeichnung fragt die Karte nach der Breite.</translation>
+    </message>
+    <message>
         <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
         <translation>Schneidet die gewählten Kanten flach ab. Zweiter Abstand oder Winkel stehen unter „Mehr“.</translation>
     </message>
@@ -406,14 +414,6 @@
     <message>
         <source>Import…</source>
         <translation>Importieren…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein.</translation>
-    </message>
-    <message>
-        <source>Choose a file; its bodies appear in the project with their colours and names.</source>
-        <translation>Wähle eine Datei. Ihre Körper erscheinen im Projekt mit Farben und Namen.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -1421,6 +1421,17 @@
         <translation>Verwerfen</translation>
     </message>
     <message numerus="yes">
+        <source>Drawing imported as a sketch. %n part(s) were too much or empty and were left out.</source>
+        <translation>
+            <numerusform>%n Teil war zu viel oder leer und wurde ausgelassen. Zeichnung als Skizze eingefügt.</numerusform>
+            <numerusform>%n Teile waren zu viel oder leer und wurde ausgelassen. Zeichnung als Skizze eingefügt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Drawing imported as a sketch, %1 × %2 mm.</source>
+        <translation>Zeichnung als Skizze eingefügt, %1 × %2 mm.</translation>
+    </message>
+    <message numerus="yes">
         <source>%n body(ies) imported.</source>
         <translation>
             <numerusform>%n Körper importiert.</numerusform>
@@ -2394,10 +2405,6 @@
         <translation>Importieren</translation>
     </message>
     <message>
-        <source>STEP and IGES files (*.step *.stp *.iges *.igs)</source>
-        <translation>STEP- und IGES-Dateien (*.step *.stp *.iges *.igs)</translation>
-    </message>
-    <message>
         <source>Export</source>
         <translation>Exportieren</translation>
     </message>
@@ -2861,6 +2868,10 @@
     <message>
         <source>Draft added. Drag the arc or type an angle: plus makes the body narrower going up.</source>
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
+    </message>
+    <message>
+        <source>STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)</source>
+        <translation>STEP-, IGES- und SVG-Dateien (*.step *.stp *.iges *.igs *.svg)</translation>
     </message>
     <message>
         <source>There is nothing to check: no body is shown.</source>
@@ -3702,20 +3713,12 @@
         <translation>Diese Formel lässt sich nicht berechnen.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP and IGES files.</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP- und IGES-Dateien.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>Die Datei konnte nicht gelesen werden. Ist sie noch da?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>In dieser Datei ist kein fester Körper, nur Flächen oder Linien. Fission359 kann nur feste Körper benutzen.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP or IGES file that is not damaged?</source>
-        <translation>Diese Datei konnte nicht gelesen werden. Ist es eine STEP- oder IGES-Datei, die nicht beschädigt ist?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -3973,6 +3976,14 @@
     <message>
         <source>That divides by zero.</source>
         <translation>Das teilt durch null.</translation>
+    </message>
+    <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.</source>
+        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES- und SVG-Dateien.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</source>
+        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES- oder SVG-Datei?</translation>
     </message>
     <message>
         <source>The helper plane is gone.</source>
@@ -6456,6 +6467,33 @@
     <message>
         <source>Let go of the link</source>
         <translation>Verknüpfung lösen</translation>
+    </message>
+</context>
+<context>
+    <name>SvgImportCard</name>
+    <message>
+        <source>Import a drawing</source>
+        <translation>Zeichnung importieren</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source>Height %1 mm. The shape is never stretched.</source>
+        <translation>Höhe %1 mm. Die Form wird nie verzerrt.</translation>
+    </message>
+    <message>
+        <source>The drawing becomes a sketch on the bed. Curves stay curves.</source>
+        <translation>Die Zeichnung wird eine Skizze auf dem Druckbett. Kurven bleiben Kurven.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>

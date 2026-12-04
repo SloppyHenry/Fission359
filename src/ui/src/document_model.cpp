@@ -3808,6 +3808,34 @@ QString DocumentModel::addImportedFile(const QString& fileName, std::vector<std:
     return asset;
 }
 
+QString DocumentModel::addImportedSketch(const QString& fileName, std::vector<std::uint8_t> bytes,
+                                         core::SketchData sketch) {
+    const core::FeatureType* type = m_registry.find("sketch");
+    if (type == nullptr || sketch.elements.empty() || !sketch.consistent()) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.sketch = std::move(sketch);
+    std::vector<core::ImportedPart> parts;
+    parts.push_back({std::move(draft), {}, std::nullopt});
+    const std::uint64_t before = m_history.document().revision();
+    const std::size_t steps = m_history.document().features().size();
+    if (!m_history.execute(
+            core::makeImportFile(fileName.toStdString(), std::move(bytes), std::move(parts)))) {
+        return {};
+    }
+    QString asset;
+    const auto& features = m_history.document().features();
+    if (features.size() > steps) {
+        asset = toQString(features[steps].texts.at("asset"));
+    }
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return asset;
+}
+
 bool DocumentModel::setImportUnitFactor(const QString& asset, double factor) {
     const std::string name = asset.toStdString();
     std::vector<core::FeatureId> steps;
