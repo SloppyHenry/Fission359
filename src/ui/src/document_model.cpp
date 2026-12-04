@@ -340,6 +340,9 @@ double DocumentModel::nozzle() const {
 double DocumentModel::printerLayerHeight() const {
     return currentPrinter().layerHeight;
 }
+int DocumentModel::printerColours() const {
+    return currentPrinter().colours;
+}
 double DocumentModel::printerMinWall() const {
     return currentPrinter().minWall;
 }
@@ -610,7 +613,18 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result == m_result->bodies.end()) {
             continue; // no geometry (its step failed from the start)
         }
-        found.push_back({body.id, body.color, result->second.solid, result->second.stale});
+        ExportBody item{body.id, body.color, result->second.solid, result->second.stale, {}};
+        if (m_elementNames) {
+            const auto names = m_elementNames->find(body.id);
+            if (names != m_elementNames->end()) {
+                for (const core::FaceColor& painted : body.faceColors) {
+                    if (const auto number = names->second.findFace(painted.face)) {
+                        item.faceColors[*number] = painted.color;
+                    }
+                }
+            }
+        }
+        found.push_back(std::move(item));
     }
     return found;
 }
@@ -1932,6 +1946,61 @@ bool DocumentModel::setBodiesColor(const QVariantList& indexes, const QString& c
     documentChanged(false); // a colour is no geometry
     emit historyChanged();
     return true;
+}
+
+bool DocumentModel::setFaceColor(const QString& bodyId, int faceNumber, const QString& color) {
+    const core::BodyId id{bodyId.toStdString()};
+    const core::Body* body = m_history.document().findBody(id);
+    if (body == nullptr || !m_elementNames || faceNumber < 1) {
+        return false;
+    }
+    const auto names = m_elementNames->find(id);
+    if (names == m_elementNames->end()) {
+        return false;
+    }
+    const std::string face = names->second.faceName(static_cast<std::uint32_t>(faceNumber));
+    if (face.empty()) {
+        return false; // no name that survives changes: not put on a face that cannot be found
+    }
+    std::optional<core::Color> target;
+    if (!color.isEmpty()) {
+        const QColor chosen(color);
+        if (!chosen.isValid()) {
+            return false;
+        }
+        target = core::Color{static_cast<std::uint8_t>(chosen.red()),
+                             static_cast<std::uint8_t>(chosen.green()),
+                             static_cast<std::uint8_t>(chosen.blue())};
+    }
+    if (faceColorOf(bodyId, faceNumber) ==
+        (target ? QColor(target->red, target->green, target->blue).name() : QString())) {
+        return false; // nothing changes
+    }
+    if (!m_history.execute(core::makeSetFaceColor(id, face, target))) {
+        return false;
+    }
+    documentChanged(false); // a colour is no geometry
+    emit historyChanged();
+    return true;
+}
+
+QString DocumentModel::faceColorOf(const QString& bodyId, int faceNumber) const {
+    const core::BodyId id{bodyId.toStdString()};
+    const core::Body* body = m_history.document().findBody(id);
+    if (body == nullptr || !m_elementNames || faceNumber < 1) {
+        return {};
+    }
+    const auto names = m_elementNames->find(id);
+    if (names == m_elementNames->end()) {
+        return {};
+    }
+    const std::string& face = names->second.faceName(static_cast<std::uint32_t>(faceNumber));
+    for (const core::FaceColor& entry : body->faceColors) {
+        if (entry.face == face && !face.empty()) {
+            return QColor(entry.color.red, entry.color.green, entry.color.blue).name();
+        }
+    }
+    return {};
 }
 
 namespace {

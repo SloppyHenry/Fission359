@@ -20,7 +20,8 @@ namespace fission::core {
 /// Version 5 (AP-2.2): a sketch carries `measures` next to its `rules`.
 /// Version 6 (AP-3.1): the settings may carry `printerId`, the id of the printer profile.
 /// Version 7 (AP-4.9a): a sketch may carry `kaleidoscope`: {n, mirror, centre}.
-inline constexpr int currentFormatVersion = 7;
+/// Version 8 (AP-3.4a): a body may carry `faceColors`: [{face, color}], sorted by face name.
+inline constexpr int currentFormatVersion = 8;
 
 /// What went wrong or looked odd while reading. Codes only: the interface turns them into
 /// sentences (rule 5), nothing is built as text here.

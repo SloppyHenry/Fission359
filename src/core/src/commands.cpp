@@ -690,6 +690,30 @@ std::unique_ptr<Command> makeSetBodyColor(BodyId id, Color color) {
         });
 }
 
+std::unique_ptr<Command> makeSetFaceColor(BodyId id, std::string face, std::optional<Color> color) {
+    std::string key = "faceColor/" + id.value + "/" + face;
+    return std::make_unique<SetCommand<std::optional<Color>>>(
+        std::move(key), color,
+        [id, face](const Document& document) -> std::optional<std::optional<Color>> {
+            const Body* body = document.findBody(id);
+            if (body == nullptr) {
+                return std::nullopt;
+            }
+            for (const FaceColor& entry : body->faceColors) {
+                if (entry.face == face) {
+                    return std::optional<Color>(entry.color);
+                }
+            }
+            return std::optional<Color>();
+        },
+        [id, face](Document& document, const std::optional<Color>& value) {
+            return document.setFaceColor(id, face, value);
+        },
+        [id](const Document& document, const std::optional<Color>&) {
+            return bodyLabel(document, id, "colorFace");
+        });
+}
+
 std::unique_ptr<Command> makeSetBodyVisible(BodyId id, bool visible) {
     std::string key = "bodyVisible/" + id.value;
     return std::make_unique<SetCommand<bool>>(

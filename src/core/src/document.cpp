@@ -880,6 +880,29 @@ bool Document::setBodyColor(const BodyId& id, Color color) {
     return true;
 }
 
+bool Document::setFaceColor(const BodyId& id, const std::string& face, std::optional<Color> color) {
+    Body* body = mutableBody(id);
+    if (body == nullptr || face.empty()) {
+        return false;
+    }
+    auto& list = body->faceColors;
+    const auto at = std::lower_bound(
+        list.begin(), list.end(), face,
+        [](const FaceColor& entry, const std::string& name) { return entry.face < name; });
+    const bool there = at != list.end() && at->face == face;
+    if (color) {
+        if (there) {
+            at->color = *color;
+        } else {
+            list.insert(at, {face, *color});
+        }
+    } else if (there) {
+        list.erase(at);
+    }
+    touch();
+    return true;
+}
+
 bool Document::setBodyVisible(const BodyId& id, bool visible) {
     Body* body = mutableBody(id);
     if (body == nullptr) {

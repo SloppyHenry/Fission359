@@ -404,6 +404,18 @@
         <translation>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</translation>
     </message>
     <message>
+        <source>Colour a face</source>
+        <translation>Colour a face</translation>
+    </message>
+    <message>
+        <source>Gives one face of a body a colour of its own, for example an engraving. Choose a face, then a colour in the right panel; the slicer prints that face with that filament.</source>
+        <translation>Gives one face of a body a colour of its own, for example an engraving. Choose a face, then a colour in the right panel; the slicer prints that face with that filament.</translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Click a face, then pick its colour in the right panel.</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Print check</translation>
     </message>
@@ -2771,6 +2783,10 @@
         <translation>%1 moved in the recipe</translation>
     </message>
     <message>
+        <source>Colour a face</source>
+        <translation>Colour a face</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Print check</translation>
     </message>
@@ -2828,6 +2844,10 @@
     <message>
         <source>Start with a shape first.</source>
         <translation>Start with a shape first.</translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Click a face, then pick its colour in the right panel.</translation>
     </message>
     <message>
         <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
@@ -2980,6 +3000,10 @@
     <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>There is nothing to check: no body is shown.</translation>
+    </message>
+    <message>
+        <source>This face cannot be coloured yet: it has no name that survives changes.</source>
+        <translation>This face cannot be coloured yet: it has no name that survives changes.</translation>
     </message>
     <message>
         <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
@@ -3336,6 +3360,10 @@
     <message>
         <source>Body renamed to “%1”</source>
         <translation>Body renamed to “%1”</translation>
+    </message>
+    <message>
+        <source>Colour of a face of %1 changed</source>
+        <translation>Colour of a face of %1 changed</translation>
     </message>
     <message>
         <source>Colour of %1 changed</source>
@@ -5461,6 +5489,26 @@
     <message>
         <source>Between faces</source>
         <translation>Between faces</translation>
+    </message>
+    <message>
+        <source>Colour of this face</source>
+        <translation>Colour of this face</translation>
+    </message>
+    <message>
+        <source>This face has a colour of its own. The slicer prints it with that filament.</source>
+        <translation>This face has a colour of its own. The slicer prints it with that filament.</translation>
+    </message>
+    <message>
+        <source>This face has the colour of the body.</source>
+        <translation>This face has the colour of the body.</translation>
+    </message>
+    <message>
+        <source>Like the body</source>
+        <translation>Like the body</translation>
+    </message>
+    <message>
+        <source>Takes the colour of this face off again: it has the colour of the body.</source>
+        <translation>Takes the colour of this face off again: it has the colour of the body.</translation>
     </message>
     <message>
         <source>Axis</source>

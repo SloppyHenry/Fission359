@@ -197,14 +197,22 @@ Json bodyJson(const Body& body) {
     for (const BodyId& id : body.cutExceptions) {
         exceptions.push_back(id.value);
     }
-    return {{"id", body.id.value},
-            {"name", body.name},
-            {"color", hexOf(body.color)},
-            {"visible", body.visible},
-            {"hole", body.hole},
-            {"kind", wordOf(bodyKindWords, body.kind)},
-            {"createdBy", body.createdBy.value},
-            {"cutExceptions", std::move(exceptions)}};
+    Json json = {{"id", body.id.value},
+                 {"name", body.name},
+                 {"color", hexOf(body.color)},
+                 {"visible", body.visible},
+                 {"hole", body.hole},
+                 {"kind", wordOf(bodyKindWords, body.kind)},
+                 {"createdBy", body.createdBy.value},
+                 {"cutExceptions", std::move(exceptions)}};
+    if (!body.faceColors.empty()) { // written only when there is one (format 8)
+        Json faces = Json::array();
+        for (const FaceColor& entry : body.faceColors) {
+            faces.push_back({{"face", entry.face}, {"color", hexOf(entry.color)}});
+        }
+        json["faceColors"] = std::move(faces);
+    }
+    return json;
 }
 
 // --- reading ------------------------------------------------------------------------------
@@ -577,6 +585,25 @@ Body bodyFrom(const Json& json, const std::string& path, Problems& problems) {
     body.kind = reader.word("kind", bodyKindWords);
     body.createdBy = FeatureId{reader.text("createdBy")};
     body.cutExceptions = idsFrom<BodyId>(reader, "cutExceptions");
+    if (const Json* faces = reader.optionalField("faceColors")) {
+        if (!faces->is_array()) {
+            fail(LoadProblemCode::wrongType, reader.path("faceColors"));
+        }
+        for (std::size_t i = 0; i < faces->size(); ++i) {
+            ObjectReader item((*faces)[i], reader.path("faceColors") + "/" + std::to_string(i),
+                              problems);
+            FaceColor entry;
+            entry.face = item.text("face");
+            entry.color = colorFrom(item.text("color"), item.path("color"));
+            item.finish();
+            // One entry per face, sorted by name: a file that repeats a face is damaged.
+            if (entry.face.empty() ||
+                (!body.faceColors.empty() && !(body.faceColors.back().face < entry.face))) {
+                fail(LoadProblemCode::wrongType, item.path("face"));
+            }
+            body.faceColors.push_back(std::move(entry));
+        }
+    }
     reader.finish();
     return body;
 }
@@ -829,7 +856,8 @@ LoadResult fromJson(std::string_view text) {
              }
          }},
         {5, [](Json&) {}},
-        {6, [](Json&) {}}};
+        {6, [](Json&) {}},
+        {7, [](Json&) {}}}; // 8: bodies may carry `faceColors` (a missing list = none)
     return read(text, builtIn, currentFormatVersion);
 }
 
