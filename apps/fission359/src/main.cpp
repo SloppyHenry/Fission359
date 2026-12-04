@@ -82,6 +82,7 @@
 #include "fission/ui/selection_controller.h"
 #include "fission/ui/shape_previews.h"
 #include "fission/ui/sketch_controller.h"
+#include "fission/ui/slicer_controller.h"
 #include "fission/ui/snap_session.h"
 #include "fission/ui/theme.h"
 #include "fission/ui/viewport_3d.h"
@@ -581,6 +582,8 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Files", &files);
     fission::ui::ExportController exporter(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Exporter", &exporter);
+    fission::ui::SlicerController slicers(&documentModel);
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Slicers", &slicers);
     fission::ui::ImportController importer(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Importer", &importer);
     FileOpenFilter fileOpenFilter;

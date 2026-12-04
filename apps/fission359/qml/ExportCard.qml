@@ -51,6 +51,7 @@ Float {
     readonly property bool isOutline: format === "svg" || format === "dxf"
 
     signal exportRequested(string format, string quality, bool onlyChosen, real chordMm, real angleDegrees)
+    signal slicerRequested(string quality, bool onlyChosen, real chordMm, real angleDegrees)
     signal closeRequested
 
     function sizeText(bytes) {
@@ -325,6 +326,12 @@ Float {
                 text: qsTr("Export…")
                 variant: "primary"
                 onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees)
+            }
+
+            Btn {
+                visible: root.format === "3mf"
+                text: qsTr("Open in slicer")
+                onClicked: root.slicerRequested(root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees)
             }
 
             Btn {
