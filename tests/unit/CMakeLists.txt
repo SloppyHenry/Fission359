@@ -35,6 +35,7 @@ set(_core_tests
   features/test_push_face.cpp
   features/test_face_ops.cpp
   features/test_fit_step.cpp
+  features/test_split_connectors.cpp
   io/test_fit_example.cpp
   features/test_pattern_step.cpp
   features/test_mirror_step.cpp

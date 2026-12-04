@@ -93,7 +93,7 @@
 ---
 
 ### AP-3.7 Große Modelle teilen
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
+**Status:** in Arbeit (Zapfen und Stiftlöcher mit Spiel, „Für den Druck teilen“; Schwalbenschwanz, Magnete, Platten-Export, Druckcheck-Vorschlag offen) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
 **Bauanleitung:** [anleitungen/AP-3.7.md](anleitungen/AP-3.7.md)
 
 **Umfang:**

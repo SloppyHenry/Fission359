@@ -16,7 +16,9 @@
 
 #include "fission/core/datum_ref.h"
 #include "fission/features/builtin.h"
+#include "fission/features/split_connectors.h"
 #include "fission/geo/error.h"
+#include "fission/geo/rotation.h"
 
 #include "primitives.h"
 
@@ -49,8 +51,15 @@ public:
         return {{"axis", QuantityKind::plain, "2"},
                 {"position", QuantityKind::length, "0"},
                 {"anchorU", QuantityKind::length, "0"},
-                {"anchorV", QuantityKind::length, "0"}};
+                {"anchorV", QuantityKind::length, "0"},
+                // Connectors (AP-3.7): used when the word `connector` is pegs or pinHoles.
+                {"pegDiameter", QuantityKind::length, "6"},
+                {"pegLength", QuantityKind::length, "8"},
+                {"pegCount", QuantityKind::plain, "2"},
+                {"clearance", QuantityKind::length, "0.2"}};
     }
+
+    std::vector<TextFieldSpec> texts() const override { return {{"connector", "none"}}; }
 
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
         const double axis = valueOf(params, "axis");
@@ -58,6 +67,23 @@ public:
             FeatureIssue issue;
             issue.code = FeatureIssueCode::parameterOutOfRange;
             issue.subject = "axis";
+            return issue;
+        }
+        const double count = valueOf(params, "pegCount");
+        const double diameter = valueOf(params, "pegDiameter");
+        const double length = valueOf(params, "pegLength");
+        const double clearance = valueOf(params, "clearance");
+        const char* bad =
+            !(std::isfinite(count) && count == std::round(count) && count >= 1.0 && count <= 4.0)
+                ? "pegCount"
+            : !(std::isfinite(diameter) && diameter > 0.0)                        ? "pegDiameter"
+            : !(std::isfinite(length) && length > 0.0)                            ? "pegLength"
+            : !(std::isfinite(clearance) && clearance >= 0.0 && clearance <= 0.5) ? "clearance"
+                                                                                  : nullptr;
+        if (bad != nullptr) {
+            FeatureIssue issue;
+            issue.code = FeatureIssueCode::parameterOutOfRange;
+            issue.subject = bad;
             return issue;
         }
         return std::nullopt;
@@ -120,6 +146,23 @@ public:
                 context.kernel.boolean(geo::BooleanOp::intersect, whole, {block(lower)});
             result.outputs.push_back({input.feature.outputs.at(lower ? 0 : 1),
                                       std::move(part.solid), std::move(part.faces)});
+        }
+        const std::string connector = textOf(input.feature, "connector", "none");
+        if (connector != "none") {
+            if (connector != "pegs" && connector != "pinHoles" && connector != "dovetail") {
+                throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                         "split: unknown connector", "connector");
+            }
+            ConnectorSpec spec;
+            spec.pegs = connector != "pinHoles";
+            spec.dovetail = connector == "dovetail";
+            spec.axis = axis;
+            spec.at = at;
+            spec.diameter = valueOf(input.params, "pegDiameter");
+            spec.length = valueOf(input.params, "pegLength");
+            spec.count = static_cast<int>(std::lround(valueOf(input.params, "pegCount")));
+            spec.clearance = valueOf(input.params, "clearance");
+            addConnectors(context.kernel, box, spec, result.outputs[0], result.outputs[1]);
         }
         return result;
     }
