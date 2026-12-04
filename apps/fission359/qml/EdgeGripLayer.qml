@@ -112,6 +112,7 @@ Item {
             function tryGrab() {
                 if (root.handleLayer && !grabbed) {
                     grabbed = root.handleLayer.beginExternalDrag(bevelNow ? "distance" : "radius", lastAt.x, lastAt.y)
+                    console.warn("DIAG edge grip: grab " + grabbed + ", handles " + Handles.handles.length + ", editing " + Handles.editing)
                 }
             }
             function finish() {
@@ -153,6 +154,7 @@ Item {
                 lastAt = mapToItem(root, mouse.x, mouse.y)
                 if (!pulling && Math.hypot(lastAt.x - pressAt.x, lastAt.y - pressAt.y) > 5) {
                     pulling = true
+                    console.warn("DIAG edge grip: pulling starts")
                     root.requested(root.bodyId, root.number, bevelNow)
                 }
                 if (pulling) {
@@ -164,6 +166,7 @@ Item {
                 }
             }
             onReleased: {
+                console.warn("DIAG edge grip: released, pulling " + pulling + ", grabbed " + grabbed)
                 if (!pulling) {
                     root.requested(root.bodyId, root.number, bevelNow)
                 } else if (!grabbed) {
