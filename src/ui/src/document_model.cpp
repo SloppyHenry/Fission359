@@ -1259,18 +1259,15 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
             : feature.type == "pattern"         ? patternGroup(feature, spec.name)
             : feature.type == "mirror"          ? mirrorGroup(feature, state, spec.name)
-<<<<<<< HEAD
             : (feature.type == "shell" && spec.name == "wallThickness" &&
                feature.refs.find("wallFaces") == feature.refs.end())
                 ? QStringLiteral("hidden")
             : (feature.type == "shell" && spec.name == "wallThickness" &&
                feature.refs.at("wallFaces").empty())
                 ? QStringLiteral("hidden")
-=======
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
->>>>>>> origin/main
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
                                                       : QStringLiteral("size");
         // The coloured letter in front of a place or a turn: x, y, z (empty for sizes).
