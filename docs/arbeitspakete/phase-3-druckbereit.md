@@ -51,7 +51,7 @@
 ---
 
 ### AP-3.4 Farben und Mehrfarbdruck
-**Status:** in Arbeit (gemergt: 3MF mit Filament je Objekt, Farbwechsel nach Höhe, PR #180; Farbe je Fläche im Datenmodell und 3MF-Export, Palette begrenzt durch die Farbanzahl des Profils: im PR AP-3.4b; offen: Bedienung und Darstellung gefärbter Flächen, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (gemergt: 3MF mit Filament je Objekt, Farbwechsel nach Höhe, PR #180; Farbe je Fläche im Datenmodell und 3MF-Export, Palette begrenzt durch die Farbanzahl des Profils: im PR AP-3.4b; Bedienung im rechten Bereich; offen: Darstellung gefärbter Flächen in der Ansicht, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.4.md](anleitungen/AP-3.4.md)
 
 **Umfang:**

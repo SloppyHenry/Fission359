@@ -404,6 +404,18 @@
         <translation>Lies die Gründe und drücke „So hinlegen“; wähle eine Fläche und sag, dass dort etwas hängt, dann bekommst du eine stabilere Lage.</translation>
     </message>
     <message>
+        <source>Colour a face</source>
+        <translation>Fläche färben</translation>
+    </message>
+    <message>
+        <source>Gives one face of a body a colour of its own, for example an engraving. Choose a face, then a colour in the right panel; the slicer prints that face with that filament.</source>
+        <translation>Gibt einer Fläche eines Körpers eine eigene Farbe, zum Beispiel einer Gravur. Fläche wählen, dann rechts eine Farbe; der Slicer druckt die Fläche mit diesem Filament.</translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Fläche anklicken, dann rechts ihre Farbe wählen.</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Druckcheck</translation>
     </message>
@@ -2135,6 +2147,10 @@
         <translation>Klicke die Kante, die gemeint ist. Esc bricht ab.</translation>
     </message>
     <message>
+        <source>Colour a face</source>
+        <translation>Fläche färben</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Druckcheck</translation>
     </message>
@@ -2255,6 +2271,10 @@
             <numerusform>Das löscht auch %n Form, die nur dafür da ist.</numerusform>
             <numerusform>Das löscht auch %n Formen, die nur dafür da sind.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Fläche anklicken, dann rechts ihre Farbe wählen.</translation>
     </message>
     <message>
         <source>This body cannot be copied yet.</source>
@@ -2980,6 +3000,10 @@
     <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
+    </message>
+    <message>
+        <source>This face cannot be coloured yet: it has no name that survives changes.</source>
+        <translation>Diese Fläche lässt sich noch nicht färben: Sie hat keinen Namen, der Änderungen übersteht.</translation>
     </message>
     <message>
         <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
@@ -5465,6 +5489,26 @@
     <message>
         <source>Between faces</source>
         <translation>Zwischen Flächen</translation>
+    </message>
+    <message>
+        <source>Colour of this face</source>
+        <translation>Farbe dieser Fläche</translation>
+    </message>
+    <message>
+        <source>This face has a colour of its own. The slicer prints it with that filament.</source>
+        <translation>Diese Fläche hat eine eigene Farbe. Der Slicer druckt sie mit diesem Filament.</translation>
+    </message>
+    <message>
+        <source>This face has the colour of the body.</source>
+        <translation>Diese Fläche hat die Farbe des Körpers.</translation>
+    </message>
+    <message>
+        <source>Like the body</source>
+        <translation>Wie der Körper</translation>
+    </message>
+    <message>
+        <source>Takes the colour of this face off again: it has the colour of the body.</source>
+        <translation>Nimmt der Fläche die Farbe wieder ab: Sie hat dann die Farbe des Körpers.</translation>
     </message>
     <message>
         <source>Axis</source>

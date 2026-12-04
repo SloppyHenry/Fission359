@@ -136,6 +136,7 @@ Window {
             { id: "delete", text: qsTr("Delete"), shortcut: isMac ? "⌫" : qsTr("Del"), enabled: Selection.count > 0 && !root.typing },
             { id: "selectall", text: qsTr("Select all"), shortcut: primaryKey + "A", nativeShortcut: "Ctrl+A", enabled: DocumentModel.bodies.length > 0 || root.typing },
             { id: "selectnone", text: qsTr("Select nothing"), shortcut: qsTr("Esc"), enabled: Selection.count > 0 },
+            { id: "colorface", text: qsTr("Colour a face"), enabled: DocumentModel.bodies.length > 0 && !root.typing },
             { separator: true },
             { id: "settings", text: qsTr("Settings…"), shortcut: primaryKey + ",", nativeShortcut: "Ctrl+,", role: "preferences" }
         ] },
@@ -697,6 +698,10 @@ Window {
             }
             break
         case "selectnone": Selection.clear(); Handles.armed = false; break
+        case "colorface":
+            Selection.filter = "face"
+            showHint(qsTr("Click a face, then pick its colour in the right panel."))
+            break
         case "copy":
             if (!DocumentModel.copyBodies(chosenBodies)) {
                 showHint(qsTr("This body cannot be copied yet."))
@@ -2684,6 +2689,14 @@ Window {
             canCombine: root.chosenBodies.length >= 2
             bodyColor: root.chosenColor
             onColorChosen: color => DocumentModel.setBodiesColor(root.colorTargets, color)
+            faceChosen: root.chosenFace !== null
+            faceColor: root.chosenFaceColor
+            onFaceColorChosen: color => {
+                if (root.chosenFace && !DocumentModel.setFaceColor(root.chosenFace.body, root.chosenFace.number, color)) {
+                    showHint(qsTr("This face cannot be coloured yet: it has no name that survives changes."))
+                }
+            }
+            onFaceColorCleared: if (root.chosenFace) DocumentModel.setFaceColor(root.chosenFace.body, root.chosenFace.number, "")
             onNameCommitted: name => DocumentModel.setBodyName(root.panelBodyIndex, name)
             onSaveMeasureRequested: (field, name) => {
                 if (DocumentModel.saveStepValueAsMeasure(DocumentModel.currentStep, field, name) !== "") {
@@ -3180,6 +3193,14 @@ Window {
         return Selection.singleFaceChosen ? "face" : "none"
     }
     // The bodies a colour choice applies to (once each), and their colour if it is the same.
+    // The face chosen, when it is the only thing chosen (AP-3.4a), and the colour of its own it
+    // may have (empty: it has the colour of its body). Read again after every change of the history.
+    readonly property var chosenFace: Selection.singleFaceChosen && Selection.items.length === 1 ? Selection.items[0] : null
+    readonly property string chosenFaceColor: {
+        DocumentModel.nextUndo
+        DocumentModel.nextRedo
+        return chosenFace ? DocumentModel.faceColorOf(chosenFace.body, chosenFace.number) : ""
+    }
     readonly property var colorTargets: {
         const chosen = Array.from(new Set(chosenBodyIndexes.filter(index => index >= 0)))
         return chosen.length > 0 ? chosen : (panelBodyIndex >= 0 ? [panelBodyIndex] : [])

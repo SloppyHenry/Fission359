@@ -44,8 +44,10 @@ lässt Bambu Studio abstürzen bzw. ignoriert die Filamentzuordnung; verlässlic
   der Reihenfolge des Auftretens; bei einem Drucker mit mehreren Farben (`colours` > 1, z. B. AMS = 4) gibt es höchstens so viele Filamente, jede
   weitere Farbe wird mit dem nächstliegenden gedruckt (`slotOf`, Abstand der RGB-Werte). Einzeldüse (`colours` = 1): keine Grenze (Farben per
   Farbwechsel nach Höhe oder von Hand).
-- **Noch offen:** Bedienung (Werkzeug „Färben“, Fläche anklicken, Farbwahl im rechten Bereich), Darstellung gefärbter Flächen in der 3D-Ansicht
-  (Renderer), Bambu/Orca-Zuordnung je Dreieck (heute nur je Objekt), Namen/Material je Filament („Rot PLA“), Hinweis beim Export, wenn Farben
+- **Bedienung (im selben PR):** Fläche wählen → im rechten Bereich „Farbe dieser Fläche“ mit der Palette des Projekts, „Wie der Körper“ nimmt
+  die Farbe wieder ab; jede Änderung ein Undo-Schritt „colorFace“ mit Rezeptsatz; Befehl „Fläche färben“ (Menü Bearbeiten, Befehlssuche mit
+  Synonymen, Hinweiszeile). Ein Fenster-Test dafür fehlt noch (läuft nur in der CI).
+- **Noch offen:** Darstellung gefärbter Flächen in der 3D-Ansicht (Renderer), Bambu/Orca-Zuordnung je Dreieck (heute nur je Objekt), Namen/Material je Filament („Rot PLA“), Hinweis beim Export, wenn Farben
   zusammengelegt wurden, Slicer-Prüfung.
 
 ## Teil 3.4a – Farbe je Fläche
