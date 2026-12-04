@@ -968,6 +968,9 @@ private:
     QVariantList buildStepHandles() const;
     /// The arc grip for the angle of a draft step, placed on the first face it tilts.
     QVariantList draftHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
+    /// face, rising the way a growing angle takes the face.
+    QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);

@@ -1355,6 +1355,9 @@ QVariantList DocumentModel::buildStepHandles() const {
     if (feature.type == "draft" && state != nullptr && !feature.suppressed) {
         return draftHandles(feature, *state);
     }
+    if (feature.type == "tiltFace" && state != nullptr && !feature.suppressed) {
+        return tiltHandles(feature, *state);
+    }
     if (type == nullptr || state == nullptr || feature.suppressed ||
         state->status == core::FeatureStatus::error ||
         state->status == core::FeatureStatus::suppressed || !state->description) {
@@ -6690,6 +6693,74 @@ QVariantList DocumentModel::draftHandles(const core::Feature& feature,
     entry[QStringLiteral("riseDx")] = inward.x;
     entry[QStringLiteral("riseDy")] = inward.y;
     entry[QStringLiteral("riseDz")] = inward.z;
+    entry[QStringLiteral("extent")] = radius;
+    entry[QStringLiteral("value")] = angle->second.value;
+    handles.push_back(entry);
+    return handles;
+}
+
+QVariantList DocumentModel::tiltHandles(const core::Feature& feature,
+                                        const core::FeatureState& state) const {
+    QVariantList handles;
+    const auto number = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found == state.params.end() ? 0.0 : found->second.value;
+    };
+    const auto angle = state.params.find("angle");
+    const auto tilted = state.refs.find("face");
+    if (angle == state.params.end() || tilted == state.refs.end() || tilted->second.empty() ||
+        tilted->second.front().id == 0 || feature.inputs.size() != 1) {
+        return handles;
+    }
+    const auto body = m_result->bodies.find(feature.inputs.front());
+    if (body == m_result->bodies.end()) {
+        return handles;
+    }
+    const geo::Point3d pivot{number("pivotX"), number("pivotY"), number("pivotZ")};
+    const geo::Point3d axis{number("axisX"), number("axisY"), number("axisZ")};
+    const double axisLength = std::hypot(axis.x, axis.y, axis.z);
+    if (!(axisLength > 1e-9)) {
+        return handles; // no hinge: the angle can still be typed
+    }
+    geo::Point3d zero;
+    geo::Point3d rise;
+    double radius = 0.0;
+    try {
+        const geo::FaceAnchor face =
+            m_kernel->faceAnchor(body->second.solid, tilted->second.front().id);
+        const geo::Point3d a{axis.x / axisLength, axis.y / axisLength, axis.z / axisLength};
+        const geo::Point3d across{face.point.x - pivot.x, face.point.y - pivot.y,
+                                  face.point.z - pivot.z};
+        const double along = across.x * a.x + across.y * a.y + across.z * a.z;
+        zero = {across.x - along * a.x, across.y - along * a.y, across.z - along * a.z};
+        const double length = std::hypot(zero.x, zero.y, zero.z);
+        if (!(length > 1e-6)) {
+            return handles;
+        }
+        zero = {zero.x / length, zero.y / length, zero.z / length};
+        // A growing angle turns right-handed about the hinge: the face moves along axis x zero.
+        rise = {a.y * zero.z - a.z * zero.y, a.z * zero.x - a.x * zero.z,
+                a.x * zero.y - a.y * zero.x};
+        radius = 2.0 * length; // the hinge is the lowest edge: the middle is half way up
+    } catch (const geo::GeometryError&) {
+        return handles;
+    }
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("angle");
+    entry[QStringLiteral("kind")] = QStringLiteral("angle");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = pivot.x;
+    entry[QStringLiteral("y")] = pivot.y;
+    entry[QStringLiteral("z")] = pivot.z;
+    entry[QStringLiteral("dx")] = zero.x;
+    entry[QStringLiteral("dy")] = zero.y;
+    entry[QStringLiteral("dz")] = zero.z;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = rise.x;
+    entry[QStringLiteral("riseDy")] = rise.y;
+    entry[QStringLiteral("riseDz")] = rise.z;
     entry[QStringLiteral("extent")] = radius;
     entry[QStringLiteral("value")] = angle->second.value;
     handles.push_back(entry);
