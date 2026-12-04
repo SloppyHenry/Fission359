@@ -37,6 +37,12 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 - Grenzen: höchstens 5000 Elemente (Rest wird gezählt und gemeldet); Füllungen, Farben, Text und Bilder in der SVG werden ignoriert; die Skizze liegt immer auf der Bodenebene.
 - Offen: „Neu nachzeichnen“ aus dem Asset (kommt mit Teil c), SVG auf eine Fläche legen.
 
+## Abschlussvermerk Teil b (2026-12-04)
+- `io::importDxf` (`src/io/src/dxf_import.cpp`, eigener Leser, ASCII-DXF, keine neue Abhängigkeit): LINE, CIRCLE, ARC, LWPOLYLINE (Bulge → Bogen, geschlossen → letzte Seite) und SPLINE (Passpunkte, sonst B-Spline aus Stützpunkten und Knoten abgetastet). Andere Elemente (Text, Schraffur, Blöcke, 3D-Polylinien) werden gezählt und gemeldet.
+- Einheit aus `$INSUNITS` (Zoll, Fuß, cm, m …), ohne Angabe Millimeter; Zielbreite wie bei SVG, mittig auf dem Ursprung, nie verzerrt.
+- Dieselbe Import-Karte, derselbe Undo-Schritt, die Quelle liegt als Asset. Binär-DXF wird nicht gelesen (gilt als unlesbar).
+- Offen: Gewichte (NURBS) und Blöcke/Einfügungen, ELLIPSE.
+
 ## Haltepunkte
 1. **potrace** (GPL-2.0-or-later, kompatibel) einbinden **oder** eigene Umsetzung (Schwelle, Marching Squares, Kurvenglättung)? Phasendatei verlangt
    Entscheidung nach Qualitätsvergleich: beides an 10 Testbildern vergleichen (Bilder + Ergebnisse in den PR), dann ADR. Empfehlung vorab: eigene

@@ -34,14 +34,15 @@ public:
 
     bool importing() const noexcept { return m_importing; }
 
-    /// True for a file name this controller reads (STEP, IGES and SVG, by the ending).
+    /// True for a file name this controller reads (STEP, IGES, SVG and DXF, by the ending).
     Q_INVOKABLE bool canImport(const QUrl& url) const;
     /// Starts reading the file. False when it did not start (another import runs, or the file
     /// type is not known: `finished` then says "unsupported").
     Q_INVOKABLE bool importFrom(const QUrl& url);
-    /// SVG (AP-4.5a): `importFrom` with an SVG file reads it, finds the size it asks for and
-    /// says so with `svgReady`; nothing is changed yet. `importSvg` then adds it as a sketch on the
-    /// ground plane, scaled to `widthMm` (0 = the size in the file), as ONE step of the history.
+    /// SVG and DXF (AP-4.5a/b): `importFrom` with an SVG or DXF file reads it, finds the size it
+    /// asks for and says so with `svgReady`; nothing is changed yet. `importSvg` then adds it as a
+    /// sketch on the ground plane, scaled to `widthMm` (0 = the size in the file), as ONE step of
+    /// the history.
     Q_INVOKABLE bool importSvg(double widthMm);
     /// Drops a prepared SVG without importing it.
     Q_INVOKABLE void cancelSvg();
@@ -63,6 +64,7 @@ private:
     std::shared_ptr<const geo::GeometryKernel> m_kernel;
     QThreadPool m_pool;
     bool m_importing = false;
+    bool m_drawingIsDxf = false; ///< The prepared drawing is a DXF (else an SVG).
     QString m_svgName;
     std::vector<std::uint8_t> m_svgBytes;
 };

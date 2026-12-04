@@ -71,7 +71,7 @@
 ---
 
 ### AP-4.5 SVG-, DXF- und Bild-Import für Konturen (Ausstechformen)
-**Status:** teilweise (Teil a erledigt 2026-12-04, PR offen) · **Größe:** M · **Abhängigkeiten:** AP-2.1
+**Status:** teilweise (Teile a und b erledigt 2026-12-04) · **Größe:** M · **Abhängigkeiten:** AP-2.1
 **Bauanleitung:** [anleitungen/AP-4.5.md](anleitungen/AP-4.5.md)
 
 **Umfang:**

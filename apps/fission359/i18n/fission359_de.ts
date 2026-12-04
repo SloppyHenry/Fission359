@@ -352,10 +352,6 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG drawing as a sketch.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, oder eine SVG-Zeichnung als Skizze.</translation>
-    </message>
-    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Wähle eine Datei; ihre Körper erscheinen im Projekt mit Farben und Namen. Bei einer Zeichnung fragt die Karte nach der Breite.</translation>
     </message>
@@ -438,6 +434,10 @@
     <message>
         <source>Import…</source>
         <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, oder eine SVG- oder DXF-Zeichnung als Skizze.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -2441,6 +2441,10 @@
         <translation>Importieren</translation>
     </message>
     <message>
+        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
+        <translation>STEP-, IGES-, SVG- und DXF-Dateien (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>Exportieren</translation>
     </message>
@@ -2904,10 +2908,6 @@
     <message>
         <source>Draft added. Drag the arc or type an angle: plus makes the body narrower going up.</source>
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
-    </message>
-    <message>
-        <source>STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)</source>
-        <translation>STEP-, IGES- und SVG-Dateien (*.step *.stp *.iges *.igs *.svg)</translation>
     </message>
     <message>
         <source>There is nothing to turn: no body is shown.</source>
@@ -3781,12 +3781,20 @@
         <translation>Diese Formel lässt sich nicht berechnen.</translation>
     </message>
     <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
+        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien.</translation>
+    </message>
+    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>Die Datei konnte nicht gelesen werden. Ist sie noch da?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>In dieser Datei ist kein fester Körper, nur Flächen oder Linien. Fission359 kann nur feste Körper benutzen.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
+        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4044,14 +4052,6 @@
     <message>
         <source>That divides by zero.</source>
         <translation>Das teilt durch null.</translation>
-    </message>
-    <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES and SVG files.</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES- und SVG-Dateien.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</source>
-        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES- oder SVG-Datei?</translation>
     </message>
     <message>
         <source>Try half the value</source>
