@@ -30,6 +30,8 @@ std::unique_ptr<const core::FeatureType> makeDraftType();
 std::unique_ptr<const core::FeatureType> makeImportType();
 std::unique_ptr<const core::FeatureType> makeSketchType();
 std::unique_ptr<const core::FeatureType> makeHelperPlaneType();
+std::unique_ptr<const core::FeatureType> makeHelperAxisType();
+std::unique_ptr<const core::FeatureType> makeHelperPointType();
 std::unique_ptr<const core::FeatureType> makeHoleType();
 std::unique_ptr<const core::FeatureType> makeThreadType();
 std::unique_ptr<const core::FeatureType> makeExtrudeType();
@@ -61,6 +63,8 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeImportType());
     registry.add(detail::makeSketchType());
     registry.add(detail::makeHelperPlaneType());
+    registry.add(detail::makeHelperAxisType());
+    registry.add(detail::makeHelperPointType());
     registry.add(detail::makeHoleType());
     registry.add(detail::makeThreadType());
     registry.add(detail::makeExtrudeType());

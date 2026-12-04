@@ -358,9 +358,9 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
     World world;
     fs::create_directories(fixtureFolder("v1"));
     for (const std::string& type : world.registry.ids()) {
-        if (type == "helperPlane" || type == "pattern" || type == "mirror" || type == "extrude" ||
-            type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
-            type == "fit") {
+        if (type == "helperPlane" || type == "helperAxis" || type == "helperPoint" ||
+            type == "pattern" || type == "mirror" || type == "extrude" || type == "revolve" ||
+            type == "sweep" || type == "loft" || type == "thread" || type == "fit") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -410,7 +410,7 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // pattern (AP-2.8b), mirror (AP-2.8c), extrude (AP-2.3b), helperPlane (AP-2.12b), revolve
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
-    const std::size_t newer = 9;
+    const std::size_t newer = 11; // + helperAxis, helperPoint (AP-2.12d)
     CHECK(count + newer == world.registry.ids().size());
 }
 

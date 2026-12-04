@@ -1204,6 +1204,7 @@ static QString mirrorGroup(const core::Feature& step, const core::FeatureState* 
     return name == planes[axis] ? QStringLiteral("size") : QStringLiteral("hidden");
 }
 
+<<<<<<< HEAD
 namespace {
 // A split step that joins its parts shows the numbers of the connectors (AP-3.7).
 bool connectorShown(const core::Feature& feature) {
@@ -1211,6 +1212,24 @@ bool connectorShown(const core::Feature& feature) {
     return found != feature.texts.end() && found->second != "none";
 }
 } // namespace
+=======
+// Which numbers of a helper plane are shown: those of its mode (offset: the distance, angle: the
+// angle, threePoints: the nine coordinates, midPlane: none).
+static QString helperGroup(const core::Feature& step, const std::string& name) {
+    const auto word = step.texts.find("mode");
+    const std::string mode = word == step.texts.end() ? "offset" : word->second;
+    if (step.type == "helperPoint") {
+        return mode == "coordinates" ? QStringLiteral("size") : QStringLiteral("hidden");
+    }
+    if (step.type == "helperAxis") {
+        return mode == "twoPoints" ? QStringLiteral("size") : QStringLiteral("hidden");
+    }
+    const bool shown = (mode == "offset" && name == "distance") ||
+                       ((mode == "angle" || mode == "tangent") && name == "angle") ||
+                       (mode == "threePoints" && name.size() == 3 && name[0] == 'p');
+    return shown ? QStringLiteral("size") : QStringLiteral("hidden");
+}
+>>>>>>> origin/main
 
 QVariantList DocumentModel::buildStepValues() const {
     QVariantList values;
@@ -1248,11 +1267,19 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name == "axis"               ? QStringLiteral("axis")
             : spec.name == "position"           ? QStringLiteral("cut")
             : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
+<<<<<<< HEAD
             : (feature.type == "split" && !connectorShown(feature) &&
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
                 ? QStringLiteral("hidden")
             : feature.type == "pattern"               ? patternGroup(feature, spec.name)
             : feature.type == "mirror"                ? mirrorGroup(feature, state, spec.name)
+=======
+            : feature.type == "pattern"         ? patternGroup(feature, spec.name)
+            : feature.type == "mirror"          ? mirrorGroup(feature, state, spec.name)
+            : feature.type == "helperPlane" || feature.type == "helperPoint" ||
+                    feature.type == "helperAxis"
+                ? helperGroup(feature, spec.name)
+>>>>>>> origin/main
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
                                                       : QStringLiteral("size");
         // The coloured letter in front of a place or a turn: x, y, z (empty for sizes).
@@ -1347,8 +1374,12 @@ QVariantList DocumentModel::buildStepHandles() const {
         return handles;
     }
     if (feature.type == core::kHelperPlaneType) {
-        // The arrow stands on the plane and moves it along its normal (AP-2.12c). Only the
-        // offset mode exists, so there is no arc for an angle yet.
+        // The arrow stands on the plane and moves it along its normal (AP-2.12c). It belongs to
+        // the offset mode; the other modes are typed (no arc for an angle yet).
+        const auto mode = feature.texts.find("mode");
+        if (mode != feature.texts.end() && mode->second != "offset") {
+            return handles;
+        }
         const auto plane = m_result->sketches.find(feature.id);
         const auto distance = state->params.find("distance");
         if (plane == m_result->sketches.end() || !plane->second.plane ||
@@ -5163,6 +5194,25 @@ bool DocumentModel::faceIsFlat(const QString& bodyId, int faceNumber) const {
     }
 }
 
+bool DocumentModel::faceIsRound(const QString& bodyId, int faceNumber) const {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return false;
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return false;
+    }
+    try {
+        const geo::BodySignatures looks = m_kernel->signatures(made->second.solid);
+        return static_cast<std::size_t>(faceNumber) <= looks.faces.size() &&
+               looks.faces[static_cast<std::size_t>(faceNumber) - 1].shape ==
+                   geo::SignatureShape::cylinder;
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+}
+
 bool DocumentModel::removeSketchIfEmpty(const QString& stepId) {
     const core::Feature* step =
         m_history.document().findFeature(core::FeatureId{stepId.toStdString()});
@@ -5857,7 +5907,8 @@ QString DocumentModel::addHelperPlane(const QString& bodyId, int faceNumber) {
             const auto found = std::ranges::find_if(looks.faces, [&](const core::NamedLook& face) {
                 return face.id == static_cast<std::uint32_t>(faceNumber);
             });
-            if (found == looks.faces.end() || !faceIsFlat(bodyId, faceNumber)) {
+            const bool round = faceIsRound(bodyId, faceNumber);
+            if (found == looks.faces.end() || (!round && !faceIsFlat(bodyId, faceNumber))) {
                 return {};
             }
             auto ref = core::makeRef(looks, core::ElementKind::face, found->id,
@@ -5868,6 +5919,10 @@ QString DocumentModel::addHelperPlane(const QString& bodyId, int faceNumber) {
             }
             draft.refs["plane"] = {std::move(*ref)};
             draft.inputs = {target->id};
+            if (round) { // a plane that touches the wall, 0 degrees round the axis to start with
+                draft.texts["mode"] = "tangent";
+                draft.params.at("angle").expression = "0";
+            }
         } catch (const geo::GeometryError&) {
             return {};
         }
@@ -5882,6 +5937,123 @@ QString DocumentModel::addHelperPlane(const QString& bodyId, int faceNumber) {
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id)); // the panel shows its distance and its switch at once
+    return toQString(id->value);
+}
+
+// A helper axis or point on a face of a body, or without a face (typed numbers).
+QString DocumentModel::addHelperAxis(const QString& bodyId, int faceNumber) {
+    const bool round = !bodyId.isEmpty() && faceIsRound(bodyId, faceNumber);
+    const bool flat = !bodyId.isEmpty() && faceIsFlat(bodyId, faceNumber);
+    if (!bodyId.isEmpty() && !round && !flat) {
+        return {};
+    }
+    return addHelperDatum("helperAxis", bodyId, faceNumber, round ? "round" : "faceNormal");
+}
+
+QString DocumentModel::addHelperPoint(const QString& bodyId, int faceNumber) {
+    if (!bodyId.isEmpty() && !faceIsFlat(bodyId, faceNumber)) {
+        return {};
+    }
+    return addHelperDatum("helperPoint", bodyId, faceNumber, "faceCentre");
+}
+
+QString DocumentModel::addHelperDatum(const char* typeName, const QString& bodyId, int faceNumber,
+                                      const char* faceMode) {
+    const core::FeatureType* type = m_registry.find(typeName);
+    if (type == nullptr || !m_result) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    if (!bodyId.isEmpty()) {
+        const core::Body* target = findBody(bodyId);
+        const auto made =
+            target != nullptr ? m_result->bodies.find(target->id) : m_result->bodies.end();
+        if (target == nullptr || faceNumber < 1 || made == m_result->bodies.end()) {
+            return {};
+        }
+        try {
+            const core::BodyLooks looks =
+                core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
+            const auto found = std::ranges::find_if(looks.faces, [&](const core::NamedLook& face) {
+                return face.id == static_cast<std::uint32_t>(faceNumber);
+            });
+            if (found == looks.faces.end()) {
+                return {};
+            }
+            auto ref = core::makeRef(looks, core::ElementKind::face, found->id,
+                                     core::placementOf(m_history.document(), m_registry,
+                                                       m_result->features, found->name));
+            if (!ref) {
+                return {};
+            }
+            draft.refs["face"] = {std::move(*ref)};
+            draft.inputs = {target->id};
+            draft.texts["mode"] = faceMode;
+        } catch (const geo::GeometryError&) {
+            return {};
+        }
+    }
+    m_history.beginTransaction({typeName, {}});
+    const auto id = m_history.addFeature(std::move(draft));
+    if (!id) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
+    return toQString(id->value);
+}
+
+QString DocumentModel::addMidPlane(const QString& bodyId, int faceA, int faceB) {
+    const core::FeatureType* type = m_registry.find("helperPlane");
+    const core::Body* target = findBody(bodyId);
+    if (type == nullptr || target == nullptr || !m_result || faceA < 1 || faceB < 1 ||
+        faceA == faceB || !faceIsFlat(bodyId, faceA) || !faceIsFlat(bodyId, faceB)) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    try {
+        const core::BodyLooks looks =
+            core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
+        const auto refOf = [&](int number) -> std::optional<core::PersistentRef> {
+            const auto found = std::ranges::find_if(looks.faces, [&](const core::NamedLook& face) {
+                return face.id == static_cast<std::uint32_t>(number);
+            });
+            if (found == looks.faces.end()) {
+                return std::nullopt;
+            }
+            return core::makeRef(looks, core::ElementKind::face, found->id,
+                                 core::placementOf(m_history.document(), m_registry,
+                                                   m_result->features, found->name));
+        };
+        auto first = refOf(faceA);
+        auto second = refOf(faceB);
+        if (!first || !second) {
+            return {};
+        }
+        draft.refs["plane"] = {std::move(*first)};
+        draft.refs["plane2"] = {std::move(*second)};
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+    draft.inputs = {target->id};
+    draft.texts["mode"] = "midPlane";
+    m_history.beginTransaction({"helperPlane", {}});
+    const auto id = m_history.addFeature(std::move(draft));
+    if (!id) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
     return toQString(id->value);
 }
 
@@ -6127,6 +6299,43 @@ static std::vector<ShownHelperPlane> shownHelperPlanes(const core::Document& doc
         planes.push_back({feature.id, *made->second.plane});
     }
     return planes;
+}
+
+std::vector<std::array<geo::Point3d, 2>> DocumentModel::helperDatumLines() const {
+    std::vector<std::array<geo::Point3d, 2>> lines;
+    if (!m_result) {
+        return lines;
+    }
+    constexpr double kHalfAxis = 40.0; // mm: half the length of the line drawn for an axis
+    constexpr double kHalfCross = 3.0; // mm: half the size of the cross drawn for a point
+    for (const core::Feature& feature : m_history.document().features()) {
+        const bool axis = feature.type == "helperAxis";
+        if ((!axis && feature.type != "helperPoint") || feature.suppressed) {
+            continue;
+        }
+        const auto shown = feature.texts.find("shown");
+        const auto made = m_result->sketches.find(feature.id);
+        const core::FeatureState* state = m_result->state(feature.id);
+        if ((shown != feature.texts.end() && shown->second == "no") ||
+            made == m_result->sketches.end() || !made->second.plane || state == nullptr ||
+            state->status != core::FeatureStatus::ok) {
+            continue;
+        }
+        const core::SketchPlane& frame = *made->second.plane;
+        const geo::Point3d o = frame.origin();
+        const auto at = [&](const geo::Point3d& d, double length) {
+            return geo::Point3d{o.x + d.x * length, o.y + d.y * length, o.z + d.z * length};
+        };
+        if (axis) {
+            lines.push_back({at(frame.uAxis(), -kHalfAxis), at(frame.uAxis(), kHalfAxis)});
+        } else {
+            for (const geo::Point3d d :
+                 {geo::Point3d{1, 0, 0}, geo::Point3d{0, 1, 0}, geo::Point3d{0, 0, 1}}) {
+                lines.push_back({at(d, -kHalfCross), at(d, kHalfCross)});
+            }
+        }
+    }
+    return lines;
 }
 
 std::vector<std::array<geo::Point3d, 4>> DocumentModel::helperPlaneCorners() const {
