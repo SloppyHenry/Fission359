@@ -142,6 +142,7 @@ Window {
         { title: qsTr("View"), items: [
             { id: "measure", text: qsTr("Measure"), checked: Measure.enabled },
             { id: "section", text: qsTr("Section view"), checked: SectionView.enabled },
+            { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
@@ -627,6 +628,10 @@ Window {
         case "section":
             root.flyout = ""
             SectionView.enabled = !SectionView.enabled
+            break
+        case "printcheck":
+            root.flyout = ""
+            PrintCheck.enabled = !PrintCheck.enabled
             break
         case "sketchdone": Sketch.finish(); break
         case "sketchpull": pullRegion(); break
@@ -1722,6 +1727,7 @@ Window {
             case "step": return [qsTr("STEP files (*.step *.stp)")]
             case "svg": return [qsTr("SVG files (*.svg)")]
             case "dxf": return [qsTr("DXF files (*.dxf)")]
+            case "png": return [qsTr("PNG pictures (*.png)")]
             default: return [qsTr("3MF files (*.3mf)")]
             }
         }
@@ -1729,7 +1735,43 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
+    // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
+    function exportImage(file) {
+        const text = file.toString()
+        let path = text.startsWith("file://") ? decodeURIComponent(text.substring(7)) : text
+        if (!path.toLowerCase().endsWith(".png")) {
+            path += ".png"
+        }
+        const wasBed = root.bedVisible
+        if (exportCard.imageNoBed) {
+            root.bedVisible = false
+        }
+        Qt.callLater(() => {
+            const ok = viewport.grabToImage(result => {
+                const saved = result.saveToFile(path)
+                root.bedVisible = wasBed
+                if (saved) {
+                    if (Platform.browser) {
+                        BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
+                    }
+                    root.showHint(qsTr("Picture saved."))
+                    root.exportOpen = false
+                } else {
+                    root.showHint(qsTr("The picture could not be saved."))
+                }
+            }, Qt.size(viewport.width * 2, viewport.height * 2))
+            if (!ok) {
+                root.bedVisible = wasBed
+                root.showHint(qsTr("The picture could not be saved."))
+            }
+        })
+    }
+
     function exportTo(file) {
+        if (root.exportFormat === "png") {
+            root.exportImage(file)
+            return
+        }
         if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
             const face = Selection.items.length === 1 ? Selection.items[0] : null
             if (face !== null) {
@@ -1787,6 +1829,26 @@ Window {
         anchors.rightMargin: 16
         z: 19
         onCloseRequested: SectionView.enabled = false
+    }
+
+    PrintCheckCard {
+        id: printCheckCard
+
+        visible: PrintCheck.enabled
+        anchors.top: docTabs.bottom
+        anchors.topMargin: Measure.enabled ? 330 : SectionView.enabled ? 280 : 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: PrintCheck.enabled = false
+    }
+
+    Connections {
+        target: PrintCheck
+
+        function onNothingToCheck() {
+            root.showHint(qsTr("There is nothing to check: no body is shown."))
+        }
     }
 
     Connections {
@@ -2201,6 +2263,21 @@ Window {
                                                      || Scale.editing || Placement.active || root.seating
             }
 
+            // The arrow over the chosen area of the sketch: pulling it makes the body (AP-2.3).
+            RegionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
+                handleLayer: handleLayer
+                active: Sketch.engaged && Sketch.selectedRegion !== ""
+                onRequested: root.pullRegion()
+            }
+
+            // The grip of the section view (AP-2.11): drags the plane along its axis.
+            SectionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
+            }
+
             // Where the problem of the chosen step is, with its message (AP-2.14).
             ProblemPlaceLayer {
                 anchors.fill: parent
@@ -2208,6 +2285,15 @@ Window {
                 spot: root.chosenProblem !== null && root.chosenProblem.where ? root.chosenProblem.where : null
                 title: root.chosenProblem !== null ? messageCatalog.title(root.chosenProblem, root.chosenStepData) : ""
                 text: root.chosenProblem !== null ? problemText(root.chosenProblem, root.chosenStepData) : ""
+            }
+
+            // The place of the print check finding the person asked to see (AP-3.2b).
+            ProblemPlaceLayer {
+                anchors.fill: parent
+                viewport: viewport
+                spot: PrintCheck.enabled && PrintCheck.shown >= 0 ? PrintCheck.shownSpot : null
+                title: PrintCheck.enabled && PrintCheck.shown >= 0 ? printCheckCard.title(PrintCheck.findings[PrintCheck.shown]) : ""
+                text: PrintCheck.enabled && PrintCheck.shown >= 0 ? printCheckCard.explain(PrintCheck.findings[PrintCheck.shown]) : ""
             }
 
             // The label "Cuts out: …" on a chosen hole.
@@ -2289,6 +2375,8 @@ Window {
                 flyout: root.flyout
                 measuring: Measure.enabled
                 onMeasureRequested: root.run("measure")
+                printChecking: PrintCheck.enabled
+                onPrintCheckRequested: root.run("printcheck")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
                 sketching: Sketch.engaged

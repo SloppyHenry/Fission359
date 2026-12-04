@@ -95,6 +95,8 @@ namespace {
 // time to show its result.
 // Set by --simulate "expect:..." when what was expected did not happen.
 int g_simulationFailure = 0;
+// Where `expectsection:` last saw the section plane (mm along its axis).
+double g_planeSeen = 0.0;
 
 // A mouse event through the window, at a point of the 3D view: as a hand would do it.
 void sendMouse(QQuickWindow* window, fission::ui::Viewport3D* viewport, QEvent::Type type,
@@ -1195,6 +1197,37 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             continue;
         }
+        if (kind == QLatin1String("pullitem")) {
+            // pullitem:regionGripKnob,0,-60,6 - press the middle of the item with that object name
+            // (it may show up only a moment later), pull it 0 x -60 view pixels in 6 moves, let go
+            // (real mouse events, as for grab). The press waits until the item is shown.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const QString name = spec.value(0).trimmed();
+            const int steps = spec.size() >= 4 ? std::max(1, spec[3].toInt()) : 6;
+            delay = pressAndPull(
+                window, viewport, delay,
+                [window, viewport, name] {
+                    std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                        if (item->objectName() == name && item->isVisible()) {
+                            return item;
+                        }
+                        for (QQuickItem* child : item->childItems()) {
+                            if (QQuickItem* found = find(child)) {
+                                return found;
+                            }
+                        }
+                        return static_cast<QQuickItem*>(nullptr);
+                    };
+                    QQuickItem* item = find(window->contentItem());
+                    if (item == nullptr) {
+                        return QPointF();
+                    }
+                    return viewport->mapFromScene(
+                        item->mapToScene(QPointF(item->width() / 2, item->height() / 2)));
+                },
+                QPointF(spec.value(1).toDouble(), spec.value(2).toDouble()), steps, false, model);
+            continue;
+        }
         if (kind == QLatin1String("dragitem")) {
             // dragitem:leftPanelGrip,80 - press in the middle of the item with that object name,
             // pull it 80 pixels to the right (negative: left) in 6 moves, let go.
@@ -1344,6 +1377,22 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("expectplanemoved")) {
+            // expectplanemoved - the section plane has been moved away from where the last
+            // `expectsection:` saw it: the grip of the plane was pulled (AP-2.11).
+            delay += 600;
+            QTimer::singleShot(delay, Qt::PreciseTimer, viewport, [viewport] {
+                const auto& plane = viewport->clipPlane();
+                const QVector3D n = plane ? plane->normal : QVector3D();
+                const int axis = std::abs(n.x()) > 0.5F ? 0 : std::abs(n.y()) > 0.5F ? 1 : 2;
+                if (!plane || std::abs(plane->point[axis] - g_planeSeen) < 0.5) {
+                    qWarning().noquote()
+                        << QStringLiteral("the section plane is still at %1 mm").arg(g_planeSeen);
+                    g_simulationFailure = 11;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("expectsection")) {
             // expectsection:off | x | -x | y | -y | z | -z - the section view is off, or cuts
             // away the side the named axis points to (AP-2.11).
@@ -1358,6 +1407,12 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                             QString::fromLatin1(axis == 0   ? "x"
                                                 : axis == 1 ? "y"
                                                             : "z");
+                }
+                if (const auto& plane = viewport->clipPlane()) {
+                    const QVector3D n = plane->normal;
+                    g_planeSeen = plane->point[std::abs(n.x()) > 0.5F   ? 0
+                                               : std::abs(n.y()) > 0.5F ? 1
+                                                                        : 2];
                 }
                 if (found != wanted) {
                     qWarning().noquote() << QStringLiteral("expected the section view %1; found %2")
