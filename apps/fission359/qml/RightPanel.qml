@@ -1015,7 +1015,7 @@ Rectangle {
                 Flow {
                     width: parent.width
                     spacing: 6
-                    visible: root.connectorText.value === "pinHoles"
+                    visible: root.isSplitConnector && root.connectorText.value === "pinHoles"
 
                     Repeater {
                         model: [[6, 2], [8, 3], [10, 3]]
