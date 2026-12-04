@@ -2245,6 +2245,15 @@ Window {
                                                      || Scale.editing || Placement.active || root.seating
             }
 
+            // The arrow over the chosen area of the sketch: pulling it makes the body (AP-2.3).
+            RegionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
+                handleLayer: handleLayer
+                active: Sketch.engaged && Sketch.selectedRegion !== ""
+                onRequested: root.pullRegion()
+            }
+
             // The grip of the section view (AP-2.11): drags the plane along its axis.
             SectionGripLayer {
                 anchors.fill: parent
