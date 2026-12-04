@@ -12,6 +12,21 @@ AP-2.8 (Kreismuster, Spiegeln), AP-2.1 (Skizzen).
 ## Vorher lesen
 AP-2.8-Anleitung (`circularPattern`, `mirror`); AP-2.1/2.2 (Skizzen-Datenmodell).
 
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | Größe |
+|---|---|---|
+| **a** | Datenmodell: Eigenschaft der Skizze (`kaleidoN`, `kaleidoMirror`, Mittelpunkt), Dateiformat-Version mit Migration, abgeleitete Kopien (rein) | M |
+| **b** | Skizzen-Modus: Segment-Grenzen, Zeichnen im Segment, Kopien live, Undo nimmt alle mit | M |
+| **c** | Bereichserkennung über Segmentgrenzen (AP-2.1g), Verschmelzen berührender Kurven | S |
+| **d** | Körper: Schritt `kaleidoscope` über `circularPattern` (+ `mirror`) | S |
+| **e** | Leistung messen (< 50 ms bei n = 12 und 200 Kurven), Regel 10, Fenster-Test | S |
+
+## Festlegungen (2026-12-03)
+1. **Haltepunkt 1 bestätigt:** Kaleidoskop ist Eigenschaft der Skizze; die Kopien sind abgeleitet, nicht editierbar, zählen aber für Bereiche und Körper. Bei Körpern ein Schritt `kaleidoscope`.
+2. n von 2 bis 32 (Standard 6), „gespiegelt“ verdoppelt die Zahl der Segmente; Mittelpunkt Standard = Ursprung der Skizze, per Punkt verschiebbar.
+3. Zeichnen außerhalb des Segments: der Punkt wird in das Segment zurückgedreht (nicht abgelehnt), ein Hinweis erscheint einmal je Sitzung.
+4. Dateiformat: neue Format-Version (Skizzen-Felder optional, alte Dateien unverändert lesbar), Roundtrip- und Migrationstest.
+
 ## Haltepunkte
 1. **Umsetzung in Skizzen:** Empfehlung: Kaleidoskop ist eine **Eigenschaft der Skizze** (Werte `kaleidoN`, Wort `kaleidoMirror`, Mittelpunkt);
    gezeichnet wird im Segment, die Kopien sind abgeleitete Kurven (nicht editierbar, aber Teil der Bereichserkennung). Bei Körpern: ein Schritt

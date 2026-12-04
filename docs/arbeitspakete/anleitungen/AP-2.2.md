@@ -97,3 +97,7 @@ und eine gehaltene Spiegelung (Symmetrie-Regel); Regeln auf verknüpften Element
 
 ## Nicht tun
 - Kein eigener Solver. Keine 3D-Regeln. Keine Regeln zwischen verschiedenen Skizzen (später).
+
+## Prüfung der Akzeptanzkriterien (2026-12-03)
+Alle drei Kriterien sind mit Tests belegt (siehe Phasendatei). Eine Lücke gefunden und behoben: PlaneGCS nennt bei „Winkel gegen waagerecht“ nur **eine** der beiden widersprüchlichen Regeln. Der Löser
+(`PlaneGcsSolver::nameWholeConflict`) ergänzt bei weniger als zwei Namen jede Regel und jedes Maß, dessen Entfernen die Skizze lösbar macht; so nennt die Meldung beide und bietet je ein „Entfernen“ an.

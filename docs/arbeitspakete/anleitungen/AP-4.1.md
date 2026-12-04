@@ -20,6 +20,31 @@ AP-1.7 (Kombinieren), AP-1.10 (Dateien, Assets).
 - `tests/geometry/test_manifold.cpp` (AP-0.5 Gegenprobe)
 - `src/core/include/fission/core/document.h` (`BodyKind::free` gibt es schon als Wert)
 
+## Zerlegung (2026-12-03)
+Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1 → c2 → c3 → d (b3 und c1 können parallel laufen: verschiedene Dateien).
+| Teil | Inhalt | Größe |
+|---|---|---|
+| **a** | `geo::MeshBody`, `MeshKernel`, Manifold-Umsetzung, Golden (Würfel − Kugel) | M |
+| **b1** | Ergebnis-Variante `Solid`/`MeshBody` im Core, Neuberechnung, Cache, Anzeige; Dateiformat: Netz nach `assets/` (Roundtrip- und Migrationstest) | M |
+| **b2** | `combine` mit gemischten Eingängen, Badge „frei geformt“ in Liste und Panel | S |
+| **b3** | Ausgegraute Werkzeuge mit Begründung aus dem Meldungskatalog (Schritt-Nummer eingesetzt) | S |
+| **c1** | Leser STL (binär/ASCII) und OBJ, Menü Datei ▸ Importieren, Schritt `importMesh`, Einheit/Hinweis „War das in Zoll?“ | M |
+| **c2** | Leser 3MF (Farben, mehrere Objekte), Netz-Reparatur im Hintergrund (abbrechbar) mit Berichtskarte | M |
+| **c3** | Testkatalog 20 STL-Dateien mit `expected.json` | S |
+| **d** | Export freier Körper, STEP-Hinweis, UI-Test Remix (STL → Loch → Undo) | S |
+
+## Festlegungen (2026-12-03)
+1. **Haltepunkt 1 bestätigt:** `geo::MeshBody` als zweiter, undurchsichtiger Körpertyp (intern `manifold::Manifold`), Ergebnis eines Schritts ist `std::variant<Solid, MeshBody>`;
+   gemischte Operationen tessellieren den präzisen Eingang mit Export-Qualität (0,01 mm). Netze haben „Bereiche“ (Dreiecksgruppen mit Herkunft), keine Flächennamen; Verweise auf
+   Elemente freier Körper sind nicht erlaubt. ADR „Freie Körper im Feature-Graph“ wird in Teil a geschrieben (`docs/adr/`, nächste freie Nummer).
+2. **Haltepunkt 2 bestätigt:** Reparatur = Manifold-Konstruktion (verschmilzt Doppelpunkte), Löcher bis 64 Randkanten werden triangulär geschlossen, Normalen vereinheitlicht;
+   alles andere wird mit Bericht abgelehnt. Keine neue Bibliothek.
+3. **Testdateien:** 20 Dateien, jede ≤ 1 MB, ohne Git LFS. Echte, frei lizenzierte Modelle (CC0/CC-BY, Quelle und Lizenz in `tests/fixtures/stl/README.md`);
+   ≥ 5 kaputte Dateien entstehen **deterministisch aus sauberen** durch ein Skript im Repo (Löcher, gedrehte Normalen, doppelte Punkte, nicht-mannigfaltige Kante, zwei sich
+   durchdringende Teile), damit keine fremden defekten Dateien weitergegeben werden. Zu große Dateien werden vereinfacht oder weggelassen.
+4. Einheiten: STL ohne Einheit = mm. Hüllquader < 1 mm oder > 2 m → Hinweiskarte mit Ein-Klick-Umrechnung (×25,4, ×1000), nie still.
+5. Dateiformat: Netz-Körper liegen als Asset (Inhaltsprüfsumme), `document.json` verweist nur darauf; neue Format-Version mit Migration und Roundtrip-Test.
+
 ## Haltepunkte (Teil a)
 1. **ADR „Freie Körper im Feature-Graph“.** Empfohlener Entwurf: Die GAL bekommt einen zweiten Körpertyp `geo::MeshBody` (undurchsichtig wie `Solid`,
    intern `manifold::Manifold`). Ein Feature-Ergebnis ist `std::variant<Solid, MeshBody>`. Operationen, die beide mischen, wandeln den präzisen

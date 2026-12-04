@@ -191,6 +191,9 @@ Window {
             { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
             { id: "fitTest", text: qsTr("Test the fit…"), enabled: true },
             { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
+            { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
+            { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
+            { id: "helperPoint", text: qsTr("Helper point"), enabled: true },
             { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
@@ -733,6 +736,9 @@ Window {
         case "fitTest": fitTestParts(); break
         case "offsetFaces": offsetFacesChosen(); break
         case "helperPlane": helperPlaneChosen(); break
+        case "midPlane": midPlaneChosen(); break
+        case "helperAxis": helperDatumChosen("axis"); break
+        case "helperPoint": helperDatumChosen("point"); break
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
         case "mirror": mirrorChosen(); break
@@ -969,12 +975,45 @@ Window {
         const made = item !== undefined ? DocumentModel.addHelperPlane(item.body, item.number)
                                         : DocumentModel.addHelperPlane("", 0)
         if (made === "") {
-            showHint(qsTr("A helper plane can only start from a flat face."))
+            showHint(qsTr("A helper plane can only start from a flat or a round face."))
             return
         }
         root.flyout = ""
-        showHint(item !== undefined ? qsTr("Helper plane 10 mm from the face. Type another distance in the panel.")
+        showHint(item !== undefined ? qsTr("Helper plane 10 mm from the face (a plane touching the wall for a round face). Type another distance in the panel.")
                                     : qsTr("Helper plane 10 mm above the bed. Type another distance in the panel."))
+    }
+
+    // A helper axis or point: on the chosen face, or typed (AP-2.12d).
+    function helperDatumChosen(kind) {
+        const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
+        const body = item !== undefined ? item.body : ""
+        const number = item !== undefined ? item.number : 0
+        const made = kind === "axis" ? DocumentModel.addHelperAxis(body, number)
+                                     : DocumentModel.addHelperPoint(body, number)
+        if (made === "") {
+            showHint(kind === "axis" ? qsTr("An axis needs a flat or a round face, or nothing chosen to type its two points.")
+                                     : qsTr("A point needs a flat face, or nothing chosen to type its place."))
+            return
+        }
+        root.flyout = ""
+        showHint(item === undefined
+                 ? (kind === "axis" ? qsTr("Helper axis. Type the places of its two points in the panel.")
+                                    : qsTr("Helper point. Type its place in the panel."))
+                 : (kind === "axis" ? qsTr("Helper axis on the face. Choose another way to make it in the panel.")
+                                    : qsTr("Helper point in the middle of the face.")))
+    }
+
+    // A helper plane half way between the two chosen flat faces of one body (AP-2.12d).
+    function midPlaneChosen() {
+        const faces = chosenFaceItems()
+        const made = faces.length === 2 && faces[0].body === faces[1].body
+                     ? DocumentModel.addMidPlane(faces[0].body, faces[0].number, faces[1].number) : ""
+        if (made === "") {
+            showHint(qsTr("Choose two flat faces of one body. The plane lies half way between them."))
+            return
+        }
+        root.flyout = ""
+        showHint(qsTr("Helper plane half way between the two faces. It moves along when the body changes."))
     }
 
     // A pattern of the chosen body: 3 copies in a row or 6 in a circle (AP-2.8b).
@@ -2273,6 +2312,15 @@ Window {
                                                      || Scale.editing || Placement.active || root.seating
             }
 
+            // The arrow over the chosen area of the sketch: pulling it makes the body (AP-2.3).
+            RegionGripLayer {
+                anchors.fill: parent
+                viewport: viewport
+                handleLayer: handleLayer
+                active: Sketch.engaged && Sketch.selectedRegion !== ""
+                onRequested: root.pullRegion()
+            }
+
             // The grip of the section view (AP-2.11): drags the plane along its axis.
             SectionGripLayer {
                 anchors.fill: parent
@@ -2553,6 +2601,16 @@ Window {
             fonts: DocumentModel.fontFamilies
             fontStyles: DocumentModel.fontStyles(root.currentFontName)
             onTextCommitted: (name, text) => root.changeWords(name, text)
+            facesChosenForWall: root.facesChosen
+            onWallFacesRequested: on => {
+                const faces = on ? chosenFaceItems() : []
+                if (on && (faces.length === 0 || !faces.every(item => item.body === faces[0].body))) { return }
+                if (!DocumentModel.setShellWallFaces(faces.length > 0 ? faces[0].body : "", faces.map(item => item.number))) {
+                    showHint(qsTr("These faces cannot have their own wall: choose faces of the outside of the hollow body."))
+                    return
+                }
+                showHint(on ? qsTr("Other wall on these faces. Type the thickness above.") : qsTr("Same wall everywhere again."))
+            }
             onHoleScrewChosen: (size, kind) => DocumentModel.setHoleScrew(DocumentModel.currentStep, size, kind)
             onReachChosen: reach => DocumentModel.setExtrudeReach(DocumentModel.currentStep, reach, 0)
             onReachFaceChosen: number => {
@@ -2657,6 +2715,8 @@ Window {
         if (type === "import") { return qsTr("Imported body") }
         if (type === "sketch") { return qsTr("Sketch") }
         if (type === "helperPlane") { return qsTr("Helper plane") }
+        if (type === "helperAxis") { return qsTr("Helper axis") }
+        if (type === "helperPoint") { return qsTr("Helper point") }
         const name = shapeCatalog.nameOf(type)
         return name !== "" ? name : qsTr("Body")
     }
@@ -2691,6 +2751,7 @@ Window {
         case "size": return qsTr("Letter size")
         case "position": return qsTr("Position")
         case "thickness": return qsTr("Wall thickness")
+        case "wallThickness": return qsTr("Wall of chosen faces")
         case "angle": return qsTr("Angle")
         case "diameter": return qsTr("Diameter")
         case "u": return qsTr("Across")
@@ -2765,6 +2826,8 @@ Window {
         case "addFitTestParts": return qsTr("Fit test parts added")
         case "tiltFace": return qsTr("Face tilted")
         case "helperPlane": return qsTr("Helper plane added")
+        case "helperAxis": return qsTr("Helper axis added")
+        case "helperPoint": return qsTr("Helper point added")
         case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
@@ -2772,6 +2835,7 @@ Window {
         case "cutThread": return qsTr("Thread cut")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
+        case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
         case "draftFaces": return qsTr("Draft added")
         case "combineBodies":
             switch (step.mode) {
