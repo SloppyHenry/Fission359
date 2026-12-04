@@ -20,6 +20,7 @@ set(_core_tests
   core/test_serialize.cpp
   core/test_body_looks.cpp
   core/test_resolve.cpp
+  geometry/test_mesh_kernel.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
   naming/test_blend_scenarios.cpp
@@ -151,12 +152,12 @@ set(_app_tests
 if(NOT FISSION_WEB_CORE)
   add_executable(fission_unit_tests ${_core_tests} ${_app_tests})
   target_link_libraries(fission_unit_tests PRIVATE
-    fission_core fission_services fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_sketch fission_render fission_interaction fission_ui Catch2::Catch2WithMain)
+    fission_core fission_services fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_mesh fission_geometry_sketch fission_render fission_interaction fission_ui Catch2::Catch2WithMain)
 else()
   # Web core: only the Qt-free libraries, the tests run as WebAssembly under Node.
   add_executable(fission_unit_tests ${_core_tests})
   target_link_libraries(fission_unit_tests PRIVATE
-    fission_core fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_sketch Catch2::Catch2WithMain)
+    fission_core fission_io fission_analysis lib3mf::lib3mf fission_features fission_geometry_occt fission_geometry_mesh fission_geometry_sketch Catch2::Catch2WithMain)
 endif()
 fission_apply_compiler_options(fission_unit_tests)
 fission_web_test_options(fission_unit_tests)
