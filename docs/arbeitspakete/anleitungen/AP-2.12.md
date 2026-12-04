@@ -47,9 +47,21 @@ Festlegungen:
   frühere Hilfsebene, ein Undo-Schritt); beim Anlegen gilt weiterhin die Achse.
 - Es gibt bisher nur den Modus „versetzt“, daher nur den Pfeil und keinen Bogen für einen Winkel.
 
+## Stand und Festlegungen (AP-2.12d, weitere Ebenen-Arten)
+Umgesetzt: Modi `angle`, `threePoints` und `midPlane` im Schritt `helperPlane` (Worte in `mode`, Zahlen `angle` und `p1x` bis `p3z`, zweite Fläche in `refs["plane2"]`), Knöpfe „Versatz / Winkel / Drei Punkte“ im Feld rechts, Befehl „Ebene zwischen zwei Flächen“ (zwei Flächen eines Körpers wählen).
+Festlegungen:
+- **Gewinkelt:** dreht um die erste Achse (u) der Ausgangsebene durch deren Ursprung (bei einer Fläche: Richtung ihrer längsten Kante, durch ihre Mitte), nicht um eine frei gewählte Kante.
+- **3 Punkte:** neun Zahlen (Koordinaten, tippbar, Ausdrücke erlaubt); Punkte auf einer Linie → Fehler `datumDegenerate`. Punkte aus Ecken des Körpers folgen später mit Vertex-Verweisen.
+- **Mittelebene:** zwei ebene Flächen desselben Körpers; nicht parallel → Fehler `datumNotParallel`, nie eine falsche Ebene. Sie wandert mit den Flächen (Naming-Test: Quader höher → Ebene höher).
+- Der Pfeil-Griff gilt nur im Modus „versetzt“; ein Bogen für den Winkel kommt später.
+
+## Stand und Festlegungen (AP-2.12d, Tangentialebene, Hilfsachsen, Hilfspunkte)
+- **Tangentialebene** (`mode` = `tangent`): berührt eine runde Fläche; `angle` zählt rund um die Achse von der x-Richtung des Modells (bei Achse längs x von y), rechtshändig. Kernel: `roundFace`. „Hilfsebene“ auf einer runden Fläche legt sie an.
+- **Hilfsachse** (`helperAxis`, Verweis `refs["face"]`): `twoPoints` (sechs Zahlen), `round` (Achse einer runden Fläche), `faceNormal` (durch die Mitte einer ebenen Fläche, quer dazu). **Hilfspunkt** (`helperPoint`): `coordinates` oder `faceCentre`.
+- Ergebnis wie bei der Hilfsebene ein Rahmen ohne Elemente (`FeatureResult::sketch->plane`): Punkt = Ursprung, Achse = Linie durch den Ursprung längs der ersten Achse. Gezeichnet als Linie (±40 mm) bzw. Kreuz, ausblendbar (`shown`), nie exportiert.
+
 Offen:
-- Modi gewinkelt, 3 Punkte, tangential, Mittelebene im Schritt und in der Oberfläche (Rechnungen in `geo/datum.h` vorhanden);
-  mit „gewinkelt“ der Bogen-Griff.
+- Achsen und Punkte als Bezug für Skizze, Teilen, Spiegeln und Muster (bisher nur Ebenen); Punkte aus Ecken und Achsen aus Kanten (braucht Kanten-Abfragen); Bogen-Griff für „gewinkelt“.
 - Hilfsachsen und Hilfspunkte (zurückgestellt).
 - Hilfsebene schon beim Anlegen von Teilen/Spiegeln wählen (Klick in der Ansicht), Spiegeln an einer Körperfläche.
 - Fläche in Größe des bezogenen Körpers, gestrichelter Rand.

@@ -87,7 +87,8 @@ set(_core_tests
   geometry/test_sketch_edge.cpp
   geometry/test_sketch_solver.cpp
   analysis/test_material.cpp
-  analysis/test_printcheck.cpp)
+  analysis/test_printcheck.cpp
+  analysis/test_printcheck_catalog.cpp)
 
 set(_app_tests
   services/test_settings.cpp
@@ -110,6 +111,7 @@ set(_app_tests
   ui/test_import_controller.cpp
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
+  ui/test_print_check_controller.cpp
   ui/test_measures_model.cpp
   ui/test_selection_controller.cpp
   ui/test_sketch_mode.cpp

@@ -115,6 +115,36 @@ Rectangle {
         { word: "press", label: qsTr("Press fit") },
         { word: "turn", label: qsTr("Turn fit") }
     ]
+    // A helper plane (AP-2.12d): how it is made is chosen with buttons. The middle plane is made
+    // with a command that takes two faces, so it has no button of its own to turn into.
+    readonly property var helperModeText: shownText !== undefined ? stepTexts.find(t => t.name === "mode") : undefined
+    readonly property string helperKind: stepValues.some(v => v.name === "p1x") ? "plane"
+        : stepValues.some(v => v.name === "ax") ? "axis" : "point"
+    readonly property var helperModes: {
+        if (helperKind === "axis") {
+            return [
+                { word: "twoPoints", label: qsTr("Two points") },
+                { word: "round", label: qsTr("Round face") },
+                { word: "faceNormal", label: qsTr("Across a face") }
+            ]
+        }
+        if (helperKind === "point") {
+            return [
+                { word: "coordinates", label: qsTr("Typed place") },
+                { word: "faceCentre", label: qsTr("Middle of a face") }
+            ]
+        }
+        const modes = [
+            { word: "offset", label: qsTr("Offset") },
+            { word: "angle", label: qsTr("Angle") },
+            { word: "threePoints", label: qsTr("Three points") },
+            { word: "tangent", label: qsTr("Touching a round face") }
+        ]
+        if (helperModeText !== undefined && helperModeText.value === "midPlane") {
+            modes.push({ word: "midPlane", label: qsTr("Between faces") })
+        }
+        return modes
+    }
     // What the numbers of the step say: { size, kind }, size is "" when they match no table row.
     property var holeScrew: ({ size: "", kind: "plain" })
     readonly property string drillKind: holeScrew.kind
@@ -690,7 +720,7 @@ Rectangle {
                     objectName: "patternMode"
                     accessibleName: qsTr("Kind of pattern")
                     current: root.patternMode
-                    model: [{ value: "linear", text: qsTr("Row") }, { value: "circular", text: qsTr("Circle") }]
+                    model: [{ value: "linear", text: qsTr("Row") }, { value: "circular", text: qsTr("Circle") }, { value: "grid", text: qsTr("Grid") }]
                     onActivated: value => root.textCommitted("mode", value)
                 }
 
@@ -776,11 +806,67 @@ Rectangle {
 
             Section {
                 visible: root.showsStep && root.shownText !== undefined
-                heading: qsTr("Helper plane")
+                heading: root.helperKind === "axis" ? qsTr("Helper axis")
+                       : root.helperKind === "point" ? qsTr("Helper point") : qsTr("Helper plane")
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    visible: root.helperModeText !== undefined
+
+                    Repeater {
+                        model: root.helperModes
+
+                        delegate: AbstractButton {
+                            id: helperModeButton
+
+                            required property var modelData
+
+                            objectName: "helperMode" + modelData.word
+                            height: 28
+                            implicitWidth: helperModeLabel.implicitWidth + 14
+                            checkable: true
+                            checked: root.helperModeText !== undefined && root.helperModeText.value === modelData.word
+                            hoverEnabled: true
+                            Accessible.name: modelData.label
+                            onClicked: root.textCommitted("mode", modelData.word)
+
+                            contentItem: Txt {
+                                id: helperModeLabel
+
+                                text: helperModeButton.modelData.label
+                                color: helperModeButton.checked ? Theme.fg : Theme.fg2
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: helperModeButton.checked ? Theme.accentSoft : (helperModeButton.hovered ? Theme.field : Theme.raise)
+                                border.width: 1
+                                border.color: helperModeButton.checked ? Theme.accentLine : Theme.line2
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    visible: root.helperModeText !== undefined
+                    text: root.helperModeText === undefined ? ""
+                        : root.helperModeText.value === "angle" ? qsTr("Turned about the first axis of the plane it started from. Type the angle above.")
+                        : root.helperModeText.value === "threePoints" ? qsTr("The plane through the three points. Type their places; they must not lie on one line.")
+                        : root.helperModeText.value === "tangent" ? qsTr("Touches the round face; the angle says where round the axis, counted from the x direction of the model.")
+                        : root.helperKind !== "plane" ? qsTr("A line or point to measure and build from; it is never printed or exported.")
+                        : root.helperModeText.value === "midPlane" ? qsTr("Half way between two parallel faces. It follows the faces when the body changes.")
+                        : qsTr("Moved along its normal. Drag the arrow or type the distance above.")
+                }
 
                 Toggle {
                     objectName: "helperPlaneShown"
-                    text: qsTr("Show the plane in the view")
+                    text: root.helperKind === "axis" ? qsTr("Show the axis in the view") : root.helperKind === "point" ? qsTr("Show the point in the view") : qsTr("Show the plane in the view")
                     checked: root.shownText !== undefined && root.shownText.value === "yes"
                     onToggled: root.textCommitted("shown", checked ? "yes" : "no")
                 }

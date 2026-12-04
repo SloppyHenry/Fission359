@@ -7,7 +7,7 @@
 ---
 
 ### AP-2.1 Skizzen-Modus: Zeichnen
-**Status:** erledigt (2026-11-09; Akzeptanzkriterium 1 noch von Hand zu messen, siehe Abschlussvermerk) · **Größe:** L · **Abhängigkeiten:** AP-1.4, AP-1.6, AP-1.10, AP-2.10 (Teile a–c)
+**Status:** erledigt (2026-11-09; Akzeptanzkriterium 1 seit 2026-12-03 mit Tests belegt) · **Größe:** L · **Abhängigkeiten:** AP-1.4, AP-1.6, AP-1.10, AP-2.10 (Teile a–c)
 **Bauanleitung:** [anleitungen/erledigt/AP-2.1.md](anleitungen/erledigt/AP-2.1.md)
 
 **Umfang:**
@@ -18,7 +18,7 @@
 - **Automatische Profilerkennung:** geschlossene Bereiche werden schattiert und sind auswählbar (auch überlappende Bereiche einzeln)
 
 **Akzeptanzkriterien:**
-- [ ] Ein L-Profil mit Rundung lässt sich ohne Regel-Kenntnisse in < 1 min zeichnen
+- [x] Ein L-Profil mit Rundung lässt sich ohne Regel-Kenntnisse in < 1 min zeichnen (Unit-Test „an L profile with a rounded corner takes a handful of clicks and no rules“: 9 Handgriffe, keine Regel von Hand, ein Bereich; Fenster-Test `app_sketch_l_profile` mit Zeitgrenze 60 s, nur CI)
 - [x] Bereichserkennung funktioniert bei überlappenden Kreisen und Rechtecken (Golden-Tests, `test_sketch_regions.cpp`)
 
 **Abschlussvermerk 2026-11-09 (AP-2.1 komplett, Teile a–g):**
@@ -50,7 +50,7 @@
 ---
 
 ### AP-2.2 Skizzen-Regeln und Maße (Constraint-Solver)
-**Status:** in Arbeit (2.2a–d in main, zuletzt 2026-11-25, PR #113 und #148: Löser, Maße, Auto-Regeln, Live-Ziehen, Konflikthilfe; Prüfung der Akzeptanzkriterien offen) · **Größe:** XL · **Abhängigkeiten:** AP-2.1
+**Status:** in Arbeit (2.2a–d in main, zuletzt 2026-11-25, PR #113 und #148: Löser, Maße, Auto-Regeln, Live-Ziehen, Konflikthilfe; Akzeptanzkriterien 2026-12-03 mit Tests belegt) · **Größe:** XL · **Abhängigkeiten:** AP-2.1
 **Bauanleitung:** [anleitungen/AP-2.2.md](anleitungen/AP-2.2.md)
 
 > Vor dem Start in Teilpakete zerlegen (Solver-Anbindung, Auto-Regeln, Maße, Diagnose-UI).
@@ -64,9 +64,9 @@
 - Live-Lösen beim Ziehen (≥ 30 Hz bei 200 Elementen)
 
 **Akzeptanzkriterien:**
-- [ ] Nicht vollständig bestimmte Skizzen sind gültig und werden nie als Fehler dargestellt
-- [ ] Jeder Konflikt nennt die beteiligten Regeln und bietet ≥ 1 Lösung an
-- [ ] Solver-Tests: 50 Referenzskizzen konvergieren deterministisch
+- [x] Nicht vollständig bestimmte Skizzen sind gültig und werden nie als Fehler dargestellt (`test_sketch_solver.cpp` „AP-2.2 criterion 1“ über alle unterbestimmten Referenzskizzen; `test_sketch_measures_ui.cpp` „not fully determined is no error“)
+- [x] Jeder Konflikt nennt die beteiligten Regeln und bietet ≥ 1 Lösung an (`test_sketch_solver.cpp` „criterion 2“: je Konflikt- und Doppel-Skizze ≥ 2 bzw. ≥ 1 genannte Regeln, das Entfernen einer davon löst; UI: „angle against a horizontal line“)
+- [x] Solver-Tests: 56 Referenzskizzen konvergieren deterministisch (`Reference sketches solve the same way every time`)
 
 ---
 
@@ -249,7 +249,7 @@
 ---
 
 ### AP-2.12 Hilfsgeometrie
-**Status:** in Arbeit (Hilfsebenen in main seit 2026-11-24, PR #134; Skizze, Teilen und Spiegeln auf Hilfsebene mit Abstands-Griff umgesetzt (AP-2.12c); offen: weitere Ebenen-Arten, Hilfsachsen und Hilfspunkte) · **Größe:** S · **Abhängigkeiten:** AP-2.1, AP-2.10
+**Status:** in Arbeit (Hilfsebenen in main seit 2026-11-24, PR #134; Skizze, Teilen und Spiegeln auf Hilfsebene mit Abstands-Griff umgesetzt (AP-2.12c); AP-2.12d: Modi gewinkelt, 3 Punkte und Mittelebene; AP-2.12d: Tangentialebene, Hilfsachsen und Hilfspunkte; offen: Bezug für Skizze/Teilen/Spiegeln aus Achse und Punkt, Bogen-Griff) · **Größe:** S · **Abhängigkeiten:** AP-2.1, AP-2.10
 **Bauanleitung:** [anleitungen/AP-2.12.md](anleitungen/AP-2.12.md)
 
 **Umfang:**

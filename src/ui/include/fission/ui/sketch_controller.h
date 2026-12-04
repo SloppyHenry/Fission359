@@ -263,6 +263,10 @@ public:
     /// (u, v in mm) where the click chose it, as { "step", "region", "u", "v" } for
     /// `DocumentModel::addExtrude`. An empty map when no region is chosen.
     Q_INVOKABLE QVariantMap regionPull() const;
+    /// Where the arrow over the chosen area stands (AP-2.3): a point of the area (x, y, z in mm)
+    /// and the way out of the sketch plane (dx, dy, dz, unit vector). Empty while no area is
+    /// chosen. Follows `regionsChanged`.
+    Q_INVOKABLE QVariantMap regionGrip() const;
     /// The elements of the sketch as the controller knows them (the document's; for tests).
     const std::vector<core::SketchElement>& elements() const noexcept { return m_elements; }
     /// The ids of the chosen elements (no tool on, in the order they were chosen).
