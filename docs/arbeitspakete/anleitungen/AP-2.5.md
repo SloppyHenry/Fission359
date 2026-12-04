@@ -75,7 +75,7 @@ Gebaut:
 - Fenster-Test `app_fillet_edit_edges` (neue Simulations-Aktionen `clickmm:` / `shiftclickmm:`); er läuft erst in der CI.
 
 Offen:
-- Variabler Radius; Ziehen direkt aus dem Hover-Knopf heraus.
+- Ziehen direkt aus dem Hover-Knopf heraus (siehe Stand Teil 3).
 - Fenster-Test des Hover-Knopfs.
 - Setzt sich eine Rundung entlang tangentialer Nachbarkanten fort, heißen die dortigen Streifen nicht nach einer Kante des Schritts
   (`…#corner<k>`); ein ⇧-Klick auf sie nimmt nichts heraus (nur der Streifen der gewählten Kante tut das).
@@ -101,3 +101,13 @@ Sobald Abrunden Verweise nutzt (`FeatureDraft::refs`, `ExecuteInput::refs`), geh
 `tests/unit/naming/` (Vorbild: `test_scenarios.cpp`, die Szenarien des Prototyps in `tests/naming/test_scenarios.cpp` und `test_evil.cpp`
 mit denselben Erwartungen) und in die Zufallsprobe (`test_random.cpp`). Der Test-Schritt `markFace` (`refs_support.h`) wird dabei durch den
 echten Schritt ersetzt. Ein Schritt ohne Namens-Vertrag (alle erzeugten Flächen benennen, `ElementHistory` liefern) wird nicht aufgenommen.
+
+## Stand Teil 3 (2026-12-03): variabler Radius
+- `BlendSpec::endSize` (0 = gleichbleibend): `BRepFilletAPI_MakeFillet::Add(R1, R2, Kante)`, der Radius ändert sich gleichmäßig vom Anfang zum Ende jeder Kante
+  (Anfang = Richtung der Kante im Körper). Nur für Rundungen; mit Abschrägen ist es ein Eingabefehler (`invalidInput`).
+- Schritt `fillet`: Wert `endRadius` (unter „Mehr“, Standard 0 = ein Radius). Ältere Dateien ohne den Wert rechnen wie zuvor. Negativ → „außerhalb des Bereichs“ mit eigener Meldung.
+  Die Suche nach dem größtmöglichen Wert skaliert beide Radien im selben Verhältnis (`maxValue` ist der Anfangsradius); der gemerkte Wert gilt je End-Radius.
+- Tests: Golden (Würfel, Kante 20 mm, Radius 1 → 4: Volumen = 8000 − (1 − π/4)·L·(a² + ab + b²)/3, Toleranz 0,5 %), gleiche Enden = konstant, Abschrägen mit End-Radius
+  abgelehnt, Schritt mit Verweis: Rundung bleibt an der Kante, wenn der Körper wächst; negativer Wert.
+- **Noch offen:** Ziehen direkt aus dem Hover-Knopf (Griff-Zug beginnt im Knopf und wirkt auf den neuen Schritt in einem Undo-Schritt); Griff für den End-Radius in der Ansicht
+  (heute nur das Zahlenfeld unter „Mehr“); Fenster-Test des Hover-Knopfs.

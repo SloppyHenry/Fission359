@@ -57,6 +57,11 @@ NamedSolid blendEdgesNamed(const NamedSolid& solid, const std::vector<BlendEdge>
         throw GeometryError(GeometryErrorCode::invalidInput,
                             "blend: needs a positive size and at least one edge");
     }
+    if (!(spec.endSize >= 0.0 && spec.endSize < kMaxSize) ||
+        (spec.endSize > 0.0 && spec.kind != BlendKind::round)) {
+        throw GeometryError(GeometryErrorCode::invalidInput,
+                            "blend: only a rounding can have a second (end) radius");
+    }
     if (!(spec.angle >= 0.0 && spec.angle < 90.0) || (spec.angle > 0.0 && spec.size2 > 0.0)) {
         throw GeometryError(GeometryErrorCode::invalidInput,
                             "blend: the angle of a bevel lies below 90 degrees and replaces the "
@@ -83,7 +88,11 @@ NamedSolid blendEdgesNamed(const NamedSolid& solid, const std::vector<BlendEdge>
         if (spec.kind == BlendKind::round) {
             auto fillet = std::make_unique<BRepFilletAPI_MakeFillet>(shape);
             for (const BlendEdge& edge : blendEdges) {
-                fillet->Add(spec.size, edgeOf(edges, edge.id));
+                if (spec.endSize > 0.0 && spec.endSize != spec.size) {
+                    fillet->Add(spec.size, spec.endSize, edgeOf(edges, edge.id));
+                } else {
+                    fillet->Add(spec.size, edgeOf(edges, edge.id));
+                }
             }
             maker = std::move(fillet);
         } else {
