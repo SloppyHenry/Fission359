@@ -14,6 +14,24 @@ AP-4.1 (freie Körper).
 `docs/02-ux-konzept.md` §6, §7.3, §12 („Weich verschmelzen / Melt Together“), §15 C; `docs/03-architektur.md` §4 („SDF für Deko“: BVH + Winding Number
 oder OpenVDB, Entscheidung im Spike), §8.
 
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | Größe |
+|---|---|---|
+| **S0** | Spike und ADR (kein Produktionscode): Messung A gegen B, Bericht `docs/spikes/weich-verschmelzen.md` | M |
+| **a1** | `geo::Field` aus Grundformen (analytisch) + smoothUnion/Subtract/Intersect, Offset, Netz-Extraktion (Manifold `LevelSet`); Golden gegen analytische Werte | M |
+| **a2** | Feld aus Netz (BVH + Winding Number), Auflösungsformel, parallel und abbrechbar | L |
+| **b** | Feature `smoothCombine`, Vorschau grob / Ergebnis fein, Regler, Regel 10, Rezeptsatz | M |
+| **c** | Qualität: Property-Test (50 Zufallskombinationen wasserdicht), Zeit-Test Ablauf C, Druckcheck-Anbindung | S |
+
+## Festlegungen (2026-12-03)
+1. **Entscheidung des Maintainers entfällt** (autonomer Ausbau): Die Orchestrierung entscheidet nach dem Spike per ADR. Vorab-Empfehlung **A (eigener BVH + Winding Number, analytische Felder
+   für Grundformen)**; B (OpenVDB) nur, wenn A das Zeitbudget (Ablauf C < 2 s, Release, M1) trotz Parallelisierung verfehlt **und** die Paketgröße des Browsers (ADR-0014) es zulässt;
+   die Browser-Version muss A auf jeden Fall tragen (kein TBB-Zwang).
+2. **Auflösung:** Zellgröße `h = max(Größe/256, min(Weichheit/3, Düse/2))`, Vorschau mit `4·h`, der Regler „Feinheit“ multipliziert `h` (0,5–2). Gitter nur im Hüllquader plus `2·Weichheit`.
+3. **Glättung:** polynomielle Glättung (quadratisch) mit Radius = Weichheit in mm; Weichheit 0 ist erlaubt und wirkt wie der harte Boolean.
+4. Vorschau-Rückmeldung ist Pflicht (Regel 9): während des Ziehens grobe Vorschau mit Aufschrift „Vorschau“, fein im Hintergrund, ein neuer Zug bricht den alten ab.
+5. Ergebnis ist `MeshBody` (AP-4.1), Badge „frei geformt“; Namen der Eingänge gehen verloren (Bereiche nur nach Herkunft).
+
 ## Spike (zuerst, eigener PR, kein Produktionscode)
 Ziel: belastbare Entscheidung per ADR. Vergleich zweier Wege, Signierte Distanzfelder (SDF) aus Netzen zu berechnen:
 - **A: eigener BVH + Generalized Winding Number** (Vorzeichen innen/außen robust auch bei leicht kaputten Netzen) + Abtastung auf Gitter, Netz über

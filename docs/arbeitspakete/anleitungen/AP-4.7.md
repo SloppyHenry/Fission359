@@ -13,6 +13,22 @@ AP-4.1, AP-2.8, AP-3.2 (Prüfung), AP-3.1 (Mindestwand).
 ## Vorher lesen
 AP-2.8 (Muster), AP-4.6 (Höhenfeld-Technik), `docs/02-ux-konzept.md` §3 (Deko).
 
+## Zerlegung (2026-12-03)
+| Teil | Inhalt | Größe |
+|---|---|---|
+| **a** | 2D-Mustergeneratoren (Voronoi mit Seed und Lloyd, Waben, Kreise, Rauten), rein, deterministisch | M |
+| **b** | `perforate` auf ebenen Flächen (präzise), Fehler „Steg zu dünn“ mit Lösung, Galerie und Würfel-Knopf | M |
+| **c** | Rändel präzise als Nutenmuster auf Zylindern | S |
+| **d** | `texture` (Displacement): Holz, Leder, Hammerschlag, Wellen, Netz verfeinern (nach AP-4.3a) | M |
+| **e** | Lattice/Gyroid unter ▸ Mehr (nach AP-4.2a) | M |
+
+## Festlegungen (2026-12-03)
+1. **Haltepunkt 1 bestätigt:** ebene Durchbrüche und Rändel auf Zylindern präzise (B-Rep), alles Gekrümmte und Displacement als Netz (Ergebnis frei).
+2. Voronoi: Seed und Lloyd-Schritte (3) fest, damit gleiche Werte gleiche Muster liefern; Zellen um die halbe Stegbreite geschrumpft, Ecken mit Radius ≥ Steg/2 gerundet.
+3. **Mindeststeg** = Mindestwand des Profils (nie darunter), Rand ≥ Mindestwand; unterschreitet der Wert, bietet die Meldung „Steg auf 0,8 mm setzen“ an.
+4. Rändel: Nutenzahl und Tiefe als Werte (gerade/diamant), Tiefe ≤ 0,3 × Radius; Diamant als zwei gekreuzte Nutenscharen.
+5. Lattice: nur Gyroid und kubisch; Gyroid als Feld, Schale ≥ 2 × Düse, Auflösung wie AP-4.2.
+
 ## Haltepunkte
 1. **Durchbrüche präzise oder als Netz?** Empfehlung: Auf **ebenen** Flächen präzise (2D-Muster als Skizzen-Profile, Ausschneiden; Rändel auf Zylinder
    präzise als Muster von Nuten); alles Gekrümmte und alle Displacement-Strukturen als Netz (Ergebnis frei).
