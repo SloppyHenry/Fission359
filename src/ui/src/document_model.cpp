@@ -1159,8 +1159,12 @@ bool pullIgnoresDistance(const core::Feature& feature) {
 static QString patternGroup(const core::Feature& step, const std::string& name) {
     const auto mode = step.texts.find("mode");
     const bool circle = mode != step.texts.end() && mode->second == "circular";
+    const bool grid = mode != step.texts.end() && mode->second == "grid";
     if (name == "count") {
         return QStringLiteral("size");
+    }
+    if (name == "countB" || name == "spacingB") {
+        return grid ? QStringLiteral("size") : QStringLiteral("hidden");
     }
     if (name == "spacing") {
         return circle ? QStringLiteral("hidden") : QStringLiteral("size");
@@ -5843,7 +5847,8 @@ QString DocumentModel::addPattern(const QString& bodyId, const QString& mode) {
     const core::FeatureType* type = m_registry.find("pattern");
     const core::Body* target = findBody(bodyId);
     if (type == nullptr || target == nullptr || !m_result ||
-        (mode != QLatin1String("linear") && mode != QLatin1String("circular")) ||
+        (mode != QLatin1String("linear") && mode != QLatin1String("circular") &&
+         mode != QLatin1String("grid")) ||
         m_history.document().consumerOf(target->id)) {
         return {};
     }
@@ -5872,6 +5877,8 @@ QString DocumentModel::addPattern(const QString& bodyId, const QString& mode) {
         draft.params.at(name).expression = digits(number);
     };
     set("spacing", gap);
+    // The second way of a grid: as far apart as the body is deep, plus 5 mm.
+    set("spacingB", std::ceil(box.max.y - box.min.y + 5.0));
     set("anchorX", centreX);
     set("anchorY", centreY);
     set("anchorZ", centreZ);

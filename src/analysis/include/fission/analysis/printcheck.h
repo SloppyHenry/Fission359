@@ -23,6 +23,9 @@ struct PrintLimits {
     double nozzle = 0.4;
     double minWall = 0.8;          ///< walls thinner than this are not reliable
     double overhangDegrees = 45.0; ///< angle from vertical above which a surface hangs in the air
+    /// Only what depends on where the whole model stands: floating, bed size, below the bed.
+    /// For a mesh made of all bodies together (they may overlap and lean on each other).
+    bool placementOnly = false;
 };
 
 enum class FindingCode {

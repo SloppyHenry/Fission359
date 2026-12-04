@@ -213,13 +213,14 @@ QtObject {
             default: return qsTr("Mirrored at %1 = %2 mm, the original stays").arg(letter).arg(place)
             }
         }
-        if (step.type === "pattern" && v.length === 2) {
+        if (step.type === "pattern" && v.length >= 2) {
             const left = String(step.texts.skip === undefined ? "" : step.texts.skip)
                 .split(",").map(t => parseInt(t.trim())).filter(k => !isNaN(k) && k > 0 && k < v[0])
                 .map(k => k + 1)
             const without = left.length > 0 ? qsTr(", without %1").arg(left.join(", ")) : ""
             switch (step.texts.mode) {
             case "circular": return qsTr("Circle of %n copy(ies), %1° in all", "", v[0]).arg(n(v[1])) + without
+            case "grid": return qsTr("Grid of %1 × %2 copies, %3 and %4 mm apart").arg(n(v[0])).arg(n(v[2])).arg(len(v[1])).arg(len(v[3])) + without
             default: return qsTr("Row of %n copy(ies), %1 mm apart", "", v[0]).arg(len(v[1])) + without
             }
         }
