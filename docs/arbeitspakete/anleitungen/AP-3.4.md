@@ -24,6 +24,15 @@ lässt Bambu Studio abstürzen bzw. ignoriert die Filamentzuordnung; verlässlic
    Prusa_Slicer_custom_gcode_per_print_z.xml`) und Bambu/Orca-Pause/Filamentwechsel-Metadaten, wo bekannt; sonst Anleitung als Text („Bei 2,4 mm
    Filament wechseln“) im Export.
 
+## Festlegungen (2026-12-03, erste Lieferung)
+- **Geliefert (Teile b, c, d vereinfacht):** Palette = die verschiedenen Körperfarben in der Reihenfolge ihres Auftretens („Filament 1, 2, …“),
+  nicht aus dem Druckerprofil (AP-3.1 ist noch nicht gemergt). 3MF: ein Objekt je Körper (wie bisher) plus, ab zwei Farben,
+  `Metadata/model_settings.config` (`extruder` je Objekt, Bambu/Orca) und `Metadata/project_settings.config` (nur `filament_colour`).
+  Farbwechsel nach Höhe: ein Wert in der Export-Karte (nicht im Dokument), Export als `Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml`.
+  Bambu/Orca-Wechsel-Metadaten für Höhen fehlen noch.
+- **Nicht in Slicern geprüft** (keiner installiert): Akzeptanzkriterium und Ergebnis-Tabelle je Slicer bleiben offen; Test liest die 3MF mit lib3mf zurück.
+- **Offen:** Teil a (Farbe je Fläche, Dokumentformat), Palette aus dem Profil mit Namen/Material, mehrere Farbwechsel in der Oberfläche, Wechsel im Dokument speichern.
+
 ## Teil 3.4a – Farbe je Fläche
 Core: Farben je Fläche als Liste am Körper (`Body::faceColors`: Flächen**name** → Farbe; Namen statt Nummern, damit sie Änderungen überstehen,
 AP-2.10). Command, Undo, Dateiformat (Roundtrip + Migration). Renderer: Farbe je Dreieck aus der Flächen-Id. Werkzeug „Färben“ (Fläche anklicken).
