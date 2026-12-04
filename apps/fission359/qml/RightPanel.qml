@@ -690,7 +690,7 @@ Rectangle {
                     objectName: "patternMode"
                     accessibleName: qsTr("Kind of pattern")
                     current: root.patternMode
-                    model: [{ value: "linear", text: qsTr("Row") }, { value: "circular", text: qsTr("Circle") }]
+                    model: [{ value: "linear", text: qsTr("Row") }, { value: "circular", text: qsTr("Circle") }, { value: "grid", text: qsTr("Grid") }]
                     onActivated: value => root.textCommitted("mode", value)
                 }
 

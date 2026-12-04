@@ -110,6 +110,7 @@ set(_app_tests
   ui/test_import_controller.cpp
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
+  ui/test_print_check_controller.cpp
   ui/test_measures_model.cpp
   ui/test_selection_controller.cpp
   ui/test_sketch_mode.cpp

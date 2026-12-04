@@ -19,7 +19,8 @@ AP-3.1 (Profilwerte), AP-2.11 (Analyse-Bausteine). Für Lösungen: AP-2.6 (Aush�
 | Teil | Inhalt | PR |
 |---|---|---|
 | **3.2a** | Rechenkern `checkPrintability` in `src/analysis` (ohne Qt), Golden-Tests; Abbruch-Token; Leistung | PR AP-3.2a |
-| **3.2b** | Panel „Druckcheck“ (Ampel, Liste, Stelle zeigen), Meldungskatalog-Texte, Hintergrundlauf nach Änderungen, Heatmap-Overlay | offen |
+| **3.2b** | Panel „Druckcheck“ (Ampel, Liste, Stelle zeigen), Texte (de/en) in `PrintCheckCard.qml`, Hintergrundlauf nach Änderungen (`PrintCheckController`) | PR AP-3.2b (gebaut) |
+| **3.2b2** | Heatmap-Overlay (Wandstärke, Überhang) im Renderer, Legende, Schalter „Prüfregeln aus“ in den Einstellungen | offen |
 | **3.2c** | Lösungen (je ein Command), Testkatalog mit 20 Problemteilen als `.fission` | offen |
 
 ## Festlegungen (2026-12-03)
@@ -81,3 +82,12 @@ So probierst du es aus: Ablauf A Schritt 7 → alles grün. Aushöhlen mit 0,4 m
 
 ## Nicht tun
 Keine Slicer-Simulation (Schichten, Stützen berechnen). Keine Festigkeitsanalyse (AP-3.6 macht nur eine Heuristik).
+
+## Stand 3.2b (2026-12-03)
+- `PrintCheckController` (Singleton `PrintCheck`): jeder sichtbare Körper wird einzeln geprüft (sie dürfen sich überlappen), „schwebend“, „zu groß“ und
+  „unter dem Bett“ gelten für alle Körper zusammen (`PrintLimits::placementOnly`). Ein neuer Lauf bricht den alten ab; nach jeder Änderung
+  (`sceneReady`) läuft die Prüfung neu, wenn „Nach jeder Änderung erneut prüfen“ an ist (Standard); bis dahin zeigt die Ampel gedämpft „veraltet“.
+- Karte `PrintCheckCard.qml` (Menü Ansicht ▸ Druckcheck, Werkzeug-Gruppe Prüfen, Befehlssuche): Ampel, Liste (Satz mit Zahlen + Erklärung mit Düse/Mindestwand
+  des Profils), „Stelle zeigen“ fährt die Kamera hin und setzt den Ring (`ProblemPlaceLayer`). Die Texte stehen mit `qsTr` in der Karte (Katalog-Eintrag
+  je `code`); `check_translations` prüft sie.
+- Offen: Heatmap (3.2b2), die Einstellung „abschaltbar“ ist nur der Schalter in der Karte (nicht gespeichert), `app_printcheck` läuft nur in der CI.
