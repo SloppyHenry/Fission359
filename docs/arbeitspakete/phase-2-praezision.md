@@ -123,7 +123,7 @@
 ---
 
 ### AP-2.6 Aushöhlen und Schräge
-**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #98; AP-2.6b vom 2026-11-30: Extrusionen und gerundete Quader, Werkzeug „Aushöhlen“, Bogen-Griff und neutrale Ebene der Schräge; offen: Wand je Fläche) · **Größe:** M · **Abhängigkeiten:** AP-2.4, AP-2.10
+**Status:** in Arbeit (Teil 1 in main seit 2026-11-06, PR #98; AP-2.6b vom 2026-11-30: Extrusionen und gerundete Quader, Werkzeug „Aushöhlen“, Bogen-Griff und neutrale Ebene der Schräge; AP-2.6c: Wand je Fläche (eine zweite Stärke für gewählte Flächen); offen: eigene Zahl je Fläche, Schnittbild) · **Größe:** M · **Abhängigkeiten:** AP-2.4, AP-2.10
 **Bauanleitung:** [anleitungen/AP-2.6.md](anleitungen/AP-2.6.md)
 
 **Umfang:**
@@ -136,7 +136,7 @@
 ---
 
 ### AP-2.7 Bohrungen, Gewinde und Schraubverbindungen
-**Status:** in Arbeit (Bohrungs-Assistent in main seit 2026-11-24, PR #134; echte Gewinde M2–M12 als Schritt `thread` seit 2026-11-30, AP-2.7e; offen: Druckprüfung der Testteile, Lochkorrektur, Griffe) · **Größe:** L · **Abhängigkeiten:** AP-2.3, AP-2.10, AP-1.6
+**Status:** in Arbeit (Bohrungs-Assistent in main seit 2026-11-24, PR #134; echte Gewinde M2–M12 als Schritt `thread` seit 2026-11-30, AP-2.7e; Lochkorrektur seit 2026-12-03; offen: Druckprüfung der Testteile, Griffe) · **Größe:** L · **Abhängigkeiten:** AP-2.3, AP-2.10, AP-1.6
 **Bauanleitung:** [anleitungen/AP-2.7.md](anleitungen/AP-2.7.md)
 
 **Umfang:**

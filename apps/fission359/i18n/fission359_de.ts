@@ -2878,6 +2878,18 @@
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
     </message>
     <message>
+        <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
+        <translation>Diese Flächen können keine eigene Wand haben: wähle Flächen der Außenseite des hohlen Körpers.</translation>
+    </message>
+    <message>
+        <source>Other wall on these faces. Type the thickness above.</source>
+        <translation>Andere Wand an diesen Flächen. Tippe oben die Stärke.</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere again.</source>
+        <translation>Wieder überall dieselbe Wand.</translation>
+    </message>
+    <message>
         <source>Blending between areas</source>
         <translation>Übergang zwischen Bereichen</translation>
     </message>
@@ -2924,6 +2936,10 @@
     <message>
         <source>Play</source>
         <translation>Spiel</translation>
+    </message>
+    <message>
+        <source>Wall of chosen faces</source>
+        <translation>Wand der gewählten Flächen</translation>
     </message>
     <message>
         <source>%1 turned</source>
@@ -3036,6 +3052,10 @@
     <message>
         <source>Hollow step: open faces changed</source>
         <translation>Aushöhlen: offene Flächen geändert</translation>
+    </message>
+    <message>
+        <source>Hollow step: wall of single faces changed</source>
+        <translation>Aushöhlen: Wand einzelner Flächen geändert</translation>
     </message>
     <message>
         <source>Draft added</source>
@@ -3986,6 +4006,10 @@
         <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES- oder SVG-Datei?</translation>
     </message>
     <message>
+        <source>Try half the value</source>
+        <translation>Halben Wert probieren</translation>
+    </message>
+    <message>
         <source>The helper plane is gone.</source>
         <translation>Die Hilfsebene fehlt.</translation>
     </message>
@@ -4186,6 +4210,18 @@
         <translation>Eine übernommene Kante ist keine Gerade und kein Kreis oder Bogen mehr, auf den man senkrecht schaut, deshalb kann die Skizze ihr nicht genau folgen. Mache die Änderung am Körper rückgängig, oder öffne die Skizze und löse die Verknüpfung.</translation>
     </message>
     <message>
+        <source>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</source>
+        <translation>Die Kanten lassen sich mit dieser Größe nicht %1. Ein kleinerer Wert klappt meistens; weniger Kanten zu wählen auch.</translation>
+    </message>
+    <message>
+        <source>rounded</source>
+        <translation>abrunden</translation>
+    </message>
+    <message>
+        <source>beveled</source>
+        <translation>abschrägen</translation>
+    </message>
+    <message>
         <source>The shape cannot be built with these values. Try changing a value a little.</source>
         <translation>Die Form lässt sich mit diesen Werten nicht bauen. Ändere einen Wert ein wenig.</translation>
     </message>
@@ -4228,6 +4264,22 @@
     <message>
         <source>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</source>
         <translation>Ein Ausschneider berührt den Körper nicht, deshalb wird nichts ausgeschnitten. Schiebe ihn auf den Körper.</translation>
+    </message>
+    <message>
+        <source>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</source>
+        <translation>Diese Rundung ergibt hier keine saubere Form, zum Beispiel wo Kanten in ungewöhnlichen Winkeln zusammenlaufen. Probiere einen kleineren Radius oder wähle weniger Kanten.</translation>
+    </message>
+    <message>
+        <source>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</source>
+        <translation>Diese Fase ergibt hier keine saubere Form. Probiere einen kleineren Abstand oder wähle weniger Kanten.</translation>
+    </message>
+    <message>
+        <source>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</source>
+        <translation>Das Aushöhlen ergab keine saubere Form. Probiere eine dünnere Wand oder lass andere Flächen offen.</translation>
+    </message>
+    <message>
+        <source>Moving the face gave no clean shape. Try a smaller value, or choose another face.</source>
+        <translation>Das Bewegen der Fläche ergab keine saubere Form. Probiere einen kleineren Wert oder wähle eine andere Fläche.</translation>
     </message>
     <message>
         <source>These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.</source>
@@ -5244,6 +5296,22 @@
         <translation>Ausgelassen (Nummern, mit Komma)</translation>
     </message>
     <message>
+        <source>Wall of single faces</source>
+        <translation>Wand einzelner Flächen</translation>
+    </message>
+    <message>
+        <source>Other wall on chosen faces</source>
+        <translation>Andere Wand an gewählten Flächen</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere</source>
+        <translation>Überall dieselbe Wand</translation>
+    </message>
+    <message>
+        <source>Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.</source>
+        <translation>Wähle in der Ansicht Flächen des hohlen Körpers (Umschalt fügt weitere hinzu) und drücke dann den Knopf. Die neue Zahl erscheint oben; die übrigen Wände behalten ihre Stärke.</translation>
+    </message>
+    <message>
         <source>Helper axis</source>
         <translation>Hilfsachse</translation>
     </message>
@@ -5298,6 +5366,10 @@
     <message>
         <source>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</source>
         <translation>Das Spiel ist die Luft auf jeder Seite des Teils, das das andere aufnimmt. Locker: doppeltes Spiel, ein Deckel, der schiebt. Steckpassung: das Spiel selbst, hält und lässt sich lösen. Presspassung: etwas zu eng, hält durch Kraft. Drehpassung: anderthalbfaches Spiel, eine Achse, die sich dreht.</translation>
+    </message>
+    <message>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>Das Loch ist etwas weiter als das Tabellenmaß, damit die Schraube nach dem Druck passt. Der Betrag kommt aus deinem Druckerprofil (Lochkorrektur) und steht als Wert Korrektur in diesem Schritt: 0 ergibt genau das Tabellenmaß.</translation>
     </message>
     <message>
         <source>Along Path</source>

@@ -2878,6 +2878,18 @@
         <translation>There is nothing to check: no body is shown.</translation>
     </message>
     <message>
+        <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
+        <translation>These faces cannot have their own wall: choose faces of the outside of the hollow body.</translation>
+    </message>
+    <message>
+        <source>Other wall on these faces. Type the thickness above.</source>
+        <translation>Other wall on these faces. Type the thickness above.</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere again.</source>
+        <translation>Same wall everywhere again.</translation>
+    </message>
+    <message>
         <source>Blending between areas</source>
         <translation>Blending between areas</translation>
     </message>
@@ -2928,6 +2940,10 @@
     <message>
         <source>Play</source>
         <translation>Play</translation>
+    </message>
+    <message>
+        <source>Wall of chosen faces</source>
+        <translation>Wall of chosen faces</translation>
     </message>
     <message>
         <source>%1 turned</source>
@@ -3040,6 +3056,10 @@
     <message>
         <source>Hollow step: open faces changed</source>
         <translation>Hollow step: open faces changed</translation>
+    </message>
+    <message>
+        <source>Hollow step: wall of single faces changed</source>
+        <translation>Hollow step: wall of single faces changed</translation>
     </message>
     <message>
         <source>Draft added</source>
@@ -3986,6 +4006,10 @@
         <translation>This file could not be read. Is it a STEP, IGES or SVG file that is not damaged?</translation>
     </message>
     <message>
+        <source>Try half the value</source>
+        <translation>Try half the value</translation>
+    </message>
+    <message>
         <source>The helper plane is gone.</source>
         <translation>The helper plane is gone.</translation>
     </message>
@@ -4186,6 +4210,18 @@
         <translation>A taken-over edge is no straight line, circle or arc seen from straight above any more, so the sketch cannot follow it exactly. Undo the change to the body, or open the sketch and let go of the link.</translation>
     </message>
     <message>
+        <source>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</source>
+        <translation>The edges cannot be %1 with this size. A smaller value usually works; so does choosing fewer edges.</translation>
+    </message>
+    <message>
+        <source>rounded</source>
+        <translation>rounded</translation>
+    </message>
+    <message>
+        <source>beveled</source>
+        <translation>beveled</translation>
+    </message>
+    <message>
         <source>The shape cannot be built with these values. Try changing a value a little.</source>
         <translation>The shape cannot be built with these values. Try changing a value a little.</translation>
     </message>
@@ -4228,6 +4264,22 @@
     <message>
         <source>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</source>
         <translation>A cutter does not touch the body, so nothing is cut out. Move it onto the body.</translation>
+    </message>
+    <message>
+        <source>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</source>
+        <translation>This rounding does not give a clean shape here, for example where edges meet at odd angles. Try a smaller radius, or choose fewer edges.</translation>
+    </message>
+    <message>
+        <source>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</source>
+        <translation>This bevel does not give a clean shape here. Try a smaller distance, or choose fewer edges.</translation>
+    </message>
+    <message>
+        <source>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</source>
+        <translation>Hollowing gave no clean shape. Try a thinner wall or leave other faces open.</translation>
+    </message>
+    <message>
+        <source>Moving the face gave no clean shape. Try a smaller value, or choose another face.</source>
+        <translation>Moving the face gave no clean shape. Try a smaller value, or choose another face.</translation>
     </message>
     <message>
         <source>These bodies cannot be combined cleanly. Move one of them a little, or switch on “Make flush” in the panel of this step.</source>
@@ -5244,6 +5296,22 @@
         <translation>Left out (numbers, with commas)</translation>
     </message>
     <message>
+        <source>Wall of single faces</source>
+        <translation>Wall of single faces</translation>
+    </message>
+    <message>
+        <source>Other wall on chosen faces</source>
+        <translation>Other wall on chosen faces</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere</source>
+        <translation>Same wall everywhere</translation>
+    </message>
+    <message>
+        <source>Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.</source>
+        <translation>Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.</translation>
+    </message>
+    <message>
         <source>Helper axis</source>
         <translation>Helper axis</translation>
     </message>
@@ -5298,6 +5366,10 @@
     <message>
         <source>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</source>
         <translation>The play is air on each side of the part that takes the other one. Loose: twice the play, a lid that slides. Snap fit: the play itself, holds and can be pulled out. Press fit: a little too narrow, holds by force. Turn fit: one and a half times, an axle that turns.</translation>
+    </message>
+    <message>
+        <source>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</source>
+        <translation>The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.</translation>
     </message>
     <message>
         <source>Along Path</source>

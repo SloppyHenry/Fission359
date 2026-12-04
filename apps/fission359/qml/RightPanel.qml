@@ -101,6 +101,11 @@ Rectangle {
         field?.focusAndSelect()
     }
     signal holeScrewChosen(string size, string kind)
+    // A shell (AP-2.6c): the chosen faces get their own wall; "off" gives them the same wall again.
+    signal wallFacesRequested(bool on)
+    readonly property bool isShell: stepValues.some(v => v.name === "wallThickness")
+    readonly property bool wallFacesOn: stepValues.some(v => v.name === "wallThickness" && v.group === "size")
+    property bool facesChosenForWall: false
     // A drilled hole (AP-2.7c): the screw it is for, and what the hole is to take.
     readonly property bool isDrill: stepTexts.some(t => t.name === "kind")
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
@@ -805,6 +810,36 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && root.isShell
+                heading: qsTr("Wall of single faces")
+
+                Row {
+                    spacing: 6
+
+                    Btn {
+                        objectName: "wallFacesSet"
+                        text: qsTr("Other wall on chosen faces")
+                        enabled: root.facesChosenForWall
+                        onClicked: root.wallFacesRequested(true)
+                    }
+
+                    Btn {
+                        objectName: "wallFacesOff"
+                        text: qsTr("Same wall everywhere")
+                        visible: root.wallFacesOn
+                        onClicked: root.wallFacesRequested(false)
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.")
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.shownText !== undefined
                 heading: root.helperKind === "axis" ? qsTr("Helper axis")
                        : root.helperKind === "point" ? qsTr("Helper point") : qsTr("Helper plane")
@@ -1059,6 +1094,15 @@ Rectangle {
                         }
                     }
                 }
+            }
+
+            Txt {
+                visible: root.showsStep && root.isDrill
+                width: parent.width
+                wrapMode: Text.WordWrap
+                color: Theme.fg3
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("The hole is a little wider than the table size, so the screw fits after printing. The amount comes from your printer profile (hole correction) and is the value Correction of this step: 0 gives the exact table size.")
             }
 
             Section {

@@ -302,6 +302,36 @@ TEST_CASE("shell: a body is hollowed with the top open, one step and one undo", 
     CHECK(f.model->shellBody(QStringLiteral("nobody"), {}).isEmpty());
 }
 
+TEST_CASE("shell: chosen faces get their own wall, one undo step", "[ui][hollow]") {
+    Pull f;
+    const QString made = f.model->shellBody(f.body, {});
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    const double even =
+        f.kernel->measure(f.model->result()->bodies.at({made.toStdString()}).solid).volume;
+    // Nothing chosen and a face that is not there: refused. A face of the outside works.
+    CHECK_FALSE(f.model->setShellWallFaces(made, {999}));
+    int worked = 0;
+    for (int number = 1; number <= 12 && worked == 0; ++number) {
+        const int before = f.model->historyPosition();
+        if (f.model->setShellWallFaces(made, {number})) {
+            f.model->waitForCalculation();
+            ++worked;
+            CHECK(f.model->historyPosition() == before + 1);
+        }
+    }
+    REQUIRE(worked == 1);
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.kernel->measure(f.model->result()->bodies.at({made.toStdString()}).solid).volume >
+          even); // that wall is twice as thick
+    // Switched off: the same wall again.
+    REQUIRE(f.model->setShellWallFaces(made, {}));
+    f.model->waitForCalculation();
+    CHECK(f.kernel->measure(f.model->result()->bodies.at({made.toStdString()}).solid).volume ==
+          Approx(even).epsilon(1e-9));
+}
+
 namespace {
 
 /// The number of the face of `body` whose middle looks along `way`, the outermost one.
@@ -666,6 +696,34 @@ TEST_CASE("fit: the calibration part is one step with two clean bodies", "[ui][f
     REQUIRE(f.model->undo());
     f.model->waitForCalculation();
     CHECK(f.model->recipe().size() == 1);
+}
+
+TEST_CASE("drill hole: the hole correction of the printer is put into the step",
+          "[ui][faces][holes][correction]") {
+    Pull f;
+    QString made;
+    for (int number = 1; number <= 6 && made.isEmpty(); ++number) {
+        made = f.model->drillHole(f.body, number);
+    }
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    const int index = static_cast<int>(f.model->recipe().size()) - 1;
+    const double wanted = f.model->currentPrinter().holeCorrection;
+    const auto correction = [&] {
+        f.model->selectStep(index);
+        for (const QVariant& entry : f.model->stepValues()) {
+            if (entry.toMap().value("name").toString() == QLatin1String("correction")) {
+                return entry.toMap().value("value").toDouble();
+            }
+        }
+        return -1.0;
+    };
+    CHECK(correction() == Catch::Approx(wanted));
+    // The assistant keeps it too: the table size stays, the printer's amount is added on top.
+    REQUIRE(f.model->setHoleScrew(index, QStringLiteral("M3"), QStringLiteral("countersink")));
+    f.model->waitForCalculation();
+    CHECK(correction() == Catch::Approx(wanted));
+    CHECK(f.model->holeScrewOf(index).value("size").toString() == QLatin1String("M3"));
 }
 
 TEST_CASE("fit: the play 0 takes the standard play of the printer profile", "[ui][fit]") {

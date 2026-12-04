@@ -1259,6 +1259,12 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
             : feature.type == "pattern"         ? patternGroup(feature, spec.name)
             : feature.type == "mirror"          ? mirrorGroup(feature, state, spec.name)
+            : (feature.type == "shell" && spec.name == "wallThickness" &&
+               feature.refs.find("wallFaces") == feature.refs.end())
+                ? QStringLiteral("hidden")
+            : (feature.type == "shell" && spec.name == "wallThickness" &&
+               feature.refs.at("wallFaces").empty())
+                ? QStringLiteral("hidden")
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
@@ -2139,6 +2145,41 @@ bool DocumentModel::useMaximum(int stepIndex) {
     const double value = std::floor(largest->second * 100.0) / 100.0;
     return setStepValue(stepIndex, toQString(state->issue->subject),
                         QString::number(value, 'f', 2));
+}
+
+bool DocumentModel::halveValue(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
+    const core::FeatureType* type = m_registry.find(step.type);
+    if (type == nullptr) {
+        return false;
+    }
+    std::string name;
+    const std::vector<std::string> sizes = type->sizeParameters();
+    if (!sizes.empty()) {
+        name = sizes.front();
+    } else if (const auto own = type->parameters(); !own.empty()) {
+        name = own.front().name;
+    }
+    const auto given = step.params.find(name);
+    if (name.empty() || given == step.params.end()) {
+        return false;
+    }
+    const auto number =
+        core::evaluateExpression(given->second.expression, core::QuantityKind::plain);
+    const core::FeatureState* state = m_result ? m_result->state(step.id) : nullptr;
+    const auto done = state != nullptr ? state->params.find(name) : decltype(state->params.end()){};
+    double value = number.value_or(0.0);
+    if (state != nullptr && done != state->params.end()) {
+        value = done->second.value; // as calculated, in mm or degrees
+    }
+    if (!(std::abs(value) > 1e-9)) {
+        return false;
+    }
+    return setStepValue(stepIndex, toQString(name), QString::number(value / 2.0, 'f', 3));
 }
 
 QString DocumentModel::problemReport(int stepIndex) const {
@@ -6702,8 +6743,10 @@ QString DocumentModel::drillHole(const QString& bodyId, int faceNumber) {
     } catch (const geo::GeometryError&) {
         return {};
     }
-    return addFaceStep(bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face",
-                       {{"diameter", 3.4}, {"depth", 10.0}}, "drillHole");
+    return addFaceStep(
+        bodyId, "hole", {static_cast<std::uint32_t>(faceNumber)}, "face",
+        {{"diameter", 3.4}, {"depth", 10.0}, {"correction", currentPrinter().holeCorrection}},
+        "drillHole");
 }
 
 QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
@@ -6955,11 +6998,15 @@ bool DocumentModel::setHoleScrew(int index, const QString& size, const QString& 
     const auto number = [](double value) { return QString::number(value, 'g', 15).toStdString(); };
     m_history.beginTransaction({"setText", {{"name", "kind"}}});
     bool ok = m_history.execute(core::makeSetFeatureText(id, "kind", word));
-    const std::pair<const char*, double> values[] = {{"diameter", table->diameter},
-                                                     {"headDiameter", table->headDiameter},
-                                                     {"headDepth", table->headDepth},
-                                                     {"nutWidth", table->nutWidth},
-                                                     {"nutDepth", table->nutDepth}};
+    const std::pair<const char*, double> values[] = {
+        {"diameter", table->diameter},
+        {"headDiameter", table->headDiameter},
+        {"headDepth", table->headDepth},
+        {"nutWidth", table->nutWidth},
+        {"nutDepth", table->nutDepth},
+        // What the printer of the document takes away
+        // (AP-2.7f); the table sizes stay as they are.
+        {"correction", currentPrinter().holeCorrection}};
     for (const auto& [name, value] : values) {
         ok = ok && m_history.execute(core::makeSetFeatureValue(id, name, number(value)));
     }
@@ -7011,6 +7058,77 @@ QString DocumentModel::shellBody(const QString& bodyId, const QVariantList& open
         values.clear(); // no grip, the wall can still be typed
     }
     return addFaceStep(bodyId, "shell", open, "openFaces", values, "shellBody", true);
+}
+
+bool DocumentModel::setShellWallFaces(const QString& bodyId, const QVariantList& faceNumbers) {
+    const auto& features = m_history.document().features();
+    if (!m_result || m_calculating || m_currentStep < 0 ||
+        m_currentStep >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(m_currentStep)];
+    const auto input = step.inputs.size() == 1 ? m_result->bodies.find(step.inputs.front())
+                                               : m_result->bodies.end();
+    const auto shown = m_result->bodies.find(core::BodyId{bodyId.toStdString()});
+    if (step.type != "shell" || input == m_result->bodies.end() ||
+        shown == m_result->bodies.end()) {
+        return false;
+    }
+    std::vector<core::PersistentRef> refs;
+    try {
+        const core::BodyLooks now =
+            core::describeBody(shown->second.faces, m_kernel->signatures(shown->second.solid));
+        const core::BodyLooks before =
+            core::describeBody(input->second.faces, m_kernel->signatures(input->second.solid));
+        for (const QVariant& number : faceNumbers) {
+            const auto hit =
+                std::find_if(now.faces.begin(), now.faces.end(), [&](const core::NamedLook& face) {
+                    return face.id == number.toUInt();
+                });
+            // A face of the outside carries the name of the face of the body the step works on.
+            const auto old = hit == now.faces.end()
+                                 ? before.faces.end()
+                                 : std::find_if(before.faces.begin(), before.faces.end(),
+                                                [&](const core::NamedLook& face) {
+                                                    return face.name == hit->name;
+                                                });
+            if (old == before.faces.end()) {
+                return false;
+            }
+            auto ref = core::makeRef(
+                before, core::ElementKind::face, old->id,
+                core::placementOf(m_history.document(), m_registry, m_result->features, old->name));
+            if (!ref) {
+                return false;
+            }
+            refs.push_back(std::move(*ref));
+        }
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+    const core::FeatureId id = step.id;
+    const bool on = !refs.empty();
+    const auto expression = [&](const char* name) {
+        return m_history.document().findFeature(id)->params.at(name).expression;
+    };
+    m_history.beginTransaction({"editWallFaces", {{"count", std::to_string(refs.size())}}});
+    bool done = m_history.execute(core::makeSetFeatureRefs(id, "wallFaces", std::move(refs)));
+    const auto thin = core::evaluateExpression(expression("thickness"), core::QuantityKind::length);
+    const auto other =
+        core::evaluateExpression(expression("wallThickness"), core::QuantityKind::length);
+    if (done && !on && other.value_or(0.0) != 0.0) {
+        done = m_history.execute(core::makeSetFeatureValue(id, "wallThickness", "0"));
+    } else if (done && on && other.value_or(0.0) == 0.0 && thin) {
+        done =
+            m_history.execute(core::makeSetFeatureValue(id, "wallThickness", digits(2.0 * *thin)));
+    }
+    if (!done) {
+        m_history.cancelTransaction();
+        return false;
+    }
+    finishTransaction();
+    documentChanged();
+    return true;
 }
 
 QVariantMap DocumentModel::shellToolClick(const QString& target, const QString& bodyId,

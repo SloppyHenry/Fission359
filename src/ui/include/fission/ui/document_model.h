@@ -499,6 +499,11 @@ public:
     /// largest that works (`numbers.maxValue`, rounded down to 0.01 mm) as one undo step. False
     /// when the problem names none.
     Q_INVOKABLE bool useMaximum(int stepIndex);
+    /// "Try half the value": halves the main size of the step (its first size value: the radius of
+    /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
+    /// step, for a problem that names no largest value. False when the step has no such value or
+    /// it is zero.
+    Q_INVOKABLE bool halveValue(int stepIndex);
     /// What "Copy details for a bug report" puts on the clipboard: code, the details for the log,
     /// version and kind of step. Empty when the step has no problem. Never sent anywhere.
     Q_INVOKABLE QString problemReport(int stepIndex) const;
@@ -779,6 +784,11 @@ public:
     /// "made", "chosen", "set", "added", "removed", "same", "last" (the only opening stays),
     /// "inner" (not a face of the outside), "help" (the step needs help first), "busy" or
     /// "failed".
+    /// Gives the chosen faces (numbers on the body `bodyId` that the shell step shown in the panel
+    /// made) another wall than the rest (AP-2.6c): the step takes them as `wallFaces` and, when
+    /// `wallThickness` was 0, twice the wall to start with. No faces switches it off again. False
+    /// when the step shown is no shell, or a face is not one of the outside of the body.
+    Q_INVOKABLE bool setShellWallFaces(const QString& bodyId, const QVariantList& faceNumbers);
     Q_INVOKABLE QVariantMap shellToolClick(const QString& target, const QString& bodyId,
                                            int faceNumber, bool extend);
     /// Drafts faces by 3 degrees about a neutral plane at the bottom of the body, the mould pulled

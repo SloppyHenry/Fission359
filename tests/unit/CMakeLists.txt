@@ -89,7 +89,8 @@ set(_core_tests
   geometry/test_sketch_solver.cpp
   analysis/test_material.cpp
   analysis/test_printcheck.cpp
-  analysis/test_printcheck_catalog.cpp)
+  analysis/test_printcheck_catalog.cpp
+  analysis/test_orientation.cpp)
 
 set(_app_tests
   services/test_settings.cpp
