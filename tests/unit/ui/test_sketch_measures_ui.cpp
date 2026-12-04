@@ -658,3 +658,63 @@ TEST_CASE("sketch measures: in an inch document a bare number is inches and the 
     }
     CHECK(found);
 }
+
+TEST_CASE("conflicts: an angle against a horizontal line names both and each click solves it",
+          "[ui][sketchmeasures][conflict][acceptance]") {
+    NoCatching free;
+    Drawing f;
+    f.sketch->chooseTool(QStringLiteral("line"));
+    f.click(0, 0);
+    f.click(10, 0); // L1, horizontal by the automatic rule
+    f.settle();
+    f.sketch->chooseTool(QString());
+    const QString step = f.sketch->step();
+    CHECK(f.model->addSketchMeasure(step, QStringLiteral("angle"), {QStringLiteral("L1")},
+                                    QStringLiteral("30")));
+    f.settle();
+
+    // The rule and the measure are both named, and the sketch stays as it was.
+    const QVariantList conflicts = f.sketch->conflicts();
+    REQUIRE(conflicts.size() == 2);
+    bool rule = false;
+    bool measure = false;
+    for (const QVariant& entry : conflicts) {
+        (entry.toMap().value(QStringLiteral("measure")).toBool() ? measure : rule) = true;
+    }
+    CHECK(rule);
+    CHECK(measure);
+    const auto elements = f.elements();
+    REQUIRE(elements.size() == 1);
+    CHECK(elements[0].points[1].v == Approx(elements[0].points[0].v).margin(1e-9));
+
+    // Taking the measure away solves it: nothing conflicts any more.
+    for (const QVariant& entry : conflicts) {
+        if (entry.toMap().value(QStringLiteral("measure")).toBool()) {
+            CHECK(f.sketch->removeMeasure(entry.toMap().value(QStringLiteral("id")).toString()));
+        }
+    }
+    f.settle();
+    CHECK(f.sketch->conflicts().isEmpty());
+    CHECK_FALSE(f.sketch->solveFailed());
+}
+
+TEST_CASE("a sketch that is not fully determined is no error in the interface",
+          "[ui][sketchmeasures][acceptance]") {
+    NoCatching free;
+    Drawing f;
+    f.sketch->chooseTool(QStringLiteral("line"));
+    f.click(0, 0);
+    f.click(10, 5); // a free line: it can still move in several directions
+    f.settle();
+    CHECK_FALSE(f.sketch->solveFailed());
+    CHECK(f.sketch->conflicts().isEmpty());
+    CHECK(f.sketch->doubled().isEmpty());
+    // The model has the sketch as a valid step without a problem.
+    f.sketch->chooseTool(QString());
+    f.model->waitForCalculation();
+    bool problem = false;
+    for (const QVariant& step : f.model->recipe()) {
+        problem = problem || step.toMap().contains(QStringLiteral("problem"));
+    }
+    CHECK_FALSE(problem);
+}
