@@ -249,7 +249,7 @@
 ---
 
 ### AP-2.12 Hilfsgeometrie
-**Status:** in Arbeit (Hilfsebenen in main seit 2026-11-24, PR #134; Skizze, Teilen und Spiegeln auf Hilfsebene mit Abstands-Griff umgesetzt (AP-2.12c); offen: weitere Ebenen-Arten, Hilfsachsen und Hilfspunkte) · **Größe:** S · **Abhängigkeiten:** AP-2.1, AP-2.10
+**Status:** in Arbeit (Hilfsebenen in main seit 2026-11-24, PR #134; Skizze, Teilen und Spiegeln auf Hilfsebene mit Abstands-Griff umgesetzt (AP-2.12c); AP-2.12d: Modi gewinkelt, 3 Punkte und Mittelebene; AP-2.12d: Tangentialebene, Hilfsachsen und Hilfspunkte; offen: Bezug für Skizze/Teilen/Spiegeln aus Achse und Punkt, Bogen-Griff) · **Größe:** S · **Abhängigkeiten:** AP-2.1, AP-2.10
 **Bauanleitung:** [anleitungen/AP-2.12.md](anleitungen/AP-2.12.md)
 
 **Umfang:**
