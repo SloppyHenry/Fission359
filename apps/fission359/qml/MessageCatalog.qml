@@ -193,7 +193,8 @@ QtObject {
         "unsupported": { card: false, buttons: [] },
         "cannotRead": { card: false, buttons: [] },
         "unreadable": { card: false, buttons: [] },
-        "empty": { card: false, buttons: [] }
+        "empty": { card: false, buttons: [] },
+        "nothingTraced": { card: false, buttons: [] }
     })
 
     /// { card, text, buttons } for an import that did not work (not for the code "").
@@ -205,14 +206,16 @@ QtObject {
     function importText(code) {
         switch (code) {
         case "unsupported":
-            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.")
+            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).")
         case "cannotRead":
             return qsTr("The file could not be read. Is it still there?")
+        case "nothingTraced":
+            return qsTr("No outline was found in the picture. Try another threshold.")
         case "empty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "unreadable":
         default:
-            return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?")
+            return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?")
         }
     }
 
@@ -626,7 +629,7 @@ QtObject {
         case "combineEmpty":
             return qsTr("The bodies do not overlap, so nothing is left. Move them so that they touch.")
         case "importFileUnreadable":
-            return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?")
+            return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?")
         case "importFileEmpty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "inputFailed":

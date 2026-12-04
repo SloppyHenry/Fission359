@@ -352,6 +352,10 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
+    </message>
+    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</translation>
     </message>
@@ -434,10 +438,6 @@
     <message>
         <source>Import…</source>
         <translation>Import…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -1635,6 +1635,56 @@
     </message>
 </context>
 <context>
+    <name>ImageImportCard</name>
+    <message>
+        <source>Trace a picture</source>
+        <translation>Trace a picture</translation>
+    </message>
+    <message>
+        <source>Outline preview</source>
+        <translation>Outline preview</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) found.</source>
+        <translation>
+            <numerusform>%n outline found.</numerusform>
+            <numerusform>%n outlines found.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No outline found. Move the threshold.</source>
+        <translation>No outline found. Move the threshold.</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>Threshold</translation>
+    </message>
+    <message>
+        <source>Light lines on dark</source>
+        <translation>Light lines on dark</translation>
+    </message>
+    <message>
+        <source>Even out the background</source>
+        <translation>Even out the background</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</source>
+        <translation>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>LeftPanel</name>
     <message>
         <source>Bodies</source>
@@ -2393,10 +2443,6 @@
         <translation>Import</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
-        <translation>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
-    </message>
-    <message>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -2960,6 +3006,10 @@
     <message>
         <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
+    </message>
+    <message>
+        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -3849,20 +3899,12 @@
         <translation>This formula cannot be calculated.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>The file could not be read. Is it still there?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4120,6 +4162,18 @@
     <message>
         <source>That divides by zero.</source>
         <translation>That divides by zero.</translation>
+    </message>
+    <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</translation>
+    </message>
+    <message>
+        <source>No outline was found in the picture. Try another threshold.</source>
+        <translation>No outline was found in the picture. Try another threshold.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
     </message>
     <message>
         <source>Try half the value</source>
