@@ -867,6 +867,36 @@ private:
 
 class PlaneGcsSolver final : public SketchSolver {
 public:
+    // PlaneGCS sometimes names only one of the rules that contradict each other (an angle against
+    // "horizontal": it names one of the two). A contradiction needs at least two, and the person
+    // is told about all that take part: every rule or measure whose removal makes the sketch
+    // solvable belongs to it. The one named stays in the list.
+    void nameWholeConflict(const SketchSystem& system, const SolveOptions& options,
+                           SolveResult& result) const {
+        std::vector<std::string> involved = result.conflicting;
+        const auto tryWithout = [&](const std::string& id, SketchSystem without) {
+            const SolveResult after = solve(without, options);
+            if (after.status == SolveStatus::ok) {
+                involved.push_back(id);
+            }
+        };
+        for (std::size_t i = 0; i < system.rules.size(); ++i) {
+            SketchSystem without = system;
+            without.rules.erase(without.rules.begin() + static_cast<std::ptrdiff_t>(i));
+            tryWithout(system.rules[i].id, std::move(without));
+        }
+        for (std::size_t i = 0; i < system.measures.size(); ++i) {
+            SketchSystem without = system;
+            without.measures.erase(without.measures.begin() + static_cast<std::ptrdiff_t>(i));
+            tryWithout(system.measures[i].id, std::move(without));
+        }
+        std::ranges::sort(involved, naturalLess);
+        involved.erase(std::unique(involved.begin(), involved.end()), involved.end());
+        if (involved.size() >= 2) {
+            result.conflicting = std::move(involved);
+        }
+    }
+
     SolveResult solve(const SketchSystem& system, const SolveOptions& options) const override {
         SolveResult result;
         result.points = system.points;
@@ -882,6 +912,10 @@ public:
         } catch (...) {
             result.status = SolveStatus::failed;
             result.detail = "the solver stopped";
+        }
+        if (result.status == SolveStatus::conflict && options.diagnose &&
+            result.conflicting.size() < 2) {
+            nameWholeConflict(system, options, result);
         }
         if (result.status != SolveStatus::ok) {
             result.points = system.points; // nothing moves unless the solve worked
