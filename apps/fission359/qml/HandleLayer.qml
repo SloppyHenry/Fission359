@@ -40,6 +40,33 @@ Item {
         })
     }
 
+    // A drag that begins somewhere else (the grip over an edge makes the rounding and goes on
+    // pulling its radius): the handle of `parameter` is taken at (x, y) of this layer, as if its
+    // dot had been pressed there. False while the handle is not there (yet).
+    function beginExternalDrag(parameter, x, y) {
+        for (let i = 0; i < Handles.handles.length; ++i) {
+            if (Handles.handles[i].parameter === parameter && Handles.beginDrag(i, x, y)) {
+                bubble.showDrag(i)
+                return true
+            }
+        }
+        return false
+    }
+
+    function moveExternalDrag(x, y) {
+        if (Handles.editing && !bubble.typing) {
+            bubble.dragValue = Handles.dragTo(x, y)
+        }
+    }
+
+    function endExternalDrag() {
+        if (Handles.editing && !bubble.typing) {
+            const b = bubble
+            Handles.endDrag()
+            b.hide()
+        }
+    }
+
     function startTyping(first) {
         if (Handles.handles.length === 0) {
             return
