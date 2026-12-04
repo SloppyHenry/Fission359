@@ -2867,6 +2867,18 @@
         <translation>There is nothing to check: no body is shown.</translation>
     </message>
     <message>
+        <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
+        <translation>These faces cannot have their own wall: choose faces of the outside of the hollow body.</translation>
+    </message>
+    <message>
+        <source>Other wall on these faces. Type the thickness above.</source>
+        <translation>Other wall on these faces. Type the thickness above.</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere again.</source>
+        <translation>Same wall everywhere again.</translation>
+    </message>
+    <message>
         <source>Blending between areas</source>
         <translation>Blending between areas</translation>
     </message>
@@ -2917,6 +2929,10 @@
     <message>
         <source>Play</source>
         <translation>Play</translation>
+    </message>
+    <message>
+        <source>Wall of chosen faces</source>
+        <translation>Wall of chosen faces</translation>
     </message>
     <message>
         <source>%1 turned</source>
@@ -3029,6 +3045,10 @@
     <message>
         <source>Hollow step: open faces changed</source>
         <translation>Hollow step: open faces changed</translation>
+    </message>
+    <message>
+        <source>Hollow step: wall of single faces changed</source>
+        <translation>Hollow step: wall of single faces changed</translation>
     </message>
     <message>
         <source>Draft added</source>
@@ -5231,6 +5251,22 @@
     <message>
         <source>Left out (numbers, with commas)</source>
         <translation>Left out (numbers, with commas)</translation>
+    </message>
+    <message>
+        <source>Wall of single faces</source>
+        <translation>Wall of single faces</translation>
+    </message>
+    <message>
+        <source>Other wall on chosen faces</source>
+        <translation>Other wall on chosen faces</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere</source>
+        <translation>Same wall everywhere</translation>
+    </message>
+    <message>
+        <source>Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.</source>
+        <translation>Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.</translation>
     </message>
     <message>
         <source>Helper axis</source>

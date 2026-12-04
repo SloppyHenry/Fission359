@@ -2867,6 +2867,18 @@
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
     </message>
     <message>
+        <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
+        <translation>Diese Flächen können keine eigene Wand haben: wähle Flächen der Außenseite des hohlen Körpers.</translation>
+    </message>
+    <message>
+        <source>Other wall on these faces. Type the thickness above.</source>
+        <translation>Andere Wand an diesen Flächen. Tippe oben die Stärke.</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere again.</source>
+        <translation>Wieder überall dieselbe Wand.</translation>
+    </message>
+    <message>
         <source>Blending between areas</source>
         <translation>Übergang zwischen Bereichen</translation>
     </message>
@@ -2913,6 +2925,10 @@
     <message>
         <source>Play</source>
         <translation>Spiel</translation>
+    </message>
+    <message>
+        <source>Wall of chosen faces</source>
+        <translation>Wand der gewählten Flächen</translation>
     </message>
     <message>
         <source>%1 turned</source>
@@ -3025,6 +3041,10 @@
     <message>
         <source>Hollow step: open faces changed</source>
         <translation>Aushöhlen: offene Flächen geändert</translation>
+    </message>
+    <message>
+        <source>Hollow step: wall of single faces changed</source>
+        <translation>Aushöhlen: Wand einzelner Flächen geändert</translation>
     </message>
     <message>
         <source>Draft added</source>
@@ -5231,6 +5251,22 @@
     <message>
         <source>Left out (numbers, with commas)</source>
         <translation>Ausgelassen (Nummern, mit Komma)</translation>
+    </message>
+    <message>
+        <source>Wall of single faces</source>
+        <translation>Wand einzelner Flächen</translation>
+    </message>
+    <message>
+        <source>Other wall on chosen faces</source>
+        <translation>Andere Wand an gewählten Flächen</translation>
+    </message>
+    <message>
+        <source>Same wall everywhere</source>
+        <translation>Überall dieselbe Wand</translation>
+    </message>
+    <message>
+        <source>Choose faces of the hollow body in the view (Shift adds more), then press the button. The new number appears above; the others keep the wall thickness.</source>
+        <translation>Wähle in der Ansicht Flächen des hohlen Körpers (Umschalt fügt weitere hinzu) und drücke dann den Knopf. Die neue Zahl erscheint oben; die übrigen Wände behalten ihre Stärke.</translation>
     </message>
     <message>
         <source>Helper axis</source>
