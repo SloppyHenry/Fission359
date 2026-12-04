@@ -39,6 +39,7 @@ void putFloat(Bytes& out, float value) {
 struct MergedMesh {
     std::vector<geo::Point3f> vertices;
     std::vector<std::array<std::uint32_t, 3>> triangles;
+    std::vector<std::uint32_t> faces; ///< the face number of each triangle (0 = not known)
 };
 
 // The mesh of the kernel repeats a corner for every face (one normal each): merge the corners
@@ -64,6 +65,8 @@ MergedMesh mergeCorners(const geo::TriangleMesh& mesh) {
         const std::uint32_t c = remap[mesh.indices[t + 2]];
         if (a != b && b != c && a != c) {
             merged.triangles.push_back({a, b, c});
+            const std::size_t at = t / 3;
+            merged.faces.push_back(at < mesh.faceIds.size() ? mesh.faceIds[at] : 0);
         }
     }
     return merged;
@@ -242,16 +245,6 @@ bool exportStl(const std::vector<MeshForExport>& bodies, const std::filesystem::
 
 namespace {
 
-int slotOf(const std::vector<FilamentSlot>& palette, const core::Color& color) {
-    for (std::size_t i = 0; i < palette.size(); ++i) {
-        const core::Color& other = palette[i].color;
-        if (other.red == color.red && other.green == color.green && other.blue == color.blue) {
-            return static_cast<int>(i) + 1; // slicers count filaments from 1
-        }
-    }
-    return 1;
-}
-
 std::string xmlEscaped(const std::string& text) {
     std::string out;
     for (const char c : text) {
@@ -277,18 +270,42 @@ std::string xmlEscaped(const std::string& text) {
 
 } // namespace
 
-std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies) {
+std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies,
+                                          std::size_t maxSlots) {
     std::vector<FilamentSlot> palette;
-    for (const MeshForExport& body : bodies) {
+    const auto add = [&](const core::Color& color) {
         const bool known = std::any_of(palette.begin(), palette.end(), [&](const FilamentSlot& s) {
-            return s.color.red == body.color.red && s.color.green == body.color.green &&
-                   s.color.blue == body.color.blue;
+            return s.color.red == color.red && s.color.green == color.green &&
+                   s.color.blue == color.blue;
         });
-        if (!known) {
-            palette.push_back({"Filament " + std::to_string(palette.size() + 1), body.color});
+        if (!known && (maxSlots == 0 || palette.size() < maxSlots)) {
+            palette.push_back({"Filament " + std::to_string(palette.size() + 1), color});
+        }
+    };
+    for (const MeshForExport& body : bodies) {
+        add(body.color);
+        for (const auto& face : body.faceColors) { // in the order of the face numbers
+            add(face.second);
         }
     }
     return palette;
+}
+
+int slotOf(const std::vector<FilamentSlot>& palette, const core::Color& color) {
+    int best = 1;
+    long nearest = -1;
+    for (std::size_t i = 0; i < palette.size(); ++i) {
+        const core::Color& other = palette[i].color;
+        const long dr = static_cast<long>(other.red) - color.red;
+        const long dg = static_cast<long>(other.green) - color.green;
+        const long db = static_cast<long>(other.blue) - color.blue;
+        const long distance = dr * dr + dg * dg + db * db;
+        if (nearest < 0 || distance < nearest) {
+            nearest = distance;
+            best = static_cast<int>(i) + 1; // slicers count filaments from 1
+        }
+    }
+    return best;
 }
 
 std::string hexColor(const core::Color& color) {
@@ -303,8 +320,9 @@ std::string hexColor(const core::Color& color) {
 }
 
 std::string slicerObjectSettings(const std::vector<MeshForExport>& bodies,
-                                 const std::vector<std::uint32_t>& objectIds) {
-    const std::vector<FilamentSlot> palette = filamentPalette(bodies);
+                                 const std::vector<std::uint32_t>& objectIds,
+                                 std::size_t maxSlots) {
+    const std::vector<FilamentSlot> palette = filamentPalette(bodies, maxSlots);
     std::string out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<config>\n";
     for (std::size_t i = 0; i < bodies.size() && i < objectIds.size(); ++i) {
         out += "  <object id=\"" + std::to_string(objectIds[i]) +
@@ -335,7 +353,7 @@ std::string prusaColorChanges(const std::vector<ColorChange>& changes,
 }
 
 bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path,
-               const std::vector<ColorChange>& colorChanges) {
+               const std::vector<ColorChange>& colorChanges, std::size_t maxFilaments) {
     try {
         const auto wrapper = Lib3MF::CWrapper::loadLibrary();
         auto model = wrapper->CreateModel();
@@ -366,20 +384,45 @@ bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::
                 body.name,
                 wrapper->RGBAToColor(body.color.red, body.color.green, body.color.blue, 255));
             object->SetObjectLevelProperty(materials->GetUniqueResourceID(), property);
+            // Faces with a colour of their own: a base material per colour, set on their triangles.
+            std::map<std::tuple<int, int, int>, std::uint32_t> faceMaterials;
+            for (std::size_t t = 0; t < merged.triangles.size(); ++t) {
+                const auto painted = body.faceColors.find(merged.faces[t]);
+                if (painted == body.faceColors.end()) {
+                    continue;
+                }
+                const core::Color& color = painted->second;
+                const auto key = std::make_tuple(int(color.red), int(color.green), int(color.blue));
+                auto known = faceMaterials.find(key);
+                if (known == faceMaterials.end()) {
+                    known = faceMaterials
+                                .emplace(key, materials->AddMaterial(
+                                                  body.name + " " + hexColor(color),
+                                                  wrapper->RGBAToColor(color.red, color.green,
+                                                                       color.blue, 255)))
+                                .first;
+                }
+                Lib3MF::sTriangleProperties properties{};
+                properties.m_ResourceID = materials->GetUniqueResourceID();
+                properties.m_PropertyIDs[0] = properties.m_PropertyIDs[1] =
+                    properties.m_PropertyIDs[2] = known->second;
+                object->SetTriangleProperties(static_cast<Lib3MF_uint32>(t), properties);
+            }
             model->AddBuildItem(object.get(), identity);
             objectIds.push_back(object->GetModelResourceID());
         }
 
         // The extras for slicers: which filament each object uses (Bambu Studio, OrcaSlicer) and
         // the colour changes at heights (PrusaSlicer). Only when there is something to say.
-        const std::vector<FilamentSlot> palette = filamentPalette(bodies);
+        const std::vector<FilamentSlot> palette = filamentPalette(bodies, maxFilaments);
         const auto attach = [&](const std::string& part, const std::string& text) {
             const auto attachment = model->AddAttachment(
                 part, "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");
             attachment->ReadFromBuffer(std::vector<Lib3MF_uint8>(text.begin(), text.end()));
         };
         if (palette.size() > 1) {
-            attach("/Metadata/model_settings.config", slicerObjectSettings(bodies, objectIds));
+            attach("/Metadata/model_settings.config",
+                   slicerObjectSettings(bodies, objectIds, maxFilaments));
             attach("/Metadata/project_settings.config", slicerProjectSettings(palette));
         }
         if (!colorChanges.empty()) {

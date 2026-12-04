@@ -585,7 +585,7 @@ TEST_CASE("the kaleidoscope setting survives the round trip", "[serialize][kalei
     }
 }
 
-TEST_CASE("a sketch without the mode has no field, and a file of format 6 opens in format 7",
+TEST_CASE("a sketch without the mode has no field, and a file of format 6 opens in the current one",
           "[serialize][kaleidoscope]") {
     Json json = Json::parse(toJson(everythingDocument()));
     for (const Json& feature : json.at("features")) {
@@ -598,8 +598,8 @@ TEST_CASE("a sketch without the mode has no field, and a file of format 6 opens 
     REQUIRE(loaded.document);
     CHECK(loaded.problems.empty());
     CHECK_FALSE(sketchStep(*loaded.document).sketch->kaleidoscope.has_value());
-    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == 7);
-    CHECK(currentFormatVersion == 7);
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+    CHECK(currentFormatVersion >= 7);
 }
 
 TEST_CASE("a damaged kaleidoscope field is refused", "[serialize][kaleidoscope]") {
@@ -621,4 +621,91 @@ TEST_CASE("a damaged kaleidoscope field is refused", "[serialize][kaleidoscope]"
     const LoadResult extra = broken([](Json& mode) { mode["colour"] = 1; });
     REQUIRE_FALSE(extra.problems.empty());
     CHECK(extra.problems.front().code == LoadProblemCode::unknownField);
+}
+
+// --- colours of single faces (format 8, AP-3.4a) ------------------------------------------------
+
+namespace {
+
+Document withFaceColors() {
+    Document document = everythingDocument();
+    const BodyId body = document.bodies().front().id;
+    REQUIRE(document.setFaceColor(body, "top", Color{200, 30, 30}));
+    REQUIRE(document.setFaceColor(body, "bottom", Color{1, 2, 3}));
+    return document;
+}
+
+} // namespace
+
+TEST_CASE("face colours survive the round trip, sorted by face name", "[serialize][facecolor]") {
+    const Document document = withFaceColors();
+    const LoadResult loaded = load(toJson(document));
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    const auto& faces = loaded.document->bodies().front().faceColors;
+    REQUIRE(faces.size() == 2);
+    CHECK(faces[0] == FaceColor{"bottom", {1, 2, 3}});
+    CHECK(faces[1] == FaceColor{"top", {200, 30, 30}});
+    CHECK(toJson(*loaded.document) == toJson(document));
+}
+
+TEST_CASE("a body without face colours has no field, and a file of format 7 opens",
+          "[serialize][facecolor]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    for (const Json& body : json.at("bodies")) {
+        CHECK_FALSE(body.contains("faceColors"));
+    }
+    json["formatVersion"] = 7;
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->bodies().front().faceColors.empty());
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+    CHECK(currentFormatVersion == 8);
+}
+
+TEST_CASE("damaged face colours are refused", "[serialize][facecolor]") {
+    const auto broken = [](auto change) {
+        Json json = Json::parse(toJson(withFaceColors()));
+        change(json.at("bodies").front()["faceColors"]);
+        return load(json.dump());
+    };
+    CHECK_FALSE(broken([](Json& list) { list[0]["color"] = "red"; }).document);
+    CHECK_FALSE(broken([](Json& list) { list[0].erase("face"); }).document);
+    CHECK_FALSE(broken([](Json& list) { list[0]["face"] = ""; }).document);
+    CHECK_FALSE(broken([](Json& list) { list = "all"; }).document);
+    CHECK_FALSE(broken([](Json& list) { list[1]["face"] = list[0]["face"]; }).document); // twice
+    CHECK_FALSE(broken([](Json& list) { std::swap(list[0], list[1]); }).document);       // order
+    const LoadResult extra = broken([](Json& list) { list[0]["shine"] = 1; });
+    REQUIRE_FALSE(extra.problems.empty());
+    CHECK(extra.problems.front().code == LoadProblemCode::unknownField);
+}
+
+TEST_CASE("the face colour command colours, takes the colour off, and undoes",
+          "[commands][facecolor]") {
+    History history{Document(1)};
+    const FeatureId step = *history.addFeature(fission::core::testing::boxDraft());
+    const BodyId body = history.document().findFeature(step)->outputs.front();
+    CHECK(history.execute(makeSetFaceColor(body, "top", Color{9, 8, 7})));
+    REQUIRE(history.document().findBody(body)->faceColors.size() == 1);
+    CHECK(history.document().findBody(body)->faceColors[0].color == Color{9, 8, 7});
+    CHECK(history.document().findBody(body)->color == Color{}); // the body keeps its colour
+    CHECK(history.canUndo());
+    REQUIRE(history.nextUndo());
+    CHECK(history.nextUndo()->key == "colorFace");
+    // The same colour again changes nothing: no second step.
+    const std::size_t steps = history.position();
+    history.execute(makeSetFaceColor(body, "top", Color{9, 8, 7}));
+    CHECK(history.position() == steps);
+    // Taking it off, then undo and redo.
+    CHECK(history.execute(makeSetFaceColor(body, "top", std::nullopt)));
+    CHECK(history.document().findBody(body)->faceColors.empty());
+    history.undo();
+    CHECK(history.document().findBody(body)->faceColors.size() == 1);
+    history.undo();
+    CHECK(history.document().findBody(body)->faceColors.empty());
+    history.redo();
+    CHECK(history.document().findBody(body)->faceColors.size() == 1);
+    // A body that is not there, and a nameless face: refused.
+    CHECK_FALSE(history.execute(makeSetFaceColor(BodyId{"gone"}, "top", Color{})));
 }

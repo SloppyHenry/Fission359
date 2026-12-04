@@ -440,3 +440,74 @@ TEST_CASE("3MF with one colour carries no slicer extras", "[export][colour]") {
     reader->ReadFromFile(file.string());
     CHECK_THROWS(model->FindAttachment("/Metadata/model_settings.config"));
 }
+
+TEST_CASE("3MF paints the triangles of a face with a colour of its own", "[export][facecolor]") {
+    World world;
+    Folder folder;
+    const FeatureId box = world.add("box", {{"width", "30"}, {"depth", "20"}, {"height", "10"}});
+    const RecomputeResult result = world.run();
+    MeshForExport body = world.meshOf(result, world.bodyOf(box), "Kasten", {200, 200, 200});
+    // The box has six faces; take the face of the first triangle and paint it red.
+    REQUIRE_FALSE(body.mesh.faceIds.empty());
+    const std::uint32_t painted = body.mesh.faceIds.front();
+    body.faceColors[painted] = {255, 0, 0};
+
+    const fs::path file = folder.path / "painted.3mf";
+    REQUIRE(export3mf({body}, file));
+    const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+    auto model = wrapper->CreateModel();
+    auto reader = model->QueryReader("3mf");
+    reader->AddRelationToRead("http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");
+    reader->ReadFromFile(file.string());
+    auto objects = model->GetMeshObjects();
+    REQUIRE(objects->Count() == 1);
+    REQUIRE(objects->MoveNext());
+    auto object = objects->GetCurrentMeshObject();
+    Lib3MF_uint32 objectGroup = 0;
+    Lib3MF_uint32 objectProperty = 0;
+    REQUIRE(object->GetObjectLevelProperty(objectGroup, objectProperty));
+    CHECK(model->GetBaseMaterialGroupByID(objectGroup)->GetDisplayColor(objectProperty).m_Red ==
+          200);
+
+    std::size_t red = 0;
+    std::size_t grey = 0;
+    const Lib3MF_uint32 triangles = object->GetTriangleCount();
+    for (Lib3MF_uint32 i = 0; i < triangles; ++i) {
+        Lib3MF::sTriangleProperties properties{};
+        object->GetTriangleProperties(i, properties);
+        const auto color = model->GetBaseMaterialGroupByID(properties.m_ResourceID)
+                               ->GetDisplayColor(properties.m_PropertyIDs[0]);
+        (color.m_Red == 255 && color.m_Green == 0 ? red : grey) += 1;
+    }
+    CHECK(red == 2);   // a box face is two triangles
+    CHECK(grey == 10); // the other five faces keep the colour of the body
+}
+
+TEST_CASE("the filaments follow the colours of bodies and faces, up to the printer's limit",
+          "[export][facecolor][palette]") {
+    MeshForExport a;
+    a.color = {10, 10, 10};
+    a.faceColors[3] = {250, 0, 0};
+    MeshForExport b;
+    b.color = {10, 10, 10}; // the same as a
+    b.faceColors[1] = {0, 250, 0};
+    b.faceColors[2] = {250, 0, 0}; // already there
+    const auto all = filamentPalette({a, b});
+    REQUIRE(all.size() == 3); // body colour, red, green: in this order
+    CHECK(all[0].color == fission::core::Color{10, 10, 10});
+    CHECK(all[1].color == fission::core::Color{250, 0, 0});
+    CHECK(all[2].color == fission::core::Color{0, 250, 0});
+    CHECK(all[2].name == "Filament 3");
+
+    // A printer with two filaments: the green goes with the nearest, which is the dark one.
+    const auto two = filamentPalette({a, b}, 2);
+    REQUIRE(two.size() == 2);
+    CHECK(slotOf(two, {0, 250, 0}) == slotOf(two, {10, 10, 10}));
+    CHECK(slotOf(two, {250, 0, 0}) == 2);
+    CHECK(slotOf({}, {1, 2, 3}) == 1);
+
+    // The Bambu/Orca settings name the filament of each object, never beyond the limit.
+    const std::string settings = slicerObjectSettings({a, b}, {1, 2}, 2);
+    CHECK(settings.find("value=\"3\"") == std::string::npos);
+    CHECK(slicerProjectSettings(two).find("#0A0A0A") != std::string::npos);
+}

@@ -3334,6 +3334,10 @@
         <translation>Körper umbenannt in „%1“</translation>
     </message>
     <message>
+        <source>Colour of a face of %1 changed</source>
+        <translation>Farbe einer Fläche von %1 geändert</translation>
+    </message>
+    <message>
         <source>Colour of %1 changed</source>
         <translation>Farbe von %1 geändert</translation>
     </message>

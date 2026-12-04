@@ -14,12 +14,12 @@ class Document;
 /// composes the sentence in German or English from the key and the values.
 ///
 /// Keys: addFeature, removeFeature, setValue, setLabel, suppress, unsuppress, nameBody,
-/// colorBody, showBody, hideBody, addMeasure, removeMeasure, setMeasure, renameMeasure,
-/// group (several changes made as one), moveBody (a body moved; a transaction of the
-/// interface, AP-1.6), addSketchElement, removeSketchElement, moveSketchPoints,
-/// sketchConstructionOn, sketchConstructionOff, trimSketch, extendSketch (AP-2.1).
-/// Values (all optional, all text): type ("box"), number (feature number), field (value name),
-/// value (new expression), name.
+/// colorBody, colorFace (one face of a body, AP-3.4a), showBody, hideBody, addMeasure,
+/// removeMeasure, setMeasure, renameMeasure, group (several changes made as one), moveBody (a body
+/// moved; a transaction of the interface, AP-1.6), addSketchElement, removeSketchElement,
+/// moveSketchPoints, sketchConstructionOn, sketchConstructionOff, trimSketch, extendSketch
+/// (AP-2.1). Values (all optional, all text): type ("box"), number (feature number), field (value
+/// name), value (new expression), name.
 struct CommandDescription {
     std::string key;
     std::map<std::string, std::string> values;

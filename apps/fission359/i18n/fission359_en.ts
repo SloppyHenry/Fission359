@@ -3338,6 +3338,10 @@
         <translation>Body renamed to “%1”</translation>
     </message>
     <message>
+        <source>Colour of a face of %1 changed</source>
+        <translation>Colour of a face of %1 changed</translation>
+    </message>
+    <message>
         <source>Colour of %1 changed</source>
         <translation>Colour of %1 changed</translation>
     </message>

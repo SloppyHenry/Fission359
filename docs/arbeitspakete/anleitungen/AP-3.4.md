@@ -33,6 +33,21 @@ lässt Bambu Studio abstürzen bzw. ignoriert die Filamentzuordnung; verlässlic
 - **Nicht in Slicern geprüft** (keiner installiert): Akzeptanzkriterium und Ergebnis-Tabelle je Slicer bleiben offen; Test liest die 3MF mit lib3mf zurück.
 - **Offen:** Teil a (Farbe je Fläche, Dokumentformat), Palette aus dem Profil mit Namen/Material, mehrere Farbwechsel in der Oberfläche, Wechsel im Dokument speichern.
 
+## Stand Teil 3.4a/3.4b (2026-12-04)
+- **Geliefert:** Farbe je Fläche im Datenmodell: `Body::faceColors` (Flächen**name** → Farbe, nach Name sortiert), Command `makeSetFaceColor`
+  (Schlüssel `colorFace`, Undo, „nichts geändert“ ist kein Schritt), `DocumentModel::setFaceColor/faceColorOf` (nur mit stabilem
+  Flächennamen, sonst abgelehnt: Regel 6). Dateiformat **8** (`faceColors` je Körper, nur geschrieben wenn vorhanden; Migration 7 → 8 ohne
+  Umschreiben; Tests: Roundtrip, Datei im Format 7, beschädigte Einträge, unbekanntes Feld).
+- **Export:** 3MF schreibt die Dreiecke einer gefärbten Fläche mit eigener Basismaterial-Eigenschaft (lib3mf `SetTriangleProperties`), der Test liest
+  sie zurück (2 rote, 10 graue Dreiecke bei einem Quader mit einer roten Fläche). STL hat keine Farben, OBJ kennt eine Farbe je Körper.
+- **Palette aus dem Profil:** `filamentPalette(bodies, maxSlots)`: Körperfarbe, dann die Flächenfarben des Körpers, je Farbe ein Filament in
+  der Reihenfolge des Auftretens; bei einem Drucker mit mehreren Farben (`colours` > 1, z. B. AMS = 4) gibt es höchstens so viele Filamente, jede
+  weitere Farbe wird mit dem nächstliegenden gedruckt (`slotOf`, Abstand der RGB-Werte). Einzeldüse (`colours` = 1): keine Grenze (Farben per
+  Farbwechsel nach Höhe oder von Hand).
+- **Noch offen:** Bedienung (Werkzeug „Färben“, Fläche anklicken, Farbwahl im rechten Bereich), Darstellung gefärbter Flächen in der 3D-Ansicht
+  (Renderer), Bambu/Orca-Zuordnung je Dreieck (heute nur je Objekt), Namen/Material je Filament („Rot PLA“), Hinweis beim Export, wenn Farben
+  zusammengelegt wurden, Slicer-Prüfung.
+
 ## Teil 3.4a – Farbe je Fläche
 Core: Farben je Fläche als Liste am Körper (`Body::faceColors`: Flächen**name** → Farbe; Namen statt Nummern, damit sie Änderungen überstehen,
 AP-2.10). Command, Undo, Dateiformat (Roundtrip + Migration). Renderer: Farbe je Dreieck aus der Flächen-Id. Werkzeug „Färben“ (Fläche anklicken).

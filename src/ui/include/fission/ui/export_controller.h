@@ -63,6 +63,9 @@ public:
     /// Lays the bodies of the next mesh export out on plates of this size (AP-3.7, see
     /// `io::arrangeOnPlates`); 0 for either size switches it off. Reset after each `start`.
     Q_INVOKABLE void setPlateBed(double bedX, double bedY);
+    /// How many filaments the printer has (AP-3.4b): with more than one, the 3MF file carries no
+    /// more filaments than that (further colours go to the nearest one). 1 = no limit.
+    Q_INVOKABLE void setFilaments(int count);
     /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step"; `quality` (not used by "step"):
     /// "coarse" | "normal" | "fine" | "custom"
     /// (`chordMm`, `angleDegrees`); `colorChanges` (3MF only):
@@ -97,6 +100,7 @@ private:
     std::shared_ptr<const geo::GeometryKernel> m_kernel;
     QThreadPool m_pool;
     double m_plateX = 0.0;
+    int m_filaments = 1;
     double m_plateY = 0.0;
     std::shared_ptr<std::atomic<bool>> m_cancel = std::make_shared<std::atomic<bool>>(false);
     bool m_exporting = false;

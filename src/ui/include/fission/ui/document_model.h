@@ -123,6 +123,8 @@ class DocumentModel : public QObject {
     /// [{ id, name, bedX, bedY, bedZ, nozzle }]
     Q_PROPERTY(double printerLayerHeight READ printerLayerHeight NOTIFY printerChanged)
     Q_PROPERTY(double printerMinWall READ printerMinWall NOTIFY printerChanged)
+    /// How many colours the chosen printer prints without a manual change (4 with an AMS).
+    Q_PROPERTY(int printerColours READ printerColours NOTIFY printerChanged)
     /// True when the chosen printer is one the person made (its numbers can be edited).
     Q_PROPERTY(bool printerIsOwn READ printerIsOwn NOTIFY printerChanged)
     /// [{ id, name, bedX, bedY, bedZ, nozzle, layerHeight, minWall, holeCorrection, clearance,
@@ -161,6 +163,8 @@ public:
         core::Color color;
         geo::Solid solid;
         bool stale = false; ///< its step has an error: the geometry shown is an old one
+        /// Faces with a colour of their own: face number -> colour (AP-3.4a).
+        std::map<std::uint32_t, core::Color> faceColors;
     };
     /// The bodies to export, in the order of the list of bodies; `onlyIds` empty = all of them.
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
@@ -312,6 +316,7 @@ public:
     double printerLayerHeight() const;
     const services::PrinterProfile& currentPrinter() const;
     double printerMinWall() const;
+    int printerColours() const;
     bool printerIsOwn() const;
     /// Where the printers come from (shipped ones plus the person's own). Not owned; must outlive
     /// the model. Without a call only the shipped printers are there and none can be made.
@@ -344,6 +349,12 @@ public:
     /// step of the history. False for an unknown colour or when nothing changes. Geometry stays
     /// as it is: no recompute.
     Q_INVOKABLE bool setBodiesColor(const QVariantList& indexes, const QString& color);
+    /// Colours one face of a body (AP-3.4a): `color` as "#rrggbb", "" takes the colour off again.
+    /// One undo step. False when nothing changes, or when the face has no name yet that survives
+    /// changes (a colour is never put on a face that could not be found again, rule 6).
+    Q_INVOKABLE bool setFaceColor(const QString& bodyId, int faceNumber, const QString& color);
+    /// The colour of a face of its own as "#rrggbb"; "" when it has the colour of the body.
+    Q_INVOKABLE QString faceColorOf(const QString& bodyId, int faceNumber) const;
     /// Changes the colour of the palette entry `index` ("#rrggbb"). False for a bad index or
     /// colour.
     Q_INVOKABLE bool setPaletteColor(int index, const QString& color);

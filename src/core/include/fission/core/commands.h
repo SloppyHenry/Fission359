@@ -169,6 +169,9 @@ std::unique_ptr<Command> makeSetRollback(std::optional<std::size_t> count);
 
 std::unique_ptr<Command> makeSetBodyName(BodyId id, std::string name);
 std::unique_ptr<Command> makeSetBodyColor(BodyId id, Color color);
+/// Colours one face of a body, or (`std::nullopt`) takes its colour off (AP-3.4a). Key
+/// "colorFace".
+std::unique_ptr<Command> makeSetFaceColor(BodyId id, std::string face, std::optional<Color> color);
 std::unique_ptr<Command> makeSetBodyVisible(BodyId id, bool visible);
 /// Marks a body as a hole ("Als Loch") or takes the mark away.
 std::unique_ptr<Command> makeSetBodyHole(BodyId id, bool hole);

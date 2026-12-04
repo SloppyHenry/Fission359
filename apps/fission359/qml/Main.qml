@@ -1853,6 +1853,7 @@ Window {
         for (let i = 0; i < DocumentModel.bodies.length; ++i) {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
+        Exporter.setFilaments(DocumentModel.printerColours)
         Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
@@ -2974,6 +2975,7 @@ Window {
         case "pickAgain": return qsTr("%1 step: chose again").arg(typeLabel(step.type))
         case "editEdges": return qsTr("%1 step: edges changed").arg(typeLabel(step.type))
         case "nameBody": return qsTr("Body renamed to “%1”").arg(step.value)
+        case "colorFace": return qsTr("Colour of a face of %1 changed").arg(body)
         case "colorBody": return step.count !== undefined ? qsTr("Colour of %n body(ies) changed", "", Number(step.count)) : qsTr("Colour of %1 changed").arg(body)
         case "showBody": return qsTr("%1 shown").arg(body)
         case "hideBody": return qsTr("%1 hidden").arg(body)
