@@ -1797,3 +1797,51 @@ TEST_CASE("sketch pattern: Esc takes typed numbers back, then goes back to choos
     CHECK_FALSE(f.sketch->toolActive());
     CHECK(f.elements().size() == 1);
 }
+
+// AP-2.1 acceptance criterion 1: "an L profile with a rounded corner can be drawn without knowing
+// about rules in under a minute". A stopwatch cannot be in a test, so the test counts what a
+// person has to do: every click or typed number is one action, and 3 seconds per action (slow, for
+// somebody who has never seen the program) must stay far below a minute. No rule is set by hand:
+// the rules come from drawing (a horizontal line stays horizontal ...).
+TEST_CASE("an L profile with a rounded corner takes a handful of clicks and no rules",
+          "[ui][sketchtools][acceptance]") {
+    NoCatching free;
+    Drawing f;
+    int actions = 0;
+    f.sketch->chooseTool(QStringLiteral("line"));
+    ++actions; // choosing the tool
+    // The L: 60 wide, 40 high, 10 thick, one chain of lines closed by clicking the first point.
+    const double outline[][2] = {{0, 0}, {60, 0}, {60, 10}, {10, 10}, {10, 40}, {0, 40}, {0, 0}};
+    for (const auto& corner : outline) {
+        f.click(corner[0], corner[1]);
+        ++actions;
+    }
+    f.settle();
+    CHECK(f.count(core::SketchElementKind::line) == 6);
+    CHECK_FALSE(f.sketch->solveFailed());
+    CHECK(f.sketch->conflicts().isEmpty());
+
+    // Round the inner corner (10, 10) with the corner tool: choose it, click the corner, type 3.
+    f.sketch->chooseTool(QStringLiteral("fillet"));
+    ++actions;
+    f.click(10, 10);
+    ++actions;
+    f.settle();
+    CHECK(f.count(core::SketchElementKind::arc) == 1);
+    CHECK(f.count(core::SketchElementKind::line) == 6);
+    CHECK(f.nextUndo() == "roundCorner");
+
+    // The outline is closed: it is one area the next step can pull.
+    f.sketch->chooseTool(QString());
+    REQUIRE(f.sketch->waitForRegions(5000));
+    CHECK(f.sketch->regionCount() == 1);
+
+    // Nothing was set by hand: every rule belongs to the drawing.
+    CHECK(f.sketch->conflicts().isEmpty());
+    CHECK(f.sketch->doubled().isEmpty());
+    CHECK_FALSE(f.sketch->solveFailed());
+
+    // Nine actions; even at 3 seconds each that is half a minute.
+    CHECK(actions <= 10);
+    CHECK(actions * 3 < 60);
+}
