@@ -392,3 +392,79 @@ TEST_CASE("the diagnosis names the points that can still move", "[sketch][solver
     CHECK(result.movablePoints == std::vector<std::string>{"P1"});
     CHECK(result.movableRadii.empty());
 }
+
+// --- the acceptance criteria of AP-2.2 -----------------------------------------------------
+
+TEST_CASE("AP-2.2 criterion 1: a sketch that is not fully determined is valid, never an error",
+          "[sketch][solver][acceptance]") {
+    const auto solver = fission::geo::sketch::makePlaneGcsSolver();
+    int free = 0;
+    for (const std::filesystem::path& file : fixtureFiles()) {
+        const Json json = readJson(file);
+        const Json& expect = json.at("expect");
+        if (expect.value("status", "") != "ok" || !expect.contains("dof") ||
+            expect.at("dof").get<int>() <= 0) {
+            continue;
+        }
+        ++free;
+        DYNAMIC_SECTION(file.filename().string()) {
+            const SolveResult result = solver->solve(systemOf(json), SolveOptions{});
+            INFO(result.detail);
+            // Free directions are not a fault: the status is ok, nothing conflicts, nothing is
+            // doubled, and the solver says what can still move (the hint "can still move").
+            CHECK(result.status == SolveStatus::ok);
+            CHECK(result.conflicting.empty());
+            CHECK(result.dof > 0);
+            CHECK((!result.movablePoints.empty() || !result.movableRadii.empty()));
+        }
+    }
+    CHECK(free >= 6); // the reference sketches have plenty of them
+}
+
+TEST_CASE("AP-2.2 criterion 2: every conflict names its rules and offers a way out",
+          "[sketch][solver][acceptance]") {
+    const auto solver = fission::geo::sketch::makePlaneGcsSolver();
+    int conflicts = 0;
+    int doubled = 0;
+    for (const std::filesystem::path& file : fixtureFiles()) {
+        const Json json = readJson(file);
+        const SketchSystem system = systemOf(json);
+        const SolveResult first = solver->solve(system, SolveOptions{});
+        const bool isConflict = first.status == SolveStatus::conflict;
+        const bool isDoubled = first.status == SolveStatus::ok && !first.redundant.empty();
+        if (!isConflict && !isDoubled) {
+            continue;
+        }
+        (isConflict ? conflicts : doubled) += 1;
+        DYNAMIC_SECTION(file.filename().string()) {
+            const std::vector<std::string>& named =
+                isConflict ? first.conflicting : first.redundant;
+            // The rules involved are named (a contradiction needs at least two of them) ...
+            REQUIRE(named.size() >= (isConflict ? 2U : 1U));
+            const auto exists = [&](const std::string& id) {
+                return std::any_of(system.rules.begin(), system.rules.end(),
+                                   [&](const SolverRule& r) { return r.id == id; }) ||
+                       std::any_of(system.measures.begin(), system.measures.end(),
+                                   [&](const SolverMeasure& m) { return m.id == id; });
+            };
+            for (const std::string& id : named) {
+                CHECK(exists(id));
+            }
+            // ... and there is at least one way out: taking one of them away solves the sketch
+            // (and, for a doubled rule, leaves nothing doubled).
+            bool wayOut = false;
+            for (const std::string& id : named) {
+                SketchSystem without = system;
+                std::erase_if(without.rules, [&](const SolverRule& r) { return r.id == id; });
+                std::erase_if(without.measures, [&](const SolverMeasure& m) { return m.id == id; });
+                const SolveResult after = solver->solve(without, SolveOptions{});
+                if (after.status == SolveStatus::ok && (isConflict || after.redundant.empty())) {
+                    wayOut = true;
+                }
+            }
+            CHECK(wayOut);
+        }
+    }
+    CHECK(conflicts >= 5);
+    CHECK(doubled >= 2);
+}
