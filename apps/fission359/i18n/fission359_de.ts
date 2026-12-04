@@ -452,6 +452,18 @@
         <translation>Wähle den Dateityp und wie fein die Oberfläche sein soll.</translation>
     </message>
     <message>
+        <source>Open in slicer</source>
+        <translation>Im Slicer öffnen</translation>
+    </message>
+    <message>
+        <source>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</source>
+        <translation>Exportiert die Körper als 3MF-Datei und öffnet sie im Slicer des Druckers, mit den Filamentfarben.</translation>
+    </message>
+    <message>
+        <source>Opens the export card; choose Open in slicer there.</source>
+        <translation>Öffnet die Export-Karte; wähle dort „Im Slicer öffnen“.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
@@ -1420,6 +1432,10 @@
     <message>
         <source>Export…</source>
         <translation>Exportieren …</translation>
+    </message>
+    <message>
+        <source>Open in slicer</source>
+        <translation>Im Slicer öffnen</translation>
     </message>
     <message>
         <source>Close</source>
@@ -2429,6 +2445,10 @@
         <translation>Klicke eine Fläche des Körpers, auf dem dieser Schritt arbeitet.</translation>
     </message>
     <message>
+        <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
+        <translation>%1 ist nicht installiert. Du bekommst es unter %2. Oder speichere die Datei mit Export.</translation>
+    </message>
+    <message>
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
@@ -2908,6 +2928,18 @@
     <message>
         <source>Draft added. Drag the arc or type an angle: plus makes the body narrower going up.</source>
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
+    </message>
+    <message>
+        <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
+        <translation>Ein Browser kann keinen Slicer starten. Die Datei wird heruntergeladen: öffne sie in deinem Slicer.</translation>
+    </message>
+    <message>
+        <source>Opened in the slicer.</source>
+        <translation>Im Slicer geöffnet.</translation>
+    </message>
+    <message>
+        <source>The slicer could not be started. Save the file with Export instead.</source>
+        <translation>Der Slicer konnte nicht gestartet werden. Speichere die Datei stattdessen mit Export.</translation>
     </message>
     <message>
         <source>There is nothing to turn: no body is shown.</source>

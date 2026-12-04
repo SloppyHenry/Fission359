@@ -452,6 +452,18 @@
         <translation>Choose the file type and how fine the surface should be.</translation>
     </message>
     <message>
+        <source>Open in slicer</source>
+        <translation>Open in slicer</translation>
+    </message>
+    <message>
+        <source>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</source>
+        <translation>Exports the bodies as a 3MF file and opens it in the slicer of the printer, with the filament colours.</translation>
+    </message>
+    <message>
+        <source>Opens the export card; choose Open in slicer there.</source>
+        <translation>Opens the export card; choose Open in slicer there.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -1420,6 +1432,10 @@
     <message>
         <source>Export…</source>
         <translation>Export…</translation>
+    </message>
+    <message>
+        <source>Open in slicer</source>
+        <translation>Open in slicer</translation>
     </message>
     <message>
         <source>Close</source>
@@ -2908,6 +2924,22 @@
     <message>
         <source>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</source>
         <translation>Thread cut with 0.2 mm play for printing. Choose another size or play in the panel.</translation>
+    </message>
+    <message>
+        <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
+        <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
+    </message>
+    <message>
+        <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
+        <translation>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</translation>
+    </message>
+    <message>
+        <source>Opened in the slicer.</source>
+        <translation>Opened in the slicer.</translation>
+    </message>
+    <message>
+        <source>The slicer could not be started. Save the file with Export instead.</source>
+        <translation>The slicer could not be started. Save the file with Export instead.</translation>
     </message>
     <message>
         <source>There is nothing to turn: no body is shown.</source>

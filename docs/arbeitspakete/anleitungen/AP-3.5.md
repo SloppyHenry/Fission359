@@ -15,6 +15,15 @@ AP-3.4 (3MF mit Farben), AP-3.1 (bevorzugter Slicer).
 ## Haltepunkte
 1. **Download-Links:** nur offizielle Seiten der Hersteller (Bambu Lab, OrcaSlicer GitHub, Prusa, UltiMaker). Bestätigen, dass Links in der App ok sind.
 
+## Festlegungen (2026-12-03)
+- Download-Links (Haltepunkt 1): nur die Seiten der Hersteller, wie in `src/services/src/slicers.cpp` eingetragen; sie stehen als Text im Hinweis, die App öffnet keine Seite von selbst.
+- macOS: Start mit `open -a <Pfad der .app>` (Pfad statt Bundle-ID, damit keine ID geraten werden muss). Linux: Flatpak wird an Ordnern erkannt
+  (`/var/lib/flatpak/app/<ID>`, `~/.local/share/flatpak/app/<ID>`), Start `flatpak run --filesystem=<Ordner der Datei>:ro <ID> <Datei>`; Programme im PATH und
+  AppImages in `~/Applications`, `~/.local/bin`, `/opt`. Bevorzugt: `PrinterProfile::slicer`, sonst der erste gefundene.
+- Hinweis statt Karte („nicht installiert“ mit Adresse als Text); Untermenü bei mehreren Slicern und Datei ▸-Eintrag mit Kurzbefehl offen: die Befehlssuche und die Export-Karte öffnen es.
+- Browser: der Knopf lädt die 3MF herunter und sagt, dass ein Browser keinen Slicer starten kann.
+- **Nicht in echten Slicern geprüft** (Tabelle je Slicer fehlt).
+
 ## Schritte
 1. `src/services/slicers.*`: Erkennung je Plattform – macOS: `/Applications` und `~/Applications` nach Bundle-Namen bzw. Bundle-IDs
    (`com.bambulab.bambu-studio`, `com.softfever3d.orca-slicer`, `com.prusa3d.slic3r`, `nl.ultimaker.cura` – **prüfen**, echte IDs auf dem Mac mit

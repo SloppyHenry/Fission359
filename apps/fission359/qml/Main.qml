@@ -1658,6 +1658,27 @@ Window {
         }
     }
 
+    // "Open in slicer" (AP-3.5): the 3MF goes to a temporary file and the slicer is started with
+    // it when it is written (see onFinished). In the browser the file is downloaded instead.
+    property bool slicerOpening: false
+
+    function openInSlicer() {
+        const name = Files.fileName !== "" ? Files.fileName.replace(/\.[^.]*$/, "") : "Fission359"
+        if (Platform.browser) {
+            root.slicerOpening = true
+            shell.exportTo(BrowserFiles.scratchFile(name + ".3mf"))
+            return
+        }
+        if (Slicers.installed.length === 0) {
+            const info = Slicers.missingInfo("")
+            root.showHint(qsTr("%1 is not installed. You can get it at %2. Or save the file with Export.")
+                              .arg(info.name).arg(info.url))
+            return
+        }
+        root.slicerOpening = true
+        shell.exportTo(Slicers.tempFile(name))
+    }
+
     function askExport() {
         if (Platform.browser) {
             const name = Files.fileName !== "" ? Files.fileName : "Fission359"
@@ -1829,6 +1850,20 @@ Window {
                 const slash = path.lastIndexOf("/")
                 BrowserFiles.download("file://" + path, path.substring(slash + 1))
             }
+            if (root.slicerOpening) {
+                root.slicerOpening = false
+                if (code === "") {
+                    if (Platform.browser) {
+                        root.showHint(qsTr("A browser cannot start a slicer. The file is downloaded: open it in your slicer."))
+                    } else {
+                        const result = Slicers.open("", "file://" + path)
+                        root.showHint(result === "" ? qsTr("Opened in the slicer.")
+                                                    : qsTr("The slicer could not be started. Save the file with Export instead."))
+                    }
+                    root.exportOpen = false
+                    return
+                }
+            }
             if (code === "" && root.exportFormat !== "svg" && root.exportFormat !== "dxf") {
                 root.showHint(qsTr("%n body(ies) exported.", "", bodies))
                 root.exportOpen = false
@@ -1952,6 +1987,14 @@ Window {
         faceChosen: Selection.singleFaceChosen
         onCloseRequested: root.exportOpen = false
         chosenIds: root.chosenBodies
+        onSlicerRequested: (quality, onlyChosen, chordMm, angleDegrees) => {
+            root.exportChord = chordMm
+            root.exportAngle = angleDegrees
+            root.exportFormat = "3mf"
+            root.exportQuality = quality
+            root.exportOnlyChosen = onlyChosen
+            shell.openInSlicer()
+        }
         onExportRequested: (format, quality, onlyChosen, chordMm, angleDegrees) => {
             root.exportChord = chordMm
             root.exportAngle = angleDegrees
