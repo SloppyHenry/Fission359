@@ -54,7 +54,7 @@ public:
             throw geo::GeometryError(geo::GeometryErrorCode::importUnreadable,
                                      "importMesh: the embedded file " + name + " is missing");
         }
-        const std::string& unit = textOf(input.feature, "unit", "mm");
+        const std::string unit = textOf(input.feature, "unit", "mm"); // a copy: GCC 13
         double factor = 1.0;
         if (unit == "cm") {
             factor = 10.0;
