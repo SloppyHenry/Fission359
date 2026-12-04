@@ -13,6 +13,7 @@ set(_core_tests
   core/test_recompute.cpp
   core/test_history.cpp
   core/test_sketch.cpp
+  core/test_kaleidoscope.cpp
   core/test_sketch_solve.cpp
   core/test_selection.cpp
   core/test_scaling.cpp
@@ -55,6 +56,7 @@ set(_core_tests
   io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp
+  io/test_svg_import.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp

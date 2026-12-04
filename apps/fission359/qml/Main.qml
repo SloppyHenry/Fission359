@@ -1643,7 +1643,7 @@ Window {
 
     function askImport() {
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg", "import")
         } else {
             importDialog.open()
         }
@@ -1726,12 +1726,12 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP and IGES files (*.step *.stp *.iges *.igs)")]
+        nameFilters: [qsTr("STEP, IGES and SVG files (*.step *.stp *.iges *.igs *.svg)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP or IGES file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES or SVG file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
@@ -1943,6 +1943,34 @@ Window {
 
         function onNothingToCut() {
             root.showHint(qsTr("There is nothing to cut: no body is shown."))
+        }
+    }
+
+    SvgImportCard {
+        id: svgImportCard
+
+        visible: false
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: {
+            visible = false
+            Importer.cancelSvg()
+        }
+        onImportRequested: widthMm => {
+            visible = false
+            Importer.importSvg(widthMm)
+        }
+    }
+
+    Connections {
+        target: Importer
+
+        function onSvgReady(fileName, widthMm, heightMm) {
+            svgImportCard.open(fileName, widthMm, heightMm)
+            svgImportCard.visible = true
         }
     }
 
