@@ -53,7 +53,7 @@ qt_add_translations(fission359
   TS_FILES i18n/fission359_de.ts i18n/fission359_en.ts
   SOURCES ${_fission_tr_sources}
   RESOURCE_PREFIX "/i18n"
-  LUPDATE_OPTIONS -no-obsolete -locations relative)
+  LUPDATE_OPTIONS -no-obsolete -locations none)
 
 # The app wires the layers together. Kernel implementations are linked here only,
 # so that no other layer can depend on them.
