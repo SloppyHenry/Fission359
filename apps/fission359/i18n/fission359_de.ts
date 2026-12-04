@@ -344,6 +344,10 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
+        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
+        <translation>Rundet die gewählten Kanten ab. Kanten, die ohne Ecke weiterlaufen, werden zusammen gerundet. Unter „Mehr“ lässt ein Endradius die Rundung gleichmäßig entlang der Kante wachsen oder schrumpfen. Wähle später den Schritt im Rezept und halte beim Klicken ⇧, um Kanten dazuzunehmen oder wegzulassen.</translation>
+    </message>
+    <message>
         <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
         <translation>Schneidet die gewählten Kanten flach ab. Zweiter Abstand oder Winkel stehen unter „Mehr“.</translation>
     </message>
@@ -666,10 +670,6 @@
     <message>
         <source>Choose one body, then place the plane.</source>
         <translation>Wähle einen Körper und setze dann die Ebene.</translation>
-    </message>
-    <message>
-        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
-        <translation>Rundet die gewählten Kanten ab. Kanten, die ohne Ecke weiterlaufen, werden mit gerundet. Später den Schritt im Rezept wählen und mit Umschalt+Klick Kanten dazunehmen oder wegnehmen.</translation>
     </message>
     <message>
         <source>Choose one or more edges, then type a radius or change it in the panel.</source>
@@ -2891,6 +2891,10 @@
         <translation>Gewinde schneiden</translation>
     </message>
     <message>
+        <source>End radius</source>
+        <translation>Endradius</translation>
+    </message>
+    <message>
         <source>Mirror plane at x</source>
         <translation>Spiegelebene bei x</translation>
     </message>
@@ -4085,6 +4089,10 @@
     <message>
         <source>Type some text.</source>
         <translation>Gib einen Text ein.</translation>
+    </message>
+    <message>
+        <source>The end radius cannot be negative. 0 means: the radius stays the same all along.</source>
+        <translation>Der Endradius darf nicht negativ sein. 0 heißt: Der Radius bleibt überall gleich.</translation>
     </message>
     <message>
         <source>The corners are too round for this size.</source>

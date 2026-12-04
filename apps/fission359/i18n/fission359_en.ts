@@ -344,6 +344,10 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
+        <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Under “More” an end radius makes the rounding change evenly along the edge. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
+    </message>
+    <message>
         <source>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</source>
         <translation>Cuts the chosen edges off flat. A second distance or an angle is under “More”.</translation>
     </message>
@@ -666,10 +670,6 @@
     <message>
         <source>Choose one body, then place the plane.</source>
         <translation>Choose one body, then place the plane.</translation>
-    </message>
-    <message>
-        <source>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</source>
-        <translation>Rounds the chosen edges. Edges that run on without a corner are rounded together. Later, choose the step in the recipe and Shift+click to add or take away edges.</translation>
     </message>
     <message>
         <source>Choose one or more edges, then type a radius or change it in the panel.</source>
@@ -2895,6 +2895,10 @@
         <translation>Pattern</translation>
     </message>
     <message>
+        <source>End radius</source>
+        <translation>End radius</translation>
+    </message>
+    <message>
         <source>Mirror plane at x</source>
         <translation>Mirror plane at x</translation>
     </message>
@@ -4085,6 +4089,10 @@
     <message>
         <source>Type some text.</source>
         <translation>Type some text.</translation>
+    </message>
+    <message>
+        <source>The end radius cannot be negative. 0 means: the radius stays the same all along.</source>
+        <translation>The end radius cannot be negative. 0 means: the radius stays the same all along.</translation>
     </message>
     <message>
         <source>The corners are too round for this size.</source>

@@ -477,6 +477,7 @@ QtObject {
             }
             switch (problem.field) {
             case "text": return qsTr("Type some text.")
+            case "endRadius": return qsTr("The end radius cannot be negative. 0 means: the radius stays the same all along.")
             case "cornerRadius": return qsTr("The corners are too round for this size.")
             case "sides":
             case "points": return qsTr("Use a whole number from 3 to 64.")

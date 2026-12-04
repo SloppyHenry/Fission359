@@ -2699,6 +2699,7 @@ Window {
         case "radius": return qsTr("Radius")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
+        case "endRadius": return qsTr("End radius")
         case "cornerRadius": return qsTr("Corner radius")
         case "font": return qsTr("Font")
         case "style": return qsTr("Style")
