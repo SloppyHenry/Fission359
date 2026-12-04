@@ -2254,6 +2254,14 @@ Window {
             }
 
             // The quarter-circle grip over an edge: a click rounds it, Alt/⌥ bevels it.
+            Connections {
+                target: DocumentModel
+
+                function onCurrentStepChanged() {
+                    console.warn("DIAG step -> " + DocumentModel.currentStep)
+                }
+            }
+
             EdgeGripLayer {
                 anchors.fill: parent
                 viewport: viewport
@@ -2262,6 +2270,7 @@ Window {
                 active: Selection.filter === "edge" && !busyForGrip
                 onRequested: (bodyId, number, bevel) => {
                     const made = DocumentModel.blendEdges(bodyId, [number], bevel ? "chamfer" : "fillet")
+                    console.warn("DIAG blend: made '" + made + "' step " + DocumentModel.currentStep + " body " + bodyId + " edge " + number)
                     if (made !== "") {
                         Selection.chooseBodies([made])
                         root.tool = "size"
