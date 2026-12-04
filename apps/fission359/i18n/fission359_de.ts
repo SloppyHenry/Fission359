@@ -3304,6 +3304,11 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Rectangle</source>
         <translation>Rechteck</translation>
     </message>
@@ -5951,6 +5956,11 @@
             <numerusform>Reihe aus %n Exemplaren, mit %1 mm Abstand</numerusform>
         </translation>
     </message>
+    <message>
+        <location line="+1"/>
+        <source>Grid of %1 × %2 copies, %3 and %4 mm apart</source>
+        <translation>Raster aus %1 × %2 Exemplaren, %3 und %4 mm Abstand</translation>
+    </message>
     <message numerus="yes">
         <location line="-1"/>
         <source>Circle of %n copy(ies), %1° in all</source>
@@ -8268,6 +8278,14 @@
         <location filename="../qml/SectionGripLayer.qml" line="60"/>
         <source>Section plane</source>
         <translation>Schnittebene</translation>
+    </message>
+</context>
+<context>
+    <name>RegionGripLayer</name>
+    <message>
+        <location filename="../qml/RegionGripLayer.qml" line="76"/>
+        <source>Pull this area into a body</source>
+        <translation>Diesen Bereich zu einem Körper ziehen</translation>
     </message>
 </context>
 </TS>

@@ -90,6 +90,14 @@ public:
                 {"axisDx", QuantityKind::plain, "0"},
                 {"axisDy", QuantityKind::plain, "0"},
                 {"axisDz", QuantityKind::plain, "1"},
+                // The second way of a grid (AP-2.8c): count and distance; the way (dirB) stays
+                // 0, 0, 0 = chosen by the step: across the first way, in the ground plane when
+                // it can be, else up.
+                {"countB", QuantityKind::plain, "2"},
+                {"spacingB", QuantityKind::length, "20"},
+                {"dirBX", QuantityKind::plain, "0"},
+                {"dirBY", QuantityKind::plain, "0"},
+                {"dirBZ", QuantityKind::plain, "0"},
                 // Where the row's arrow starts: the middle of the body (set by the program).
                 {"anchorX", QuantityKind::length, "0"},
                 {"anchorY", QuantityKind::length, "0"},
@@ -115,6 +123,16 @@ public:
             issue.subject = "count";
             return issue;
         }
+        if (const auto countB = params.find("countB"); countB != params.end()) {
+            const double value = countB->second.value;
+            if (!std::isfinite(value) ||
+                !(value >= 1.0 && value <= 10000.0 && std::floor(value) == value)) {
+                FeatureIssue issue;
+                issue.code = FeatureIssueCode::parameterOutOfRange;
+                issue.subject = "countB";
+                return issue;
+            }
+        }
         return std::nullopt;
     }
 
@@ -125,7 +143,7 @@ public:
         }
 
         const std::string mode = textOf(input.feature, "mode", "linear");
-        if (mode != "linear" && mode != "circular") {
+        if (mode != "linear" && mode != "circular" && mode != "grid") {
             throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "pattern: unknown mode",
                                      "mode");
         }
@@ -137,7 +155,7 @@ public:
         const geo::NamedSolid original{input.inputs.front().solid, input.inputs.front().faces};
 
         std::vector<geo::Transform3> transforms;
-        if (mode == "linear") {
+        if (mode == "linear" || mode == "grid") {
             const std::optional<geo::Point3d> dirOpt = directionOf(input.params, "dir");
             if (!dirOpt) {
                 throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
@@ -148,7 +166,25 @@ public:
                 throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                          "pattern: spacing not finite", "spacing");
             }
-            transforms = geo::linearPattern(*dirOpt, spacing, count);
+            if (mode == "grid") {
+                const int countB = static_cast<int>(std::round(valueOf(input.params, "countB")));
+                const double spacingB = valueOf(input.params, "spacingB");
+                if (!std::isfinite(spacingB)) {
+                    throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                             "pattern: spacing not finite", "spacingB");
+                }
+                geo::Point3d second =
+                    directionOf(input.params, "dirB").value_or(geo::Point3d{0.0, 0.0, 0.0});
+                if (std::hypot(second.x, second.y, second.z) < 1e-12) {
+                    // Across the first way: Y, or Z when the first way runs along Y.
+                    second = std::abs(dirOpt->y) > 0.7 * std::hypot(dirOpt->x, dirOpt->y, dirOpt->z)
+                                 ? geo::Point3d{0.0, 0.0, 1.0}
+                                 : geo::Point3d{0.0, 1.0, 0.0};
+                }
+                transforms = geo::gridPattern(*dirOpt, spacing, count, second, spacingB, countB);
+            } else {
+                transforms = geo::linearPattern(*dirOpt, spacing, count);
+            }
         } else { // circular
             const std::optional<geo::Point3d> axisPointOpt = pointOf(input.params, "axis");
             const std::optional<geo::Point3d> axisDirOpt = directionOf(input.params, "axisD", true);
@@ -203,6 +239,11 @@ public:
         const std::string mode = textOf(feature, "mode", "linear");
         if (mode == "circular") {
             return {"pattern.circular", {params.at("count"), params.at("total")}};
+        }
+        if (mode == "grid") {
+            return {"pattern.grid",
+                    {params.at("count"), params.at("spacing"), params.at("countB"),
+                     params.at("spacingB")}};
         }
         return {"pattern.linear", {params.at("count"), params.at("spacing")}};
     }
