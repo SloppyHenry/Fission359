@@ -104,6 +104,10 @@ Item {
             property bool bevelNow: false
             property bool pulling: false
             property bool grabbed: false
+            // The button went up before the handle of the new step was there (a slow machine):
+            // the pull waits a moment for the handle, takes it where the pointer was let go and
+            // ends there.
+            property bool releasedEarly: false
 
             function tryGrab() {
                 if (root.handleLayer && !grabbed) {
@@ -114,10 +118,19 @@ Item {
                 if (grabbed && root.handleLayer) {
                     root.handleLayer.endExternalDrag()
                 }
+                releasedEarly = false
+                lateTimer.stop()
                 pulling = false
                 grabbed = false
                 root.engaged = false
                 root.anchor = ({ valid: false })
+            }
+            function takeLate() {
+                tryGrab()
+                if (grabbed) {
+                    root.handleLayer.moveExternalDrag(lastAt.x, lastAt.y)
+                    finish()
+                }
             }
 
             anchors.fill: parent
@@ -153,11 +166,25 @@ Item {
             onReleased: {
                 if (!pulling) {
                     root.requested(root.bodyId, root.number, bevelNow)
+                } else if (!grabbed) {
+                    takeLate()
+                    if (!grabbed) {
+                        releasedEarly = true
+                        lateTimer.restart()
+                        return
+                    }
                 }
                 finish()
             }
             onCanceled: finish()
             onExited: if (!root.engaged) hideTimer.restart()
+        }
+
+        Timer {
+            id: lateTimer
+
+            interval: 2000
+            onTriggered: grip.finish()
         }
 
         // The handle of the new step shows up a moment after the step is made.
@@ -167,6 +194,8 @@ Item {
             function onHandlesChanged() {
                 if (grip.pulling && !grip.grabbed && grip.pressed) {
                     grip.tryGrab()
+                } else if (grip.releasedEarly) {
+                    grip.takeLate()
                 }
             }
         }
