@@ -2405,12 +2405,18 @@ Window {
             EdgeGripLayer {
                 anchors.fill: parent
                 viewport: viewport
+                handleLayer: handleLayer
                 hover: Selection.hover
                 active: Selection.filter === "edge" && !busyForGrip
                 onRequested: (bodyId, number, bevel) => {
                     const made = DocumentModel.blendEdges(bodyId, [number], bevel ? "chamfer" : "fillet")
                     if (made !== "") {
                         Selection.chooseBodies([made])
+                        if (DocumentModel.currentStep < 0) {
+                            // The choice did not show the step (it follows the body only once
+                            // the body is known to the result): show it here.
+                            DocumentModel.selectStep(DocumentModel.stepOfBody(made))
+                        }
                         root.tool = "size"
                         showHint(bevel ? qsTr("Bevelled. Drag the grip or type a distance.")
                                        : qsTr("Rounded. Drag the grip or type a radius."))
