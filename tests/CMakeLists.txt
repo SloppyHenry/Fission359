@@ -508,6 +508,26 @@ if(_fission_run_window_tests)
             --camera=35,30,160 --simulate "import:${CMAKE_BINARY_DIR}/tiny_model.obj;recipe:box,importMesh;clickitem:notice_inches;expectundo:importUnit;menu:undo;expectundo:importFile")
   set_tests_properties(app_import_mesh_repaired app_import_mesh_inches PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.1d, the remix flow: a gear from an STL (8132.7 mm³, 8 mm high) gets a hole of 10 mm
+  # through its middle, undo and redo take it away and bring it back; the exported files, read
+  # again into new projects, have the volume the program showed (up to the 0.01 mm of rule 12).
+  add_test(NAME app_remix
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-remix.png" --language en --size 1280x800
+            --camera=35,40,120 --simulate "clickitem:bodyRow_0;menu:delete;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/04_gear.stl;recipe:importMesh;samevolume:0,=8132.68,0.05;puthole:cylinder;value:radius,5;value:height,30;value:z,-5;value:y,0;value:x,0;recipe:importMesh,cylinder,combine;samevolume:2,=7504.36,1.3;menu:undo;samevolume:0,=8132.68,0.05;menu:redo;samevolume:2,=7504.36,1.3;export:${CMAKE_BINARY_DIR}/remix.stl;export:${CMAKE_BINARY_DIR}/remix.3mf;export:${CMAKE_BINARY_DIR}/remix.obj;menu:new;import:${CMAKE_BINARY_DIR}/remix.stl;samevolume:0,=7504.36,1.3;menu:new;import:${CMAKE_BINARY_DIR}/remix.3mf;samevolume:0,=7504.36,1.3;menu:new;import:${CMAKE_BINARY_DIR}/remix.obj;samevolume:0,=7504.36,1.3")
+  # The export page says before which bodies STEP leaves out, and offers 3MF; the picture shows it.
+  add_test(NAME app_export_step_free_form
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-export-step-free-form.png" --language de --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/04_gear.stl;menu:export;clickitem:segment_other;clickitem:exportLeftOut")
+  # Measure, section view and print check beside a drilled free-form body: the cut face is filled,
+  # the measure card says why nothing exact can be measured.
+  add_test(NAME app_free_body_views
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body-views.png" --language en --size 1280x800
+            --camera=35,30,120 --simulate "clickitem:bodyRow_0;menu:delete;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/10_hollow_cube.stl;menu:printcheck;wait:2500;clickitem:printCheckLight;clickitem:printCheckClose;menu:section;expectsection:x;clickitem:sectionFlip;expectsection:-x;menu:measure;clickmm:5,-5,20;clickitem:measureHint")
+  set_tests_properties(app_remix app_export_step_free_form app_free_body_views PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.1b: the command search finds the sketch ("zeichnen", "2D", "outline"), "Sketch" waits for
   # the click on a plane, a click on the ground makes a sketch step that is the active one, "Done"
   # takes an empty sketch away again (one undo step), and Esc does the same.
