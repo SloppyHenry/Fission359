@@ -202,6 +202,7 @@ QtObject {
         "empty": { card: false, buttons: [] },
         "nothingTraced": { card: false, buttons: [] },
         "meshOpen": { card: true, buttons: ["ok"] },
+        "meshTangled": { card: true, buttons: ["ok"] },
         "meshTooLarge": { card: true, buttons: ["ok"] },
         "cancelled": { card: false, buttons: [] }
     })
@@ -217,7 +218,7 @@ QtObject {
     function importText(code, count) {
         switch (code) {
         case "unsupported":
-            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, SVG and DXF files and pictures (PNG, JPG).")
+            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).")
         case "cannotRead":
             return qsTr("The file could not be read. Is it still there?")
         case "nothingTraced":
@@ -225,7 +226,9 @@ QtObject {
         case "empty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "meshOpen":
-            return qsTr("This body has gaps in its surface, so inside and outside cannot be told apart. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.")
+            return qsTr("The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.", "", count)
+        case "meshTangled":
+            return qsTr("At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.", "", count)
         case "meshTooLarge":
             return qsTr("This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.")
         case "cancelled":
@@ -270,6 +273,34 @@ QtObject {
     /// The same for a mesh file: its size may show that the file meant another unit.
     function importedMeshNotice(notes) {
         const lines = []
+        const fixes = []
+        if (notes.closedGaps > 0) {
+            fixes.push(qsTr("%n small gap(s) closed", "", notes.closedGaps))
+        }
+        if (notes.turned > 0) {
+            fixes.push(qsTr("%n triangle(s) turned the right way round", "", notes.turned))
+        }
+        if (notes.removed > 0) {
+            fixes.push(qsTr("%n superfluous triangle(s) removed", "", notes.removed))
+        }
+        if (notes.joinedPoints > 0) {
+            fixes.push(qsTr("%n loose point(s) joined", "", notes.joinedPoints))
+        }
+        if (notes.merged > 0) {
+            fixes.push(qsTr("parts that ran through each other made into one in %n body(ies)", "", notes.merged))
+        }
+        if (fixes.length > 0) {
+            lines.push(qsTr("The file had flaws and was repaired: %1.").arg(fixes.join(", ")))
+        }
+        if (notes.leftOut > 0) {
+            lines.push(qsTr("%n body(ies) could not be repaired and was left out.", "", notes.leftOut))
+        }
+        if (notes.skipped > 0) {
+            lines.push(qsTr("%n thing(s) in the file are no solid bodies and were left out.", "", notes.skipped))
+        }
+        if (notes.colorsReduced) {
+            lines.push(qsTr("A body here has one colour: the most used one of the file was taken."))
+        }
         let buttons = ["ok"]
         if (notes.suspect !== "") {
             const size = qsTr("%1 × %2 × %3 mm").arg(mm(notes.sizeX)).arg(mm(notes.sizeY)).arg(mm(notes.sizeZ))

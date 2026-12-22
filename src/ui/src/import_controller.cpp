@@ -24,7 +24,7 @@ namespace fission::ui {
 
 namespace {
 
-enum class Kind { unknown, step, iges, stl, obj, svg, dxf, image };
+enum class Kind { unknown, step, iges, stl, obj, threeMf, svg, dxf, image };
 
 Kind kindOfName(const QString& path) {
     const QString ending = QFileInfo(path).suffix().toLower();
@@ -39,6 +39,9 @@ Kind kindOfName(const QString& path) {
     }
     if (ending == QLatin1String("obj")) {
         return Kind::obj;
+    }
+    if (ending == QLatin1String("3mf")) {
+        return Kind::threeMf;
     }
     if (ending == QLatin1String("svg")) {
         return Kind::svg;
@@ -55,7 +58,7 @@ Kind kindOfName(const QString& path) {
 }
 
 bool isMesh(Kind kind) {
-    return kind == Kind::stl || kind == Kind::obj;
+    return kind == Kind::stl || kind == Kind::obj || kind == Kind::threeMf;
 }
 
 // What the interface calls the reason why a mesh cannot be used.
@@ -67,6 +70,8 @@ QString codeOf(io::MeshImportError::Code code) {
         return QStringLiteral("meshTooLarge");
     case io::MeshImportError::Code::open:
         return QStringLiteral("meshOpen");
+    case io::MeshImportError::Code::tangled:
+        return QStringLiteral("meshTangled");
     case io::MeshImportError::Code::cancelled:
         return QStringLiteral("cancelled");
     case io::MeshImportError::Code::unreadable:
@@ -187,7 +192,10 @@ bool ImportController::importFrom(const QUrl& url) {
         return true;
     }
     if (isMesh(byName)) {
-        importMesh(path, name, byName == Kind::stl ? io::MeshFormat::stl : io::MeshFormat::obj);
+        importMesh(path, name,
+                   byName == Kind::stl   ? io::MeshFormat::stl
+                   : byName == Kind::obj ? io::MeshFormat::obj
+                                         : io::MeshFormat::threeMf);
         return true;
     }
     m_importing = true;
@@ -271,6 +279,7 @@ bool ImportController::importFrom(const QUrl& url) {
 
 void ImportController::importMesh(const QString& path, const QString& name, io::MeshFormat format) {
     m_importing = true;
+    m_readingMesh = name;
     m_cancel = core::CancelSource();
     emit importingChanged();
     m_pool.start([this, path, name, format, kernel = m_meshKernel, cancel = m_cancel.token()] {
@@ -279,6 +288,7 @@ void ImportController::importMesh(const QString& path, const QString& name, io::
                 this,
                 [this, code, name, count] {
                     m_importing = false;
+                    m_readingMesh.clear();
                     emit importingChanged();
                     emit finished(code, name, 0,
                                   {{QStringLiteral("count"), static_cast<qulonglong>(count)}});
@@ -327,9 +337,11 @@ void ImportController::importMesh(const QString& path, const QString& name, io::
         // Back on the interface thread: the document is changed there, and only there.
         QMetaObject::invokeMethod(
             this,
-            [this, name, box = read.box, unitKnown = read.unitKnown, cancel,
+            [this, name, box = read.box, unitKnown = read.unitKnown, cancel, repairs = read.repairs,
+             skipped = read.skipped, leftOut = read.leftOut, colorsReduced = read.colorsReduced,
              bodies = std::move(bodies)]() mutable {
                 m_importing = false;
+                m_readingMesh.clear();
                 emit importingChanged();
                 if (cancel.stop_requested()) {
                     emit finished(QStringLiteral("cancelled"), name, 0, {});
@@ -350,6 +362,17 @@ void ImportController::importMesh(const QString& path, const QString& name, io::
                 notes[QStringLiteral("sizeX")] = size[0];
                 notes[QStringLiteral("sizeY")] = size[1];
                 notes[QStringLiteral("sizeZ")] = size[2];
+                const auto count64 = [](std::size_t value) {
+                    return static_cast<qulonglong>(value);
+                };
+                notes[QStringLiteral("closedGaps")] = count64(repairs.closedGaps);
+                notes[QStringLiteral("turned")] = count64(repairs.turned);
+                notes[QStringLiteral("removed")] = count64(repairs.removed);
+                notes[QStringLiteral("joinedPoints")] = count64(repairs.joinedPoints);
+                notes[QStringLiteral("merged")] = count64(repairs.merged);
+                notes[QStringLiteral("skipped")] = count64(skipped);
+                notes[QStringLiteral("leftOut")] = count64(leftOut);
+                notes[QStringLiteral("colorsReduced")] = colorsReduced;
                 notes[QStringLiteral("suspect")] = unitKnown          ? QString()
                                                    : largest < 1.0    ? QStringLiteral("tiny")
                                                    : largest > 2000.0 ? QStringLiteral("huge")
@@ -358,6 +381,10 @@ void ImportController::importMesh(const QString& path, const QString& name, io::
             },
             Qt::QueuedConnection);
     });
+}
+
+void ImportController::cancelMesh() {
+    m_cancel.request_stop();
 }
 
 bool ImportController::setMeshUnit(const QStringList& assets, const QString& unit) {

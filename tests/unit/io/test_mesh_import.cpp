@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Fission359 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Reading mesh files (AP-4.1c): STL as bytes and as text, OBJ. The files come from anywhere, so
-// damaged, cut off and lying ones are part of the tests: refused with a code, never a crash.
+// Reading mesh files (AP-4.1c): STL as bytes and as text, OBJ, 3MF. The files come from anywhere,
+// so damaged, cut off and lying ones are part of the tests: refused with a code, never a crash.
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -22,6 +22,8 @@
 
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/io/mesh_import.h"
+
+#include <lib3mf_implicit.hpp>
 
 using Catch::Approx;
 using namespace fission;
@@ -109,6 +111,53 @@ std::optional<Code> refusal(const Bytes& bytes, MeshFormat format) {
 double volumeOf(const io::MeshPart& part) {
     return kernel()->report(kernel()->fromTriangles(part.soup)).volume;
 }
+
+// Builds a 3MF package with the library itself.
+struct Package {
+    Lib3MF::PWrapper wrapper = Lib3MF::CWrapper::loadLibrary();
+    Lib3MF::PModel model = wrapper->CreateModel();
+
+    Lib3MF::PMeshObject add(const std::vector<Triangle>& triangles, const std::string& name) {
+        std::vector<Lib3MF::sPosition> vertices;
+        std::vector<Lib3MF::sTriangle> faces;
+        for (const Triangle& triangle : triangles) {
+            Lib3MF::sTriangle face{};
+            for (std::size_t i = 0; i < 3; ++i) {
+                const geo::Point3d& p = triangle[i];
+                const auto same = [&p](const Lib3MF::sPosition& v) {
+                    return v.m_Coordinates[0] == static_cast<float>(p.x) &&
+                           v.m_Coordinates[1] == static_cast<float>(p.y) &&
+                           v.m_Coordinates[2] == static_cast<float>(p.z);
+                };
+                auto known = std::find_if(vertices.begin(), vertices.end(), same);
+                if (known == vertices.end()) {
+                    vertices.push_back({{static_cast<float>(p.x), static_cast<float>(p.y),
+                                         static_cast<float>(p.z)}});
+                    known = vertices.end() - 1;
+                }
+                face.m_Indices[i] = static_cast<Lib3MF_uint32>(known - vertices.begin());
+            }
+            faces.push_back(face);
+        }
+        auto object = model->AddMeshObject();
+        object->SetName(name);
+        object->SetGeometry(vertices, faces);
+        return object;
+    }
+    static Lib3MF::sTransform at(float x, float scaleX = 1.0F) {
+        Lib3MF::sTransform t{};
+        t.m_Fields[0][0] = scaleX;
+        t.m_Fields[1][1] = 1.0F;
+        t.m_Fields[2][2] = 1.0F;
+        t.m_Fields[3][0] = x;
+        return t;
+    }
+    Bytes bytes() {
+        std::vector<Lib3MF_uint8> out;
+        model->QueryWriter("3mf")->WriteToBuffer(out);
+        return out;
+    }
+};
 
 const std::string kCubeObj = "# a cube with square faces\n"
                              "v 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\n"
@@ -274,13 +323,127 @@ TEST_CASE("mesh import: damaged OBJ files are refused", "[mesh-import]") {
     }
 }
 
+TEST_CASE("mesh import: a 3MF gives every object with name, colour, unit and place",
+          "[mesh-import][3mf]") {
+    Package package;
+    package.model->SetUnit(Lib3MF::eModelUnit::CentiMeter);
+    auto materials = package.model->AddBaseMaterialGroup();
+    const auto red = materials->AddMaterial("red", package.wrapper->RGBAToColor(200, 10, 20, 255));
+    const auto block = package.add(cube(1.0), "block");
+    block->SetObjectLevelProperty(materials->GetUniqueResourceID(), red);
+    const auto plain = package.add(cube(2.0), "plain");
+    package.model->AddBuildItem(block.get(), Package::at(5.0F));
+    package.model->AddBuildItem(plain.get(), Package::at(0.0F, -1.0F)); // mirrored
+
+    const io::MeshFile file = read(package.bytes(), MeshFormat::threeMf);
+    CHECK(file.unitKnown);
+    REQUIRE(file.parts.size() == 2);
+    CHECK(file.parts[0].name == "block");
+    REQUIRE(file.parts[0].color.has_value());
+    CHECK(file.parts[0].color->red == 200);
+    CHECK(file.parts[0].color->blue == 20);
+    CHECK(volumeOf(file.parts[0]) == Approx(1000.0));
+    CHECK(file.parts[0].box.min.x == Approx(50.0));
+    CHECK_FALSE(file.parts[1].color.has_value());
+    CHECK(file.parts[1].box.min.x == Approx(-20.0));
+    CHECK(volumeOf(file.parts[1]) == Approx(8000.0));
+    CHECK(file.repairs.turned == 0); // the mirror is dealt with, it is no flaw of the file
+}
+
+TEST_CASE("mesh import: objects made of objects, supports, and several colours in one",
+          "[mesh-import][3mf]") {
+    Package package;
+    auto colors = package.model->AddColorGroup();
+    const auto green = colors->AddColor(package.wrapper->RGBAToColor(0, 200, 0, 255));
+    const auto blue = colors->AddColor(package.wrapper->RGBAToColor(0, 0, 200, 255));
+    const auto part = package.add(cube(10.0), "part");
+    part->SetObjectLevelProperty(colors->GetUniqueResourceID(), green);
+    for (Lib3MF_uint32 t = 0; t < 12; ++t) {
+        const auto c = t < 3 ? blue : green;
+        part->SetTriangleProperties(t, {colors->GetUniqueResourceID(), {c, c, c}});
+    }
+    auto group = package.model->AddComponentsObject();
+    group->SetName("pair");
+    group->AddComponent(part.get(), Package::at(0.0F));
+    group->AddComponent(part.get(), Package::at(20.0F));
+    const auto support = package.add(cube(3.0), "support");
+    support->SetType(Lib3MF::eObjectType::Support);
+    package.model->AddBuildItem(group.get(), Package::at(100.0F));
+    package.model->AddBuildItem(support.get(), Package::at(0.0F));
+
+    const io::MeshFile file = read(package.bytes(), MeshFormat::threeMf);
+    REQUIRE(file.parts.size() == 2);
+    CHECK(file.parts[1].name == "part");
+    CHECK(file.parts[1].box.min.x == Approx(120.0));
+    CHECK(file.parts[0].color->green == 200);
+    CHECK(file.colorsReduced);
+    CHECK(file.skipped == 1);
+}
+
+TEST_CASE("mesh import: one bad object of a 3MF is left out, the others come in",
+          "[mesh-import][3mf]") {
+    Package package;
+    const auto good = package.add(cube(10.0), "good");
+    auto wing = cube(10.0);
+    wing.push_back({geo::Point3d{0, 0, 0}, geo::Point3d{10, 0, 0}, geo::Point3d{0, -5, -5}});
+    const auto bad = package.add(wing, "bad");
+    package.model->AddBuildItem(good.get(), Package::at(0.0F));
+    package.model->AddBuildItem(bad.get(), Package::at(50.0F));
+    const io::MeshFile file = read(package.bytes(), MeshFormat::threeMf);
+    CHECK(file.parts.size() == 1);
+    CHECK(file.leftOut == 1);
+}
+
+TEST_CASE("mesh import: damaged 3MF files are refused", "[mesh-import][3mf]") {
+    Package package;
+    package.model->AddBuildItem(package.add(cube(10.0), "a").get(), Package::at(0.0F));
+    const Bytes good = package.bytes();
+    REQUIRE_FALSE(refusal(good, MeshFormat::threeMf).has_value());
+    CHECK(refusal({}, MeshFormat::threeMf) == Code::unreadable);
+    CHECK(refusal(bytesOf("PK but no package"), MeshFormat::threeMf) == Code::unreadable);
+    for (std::size_t size = 1; size < good.size(); size += 97) {
+        const Bytes cut(good.begin(), good.begin() + static_cast<std::ptrdiff_t>(size));
+        CHECK(refusal(cut, MeshFormat::threeMf) == Code::unreadable);
+    }
+    // The table of contents says that a file in it unpacks to 4 GB.
+    Bytes bomb = good;
+    const Bytes entry{'P', 'K', 1, 2};
+    const auto at = std::search(bomb.begin(), bomb.end(), entry.begin(), entry.end());
+    REQUIRE(at != bomb.end());
+    std::fill_n(at + 24, 4, std::uint8_t{0xF0});
+    CHECK(refusal(bomb, MeshFormat::threeMf) == Code::tooLarge);
+    CHECK(refusal(Package().bytes(), MeshFormat::threeMf) == Code::empty);
+}
+
+TEST_CASE("mesh import: repairs are counted, and pieces in each other become one skin",
+          "[mesh-import]") {
+    std::vector<Triangle> crossed = cube(10.0);
+    for (const Triangle& triangle : cube(10.0, 5.0)) {
+        crossed.push_back(triangle);
+    }
+    const io::MeshFile merged = read(binaryStl(crossed), MeshFormat::stl);
+    CHECK(merged.repairs.merged == 1);
+    CHECK(volumeOf(merged.parts.at(0)) == Approx(1500.0)); // counted twice it would be 2000
+
+    std::vector<Triangle> gap = cube(10.0);
+    gap.pop_back();
+    std::swap(gap[0][0], gap[0][1]);
+    const io::MeshFile closed = read(binaryStl(gap), MeshFormat::stl);
+    CHECK(closed.repairs.closedGaps == 1);
+    CHECK(closed.repairs.turned == 1);
+    CHECK(volumeOf(closed.parts.at(0)) == Approx(1000.0));
+}
+
 TEST_CASE("mesh import: random bytes and flipped bytes never crash", "[mesh-import]") {
     std::uint32_t state = 12345;
     const auto next = [&state] {
         state = state * 1664525U + 1013904223U;
         return state >> 8U;
     };
+    Package package;
+    package.model->AddBuildItem(package.add(cube(10.0), "a").get(), Package::at(0.0F));
     const std::vector<std::pair<Bytes, MeshFormat>> files{
+        {package.bytes(), MeshFormat::threeMf},
         {binaryStl(cube(10.0)), MeshFormat::stl},
         {bytesOf(textStl(cube(10.0), "part")), MeshFormat::stl},
         {bytesOf(kCubeObj + "f 1 4 3 2\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8\n"),

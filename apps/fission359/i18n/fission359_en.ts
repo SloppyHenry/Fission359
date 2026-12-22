@@ -356,8 +356,8 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, an STL or OBJ model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, an STL or OBJ model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, an STL, OBJ or 3MF model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, an STL, OBJ or 3MF model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
     </message>
     <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
@@ -1509,6 +1509,10 @@
             <numerusform>%n body imported.</numerusform>
             <numerusform>%n bodies imported.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Reading and checking “%1” …</source>
+        <translation>Reading and checking “%1” …</translation>
     </message>
 </context>
 <context>
@@ -3016,8 +3020,8 @@
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
     </message>
     <message>
-        <source>STEP, IGES, STL, OBJ, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
-        <translation>STEP, IGES, STL, OBJ, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+        <source>STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -4196,8 +4200,8 @@
         <translation>That divides by zero.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, SVG and DXF files and pictures (PNG, JPG).</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, SVG and DXF files and pictures (PNG, JPG).</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).</translation>
     </message>
     <message>
         <source>No outline was found in the picture. Try another threshold.</source>
@@ -4727,9 +4731,12 @@
         <source>Keep it</source>
         <translation>Keep it</translation>
     </message>
-    <message>
-        <source>This body has gaps in its surface, so inside and outside cannot be told apart. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
-        <translation>This body has gaps in its surface, so inside and outside cannot be told apart. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</translation>
+    <message numerus="yes">
+        <source>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+            <numerusform>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+        </translation>
     </message>
     <message>
         <source>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</source>
@@ -4754,6 +4761,63 @@
     <message>
         <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
         <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n small gap(s) closed</source>
+        <translation>
+            <numerusform>%n small gap(s) closed</numerusform>
+            <numerusform>%n small gap(s) closed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n triangle(s) turned the right way round</source>
+        <translation>
+            <numerusform>%n triangle(s) turned the right way round</numerusform>
+            <numerusform>%n triangle(s) turned the right way round</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n superfluous triangle(s) removed</source>
+        <translation>
+            <numerusform>%n superfluous triangle(s) removed</numerusform>
+            <numerusform>%n superfluous triangle(s) removed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n loose point(s) joined</source>
+        <translation>
+            <numerusform>%n loose point(s) joined</numerusform>
+            <numerusform>%n loose point(s) joined</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>parts that ran through each other made into one in %n body(ies)</source>
+        <translation>
+            <numerusform>parts that ran through each other made into one in %n body(ies)</numerusform>
+            <numerusform>parts that ran through each other made into one in %n body(ies)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+            <numerusform>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file had flaws and was repaired: %1.</source>
+        <translation>The file had flaws and was repaired: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) could not be repaired and was left out.</source>
+        <translation>
+            <numerusform>%n body(ies) could not be repaired and was left out.</numerusform>
+            <numerusform>%n body(ies) could not be repaired and was left out.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A body here has one colour: the most used one of the file was taken.</source>
+        <translation>A body here has one colour: the most used one of the file was taken.</translation>
     </message>
 </context>
 <context>

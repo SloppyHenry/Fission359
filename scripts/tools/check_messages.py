@@ -11,7 +11,8 @@ a sentence and a title in the catalogue and a name in `helpReasonName`, and the 
 problem must reach nothing but the "copy details" report (`problemReport` in document_model.cpp).
 The codes of problems with files (`FileController::fileProblem`) and with exporting
 (`ExportController::finished`) are read from the C++ sources and must be in `fileEntries` and
-`exportEntries` and have a sentence in `fileText` / `exportText`.
+`exportEntries` and have a sentence in `fileText` / `exportText`; the same for importing
+(`ImportController::finished`, `importEntries`, `importText`).
 Usage: check_messages.py <repository root>
 """
 
@@ -91,9 +92,15 @@ file_codes |= set(re.findall(r'fileProblem\(QStringLiteral\("([a-zA-Z]+)"\)', fi
 export_source = (root / "src/ui/src/export_controller.cpp").read_text(encoding="utf-8")
 export_codes = set(re.findall(r'(?:finish|finished)\([^;]*?QStringLiteral\("([a-zA-Z]+)"\)', export_source))
 
+import_source = (root / "src/ui/src/import_controller.cpp").read_text(encoding="utf-8")
+import_code_of = re.search(r"QString codeOf\(.*?\n\}", import_source, re.S)
+import_codes = set(re.findall(r'return QStringLiteral\("([a-zA-Z]+)"\)', import_code_of.group(0) if import_code_of else ""))
+import_codes |= set(re.findall(r'(?:end|finish|finished)\([^;{]*?QStringLiteral\("([a-zA-Z]+)"\)', import_source))
+
 for label, found, table, text in (
     ("file", file_codes, "fileEntries", "fileText"),
     ("export", export_codes, "exportEntries", "exportText"),
+    ("import", import_codes, "importEntries", "importText"),
 ):
     keys = table_keys(catalogue, table)
     body = function_body(catalogue, text)
@@ -111,4 +118,4 @@ for label, found, table, text in (
 if problems or not codes:
     print("\n".join(problems) or "no codes found")
     sys.exit(1)
-print(f"OK: all {len(codes)} problem codes, {len(file_codes)} file codes and {len(export_codes)} export codes have a message.")
+print(f"OK: all {len(codes)} problem codes, {len(file_codes)} file codes, {len(export_codes)} export codes and {len(import_codes)} import codes have a message.")

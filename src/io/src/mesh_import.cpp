@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "fission/geo/error.h"
+#include "fission/geo/mesh_healing.h"
 #include "fission/geo/mesh_repair.h"
 
 #include "mesh_readers.h"
@@ -26,6 +27,8 @@ MeshFile readParts(const std::vector<std::uint8_t>& bytes, MeshFormat format,
         return detail::readStl(bytes, cancel);
     case MeshFormat::obj:
         return detail::readObj(bytes, cancel);
+    case MeshFormat::threeMf:
+        return detail::readThreeMf(bytes, cancel);
     }
     throw MeshImportError(Code::unreadable);
 }
@@ -63,6 +66,84 @@ void joinOpenParts(MeshFile& file) {
     }
 }
 
+// Pieces that run through each other become one skin; the surface inside goes away. Nothing is
+// changed when they only stand near each other.
+bool mergePieces(geo::MeshHealing& healed, const geo::MeshKernel& kernel,
+                 const core::CancelToken& cancel) {
+    if (healed.pieces < 2 || !healed.mayOverlap) {
+        return false;
+    }
+    std::vector<geo::TriangleSoup> soups(healed.pieces);
+    for (std::size_t t = 0; t < healed.pieceOf.size(); ++t) {
+        std::vector<std::uint32_t>& indices = soups[healed.pieceOf[t]].indices;
+        indices.insert(indices.end(), {healed.soup.indices[t * 3], healed.soup.indices[t * 3 + 1],
+                                       healed.soup.indices[t * 3 + 2]});
+    }
+    std::vector<std::uint32_t> number(healed.soup.positions.size(), 0);
+    std::vector<geo::MeshBody> bodies;
+    double apart = 0.0;
+    for (geo::TriangleSoup& soup : soups) {
+        // Each piece gets its own points, in the order they come up.
+        std::vector<std::uint32_t> used = soup.indices;
+        std::sort(used.begin(), used.end());
+        used.erase(std::unique(used.begin(), used.end()), used.end());
+        for (const std::uint32_t point : used) {
+            number[point] = static_cast<std::uint32_t>(soup.positions.size());
+            soup.positions.push_back(healed.soup.positions[point]);
+        }
+        for (std::uint32_t& index : soup.indices) {
+            index = number[index];
+        }
+        bodies.push_back(kernel.fromTriangles(soup));
+        apart += kernel.report(bodies.back()).volume;
+    }
+    // Two and two, so that a large one does not take part in every step.
+    while (bodies.size() > 1) {
+        std::vector<geo::MeshBody> next;
+        for (std::size_t i = 0; i < bodies.size(); i += 2) {
+            if (cancel.stop_requested()) {
+                throw MeshImportError(Code::cancelled);
+            }
+            next.push_back(i + 1 < bodies.size()
+                               ? kernel.boolean(geo::BooleanOp::merge, bodies[i], bodies[i + 1])
+                               : bodies[i]);
+        }
+        bodies = std::move(next);
+    }
+    if (kernel.report(bodies.front()).volume > apart * (1.0 - 1e-9)) {
+        return false;
+    }
+    healed.soup = kernel.triangles(bodies.front());
+    return true;
+}
+
+// Repairs one part. Throws when it stays no body.
+void repair(MeshPart& part, MeshRepairs& repairs, const geo::MeshKernel& kernel,
+            const core::CancelToken& cancel) {
+    geo::MeshHealing healed =
+        geo::healMesh(part.soup, [&cancel] { return cancel.stop_requested(); });
+    if (cancel.stop_requested()) {
+        throw MeshImportError(Code::cancelled);
+    }
+    if (!healed.closed()) {
+        throw healed.openGaps > 0 ? MeshImportError(Code::open, healed.openGaps)
+        : healed.badEdges > 0     ? MeshImportError(Code::tangled, healed.badEdges)
+                                  : MeshImportError(Code::empty);
+    }
+    try {
+        const bool merged = mergePieces(healed, kernel, cancel);
+        part.box = kernel.bounds(kernel.fromTriangles(healed.soup));
+        repairs.merged += merged ? 1 : 0;
+    } catch (const geo::GeometryError&) {
+        throw MeshImportError(Code::tangled, 1);
+    }
+    part.soup = std::move(healed.soup);
+    repairs.closedGaps += healed.closedGaps;
+    repairs.turned += healed.turned;
+    repairs.removed += healed.removed;
+    repairs.joinedPoints += healed.joinedPoints;
+}
+
 } // namespace
 
 MeshFile importMeshFile(const std::vector<std::uint8_t>& bytes, MeshFormat format,
@@ -85,29 +166,37 @@ MeshFile importMeshFile(const std::vector<std::uint8_t>& bytes, MeshFormat forma
         if (file.parts.empty()) {
             throw MeshImportError(Code::empty);
         }
-        joinOpenParts(file);
-        bool first = true;
+        if (format != MeshFormat::threeMf || file.parts.size() > kMaxMeshBodies) {
+            joinOpenParts(file); // in a 3MF an object is an object
+        }
+        std::vector<MeshPart> good;
+        std::optional<MeshImportError> problem;
         for (MeshPart& part : file.parts) {
             look();
-            geo::MeshBody body;
             try {
-                body = kernel.fromTriangles(part.soup);
-            } catch (const geo::GeometryError&) {
-                throw MeshImportError(Code::open, geo::openSides(part.soup));
-            }
-            part.box = kernel.bounds(body);
-            const geo::Bounds& box = part.box;
-            if (first) {
-                file.box = box;
-                first = false;
+                repair(part, file.repairs, kernel, cancel);
+            } catch (const MeshImportError& error) {
+                if (error.code() == Code::cancelled) {
+                    throw;
+                }
+                ++file.leftOut;
+                problem = problem ? problem : error;
                 continue;
             }
-            file.box.min = {std::min(file.box.min.x, box.min.x),
-                            std::min(file.box.min.y, box.min.y),
-                            std::min(file.box.min.z, box.min.z)};
-            file.box.max = {std::max(file.box.max.x, box.max.x),
-                            std::max(file.box.max.y, box.max.y),
-                            std::max(file.box.max.z, box.max.z)};
+            good.push_back(std::move(part));
+        }
+        if (good.empty()) {
+            throw MeshImportError(problem->code(), problem->count());
+        }
+        file.parts = std::move(good);
+        file.box = file.parts.front().box;
+        for (const MeshPart& part : file.parts) {
+            file.box.min = {std::min(file.box.min.x, part.box.min.x),
+                            std::min(file.box.min.y, part.box.min.y),
+                            std::min(file.box.min.z, part.box.min.z)};
+            file.box.max = {std::max(file.box.max.x, part.box.max.x),
+                            std::max(file.box.max.y, part.box.max.y),
+                            std::max(file.box.max.z, part.box.max.z)};
         }
         return file;
     } catch (const std::bad_alloc&) {

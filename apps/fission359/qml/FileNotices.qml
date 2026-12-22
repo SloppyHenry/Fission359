@@ -67,6 +67,15 @@ Item {
     Connections {
         target: Importer
 
+        function onImportingChanged() {
+            if (Importer.readingMesh !== "") {
+                readingDelay.restart()
+            } else {
+                readingDelay.stop()
+                readingCard.dismiss()
+            }
+        }
+
         function onFinished(code, fileName, bodies, notes) {
             if (code !== "") {
                 root.showNotice(root.catalog.importNotice(code, notes.count))
@@ -85,6 +94,27 @@ Item {
                 root.hintRequested(qsTr("%n body(ies) imported.", "", bodies))
             }
         }
+    }
+
+    // Most files are read at once; only a long wait gets a card, with the way out of it.
+    Timer {
+        id: readingDelay
+
+        interval: 500
+        onTriggered: {
+            fileCard.dismiss()
+            readingCard.show(qsTr("Reading and checking “%1” …").arg(Importer.readingMesh),
+                             [{ id: "stop", text: root.catalog.buttonLabel("cancel"), primary: false }])
+        }
+    }
+
+    NoticeCard {
+        id: readingCard
+
+        y: root.cardTop
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 0
+        onChosen: Importer.cancelMesh()
     }
 
     NoticeCard {

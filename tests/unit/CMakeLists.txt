@@ -23,6 +23,7 @@ set(_core_tests
   core/test_resolve.cpp
   geometry/test_mesh_kernel.cpp
   geometry/test_mesh_file.cpp
+  geometry/test_mesh_healing.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
   naming/test_blend_scenarios.cpp

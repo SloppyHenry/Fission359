@@ -15,7 +15,13 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <memory>
+#include <utility>
 
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
@@ -64,6 +70,7 @@ struct Session {
     QTemporaryDir folder;
     QString code = QStringLiteral("none");
     int bodies = -1;
+    double longestStop = 0.0; ///< Of the interface while waiting (ms).
     QVariantMap notes;
 
     Session() {
@@ -85,7 +92,10 @@ struct Session {
         QElapsedTimer clock;
         clock.start();
         while (code == QLatin1String("none") && clock.elapsed() < 30000) {
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            QElapsedTimer event;
+            event.start();
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 1);
+            longestStop = std::max(longestStop, static_cast<double>(event.nsecsElapsed()) / 1e6);
         }
         model.waitForCalculation();
     }
@@ -181,6 +191,57 @@ TEST_CASE("mesh import: metres and a much too large body", "[import-ui]") {
     CHECK(large.report(0).volume == Approx(27000.0));
 }
 
+TEST_CASE("mesh import: another file with the same name is another shape", "[import-ui]") {
+    application();
+    Session s;
+    s.import("model.obj", box("a", 0, 0, 0, 10, 1));
+    CHECK(s.report(0).volume == Approx(1000.0));
+    REQUIRE(s.model.undo());
+    s.model.waitForCalculation();
+    s.import("model.obj", box("a", 0, 0, 0, 20, 1));
+    CHECK(s.report(0).volume == Approx(8000.0)); // not the remembered one
+}
+
+TEST_CASE("mesh import: two holes cut an imported body and leave it again", "[import-ui]") {
+    application();
+    Session s;
+    s.import("block.obj", box("a", 0, 0, 0, 40, 1));
+    const auto addHole = [&s](const char* x) {
+        const int step = s.model.addShape(QStringLiteral("cylinder"), true);
+        for (const auto& [name, text] :
+             {std::pair{"radius", "3"}, {"height", "60"}, {"x", x}, {"y", "0"}, {"z", "-10"}}) {
+            REQUIRE(s.model.setStepValue(step, QLatin1String(name), QLatin1String(text)));
+        }
+        s.model.waitForCalculation();
+        return step;
+    };
+    // The last free-form body is what is left of the block (after it there may be a hole).
+    const auto shown = [&s] {
+        fission::geo::MeshReport last;
+        for (int i = 0; i < static_cast<int>(s.model.bodies().size()); ++i) {
+            if (const auto found = s.model.freeBodyReport(s.model.bodyIdAt(i))) {
+                last = *found;
+            }
+        }
+        return last;
+    };
+    const double pin = std::acos(-1.0) * 9.0 * 40.0;
+    addHole("-10");
+    CHECK(shown().volume == Approx(64000.0 - pin).epsilon(1e-3));
+    const int second = addHole("10");
+    CHECK(shown().volume == Approx(64000.0 - 2 * pin).epsilon(1e-3));
+    // Dragged out of the body: its cut goes away, the other one stays.
+    s.model.selectStep(second);
+    REQUIRE(s.model.beginMove());
+    REQUIRE(s.model.moveCurrent({80.0, 0.0, 0.0}));
+    s.model.commitChange();
+    s.model.waitForCalculation();
+    CHECK(shown().volume == Approx(64000.0 - pin).epsilon(1e-3));
+    REQUIRE(s.model.undo());
+    s.model.waitForCalculation();
+    CHECK(shown().volume == Approx(64000.0 - 2 * pin).epsilon(1e-3));
+}
+
 TEST_CASE("mesh import: a file that cannot be used changes nothing", "[import-ui]") {
     application();
     Session s;
@@ -189,4 +250,116 @@ TEST_CASE("mesh import: a file that cannot be used changes nothing", "[import-ui
     CHECK(s.model.document().features().empty());
     CHECK_FALSE(s.model.canUndo());
     CHECK_FALSE(s.importer.importing());
+}
+
+TEST_CASE("mesh import: what was repaired is told", "[import-ui]") {
+    application();
+    Session s;
+    QByteArray open = box("a", 0, 0, 0, 10, 1);
+    open.chop(static_cast<int>(open.size() - open.lastIndexOf("f "))); // without the last side
+    s.import("open.obj", open);
+    REQUIRE(s.code.isEmpty());
+    CHECK(s.notes["closedGaps"].toInt() == 1);
+    CHECK(s.report(0).volume == Approx(1000.0));
+}
+
+TEST_CASE("mesh import: cancelling changes nothing", "[import-ui]") {
+    application();
+    Session s;
+    s.code = QStringLiteral("none");
+    REQUIRE(s.importer.importFrom(s.write("a.obj", box("a", 0, 0, 0, 10, 1))));
+    CHECK(s.importer.readingMesh() == QStringLiteral("a.obj"));
+    s.importer.cancelMesh();
+    s.wait();
+    CHECK(s.code == QStringLiteral("cancelled"));
+    CHECK(s.importer.readingMesh().isEmpty());
+    CHECK(s.model.document().features().empty());
+    s.import("b.obj", box("b", 0, 0, 0, 10, 1)); // the next one is not cancelled
+    CHECK(s.code.isEmpty());
+}
+
+// Not part of the usual run (the times depend on the computer):
+//   fission_unit_tests "[.performance]"
+TEST_CASE("mesh import: how long a large mesh takes, and a hole dragged in it",
+          "[.performance][import-ui]") {
+    application();
+    Session s;
+    // A ball of about 500 000 triangles as a binary STL.
+    constexpr int kAround = 1000;
+    constexpr int kAlong = 250;
+    const auto at = [](int i, int k) {
+        const double turn = 2.0 * 3.14159265358979323846 * (i % kAround) / kAround;
+        const double tilt = 3.14159265358979323846 * k / kAlong;
+        return std::array<float, 3>{static_cast<float>(40.0 * std::sin(tilt) * std::cos(turn)),
+                                    static_cast<float>(40.0 * std::sin(tilt) * std::sin(turn)),
+                                    static_cast<float>(-40.0 * std::cos(tilt))};
+    };
+    QByteArray stl(84, '\0');
+    std::uint32_t count = 0;
+    const auto add = [&](const std::array<float, 3>& a, const std::array<float, 3>& b,
+                         const std::array<float, 3>& c) {
+        const std::array<float, 3> normal{};
+        for (const auto* p : {&normal, &a, &b, &c}) {
+            stl.append(reinterpret_cast<const char*>(p->data()), 12);
+        }
+        stl.append(2, '\0');
+        ++count;
+    };
+    for (int k = 0; k < kAlong; ++k) {
+        for (int i = 0; i < kAround; ++i) {
+            const auto south = k == 0 ? std::array<float, 3>{0, 0, -40} : at(i, k);
+            if (k > 0) {
+                add(south, at(i + 1, k),
+                    k + 1 == kAlong ? std::array<float, 3>{0, 0, 40} : at(i + 1, k + 1));
+            }
+            if (k + 1 < kAlong) {
+                add(south, at(i + 1, k + 1), at(i, k + 1));
+            }
+        }
+    }
+    std::memcpy(stl.data() + 80, &count, 4);
+    QElapsedTimer clock;
+    clock.start();
+    s.import("ball.stl", stl);
+    REQUIRE(s.code.isEmpty());
+    WARN("triangles: " << count << ", import: " << clock.elapsed()
+                       << " ms, longest stop of the interface " << s.longestStop << " ms");
+
+    // The hole beside the ball, then dragged through it.
+    clock.restart();
+    const int step = s.model.addShape(QStringLiteral("cylinder"), true);
+    REQUIRE(step >= 0);
+    WARN("adding the hole: " << clock.elapsed() << " ms");
+    s.model.waitForCalculation();
+    s.model.selectStep(step);
+    REQUIRE(s.model.beginMove());
+    double longestMove = 0.0;
+    double longestEvent = 0.0;
+    int stops = 0;
+    clock.restart();
+    for (int i = 0; i < 40; ++i) {
+        QElapsedTimer part;
+        part.start();
+        s.model.moveCurrent({-20.0 + i, 0.0, 10.0});
+        longestMove = std::max(longestMove, static_cast<double>(part.nsecsElapsed()) / 1e6);
+        QElapsedTimer frame;
+        frame.start();
+        while (frame.elapsed() < 50) {
+            part.restart();
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 1);
+            const double took = static_cast<double>(part.nsecsElapsed()) / 1e6;
+            longestEvent = std::max(longestEvent, took);
+            stops += took > 100.0 ? 1 : 0;
+        }
+    }
+    WARN("drag, 40 moves in " << clock.elapsed() << " ms; longest move " << longestMove
+                              << " ms; longest stop of the interface " << longestEvent
+                              << " ms; stops over 100 ms: " << stops);
+    clock.restart();
+    s.model.commitChange();
+    WARN("letting go: " << clock.elapsed() << " ms");
+    clock.restart();
+    s.model.waitForCalculation();
+    WARN("calculation after it: " << clock.elapsed() << " ms");
+    CHECK(s.model.document().bodies().size() == 3);
 }

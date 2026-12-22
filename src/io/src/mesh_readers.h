@@ -20,6 +20,7 @@ inline constexpr double kLargestCoordinate = 1e7;
 
 MeshFile readStl(const std::vector<std::uint8_t>& bytes, const core::CancelToken& cancel);
 MeshFile readObj(const std::vector<std::uint8_t>& bytes, const core::CancelToken& cancel);
+MeshFile readThreeMf(const std::vector<std::uint8_t>& bytes, const core::CancelToken& cancel);
 
 /// A decimal number as files write it ("-1.5e-3"); nothing for any other text, for "nan" and
 /// "inf", and for numbers beyond the range of a double.

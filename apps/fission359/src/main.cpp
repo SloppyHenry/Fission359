@@ -192,7 +192,7 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "of the chosen step), grab:width,40,0,8 (press a handle, pull it by view pixels "
             "in small moves, let go), point:cornerRadius (put the pointer on that handle and leave "
             "it there), recipe:box,cylinder,combine (fail unless the recipe has exactly these "
-            "steps), "
+            "steps), import:/path/file.stl,code (bring in a file; `code`: why it is refused), "
             "expect:width,40 (fail unless the chosen step has at least "
             "that value, no drag is left and its handles are still shown), near:x,12 (fail "
             "unless the chosen step has exactly that value), tool:size (choose a tool of the "
