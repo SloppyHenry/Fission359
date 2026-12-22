@@ -123,24 +123,21 @@ int g_waitingSteps = 0;
 // sees the middle of a pull (a loaded machine may fire the timer of a check before the last move).
 int g_pullsRunning = 0;
 
-// Pulls that are planned but whose press has not come yet (the press waits for the model on a
-// slow machine). A check waits for them too, so that it does not run while a pull is only waiting
-// to begin.
-int g_pullsWaiting = 0;
-
 // Press at `start()` (asked when the press happens), pull by `pull` view pixels in `steps`
 // moves, let go. Returns the delay after the last event.
 // Runs `check` once the model has worked out the last change, so that a check sees the values of
 // the document and not those of the change before (what `stepValues` shows until the result is
 // there). A window that was busy for a moment fires the timers of an action and of the check
-// after it at once; without this the check came too early now and then. Gives up waiting after
-// `patience` milliseconds and checks anyway.
+// after it at once; without this the check came too early now and then. While the model
+// calculates, it waits as long as that takes (the time limit of the test ends it); otherwise it
+// gives up after `patience` milliseconds and checks anyway.
 void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
-                    std::function<void()> check, int patience = 5000, bool countWaiting = true,
-                    bool countSteps = true) {
+                    std::function<void()> check, int patience = 5000, bool countSteps = true) {
     // Also not while a shape is still being put down: on a slow machine (CI with the memory
     // checker) the check came before the shape was let go, and a hole cuts only then.
-    const bool done = (!countWaiting || g_pullsWaiting == 0) && g_pullsRunning == 0 &&
+    // Nor while the view still looks for what was clicked: it answers with the next drawn frame.
+    const auto* view = qobject_cast<const fission::ui::Viewport3D*>(context);
+    const bool done = g_pullsRunning == 0 && (view == nullptr || !view->picking()) &&
                       (!countSteps || (g_waitingSteps == 0 && g_actionQueue.empty())) &&
                       !model->placing() && !model->calculating() && model->result() &&
                       model->result()->revision == model->document().revision();
@@ -148,20 +145,54 @@ void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
         check();
         return;
     }
-    QTimer::singleShot(
-        50, context,
-        [context, model, check = std::move(check), patience, countWaiting, countSteps]() mutable {
-            whenCalculated(context, model, std::move(check), patience - 50, countWaiting,
-                           countSteps);
-        });
+    QTimer::singleShot(50, context,
+                       [context, model, check = std::move(check), patience, countSteps]() mutable {
+                           const int left = model->calculating() ? patience : patience - 50;
+                           whenCalculated(context, model, std::move(check), left, countSteps);
+                       });
 }
 
+// The steps of a simulation run in the order they are written. A step that waits for the model
+// (`whenCalculated`) holds back every later step whose timer is already due: they queue up behind
+// it and run when it has run, otherwise a later `value:` could meet a shape that a waiting `put:`
+// has not made yet, and a check that waits would see what the steps after it have done.
+void drainActions() {
+    while (g_waitingSteps == 0 && !g_actionQueue.empty()) {
+        auto step = std::move(g_actionQueue.front());
+        g_actionQueue.pop_front();
+        step();
+    }
+}
+
+// Like whenCalculated, but for a step of the simulation: later steps wait for `check`.
+void whenCalculatedInOrder(QObject* context, fission::ui::DocumentModel* model,
+                           std::function<void()> check) {
+    ++g_waitingSteps;
+    // countSteps = false: this step is itself counted in `g_waitingSteps`.
+    whenCalculated(
+        context, model,
+        [check = std::move(check)] {
+            check();
+            --g_waitingSteps;
+            drainActions();
+        },
+        5000, false);
+}
+
+void scheduleAction(int delay, QObject* context, std::function<void()> step) {
+    QTimer::singleShot(delay, Qt::PreciseTimer, context, [step = std::move(step)] {
+        g_actionQueue.push_back(step);
+        drainActions();
+    });
+}
+
+// A check in the order of the steps: it waits for the result of the steps before it, and the steps
+// after it wait for the check.
 void checkAfter(int delay, QObject* context, fission::ui::DocumentModel* model,
                 std::function<void()> check) {
-    QTimer::singleShot(delay, Qt::PreciseTimer, context,
-                       [context, model, check = std::move(check)]() mutable {
-                           whenCalculated(context, model, std::move(check));
-                       });
+    scheduleAction(delay, context, [context, model, check = std::move(check)] {
+        whenCalculatedInOrder(context, model, check);
+    });
 }
 
 // Calls `then` after the window has drawn `frames` more frames; after `patience` milliseconds
@@ -257,6 +288,8 @@ struct Pull : std::enable_shared_from_this<Pull> {
                               self->from + self->pull, Qt::NoButton);
                 }
                 --g_pullsRunning;
+                --g_waitingSteps;
+                drainActions();
                 return;
             }
             sendMouse(self->window, self->viewport, QEvent::MouseMove,
@@ -287,23 +320,23 @@ int pressAndPull(QQuickWindow* window, fission::ui::Viewport3D* viewport, int de
     action->steps = steps;
     action->hold = hold;
     delay += 350;
-    QTimer::singleShot(delay, Qt::PreciseTimer, viewport, [action, viewport, waitFor] {
-        ++g_pullsWaiting;
+    scheduleAction(delay, viewport, [action, viewport, waitFor] {
+        // A step like the others: those after it wait until the pull is let go (`Pull::next`).
+        ++g_waitingSteps;
         const auto begin = [action] {
-            --g_pullsWaiting;
             ++g_pullsRunning;
             action->press(5000);
         };
-        // The press comes once the pulls before it are over, the model has worked out their
-        // result and the view has drawn it, as when a person looks and then takes the handle (the
-        // handles and the parts of a gizmo are where they were before while a result is on its
-        // way, and the dot a mouse press must hit is only moved when the view is drawn).
-        // countWaiting = false: this pull is itself waiting, it must not wait for itself.
+        // The press comes once the model has worked out the steps before it and the view has drawn
+        // the result, as when a person looks and then takes the handle (the handles and the parts
+        // of a gizmo are where they were before while a result is on its way, and the dot a mouse
+        // press must hit is only moved when the view is drawn).
+        // countSteps = false: this pull is itself counted in `g_waitingSteps`.
         whenCalculated(
-            viewport, waitFor, [viewport, begin] { afterFrames(viewport, 2, 400, begin); }, 2000,
+            viewport, waitFor, [viewport, begin] { afterFrames(viewport, 2, 400, begin); }, 5000,
             false);
     });
-    // The planned end of the pull; a check after it waits for the real one (`g_pullsRunning`).
+    // The planned end of the pull; the steps after it wait for the real one.
     delay += 90 * steps;
     return hold ? delay : delay + 90;
 }
@@ -312,40 +345,6 @@ int pressAndPull(QQuickWindow* window, fission::ui::Viewport3D* viewport, int de
 
 int simulationFailure() {
     return g_simulationFailure;
-}
-
-// The steps of a simulation run in the order they are written. A step that waits for the model
-// (`whenCalculated`) holds back every later step whose timer is already due: they queue up behind
-// it and run when it has run, otherwise a later `value:` could meet a shape that a waiting `put:`
-// has not made yet.
-void drainActions() {
-    while (g_waitingSteps == 0 && !g_actionQueue.empty()) {
-        auto step = std::move(g_actionQueue.front());
-        g_actionQueue.pop_front();
-        step();
-    }
-}
-
-// Like whenCalculated, but for a step of the simulation: later steps wait for `check`.
-void whenCalculatedInOrder(QObject* context, fission::ui::DocumentModel* model,
-                           std::function<void()> check) {
-    ++g_waitingSteps;
-    // countSteps = false: this step is itself counted in `g_waitingSteps`.
-    whenCalculated(
-        context, model,
-        [check = std::move(check)] {
-            check();
-            --g_waitingSteps;
-            drainActions();
-        },
-        5000, true, false);
-}
-
-void scheduleAction(int delay, QObject* context, std::function<void()> step) {
-    QTimer::singleShot(delay, Qt::PreciseTimer, context, [step = std::move(step)] {
-        g_actionQueue.push_back(step);
-        drainActions();
-    });
 }
 
 void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
@@ -504,7 +503,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             for (int step = 1; step <= steps; ++step) {
                 delay += 90;
-                QTimer::singleShot(
+                scheduleAction(
                     delay, viewport, [window, viewport, rotate, part, from, degrees, step, steps] {
                         sendMouse(window, viewport, QEvent::MouseMove,
                                   rotate->ringPoint(part, *from + degrees * step / steps),
@@ -513,11 +512,10 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             if (!hold) {
                 delay += 90;
-                QTimer::singleShot(
-                    delay, viewport, [window, viewport, rotate, part, from, degrees] {
-                        sendMouse(window, viewport, QEvent::MouseButtonRelease,
-                                  rotate->ringPoint(part, *from + degrees), Qt::NoButton);
-                    });
+                scheduleAction(delay, viewport, [window, viewport, rotate, part, from, degrees] {
+                    sendMouse(window, viewport, QEvent::MouseButtonRelease,
+                              rotate->ringPoint(part, *from + degrees), Qt::NoButton);
+                });
             }
             continue;
         }
@@ -1476,7 +1474,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // expectplanemoved - the section plane has been moved away from where the last
             // `expectsection:` saw it: the grip of the plane was pulled (AP-2.11).
             delay += 600;
-            QTimer::singleShot(delay, Qt::PreciseTimer, viewport, [viewport] {
+            scheduleAction(delay, viewport, [viewport] {
                 const auto& plane = viewport->clipPlane();
                 const QVector3D n = plane ? plane->normal : QVector3D();
                 const int axis = std::abs(n.x()) > 0.5F ? 0 : std::abs(n.y()) > 0.5F ? 1 : 2;
@@ -1493,7 +1491,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // away the side the named axis points to (AP-2.11).
             const QString wanted = action.mid(colon + 1).trimmed();
             delay += 600;
-            QTimer::singleShot(delay, Qt::PreciseTimer, viewport, [viewport, wanted] {
+            scheduleAction(delay, viewport, [viewport, wanted] {
                 QString found = QStringLiteral("off");
                 if (const auto& plane = viewport->clipPlane()) {
                     const QVector3D n = plane->normal;
@@ -1522,7 +1520,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // one entry (Pflege P20: "Open recent" is a submenu, not a flat list).
             const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
             delay += 400;
-            QTimer::singleShot(delay, Qt::PreciseTimer, viewport, [window, spec] {
+            scheduleAction(delay, viewport, [window, spec] {
                 const QString wanted = spec.value(0).trimmed();
                 const int least = spec.value(1).toInt();
                 int found = -1;

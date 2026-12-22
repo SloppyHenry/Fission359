@@ -111,7 +111,7 @@ TEST_CASE("field: the formula of every shape is the body of the exact kernel",
         for (const Point3d& p : places(shape.field->bounds(), 6.0, 3000)) {
             worst = std::max(worst, std::abs(probe->at(p) - shape.field->distance(p)));
         }
-        CHECK(worst < 0.012); // the export keeps to 0.01 mm along the edges of its triangles
+        CHECK(worst < 0.0101); // the export tolerance
         const Bounds a = shape.field->bounds();
         const Bounds b = fromMesh->bounds();
         CHECK(a.min.x <= b.min.x + 1e-6);

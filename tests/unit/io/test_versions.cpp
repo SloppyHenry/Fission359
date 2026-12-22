@@ -87,8 +87,9 @@ std::vector<std::uint8_t> noise(std::size_t size, unsigned seed) {
     return bytes;
 }
 
-/// Breaks the packed content of the first entry whose name starts with `entry` (not its header).
-void damage(const fs::path& path, const std::string& entry) {
+/// Breaks the packed content of the first entry whose name starts with `entry` (not its header),
+/// `offset` bytes after its start.
+void damage(const fs::path& path, const std::string& entry, std::size_t offset = 3) {
     std::string data = slurp(path);
     const std::size_t name = data.find(entry);
     REQUIRE(name != std::string::npos);
@@ -96,7 +97,7 @@ void damage(const fs::path& path, const std::string& entry) {
     const auto byteAt = [&](std::size_t at) { return static_cast<unsigned char>(data[at]); };
     const std::size_t length = byteAt(name - 4) + 256U * byteAt(name - 3);
     const std::size_t extra = byteAt(name - 2) + 256U * byteAt(name - 1);
-    data[name + length + extra + 3] ^= 0x55;
+    data.at(name + length + extra + offset) ^= 0x55;
     spit(path, data);
 }
 
@@ -289,7 +290,9 @@ TEST_CASE("versions: a version whose embedded file is damaged is not handed out"
     REQUIRE(save(document, file.path, keeping()).ok);
     REQUIRE(save(Document(2), file.path, keeping()).ok);
     REQUIRE(readVersions(file.path).versions.size() == 1);
-    damage(file.path, "versions/assets/");
+    // In the middle of the bytes: noise is stored unpacked, and macOS does not mind a wrong control
+    // byte in front of it (the content comes out right all the same).
+    damage(file.path, "versions/assets/", 2'000);
     CHECK(open(file.path).document);
     CHECK(readVersions(file.path).versions.empty());
     CHECK(readVersions(file.path).damaged == 1);
