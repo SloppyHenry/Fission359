@@ -4485,8 +4485,8 @@
         <translation>Helpers</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</source>
-        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</translation>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face. “Generators” put something finished on the bed.</translation>
     </message>
     <message>
         <source>Works at once on the chosen body.</source>

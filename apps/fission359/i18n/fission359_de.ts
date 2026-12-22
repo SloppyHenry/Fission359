@@ -4485,8 +4485,8 @@
         <translation>Hilfen</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</source>
-        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster und Rillen klicke erst die Kachel an, dann die Fläche.</translation>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster und Rillen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
     </message>
     <message>
         <source>Works at once on the chosen body.</source>
