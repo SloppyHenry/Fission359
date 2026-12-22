@@ -198,8 +198,11 @@ TEST_CASE("mesh import: another file with the same name is another shape", "[imp
     CHECK(s.report(0).volume == Approx(1000.0));
     REQUIRE(s.model.undo());
     s.model.waitForCalculation();
-    s.import("model.obj", box("a", 0, 0, 0, 20, 1));
-    CHECK(s.report(0).volume == Approx(8000.0)); // not the remembered one
+    // A corner of the cube, in the same box: every value of the step is the same as before, only
+    // the content of the file differs.
+    s.import("model.obj", "v 0 0 0\nv 10 0 0\nv 0 10 0\nv 0 0 10\n"
+                          "f 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n");
+    CHECK(s.report(0).volume == Approx(1000.0 / 6.0)); // not the remembered one
 }
 
 TEST_CASE("mesh import: two holes cut an imported body and leave it again", "[import-ui]") {
