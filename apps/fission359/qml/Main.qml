@@ -1912,6 +1912,10 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
+    FilamentWords {
+        id: filamentWords
+    }
+
     // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
     function exportImage(file) {
         const text = file.toString()
@@ -1961,6 +1965,7 @@ Window {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
         Exporter.setFilaments(DocumentModel.printerColours)
+        Exporter.setFilamentNames(filamentWords.exportNames())
         Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,

@@ -646,6 +646,12 @@ DocumentSettings settingsFrom(const Json& json, const std::string& path, Problem
         parsed.key = entry.text("key");
         parsed.color = colorFrom(entry.text("color"), entry.path("color"));
         parsed.custom = entry.flag("custom");
+        parsed.name = entry.text("name");
+        const auto material = materialFromKey(entry.text("material"));
+        if (!material) { // never shown or exported as something else (rule 6)
+            fail(LoadProblemCode::wrongType, entry.path("material"));
+        }
+        parsed.material = *material;
         entry.finish();
         settings.palette.push_back(std::move(parsed));
     }
@@ -844,8 +850,11 @@ std::string toJson(const Document& document) {
     }
     Json palette = Json::array();
     for (const PaletteEntry& entry : document.settings().palette) {
-        palette.push_back(
-            {{"key", entry.key}, {"color", hexOf(entry.color)}, {"custom", entry.custom}});
+        palette.push_back({{"key", entry.key},
+                           {"color", hexOf(entry.color)},
+                           {"custom", entry.custom},
+                           {"name", entry.name},
+                           {"material", materialKey(entry.material)}});
     }
     Json settings = {{"defaultUnitMillimetres", document.settings().defaultUnitMillimetres},
                      {"palette", std::move(palette)}};
@@ -920,12 +929,33 @@ LoadResult fromJson(std::string_view text) {
         // Version 9: bodies may carry `faceColors` (a missing list = none).
         {8, [](Json&) {}},
         // Version 10: sets of values for the named measures (AP-5.7b); older files have none.
-        {9, [](Json& root) {
+        {9,
+         [](Json& root) {
              if (!root.contains("variants")) {
                  root["variants"] = Json::array();
              }
              if (!root.contains("activeVariant")) {
                  root["activeVariant"] = nullptr;
+             }
+         }},
+        // Version 11 (AP-5.5): every filament of the palette has a name and a material. The ones of
+        // older files have no name and look as before (matte PLA).
+        {10, [](Json& root) {
+             const auto settings = root.find("settings");
+             if (settings == root.end() || !settings->is_object()) {
+                 return;
+             }
+             const auto palette = settings->find("palette");
+             if (palette == settings->end() || !palette->is_array()) {
+                 return;
+             }
+             for (Json& entry : *palette) {
+                 if (entry.is_object() && !entry.contains("name")) {
+                     entry["name"] = "";
+                 }
+                 if (entry.is_object() && !entry.contains("material")) {
+                     entry["material"] = "plaMatte";
+                 }
              }
          }}};
     return read(text, builtIn, currentFormatVersion);

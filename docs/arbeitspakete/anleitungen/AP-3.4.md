@@ -47,8 +47,19 @@ lässt Bambu Studio abstürzen bzw. ignoriert die Filamentzuordnung; verlässlic
 - **Bedienung (im selben PR):** Fläche wählen → im rechten Bereich „Farbe dieser Fläche“ mit der Palette des Projekts, „Wie der Körper“ nimmt
   die Farbe wieder ab; jede Änderung ein Undo-Schritt „colorFace“ mit Rezeptsatz; Befehl „Fläche färben“ (Menü Bearbeiten, Befehlssuche mit
   Synonymen, Hinweiszeile). Ein Fenster-Test dafür fehlt noch (läuft nur in der CI).
-- **Noch offen:** Darstellung gefärbter Flächen in der 3D-Ansicht (Renderer), Bambu/Orca-Zuordnung je Dreieck (heute nur je Objekt), Namen/Material je Filament („Rot PLA“), Hinweis beim Export, wenn Farben
+- **Noch offen:** Bambu/Orca-Zuordnung je Dreieck (heute nur je Objekt), Hinweis beim Export, wenn Farben
   zusammengelegt wurden, Slicer-Prüfung.
+
+## Stand Flächen in der Ansicht, Namen und Material (2026-12-22)
+- **Gefärbte Flächen in der 3D-Ansicht:** `RenderBody::faceColors` (Flächennummer → Farbe) färbt die Punkte der Fläche; die Durchsichtigkeit bleibt
+  die des Körpers (Löcher, blasse Körper während einer Skizze). Auswahl, Hover und Fehler liegen darüber wie bisher. Vorschaubild und Bild der
+  Ansicht zeigen die Farben ohne eigenen Weg.
+- **Filamente:** Jeder Palettenplatz hat Name und Material (Dateiformat 11). Ohne eigenen Namen heißt er nach Farbe und Material („Rot PLA“).
+  Ändern: Farbfeld ▸ „Filament…“ (oder Doppelklick auf eine Farbe). Wie die Palettenfarben kein Undo-Schritt, aber mit dem Projekt gespeichert.
+- **Eine Farbe, ein Filament:** Körper finden ihr Filament über die Farbe, deshalb gibt es jede Farbe nur einmal in der Palette. Wird die Farbe
+  eines Platzes geändert, behalten Körper die alte Farbe; das steht im Farbfeld.
+- **3MF:** Der Name steht am Basismaterial; `project_settings.config` nennt zusätzlich `filament_type` (`PLA`/`PETG`), wenn es für alle bekannt ist.
+  Nicht in Slicern geprüft.
 
 ## Teil 3.4a – Farbe je Fläche
 Core: Farben je Fläche als Liste am Körper (`Body::faceColors`: Flächen**name** → Farbe; Namen statt Nummern, damit sie Änderungen überstehen,

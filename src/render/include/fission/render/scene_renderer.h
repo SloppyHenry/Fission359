@@ -236,6 +236,7 @@ private:
     struct GpuBody {
         std::uint64_t meshVersion = 0;
         QColor color;
+        std::map<std::uint32_t, QColor> faceColors;
         std::unique_ptr<QRhiBuffer> vertices;
         std::unique_ptr<QRhiBuffer> indices;
         std::unique_ptr<QRhiBuffer> lines;

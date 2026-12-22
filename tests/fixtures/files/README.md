@@ -40,3 +40,6 @@ The window tests `app_free_body*` work on copies of it.
 
 `v10/variants.fission` is the first file with variants (AP-5.7b): a box `Breite` × `Halb` × 10 mm
 in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).
+
+`v11/filaments.fission` is the first file whose palette entries have a name and a material (AP-5.5):
+"Rot PLA" (matte), "Silber Silk" (silk) and an unnamed wood filament, with one box.

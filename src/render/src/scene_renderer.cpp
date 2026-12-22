@@ -441,9 +441,9 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
         }
         GpuBody gpu;
         const auto known = m_gpuBodies.find(key);
-        const bool sameMesh = known != m_gpuBodies.end() &&
-                              known->second.meshVersion == body.meshVersion &&
-                              known->second.color == body.color;
+        const bool sameMesh =
+            known != m_gpuBodies.end() && known->second.meshVersion == body.meshVersion &&
+            known->second.color == body.color && known->second.faceColors == body.faceColors;
         if (sameMesh && !edgeColorChanged) {
             gpu = std::move(known->second);
             m_gpuBodies.erase(known);
@@ -468,6 +468,21 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
                     QVector3D(std::max(gpu.boundsMax.x(), p.x), std::max(gpu.boundsMax.y(), p.y),
                               std::max(gpu.boundsMax.z(), p.z));
             }
+            // Every face has its own vertices, so a coloured face ends exactly at its edges.
+            if (!body.faceColors.empty()) {
+                const float alpha = static_cast<float>(body.color.alphaF());
+                for (std::size_t t = 0; t < mesh.triangleCount() && t < mesh.faceIds.size(); ++t) {
+                    const auto painted = body.faceColors.find(mesh.faceIds[t]);
+                    if (painted == body.faceColors.end()) {
+                        continue;
+                    }
+                    for (std::size_t k = 0; k < 3; ++k) {
+                        MeshVertex& vertex = vertices[mesh.indices[3 * t + k]];
+                        setColor(vertex.color, painted->second);
+                        vertex.color[3] = alpha;
+                    }
+                }
+            }
             for (const geo::EdgePolyline& edge : mesh.edges) {
                 for (std::size_t i = 0; i + 1 < edge.points.size(); ++i) {
                     const geo::Point3f& a = edge.points[i];
@@ -478,6 +493,7 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
             }
             gpu.meshVersion = body.meshVersion;
             gpu.color = body.color;
+            gpu.faceColors = body.faceColors;
             gpu.mesh = body.mesh;
             gpu.slot = known != m_gpuBodies.end() && known->second.slot != 0 ? known->second.slot
                                                                              : takeSlot();

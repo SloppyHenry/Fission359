@@ -13,6 +13,33 @@
 
 namespace fission::core {
 
+namespace {
+
+constexpr std::pair<FilamentMaterial, const char*> kMaterials[] = {
+    {FilamentMaterial::plaMatte, "plaMatte"}, {FilamentMaterial::silk, "silk"},
+    {FilamentMaterial::petg, "petg"},         {FilamentMaterial::clear, "clear"},
+    {FilamentMaterial::marble, "marble"},     {FilamentMaterial::wood, "wood"}};
+
+} // namespace
+
+const char* materialKey(FilamentMaterial material) noexcept {
+    for (const auto& [known, key] : kMaterials) {
+        if (known == material) {
+            return key;
+        }
+    }
+    return "plaMatte";
+}
+
+std::optional<FilamentMaterial> materialFromKey(std::string_view key) noexcept {
+    for (const auto& [material, known] : kMaterials) {
+        if (key == known) {
+            return material;
+        }
+    }
+    return std::nullopt;
+}
+
 void Document::setSettings(const DocumentSettings& settings) {
     if (settings_ == settings) {
         return;

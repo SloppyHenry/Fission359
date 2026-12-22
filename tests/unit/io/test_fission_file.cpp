@@ -558,6 +558,42 @@ TEST_CASE("the version 10 fixture file with variants still opens and calculates"
     CHECK(volume() == Approx(30.0 * 15.0 * 10.0).epsilon(1e-9));
 }
 
+// The first file with named filaments and materials (format 11, AP-5.5). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture file with filaments", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "filaments.fission";
+    fs::create_directories(fixtureFolder("v11"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture filaments v11";
+    document.addFeature(defaultDraft(*world.registry.find("box")));
+    DocumentSettings settings = document.settings();
+    settings.palette = {{"red", {217, 63, 54}, false, "Rot PLA", FilamentMaterial::plaMatte},
+                        {"custom", {10, 20, 30}, true, "Silber Silk", FilamentMaterial::silk},
+                        {"custom", {40, 50, 60}, true, "", FilamentMaterial::wood}};
+    document.setSettings(settings);
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with filaments still opens", "[fission-file][filament]") {
+    OpenResult opened = open(fixtureFolder("v11") / "filaments.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const auto& palette = opened.document->settings().palette;
+    REQUIRE(palette.size() == 3);
+    CHECK(palette[0].name == "Rot PLA");
+    CHECK(palette[1].material == FilamentMaterial::silk);
+    CHECK(palette[2].name.empty());
+    CHECK(palette[2].material == FilamentMaterial::wood);
+    CHECK(opened.document->features().size() == 1);
+}
+
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written
 // once, never changed.
 namespace {

@@ -131,62 +131,6 @@
 <context>
     <name>ColorField</name>
     <message>
-        <source>Black</source>
-        <translation>Schwarz</translation>
-    </message>
-    <message>
-        <source>White</source>
-        <translation>Weiß</translation>
-    </message>
-    <message>
-        <source>Grey</source>
-        <translation>Grau</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>Rot</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>Blau</translation>
-    </message>
-    <message>
-        <source>Green</source>
-        <translation>Grün</translation>
-    </message>
-    <message>
-        <source>Yellow</source>
-        <translation>Gelb</translation>
-    </message>
-    <message>
-        <source>Orange</source>
-        <translation>Orange</translation>
-    </message>
-    <message>
-        <source>Silver</source>
-        <translation>Silber</translation>
-    </message>
-    <message>
-        <source>Natural</source>
-        <translation>Natur</translation>
-    </message>
-    <message>
-        <source>Turquoise</source>
-        <translation>Türkis</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>Violett</translation>
-    </message>
-    <message>
-        <source>Pink</source>
-        <translation>Pink</translation>
-    </message>
-    <message>
-        <source>Brown</source>
-        <translation>Braun</translation>
-    </message>
-    <message>
         <source>Double-click to adjust</source>
         <translation>Doppelklick zum Anpassen</translation>
     </message>
@@ -207,20 +151,44 @@
         <translation>Helligkeit</translation>
     </message>
     <message>
-        <source>Keep this colour</source>
-        <translation>Farbe übernehmen</translation>
-    </message>
-    <message>
-        <source>Add this colour</source>
-        <translation>Farbe hinzufügen</translation>
-    </message>
-    <message>
         <source>Back to standard</source>
         <translation>Zurück zum Standard</translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Filament: %1</source>
+        <translation>Filament: %1</translation>
+    </message>
+    <message>
+        <source>Filament…</source>
+        <translation>Filament…</translation>
+    </message>
+    <message>
+        <source>Name of the filament</source>
+        <translation>Name des Filaments</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>Another filament has exactly this colour. Change the tone a little.</source>
+        <translation>Ein anderes Filament hat genau diese Farbe. Ändere den Ton ein wenig.</translation>
+    </message>
+    <message>
+        <source>Bodies that have the old colour keep it. Choose the new colour for them again.</source>
+        <translation>Körper in der alten Farbe behalten sie. Wähle für sie die neue Farbe neu aus.</translation>
+    </message>
+    <message>
+        <source>Keep this filament</source>
+        <translation>Filament übernehmen</translation>
+    </message>
+    <message>
+        <source>Add this filament</source>
+        <translation>Filament hinzufügen</translation>
     </message>
 </context>
 <context>
@@ -1556,6 +1524,113 @@
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>FilamentWords</name>
+    <message>
+        <source>Black</source>
+        <translation>Schwarz</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Weiß</translation>
+    </message>
+    <message>
+        <source>Grey</source>
+        <translation>Grau</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Gelb</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Silver</source>
+        <translation>Silber</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natur</translation>
+    </message>
+    <message>
+        <source>Turquoise</source>
+        <translation>Türkis</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violett</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Pink</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>Braun</translation>
+    </message>
+    <message>
+        <source>Silk</source>
+        <translation>Silk</translation>
+    </message>
+    <message>
+        <source>PETG</source>
+        <translation>PETG</translation>
+    </message>
+    <message>
+        <source>Clear PLA</source>
+        <translation>PLA transparent</translation>
+    </message>
+    <message>
+        <source>Marble PLA</source>
+        <translation>PLA Marmor</translation>
+    </message>
+    <message>
+        <source>Wood PLA</source>
+        <translation>PLA Holz</translation>
+    </message>
+    <message>
+        <source>Matte PLA</source>
+        <translation>PLA matt</translation>
+    </message>
+    <message>
+        <source>%1 Silk</source>
+        <translation>%1 Silk</translation>
+    </message>
+    <message>
+        <source>%1 PETG</source>
+        <translation>%1 PETG</translation>
+    </message>
+    <message>
+        <source>%1 clear PLA</source>
+        <translation>%1 transparent PLA</translation>
+    </message>
+    <message>
+        <source>%1 marble PLA</source>
+        <translation>%1 Marmor PLA</translation>
+    </message>
+    <message>
+        <source>%1 wood PLA</source>
+        <translation>%1 Holz PLA</translation>
+    </message>
+    <message>
+        <source>%1 PLA</source>
+        <translation>%1 PLA</translation>
     </message>
 </context>
 <context>

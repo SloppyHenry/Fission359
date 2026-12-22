@@ -7,6 +7,7 @@
 #include <QVector3D>
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,9 +20,9 @@ namespace fission::render {
 
 /// A body as the renderer wants it: its tessellation and the colour it is drawn in.
 ///
-/// The renderer keeps the graphics buffers of a body as long as `id`, `meshVersion` and `color`
-/// stay the same, so a change to one body uploads that body only. `mesh` is shared: building a
-/// scene does not copy any triangles.
+/// The renderer keeps the graphics buffers of a body as long as `id`, `meshVersion` and the
+/// colours stay the same, so a change to one body uploads that body only. `mesh` is shared:
+/// building a scene does not copy any triangles.
 struct RenderBody {
     std::string id;                ///< Stable for one body across rebuilds of the scene.
     std::uint64_t meshVersion = 0; ///< Changes whenever the tessellation is a different one.
@@ -30,11 +31,15 @@ struct RenderBody {
     /// null or empty: use the points of the mesh.
     std::shared_ptr<const std::vector<geo::SnapPointGal>> snapPoints;
     QColor color{233, 234, 236};
+    /// Faces with a colour of their own (AP-3.4): number of the face in the mesh -> colour. They
+    /// are as see-through as the body itself (the alpha of `color` counts, not theirs).
+    std::map<std::uint32_t, QColor> faceColors{};
 
     /// The tessellation, or an empty one if there is none yet.
     const geo::TriangleMesh& geometry() const;
     bool operator==(const RenderBody& other) const {
-        return id == other.id && meshVersion == other.meshVersion && color == other.color;
+        return id == other.id && meshVersion == other.meshVersion && color == other.color &&
+               faceColors == other.faceColors;
     }
 };
 
