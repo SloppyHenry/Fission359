@@ -951,6 +951,21 @@ if(_fission_run_window_tests)
             --simulate "selectall;menu:deform.bend;recipe:box,deform;expect:bend,45;clickitem:segment_x;wait:500;set:bend,60;expect:bend,60")
   set_tests_properties(app_deform_bend PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # Ablauf D step 7 (rule 11): "Distort" on a body with a hole asks first, and nothing has changed
+  # until it is confirmed; "Stretch instead" changes nothing either and offers the faces to pull.
+  add_test(NAME app_flow_d_distort
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-flow-d-distort.png" --language en --size 1280x800
+            --camera=0,90,260 --simulate "hover:10,10;hover:10,10;drophole:cylinder,366,341;recipe:box,cylinder,combine;step:2;menu:deform.distort;wait:300;recipe:box,cylinder,combine;clickitem:notice_stretch;expecthint:Click a face and pull it;recipe:box,cylinder,combine;menu:deform.distort;wait:300;recipe:box,cylinder,combine;clickitem:notice_distort;recipe:box,cylinder,combine,deform;expect:stretchX,100;menu:undo;recipe:box,cylinder,combine")
+  set_tests_properties(app_flow_d_distort PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... the card itself, in German, for its picture.
+  add_test(NAME app_distort_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-distort-card.png" --language de --size 1280x800
+            --camera=20,35,200 --simulate "selectall;menu:deform.distort;wait:300;recipe:box")
+  set_tests_properties(app_distort_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   add_test(NAME app_start_time
     COMMAND ${_fission_gui_runner} ${Python3_EXECUTABLE}
             "${CMAKE_SOURCE_DIR}/scripts/tools/check_startup.py" ${_fission_app_exe})

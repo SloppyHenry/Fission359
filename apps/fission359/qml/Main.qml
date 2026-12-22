@@ -216,7 +216,9 @@ Window {
             { id: "deform.waves", text: qsTr("Waves"), enabled: root.chosenBodies.length === 1 },
             { id: "deform.bumps", text: qsTr("Roughen"), enabled: root.chosenBodies.length === 1 },
             { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 }
+            { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
+            { separator: true },
+            { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
         ] },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
@@ -615,6 +617,7 @@ Window {
     }
 
     function run(id) {
+        distortCard.dismiss() // another command: the question is over
         const freeForm = freeFormReason(id)
         if (freeForm !== "") { // greyed, but it says why
             showHint(freeForm)
@@ -795,6 +798,7 @@ Window {
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
         case "kaleidoscope": kaleidoscopeChosen(); break
+        case "deform.distort": distortCard.ask(); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
@@ -2276,6 +2280,38 @@ Window {
     }
 
     // The cards for problems with files, rescued work and failed exports (rule 5).
+    // "Distort" asks before anything happens (rule 11, UX 7.2): roundings and holes become oval.
+    NoticeCard {
+        id: distortCard
+
+        objectName: "distortCard"
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 21
+
+        function ask() {
+            if (root.chosenBodies.length !== 1) {
+                root.showHint(qsTr("Choose one body first."))
+                return
+            }
+            root.flyout = ""
+            show(qsTr("Roundings and holes become oval. Would you rather stretch the body?"),
+                 [{ id: "stretch", text: qsTr("Stretch instead"), primary: true },
+                  { id: "distort", text: qsTr("Distort anyway") }], root.chosenBodies[0])
+        }
+
+        onChosen: (id, body) => {
+            if (id === "distort") {
+                root.deformChosen(body, "distort")
+            } else {
+                Selection.chooseBodies([body])
+                root.tool = "size"
+                root.showHint(qsTr("Click a face and pull it: the body gets longer, roundings and holes keep their shape."))
+            }
+        }
+    }
+
     FileNotices {
         id: fileNotices
 

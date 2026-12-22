@@ -60,6 +60,7 @@ Float {
                 Btn {
                     required property var modelData
 
+                    objectName: "notice_" + modelData.id
                     text: modelData.text
                     variant: modelData.primary === true ? "primary" : "default"
                     onClicked: {
