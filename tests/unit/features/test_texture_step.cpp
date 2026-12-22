@@ -140,6 +140,7 @@ TEST_CASE("texture step: the outside of a pin and the wall of a hole", "[feature
         const geo::MeshBody made = world.mesh(world.run(), step);
         const geo::MeshReport report = world.meshes->report(made);
         CHECK(report.manifold);
+        CHECK(report.triangles < 200'000);
         CHECK(report.volume < pi * 100.0 * 30.0 - 50.0);
         CHECK(report.volume > pi * 9.4 * 9.4 * 30.0);
         const geo::TriangleSoup soup = world.meshes->triangles(made);

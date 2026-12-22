@@ -33,6 +33,10 @@ struct RefineSpec {
     /// Edges longer than this are always split (0: no such limit), so that no wave hides between
     /// the places that are looked at.
     double coarsest = 0.0;
+    /// Long narrow rectangles (the strips on the wall of a cylinder) are first cut across into
+    /// nearly square pieces, no shorter than `finest`. Halving alone keeps their triangles narrow
+    /// down to the smallest one: several times as many as needed.
+    bool squareFirst = false;
     std::size_t maxTriangles = 2'000'000;
     /// One per triangle: only the edges of those with 1 are split (empty: of all). A neighbour
     /// is cut along with a shared edge, it stays where it is.

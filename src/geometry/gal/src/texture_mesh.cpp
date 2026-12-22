@@ -235,6 +235,7 @@ TextureResult texturedMesh(TextureInput input, const StopAsked& stop) {
     spec.coarsest = std::max(0.25 * input.look.scale, input.spacing);
     spec.maxTriangles = input.maxTriangles;
     spec.only = input.onFace;
+    spec.squareFirst = true;
     RefinedMesh fine = refineMesh(input.soup, spec, stop);
     if (fine.soup.indices.empty()) {
         return result;

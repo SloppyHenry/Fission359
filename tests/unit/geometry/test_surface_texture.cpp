@@ -214,3 +214,41 @@ TEST_CASE("refine: a shorter side is not halved for ever beside a longer one",
         CHECK(flattest > 0.1);
     }
 }
+
+TEST_CASE("refine: narrow strips do not stay narrow", "[geometry][texture]") {
+    // Two sides of a strip as on the wall of a cylinder: 30 mm long, 0.4 mm wide.
+    TriangleSoup soup;
+    constexpr std::uint32_t kStrips = 10;
+    for (std::uint32_t i = 0; i <= kStrips; ++i) {
+        const double angle = 0.04 * i;
+        soup.positions.push_back({10.0 * std::cos(angle), 10.0 * std::sin(angle), 0.0});
+        soup.positions.push_back({10.0 * std::cos(angle), 10.0 * std::sin(angle), 30.0});
+    }
+    for (std::uint32_t i = 0; i < 2 * kStrips; i += 2) {
+        soup.indices.insert(soup.indices.end(), {i, i + 2, i + 3, i, i + 3, i + 1});
+    }
+    const auto areaOf = [](const TriangleSoup& mesh, std::size_t t) {
+        const Point3d& a = mesh.positions[mesh.indices[t]];
+        const Point3d& b = mesh.positions[mesh.indices[t + 1]];
+        const Point3d& c = mesh.positions[mesh.indices[t + 2]];
+        const Point3d u{b.x - a.x, b.y - a.y, b.z - a.z};
+        const Point3d v{c.x - a.x, c.y - a.y, c.z - a.z};
+        return 0.5 *
+               std::hypot(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x);
+    };
+    double before = 0.0;
+    for (std::size_t t = 0; t < soup.indices.size(); t += 3) {
+        before += areaOf(soup, t);
+    }
+    RefineSpec spec;
+    spec.length = 0.2;
+    spec.squareFirst = true;
+    const RefinedMesh fine = refineMesh(soup, spec, {});
+    double after = 0.0;
+    for (std::size_t t = 0; t < fine.soup.indices.size(); t += 3) {
+        after += areaOf(fine.soup, t);
+    }
+    CHECK(after == Approx(before).epsilon(1e-9));    // the same surface
+    const double least = before / (0.5 * 0.2 * 0.2); // right triangles with sides of 0.2 mm
+    CHECK(static_cast<double>(fine.soup.indices.size() / 3) < 4.0 * least);
+}
