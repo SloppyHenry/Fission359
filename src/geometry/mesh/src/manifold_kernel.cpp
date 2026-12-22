@@ -109,6 +109,11 @@ public:
         return out;
     }
 
+    Bounds bounds(const MeshBody& body) const override {
+        const auto box = manifoldOf(body).BoundingBox();
+        return {{box.min.x, box.min.y, box.min.z}, {box.max.x, box.max.y, box.max.z}};
+    }
+
     TriangleSoup triangles(const MeshBody& body) const override {
         const manifold::MeshGL64 mesh = manifoldOf(body).GetMeshGL64();
         const std::size_t stride = mesh.numProp;

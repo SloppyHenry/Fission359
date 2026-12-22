@@ -81,6 +81,12 @@ public:
 
     virtual MeshReport report(const MeshBody& body) const = 0;
 
+    /// The box round a body (mm), exactly and quickly. The default asks `report`.
+    virtual Bounds bounds(const MeshBody& body) const {
+        const MeshReport all = report(body);
+        return {all.boxMin, all.boxMax};
+    }
+
     /// The triangles of the body (merged points).
     virtual TriangleSoup triangles(const MeshBody& body) const = 0;
 
