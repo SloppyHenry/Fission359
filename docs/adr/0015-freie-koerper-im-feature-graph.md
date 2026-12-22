@@ -44,5 +44,5 @@ präzise Körper (`geo::Solid`, B-Rep, ADR-0008).
   Neuberechnung den Fehler `inputFreeForm` (Meldung im Katalog), nie ein leeres `Solid` in den Kern.
 - Freie Ergebnisse haben keine Flächennamen und keine Namensprüfung; der Netz-Kern liefert nur geschlossene Netze.
 - Die Anzeige tesselliert freie Körper über `MeshKernel::tessellate`, ohne Fangpunkte und ohne feinere Stufen.
-- Dateiformat 7: Netze liegen als Datei `*.fmesh` in `assets/` (eigenes verlustfreies Binärformat, `geo::encodeMeshFile`, Doubles in mm);
+- Dateiformat 8: Netze liegen als Datei `*.fmesh` in `assets/` (eigenes verlustfreies Binärformat, `geo::encodeMeshFile`, Doubles in mm);
   der Schritt `importMesh` nennt sie im Wort `asset`. Die Importer (STL/OBJ/3MF, Teil c) wandeln in dieses Format um.
