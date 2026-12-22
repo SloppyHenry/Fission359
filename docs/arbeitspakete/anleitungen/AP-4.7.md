@@ -57,6 +57,7 @@ AP-2.8 (Muster), AP-4.6 (Höhenfeld-Technik), `docs/02-ux-konzept.md` §3 (Deko)
 - **Verfeinern** (`refineMesh`, auch für „Verformen“): Mit jeder Kante wird auch die längste Kante ihres Dreiecks geteilt. Vorher konnte eine kürzere Kante neben einer längeren endlos halbiert werden.
 - „Kleine Wellen“ heißt die Struktur in der Oberfläche, weil „Wellen“ schon eine Verformung ist.
 - Zeiten für 60 × 60 mm in der Voreinstellung (Linux, ein Kern): Wellen 0,2 s, Holz und Hammerschlag 0,4 s, Leder 1,3 s.
+- Offen: Zylinderwände bekommen zu viele Dreiecke. Die Wand beginnt als hohe, schmale Streifen, und beim Halbieren bleiben die Dreiecke schmal. Zapfen mit Radius 10 und Höhe 30: Leder 662 000 Dreiecke in 5,5 s, die ebene Fläche von 60 × 60 mm nur 210 000. Diagonalen innerhalb einer Ebene umlegen half nicht und war viel langsamer. Nächster Ansatz: die Streifen vor dem Verfeinern quer teilen.
 - Offen: Kugel, Kegel und Freiform-Flächen. Je Körper nur eine Fläche, weil der Körper danach frei ist; mehrere Flächen in einem Schritt wären der Ausweg. Teil e (Gitter).
 
 ## Haltepunkte

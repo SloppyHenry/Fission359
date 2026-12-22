@@ -198,6 +198,9 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
     Judge judge(spec);
     Halves halves;
     std::vector<std::uint8_t> only = spec.only;
+    // The verdict on every edge of the round before, sorted by its corners. An edge that was not
+    // cut has the same one again; only the new ones are looked at.
+    std::vector<std::pair<std::uint64_t, bool>> known;
     const auto givenUp = [&stop] { return stop && stop(); };
     for (;;) {
         if (givenUp()) {
@@ -207,6 +210,9 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
         const std::vector<Edge> edges = edgesOf(soup, halves);
         std::vector<std::pair<double, std::uint32_t>> wanted; // length, edge
         double longest = 0.0;
+        std::vector<std::pair<std::uint64_t, bool>> verdicts;
+        verdicts.reserve(edges.size());
+        std::size_t before = 0;
         for (std::uint32_t e = 0; e < edges.size(); ++e) {
             if (e % 65536 == 0 && givenUp()) {
                 return {};
@@ -217,11 +223,20 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
                 continue;
             }
             const double length = distance(soup.positions[edges[e].a], soup.positions[edges[e].b]);
-            if (judge.tooLong(soup, edges[e], length)) {
+            const std::uint64_t key = halves[edges[e].first].first;
+            while (before < known.size() && known[before].first < key) {
+                ++before;
+            }
+            const bool tooLong = before < known.size() && known[before].first == key
+                                     ? known[before].second
+                                     : judge.tooLong(soup, edges[e], length);
+            verdicts.emplace_back(key, tooLong);
+            if (tooLong) {
                 wanted.emplace_back(length, e);
                 longest = std::max(longest, length);
             }
         }
+        known = std::move(verdicts);
         if (wanted.empty()) {
             break;
         }

@@ -22,8 +22,6 @@ AbstractButton {
 
     implicitWidth: 84
     implicitHeight: 70
-    leftPadding: 2 // room for longer names
-    rightPadding: 2
     hoverEnabled: true
     opacity: reason === "" ? 1.0 : 0.45
     Accessible.name: text
@@ -73,6 +71,8 @@ AbstractButton {
             text: tile.text
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: Theme.fontSizeSmallPlus
+            fontSizeMode: Text.HorizontalFit // a long name gets a little smaller
+            minimumPixelSize: Theme.fontSizeSmall
             color: tile.enabled ? Theme.fg : Theme.fg3
         }
     }
