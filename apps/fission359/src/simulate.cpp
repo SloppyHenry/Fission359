@@ -127,8 +127,9 @@ int g_pullsRunning = 0;
 // Runs `check` once the model has worked out the last change, so that a check sees the values of
 // the document and not those of the change before (what `stepValues` shows until the result is
 // there). A window that was busy for a moment fires the timers of an action and of the check
-// after it at once; without this the check came too early now and then. Gives up waiting after
-// `patience` milliseconds and checks anyway.
+// after it at once; without this the check came too early now and then. While the model
+// calculates, it waits as long as that takes (the time limit of the test ends it); otherwise it
+// gives up after `patience` milliseconds and checks anyway.
 void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
                     std::function<void()> check, int patience = 5000, bool countSteps = true) {
     // Also not while a shape is still being put down: on a slow machine (CI with the memory
@@ -141,10 +142,11 @@ void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
         check();
         return;
     }
-    QTimer::singleShot(
-        50, context, [context, model, check = std::move(check), patience, countSteps]() mutable {
-            whenCalculated(context, model, std::move(check), patience - 50, countSteps);
-        });
+    QTimer::singleShot(50, context,
+                       [context, model, check = std::move(check), patience, countSteps]() mutable {
+                           const int left = model->calculating() ? patience : patience - 50;
+                           whenCalculated(context, model, std::move(check), left, countSteps);
+                       });
 }
 
 // The steps of a simulation run in the order they are written. A step that waits for the model
