@@ -361,6 +361,9 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | – | Lotse | Guide | Zeigt in Missionen den nächsten Schritt, ein- und ausschaltbar |
 | – | Fokus | Focus | Blendet die Seitenleisten aus, die 3D-Ansicht wird groß |
 | – | Streuen | Scatter | Ein Motiv zufällig über eine Fläche verteilen |
+| Appearance | Material | Material | Woraus ein Filament ist (PLA matt, Silk, PETG …); bestimmt, wie Körper in seiner Farbe aussehen |
+| – | Teilen | Share | Ein Bild oder einen Drehteller der sichtbaren Körper als Datei speichern (nichts wird hochgeladen) |
+| – | Drehteller | Turntable | Kurzes animiertes Bild (GIF), in dem sich die Körper einmal drehen |
 | Undo / Redo | Rückgängig / Wiederholen | Undo / Redo | Letzte Änderung zurücknehmen bzw. wieder herstellen |
 | – | Letzte Aktionen | Recent actions | Was du in dieser Sitzung gemacht hast; ein Klick geht zu diesem Stand zurück (nicht das Rezept, das bleibt in der Datei) |
 

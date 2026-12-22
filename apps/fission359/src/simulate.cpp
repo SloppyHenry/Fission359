@@ -81,6 +81,7 @@
 #include "fission/ui/scale_controller.h"
 #include "fission/ui/selection_controller.h"
 #include "fission/ui/shape_previews.h"
+#include "fission/ui/share_controller.h"
 #include "fission/ui/sketch_controller.h"
 #include "fission/ui/snap_session.h"
 #include "fission/ui/theme.h"
@@ -354,8 +355,9 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::DistanceController* distances, fission::ui::AlignController* align,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
-                 fission::ui::ImportController* importer, fission::ui::Preferences* preferences,
-                 const QString& actions, std::function<void()> done) {
+                 fission::ui::ShareController* share, fission::ui::ImportController* importer,
+                 fission::ui::Preferences* preferences, const QString& actions,
+                 std::function<void()> done) {
     // All steps are timers counted from now. They are precise timers: a coarse one (Qt's
     // default above 2 s) may fire up to 5 % late, so a key could come after the check that
     // follows it.
@@ -1706,6 +1708,80 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     !model->addMeasure(name, value, QStringLiteral("length")).isEmpty()) {
                     qWarning().noquote() << QStringLiteral("no measure %1").arg(name);
                     g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("bodycolor") || kind == QLatin1String("facecolor") ||
+            kind == QLatin1String("filament")) {
+            // bodycolor:0,#d93f36 - the body (from 0) gets this colour
+            // facecolor:0,3,#d93f36 - the face with this number of the body (from 0)
+            // filament:3,silk,Rot Silk - material and, if given, name of a palette entry (from 0)
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 350;
+            scheduleAction(delay, viewport, [model, kind, spec, action] {
+                model->waitForCalculation();
+                const int index = spec.value(0).toInt();
+                bool ok = false;
+                if (kind == QLatin1String("bodycolor")) {
+                    ok = model->setBodiesColor({index}, spec.value(1));
+                } else if (kind == QLatin1String("facecolor")) {
+                    ok = model->setFaceColor(model->bodyIdAt(index), spec.value(1).toInt(),
+                                             spec.value(2));
+                } else {
+                    ok = model->setFilamentMaterial(index, spec.value(1));
+                    if (spec.size() > 2) {
+                        ok = model->setFilamentName(index, spec.value(2));
+                    }
+                }
+                if (!ok) {
+                    qWarning().noquote()
+                        << QStringLiteral("the action %1 did not work").arg(action);
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("share")) {
+            // share:/path/a.png,2,transparent - a picture (2 or 4 times the view; "transparent" or
+            // "neutral"); share:/path/a.gif - the turntable; share:/path/a.gif,cancel - cancelled
+            // while it is being drawn
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 600;
+            scheduleAction(delay, viewport, [model, share, spec, action] {
+                model->waitForCalculation();
+                QString code = QStringLiteral("none");
+                QEventLoop wait;
+                QObject::connect(share, &fission::ui::ShareController::finished, &wait,
+                                 [&](const QString& result) {
+                                     code = result;
+                                     wait.quit();
+                                 });
+                const bool cancelled = spec.value(1) == QLatin1String("cancel");
+                if (cancelled) {
+                    QObject::connect(share, &fission::ui::ShareController::progressChanged, &wait,
+                                     [&] {
+                                         if (share->progress() > 0.1) {
+                                             share->cancel();
+                                         }
+                                     });
+                }
+                QTimer::singleShot(120000, &wait, &QEventLoop::quit);
+                const QUrl file = QUrl::fromLocalFile(spec.value(0));
+                const bool started =
+                    spec.value(0).endsWith(QLatin1String(".gif"))
+                        ? share->saveTurntable(file)
+                        : share->savePicture(file, spec.value(1).toInt(),
+                                             spec.value(2) == QLatin1String("transparent"));
+                if (started) {
+                    ++g_waitingSteps; // later steps and the end wait for the file
+                    wait.exec();
+                    --g_waitingSteps;
+                }
+                if (code != (cancelled ? QStringLiteral("cancelled") : QString())) {
+                    qWarning().noquote()
+                        << QStringLiteral("the action %1 did not work (%2)").arg(action, code);
+                    g_simulationFailure = 6;
                 }
             });
             continue;

@@ -1179,6 +1179,30 @@
         <source>Undo switches back. All variants are in the table of named measures.</source>
         <translation>Undo switches back. All variants are in the table of named measures.</translation>
     </message>
+    <message>
+        <source>Share a picture…</source>
+        <translation>Share a picture…</translation>
+    </message>
+    <message>
+        <source>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</source>
+        <translation>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>Turn the view until it looks right, then choose the size and save.</source>
+        <translation>Turn the view until it looks right, then choose the size and save.</translation>
+    </message>
+    <message>
+        <source>Share a turntable…</source>
+        <translation>Share a turntable…</translation>
+    </message>
+    <message>
+        <source>Saves a short animated GIF in which the visible bodies turn once.</source>
+        <translation>Saves a short animated GIF in which the visible bodies turn once.</translation>
+    </message>
+    <message>
+        <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
+        <translation>The turn starts from where you look now. It is made in the background and can be cancelled.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3982,6 +4006,46 @@
         <source>Size (times)</source>
         <translation>Size (times)</translation>
     </message>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
+    <message>
+        <source>Picture…</source>
+        <translation>Picture…</translation>
+    </message>
+    <message>
+        <source>Turntable…</source>
+        <translation>Turntable…</translation>
+    </message>
+    <message>
+        <source>GIF animations (*.gif)</source>
+        <translation>GIF animations (*.gif)</translation>
+    </message>
+    <message>
+        <source>Turntable saved: %1 × %2 pixels, %3 MB.</source>
+        <translation>Turntable saved: %1 × %2 pixels, %3 MB.</translation>
+    </message>
+    <message>
+        <source>Picture saved: %1 × %2 pixels.</source>
+        <translation>Picture saved: %1 × %2 pixels.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing was saved.</source>
+        <translation>Cancelled. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>There is no visible body to show. Make one visible first.</source>
+        <translation>There is no visible body to show. Make one visible first.</translation>
+    </message>
+    <message>
+        <source>The graphics card has not enough memory for this. Choose the smaller size.</source>
+        <translation>The graphics card has not enough memory for this. Choose the smaller size.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. Choose another folder.</source>
+        <translation>The file could not be saved. Choose another folder.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6778,6 +6842,89 @@
     <message>
         <source>As hole</source>
         <translation>As hole</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>ShareCard</name>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
+    <message>
+        <source>What to share</source>
+        <translation>What to share</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Turntable</source>
+        <translation>Turntable</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>A PNG picture of the visible bodies from where you look, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</source>
+        <translation>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>2× the view</source>
+        <translation>2× the view</translation>
+    </message>
+    <message>
+        <source>4× the view</source>
+        <translation>4× the view</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Light grey</source>
+        <translation>Light grey</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Making the picture…</translation>
+    </message>
+    <message>
+        <source>Making the turntable…</source>
+        <translation>Making the turntable…</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Progress</translation>
+    </message>
+    <message>
+        <source>Save picture…</source>
+        <translation>Save picture…</translation>
+    </message>
+    <message>
+        <source>Save turntable…</source>
+        <translation>Save turntable…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
     <message>
         <source>Close</source>

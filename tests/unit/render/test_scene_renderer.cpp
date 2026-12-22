@@ -258,3 +258,21 @@ TEST_CASE("a frame with a section plane runs through all passes, on and off agai
     CHECK_FALSE(f.renderer->clipPlane().has_value());
     drawFrame();
 }
+
+TEST_CASE("a new material sends its body again, and only that one", "[render][filament]") {
+    using fission::core::FilamentMaterial;
+    Fixture f;
+    RenderScene scene;
+    scene.bodies = {body("a", 1), body("b", 1)};
+    f.upload(scene);
+    scene.bodies[1].material = FilamentMaterial::clear;
+    CHECK(f.upload(scene).uploaded == 1);
+    CHECK(f.upload(scene).uploaded == 0);
+    // A face of the clear body printed with another filament.
+    scene.bodies[1].faceColors[1] = QColor(1, 2, 3);
+    CHECK(f.upload(scene).uploaded == 1);
+    scene.bodies[1].faceMaterials[1] = FilamentMaterial::silk;
+    CHECK(f.upload(scene).uploaded == 1);
+    scene.bodies[0].material = FilamentMaterial::wood;
+    CHECK(f.upload(scene).kept == 1);
+}

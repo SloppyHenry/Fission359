@@ -1179,6 +1179,30 @@
         <source>Undo switches back. All variants are in the table of named measures.</source>
         <translation>Rückgängig schaltet zurück. Alle Varianten stehen in der Tabelle der benannten Maße.</translation>
     </message>
+    <message>
+        <source>Share a picture…</source>
+        <translation>Bild teilen …</translation>
+    </message>
+    <message>
+        <source>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</source>
+        <translation>Speichert ein großes Bild der sichtbaren Körper, vor transparentem oder hellgrauem Hintergrund, ohne Druckbett und Griffe.</translation>
+    </message>
+    <message>
+        <source>Turn the view until it looks right, then choose the size and save.</source>
+        <translation>Drehe die Ansicht, bis sie passt, wähle dann die Größe und speichere.</translation>
+    </message>
+    <message>
+        <source>Share a turntable…</source>
+        <translation>Drehteller teilen …</translation>
+    </message>
+    <message>
+        <source>Saves a short animated GIF in which the visible bodies turn once.</source>
+        <translation>Speichert ein kurzes animiertes GIF, in dem sich die sichtbaren Körper einmal drehen.</translation>
+    </message>
+    <message>
+        <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
+        <translation>Die Drehung beginnt bei deinem jetzigen Blickwinkel. Sie entsteht im Hintergrund und lässt sich abbrechen.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3982,6 +4006,46 @@
         <source>Size (times)</source>
         <translation>Größe (Faktor)</translation>
     </message>
+    <message>
+        <source>Share</source>
+        <translation>Teilen</translation>
+    </message>
+    <message>
+        <source>Picture…</source>
+        <translation>Bild …</translation>
+    </message>
+    <message>
+        <source>Turntable…</source>
+        <translation>Drehteller …</translation>
+    </message>
+    <message>
+        <source>GIF animations (*.gif)</source>
+        <translation>GIF-Animationen (*.gif)</translation>
+    </message>
+    <message>
+        <source>Turntable saved: %1 × %2 pixels, %3 MB.</source>
+        <translation>Drehteller gespeichert: %1 × %2 Pixel, %3 MB.</translation>
+    </message>
+    <message>
+        <source>Picture saved: %1 × %2 pixels.</source>
+        <translation>Bild gespeichert: %1 × %2 Pixel.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing was saved.</source>
+        <translation>Abgebrochen. Es wurde nichts gespeichert.</translation>
+    </message>
+    <message>
+        <source>There is no visible body to show. Make one visible first.</source>
+        <translation>Es gibt keinen sichtbaren Körper. Blende zuerst einen ein.</translation>
+    </message>
+    <message>
+        <source>The graphics card has not enough memory for this. Choose the smaller size.</source>
+        <translation>Der Speicher der Grafikkarte reicht dafür nicht. Wähle die kleinere Größe.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. Choose another folder.</source>
+        <translation>Die Datei konnte nicht gespeichert werden. Wähle einen anderen Ordner.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6778,6 +6842,89 @@
     <message>
         <source>As hole</source>
         <translation>Als Loch</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+</context>
+<context>
+    <name>ShareCard</name>
+    <message>
+        <source>Share</source>
+        <translation>Teilen</translation>
+    </message>
+    <message>
+        <source>What to share</source>
+        <translation>Was teilen</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Turntable</source>
+        <translation>Drehteller</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>Ein PNG-Bild der sichtbaren Körper aus deinem Blickwinkel, ohne Druckbett und Griffe.</translation>
+    </message>
+    <message>
+        <source>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</source>
+        <translation>Ein animiertes GIF von 3 Sekunden, in dem sich die sichtbaren Körper einmal drehen, höchstens 5 MB.</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>2× the view</source>
+        <translation>2× Ansicht</translation>
+    </message>
+    <message>
+        <source>4× the view</source>
+        <translation>4× Ansicht</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 Pixel</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Hintergrund</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Light grey</source>
+        <translation>Hellgrau</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Bild wird erzeugt …</translation>
+    </message>
+    <message>
+        <source>Making the turntable…</source>
+        <translation>Drehteller wird erzeugt …</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Fortschritt</translation>
+    </message>
+    <message>
+        <source>Save picture…</source>
+        <translation>Bild speichern …</translation>
+    </message>
+    <message>
+        <source>Save turntable…</source>
+        <translation>Drehteller speichern …</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
     <message>
         <source>Close</source>

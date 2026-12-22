@@ -1077,7 +1077,15 @@ void DocumentModel::rebuildScene() {
             drawn.color = QColor(body.color.red, body.color.green, body.color.blue);
             for (const auto& [face, color] : faceColorsByNumber(body)) {
                 drawn.faceColors[face] = QColor(color.red, color.green, color.blue);
+                const PaletteEntry* filament = filamentOf(drawn.faceColors[face]);
+                if (filament != nullptr && filament->material != core::FilamentMaterial::plaMatte) {
+                    drawn.faceMaterials[face] = filament->material;
+                }
             }
+            if (const PaletteEntry* filament = filamentOf(drawn.color)) {
+                drawn.material = filament->material;
+            }
+            drawn.tool = body.hole || part.toolGhost;
             if (body.hole || part.toolGhost) {
                 drawn.color.setAlpha(kHoleAlpha); // a ghost: it is a tool, not a part
             } else if (!m_activeSketch.empty()) {
@@ -1095,6 +1103,7 @@ void DocumentModel::rebuildScene() {
             failed.mesh = state.failedPreview;
             failed.meshVersion = reinterpret_cast<std::uintptr_t>(state.failedPreview.get());
             failed.color = QColor(226, 85, 85, kHoleAlpha);
+            failed.tool = true;
             scene->bodies.push_back(std::move(failed));
         }
     }
@@ -2008,6 +2017,7 @@ bool DocumentModel::setBodyName(int index, const QString& name) {
 void DocumentModel::paletteEdited() {
     m_paletteDirty = true;
     ++m_paletteStamp;
+    rebuildScene(); // bodies look like the filament of their colour (AP-5.5)
 }
 
 QVariantList DocumentModel::palette() const {

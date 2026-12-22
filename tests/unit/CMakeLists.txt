@@ -68,6 +68,7 @@ set(_core_tests
   io/test_svg_import.cpp
   io/test_dxf_import.cpp
   io/test_trace.cpp
+  io/test_gif.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
@@ -128,6 +129,7 @@ set(_app_tests
   ui/test_import_controller.cpp
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
+  ui/test_share_controller.cpp
   ui/test_print_check_controller.cpp
   ui/test_orientation_controller.cpp
   ui/test_measures_model.cpp

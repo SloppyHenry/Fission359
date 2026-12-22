@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "fission/core/document.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh.h"
 
@@ -34,12 +35,20 @@ struct RenderBody {
     /// Faces with a colour of their own (AP-3.4): number of the face in the mesh -> colour. They
     /// are as see-through as the body itself (the alpha of `color` counts, not theirs).
     std::map<std::uint32_t, QColor> faceColors{};
+    /// What it is printed with (AP-5.5): how light plays on it, never its shape.
+    core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
+    /// The materials of the coloured faces, where they are not matte PLA.
+    std::map<std::uint32_t, core::FilamentMaterial> faceMaterials{};
+    /// Not a part but a helper of the view (a hole, the red preview of a step that failed): left
+    /// out of pictures for sharing.
+    bool tool = false;
 
     /// The tessellation, or an empty one if there is none yet.
     const geo::TriangleMesh& geometry() const;
     bool operator==(const RenderBody& other) const {
         return id == other.id && meshVersion == other.meshVersion && color == other.color &&
-               faceColors == other.faceColors;
+               faceColors == other.faceColors && material == other.material &&
+               faceMaterials == other.faceMaterials && tool == other.tool;
     }
 };
 
