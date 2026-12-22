@@ -15,6 +15,7 @@ std::unique_ptr<const core::FeatureType> makeTextType();
 std::unique_ptr<const core::FeatureType> makeCombineType();
 std::unique_ptr<const core::FeatureType> makePatternType();
 std::unique_ptr<const core::FeatureType> makeMirrorType();
+std::unique_ptr<const core::FeatureType> makeKaleidoscopeType();
 std::unique_ptr<const core::FeatureType> makePlaceType();
 std::unique_ptr<const core::FeatureType> makeSplitType();
 std::unique_ptr<const core::FeatureType> makeFilletType();
@@ -50,6 +51,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeCombineType());
     registry.add(detail::makePatternType());
     registry.add(detail::makeMirrorType());
+    registry.add(detail::makeKaleidoscopeType());
     registry.add(detail::makePlaceType());
     registry.add(detail::makeSplitType());
     registry.add(detail::makeFilletType());

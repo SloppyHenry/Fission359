@@ -725,8 +725,14 @@ public:
     /// about the z axis; a body that stands on the axis moves the axis aside by its width and
     /// 5 mm). Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString addPattern(const QString& bodyId, const QString& mode);
+    /// Repeats the bodies about one axis (AP-4.9d), one step of the history: 6 segments about the z
+    /// axis, not mirrored; bodies that stand on the axis move it aside as `addPattern` does. Every
+    /// body is joined with its own copies. Bodies built later are not part of it. Returns the ids
+    /// of the new bodies in the order given, empty when nothing can be done.
+    Q_INVOKABLE QStringList addKaleidoscope(const QStringList& bodyIds);
     /// Sets the way of the row (`circular` false: dirX/Y/Z) or the axis of the circle (dirs
-    /// axisDx/Dy/Dz) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one step of the history.
+    /// axisDx/Dy/Dz; also of a kaleidoscope) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one
+    /// step of the history.
     Q_INVOKABLE bool setPatternDirection(int index, bool circular, int axis, int sign);
     /// Mirrors the body at a plane (AP-2.8c), one step of the history: the plane stands upright
     /// to x on the right side of the body, so that body and mirror image just touch. `mode` is

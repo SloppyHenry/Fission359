@@ -1191,3 +1191,21 @@ TEST_CASE("snap: the radius of a sphere, which rises as it grows, has only the g
     }
     REQUIRE(f.handles->endDrag());
 }
+
+TEST_CASE("handles: the grip of a kaleidoscope changes the number in whole steps",
+          "[ui][handles][kaleidoscope]") {
+    Fixture f;
+    f.model->addDemoBox();
+    f.refresh();
+    const QStringList made = f.model->addKaleidoscope({f.model->bodyOfStep(0)});
+    REQUIRE(made.size() == 1);
+    // The view looks down from above: with the axis along x the grip is seen from the side.
+    REQUIRE(f.model->setPatternDirection(f.model->currentStep(), true, 0, 1));
+    f.refresh();
+    const int before = f.stepsDone();
+    f.pull("count", 9.0); // 4 mm for each segment: 8.25, so 8
+    CHECK(f.value("count") == Approx(8.0));
+    CHECK(f.stepsDone() == before + 1);
+    f.pull("count", -500.0); // stops at the smallest number that works
+    CHECK(f.value("count") == Approx(2.0));
+}

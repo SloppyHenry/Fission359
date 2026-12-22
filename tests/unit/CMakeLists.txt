@@ -40,6 +40,7 @@ set(_core_tests
   io/test_fit_example.cpp
   features/test_pattern_step.cpp
   features/test_mirror_step.cpp
+  features/test_kaleidoscope_step.cpp
   features/test_kaleidoscope_regions.cpp
   features/test_helper_plane.cpp
   features/test_helper_plane_use.cpp
@@ -148,6 +149,7 @@ set(_app_tests
   ui/test_blend_edges.cpp
   ui/test_push_face_ui.cpp
   ui/test_pattern_ui.cpp
+  ui/test_kaleidoscope_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp
   interaction/test_snap.cpp
