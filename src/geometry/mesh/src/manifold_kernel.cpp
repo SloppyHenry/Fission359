@@ -3,8 +3,14 @@
 
 #include "fission/geo/mesh/manifold_kernel.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
+
+#include "fission/geo/field.h"
 
 #include <manifold/manifold.h>
 #include <manifold/polygon.h>
@@ -42,6 +48,22 @@ MeshBody wrap(manifold::Manifold body) {
 
 bool finite(const Point3d& p) {
     return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
+}
+
+// Limits on what a body from a field may take: values of the grid (160 MB) and triangles.
+constexpr std::size_t kMostPoints = 40'000'000;
+constexpr std::size_t kMostTriangles = 3'000'000;
+
+// The grid round the box of the field, with room for outside points on every side.
+FieldGrid gridAround(const Bounds& box, double cell) {
+    const auto count = [cell](double from, double to) {
+        return static_cast<std::size_t>(std::ceil((to - from) / cell)) + 4;
+    };
+    return {{box.min.x - 1.5 * cell, box.min.y - 1.5 * cell, box.min.z - 1.5 * cell},
+            {cell, cell, cell},
+            count(box.min.x, box.max.x),
+            count(box.min.y, box.max.y),
+            count(box.min.z, box.max.z)};
 }
 
 class ManifoldKernel final : public MeshKernel {
@@ -100,6 +122,68 @@ public:
             throw GeometryError(GeometryErrorCode::emptyResult, "nothing left");
         }
         return wrap(std::move(result));
+    }
+
+    FieldBody fromField(const Field& field, double cell, const StopAsked& stop) const override {
+        if (!std::isfinite(cell) || !(cell > 0.0)) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "field: no size of a cell");
+        }
+        const Bounds box = field.bounds();
+        if (!finite(box.min) || !finite(box.max)) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "field: no box");
+        }
+        if (box.min.x >= box.max.x || box.min.y >= box.max.y || box.min.z >= box.max.z) {
+            throw GeometryError(GeometryErrorCode::emptyResult, "nothing left");
+        }
+        FieldBody out;
+        out.cell = cell;
+        const double size =
+            std::max({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z});
+        if (size / out.cell > 2000.0) { // so that the numbers below stay small
+            out.cell = size / 2000.0;
+        }
+        FieldGrid grid = gridAround(box, out.cell);
+        FieldSurface surface;
+        while (true) {
+            while (grid.points() > kMostPoints) {
+                out.cell *= 1.02;
+                grid = gridAround(box, out.cell);
+            }
+            const std::vector<float> values = sampleField(field, grid, 0, stop);
+            if (values.empty()) {
+                return out;
+            }
+            surface = fieldSurface(grid, values, kMostTriangles, 0, stop);
+            if (surface.stopped) {
+                return out;
+            }
+            if (surface.triangles <= kMostTriangles) {
+                break;
+            }
+            // Their number goes with the square of the size of a cell.
+            out.cell *= 1.05 * std::sqrt(static_cast<double>(surface.triangles) /
+                                         static_cast<double>(kMostTriangles));
+            grid = gridAround(box, out.cell);
+        }
+        out.coarser = out.cell > cell;
+        if (surface.soup.indices.empty()) {
+            throw GeometryError(GeometryErrorCode::emptyResult, "nothing left");
+        }
+        manifold::MeshGL64 mesh;
+        mesh.numProp = 3;
+        mesh.vertProperties.reserve(surface.soup.positions.size() * 3);
+        for (const Point3d& p : surface.soup.positions) {
+            mesh.vertProperties.insert(mesh.vertProperties.end(), {p.x, p.y, p.z});
+        }
+        mesh.triVerts.assign(surface.soup.indices.begin(), surface.soup.indices.end());
+        manifold::Manifold body(mesh);
+        if (body.Status() != manifold::Manifold::Error::NoError || body.IsEmpty()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure,
+                                "field: no closed body (Manifold status " +
+                                    std::to_string(static_cast<int>(body.Status())) + ")");
+        }
+        out.body = wrap(std::move(body));
+        return out;
     }
 
     MeshReport report(const MeshBody& body) const override {

@@ -13,13 +13,15 @@ add_executable(fission_geometry_tests
   test_text.cpp
   test_sweeps.cpp
   test_io.cpp
-  test_manifold.cpp)
+  test_manifold.cpp
+  test_field_surface.cpp)
 
 target_link_libraries(fission_geometry_tests PRIVATE
   Catch2::Catch2WithMain
   ${FISSION_OCCT_TARGETS}
   ${FISSION_OCCT_EXTRA_TARGETS}
-  manifold::manifold)
+  manifold::manifold
+  fission_geometry)
 target_compile_definitions(fission_geometry_tests PRIVATE
   FISSION_TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures")
 fission_apply_compiler_options(fission_geometry_tests)
