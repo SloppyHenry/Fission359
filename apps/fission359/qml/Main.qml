@@ -1427,7 +1427,7 @@ Window {
                            icon: c.icon, reason: root.commandReason(c) })) },
         { id: "picture", heading: qsTr("Picture"), note: qsTr("Click a flat face first, then choose the picture."),
           tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
-              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: qsTr("Relief"), tip: c.tip,
                            icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
         decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
         { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
