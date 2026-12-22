@@ -313,6 +313,37 @@ std::string combineMode(const core::Feature* step) {
     return mode != step->texts.end() ? mode->second : std::string();
 }
 
+bool isLithophaneStep(const core::Feature& step) {
+    const auto use = step.texts.find("use");
+    return step.type == "heightmap" && !step.suppressed && use != step.texts.end() &&
+           use->second == "lithophane";
+}
+
+// True for a lithophane and for what later steps made of one (a hole in it, a frame merged on).
+bool comesFromLithophane(const core::Document& document, const core::Body& body) {
+    std::set<std::string> seen;
+    std::vector<core::BodyId> open{body.id};
+    while (!open.empty()) {
+        const core::BodyId id = open.back();
+        open.pop_back();
+        const core::Body* known = document.findBody(id);
+        const core::Feature* step =
+            known != nullptr ? document.findFeature(known->createdBy) : nullptr;
+        if (step == nullptr || !seen.insert(id.value).second) {
+            continue;
+        }
+        if (isLithophaneStep(*step)) {
+            return true;
+        }
+        const bool cuts = combineMode(step) == "subtract"; // what is cut out leaves nothing
+        const std::size_t count =
+            cuts ? std::min<std::size_t>(1, step->inputs.size()) : step->inputs.size();
+        open.insert(open.end(), step->inputs.begin(),
+                    step->inputs.begin() + static_cast<std::ptrdiff_t>(count));
+    }
+    return false;
+}
+
 // The recipe number (1-based) of the first step that made `body` free-form by combining an exact
 // body into it: before that step tools that need exact edges still work. 0 when there is none (the
 // body came from a mesh file). A shape that is only cut out is no body to work on.
@@ -647,13 +678,21 @@ void DocumentModel::addDemoBox() {
 geo::TriangleMesh
 DocumentModel::ExportBody::triangles(const geo::GeometryKernel& kernel,
                                      const geo::TessellationParams& params) const {
-    if (!isFree()) {
-        return kernel.tessellate(solid, params);
+    if (isFree()) {
+        if (meshKernel == nullptr) {
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+        }
+        return meshKernel->tessellate(mesh);
     }
-    if (meshKernel == nullptr) {
-        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+    geo::TriangleMesh made;
+    geo::TriangleSoup soup = kernel.faceTriangles(solid, params, made.faceIds);
+    made.positions.reserve(soup.positions.size());
+    for (const geo::Point3d& p : soup.positions) {
+        made.positions.push_back(
+            {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z)});
     }
-    return meshKernel->tessellate(mesh);
+    made.indices = std::move(soup.indices);
+    return made;
 }
 
 geo::Bounds DocumentModel::ExportBody::bounds(const geo::GeometryKernel& kernel) const {
@@ -1091,6 +1130,11 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
     }
 }
 
+bool DocumentModel::hasLithophane() const {
+    const auto& steps = m_history.document().features();
+    return std::any_of(steps.begin(), steps.end(), isLithophaneStep);
+}
+
 void DocumentModel::rebuildScene() {
     auto scene = std::make_shared<render::RenderScene>();
     if (m_result) {
@@ -1133,6 +1177,8 @@ void DocumentModel::rebuildScene() {
                 drawn.material = filament->material;
             }
             drawn.tool = body.hole || part.toolGhost;
+            drawn.lithophane =
+                made->second.isFree() && comesFromLithophane(m_history.document(), body);
             if (body.hole || part.toolGhost) {
                 drawn.color.setAlpha(kHoleAlpha); // a ghost: it is a tool, not a part
             } else if (!m_activeSketch.empty()) {
@@ -1197,6 +1243,7 @@ void DocumentModel::rebuildLists() {
             }
         }
         entry[QStringLiteral("values")] = values;
+        entry[QStringLiteral("onFace")] = feature.type == "heightmap" && !feature.inputs.empty();
         QVariantMap words; // typed words of the step (text, font) for its sentence
         for (const auto& [name, text] : feature.texts) {
             words[toQString(name)] = toQString(text);
@@ -1282,7 +1329,8 @@ void DocumentModel::rebuildLists() {
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
-             type == "perforate" || type == "knurl" || type == "deform" || type == "texture") &&
+             type == "perforate" || type == "knurl" || type == "deform" || type == "texture" ||
+             type == "heightmap") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             // A kaleidoscope has a result for each of its bodies; the others go on from the first.
@@ -1395,6 +1443,11 @@ static QString patternGroup(const core::Feature& step, const std::string& name) 
 
 // The width of a cylinder follows from its radius, and a flat relief has no radius.
 static bool heightmapHides(const core::Feature& step, const std::string& name) {
+    if (!step.inputs.empty()) { // on a face it is flat, and sunk in only its depth counts
+        const auto side = step.texts.find("side");
+        const bool engraved = side != step.texts.end() && side->second == "engraved";
+        return name == "radius" || (engraved && (name == "minThickness" || name == "frameWidth"));
+    }
     const auto word = step.texts.find("shape");
     const std::string shape = word != step.texts.end() ? word->second : "flat";
     return (name == "width" && shape == "cylinder") || (name == "radius" && shape == "flat");
@@ -1521,6 +1574,15 @@ QVariantList DocumentModel::buildStepValues() const {
     const bool placed =
         core::datumRefOf(feature) != nullptr && feature.type != "split" && feature.type != "draft";
     for (const core::ParamSpec& spec : type->parameters()) {
+        // A relief has either a place of its own or one on a face, never both.
+        if (feature.type == "heightmap") {
+            const bool onFace = spec.name == "u" || spec.name == "v" || spec.name == "turn";
+            const bool free = spec.name == "x" || spec.name == "y" || spec.name == "z" ||
+                              spec.name.starts_with("rot");
+            if (feature.inputs.empty() ? onFace : free) {
+                continue;
+            }
+        }
         const auto given = feature.params.find(spec.name);
         const std::string& text =
             given != feature.params.end() ? given->second.expression : spec.defaultExpression;
@@ -1613,6 +1675,9 @@ QVariantList DocumentModel::buildStepTexts() const {
         return texts;
     }
     for (const core::TextFieldSpec& spec : type->texts()) {
+        if (feature.type == "heightmap" && spec.name == "side" && feature.inputs.empty()) {
+            continue; // a relief of its own has no face to be raised from
+        }
         const auto given = feature.texts.find(spec.name);
         QVariantMap entry;
         entry[QStringLiteral("name")] = toQString(spec.name);
@@ -1664,6 +1729,10 @@ QVariantList DocumentModel::buildStepHandles() const {
     // They stay when a value does not work, so that it can be pulled back.
     if (feature.type == "deform" && state != nullptr && !feature.suppressed) {
         return deformHandles(feature, *state);
+    }
+    if (feature.type == "heightmap" && !feature.inputs.empty() && state != nullptr &&
+        !feature.suppressed) {
+        return reliefHandles(feature, *state);
     }
     if (type == nullptr || state == nullptr || feature.suppressed ||
         state->status == core::FeatureStatus::error ||
@@ -4618,6 +4687,214 @@ QString DocumentModel::addPictureRelief(const QString& fileName, std::vector<std
     return features.size() > steps && !features[steps].outputs.empty()
                ? toQString(features[steps].outputs.front().value)
                : QString();
+}
+
+namespace {
+
+geo::Point3d alongFace(const core::SketchPlane& plane, double a, double b) {
+    const geo::Point3d u = plane.uAxis();
+    const geo::Point3d v = plane.vAxis();
+    return {a * u.x + b * v.x, a * u.y + b * v.y, a * u.z + b * v.z};
+}
+
+} // namespace
+
+std::optional<DocumentModel::ReliefFace> DocumentModel::reliefFace(const QString& bodyId,
+                                                                   int faceNumber) const {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || !m_result || m_history.document().consumerOf(target->id)) {
+        return std::nullopt;
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end() || made->second.isFree() ||
+        !faceIsFlat(bodyId, faceNumber)) {
+        return std::nullopt;
+    }
+    try {
+        const auto number = static_cast<std::uint32_t>(faceNumber);
+        const core::BodyLooks looks =
+            core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
+        const auto found =
+            std::find_if(looks.faces.begin(), looks.faces.end(),
+                         [&](const core::NamedLook& face) { return face.id == number; });
+        if (found == looks.faces.end()) {
+            return std::nullopt;
+        }
+        auto ref = core::makeRef(
+            looks, core::ElementKind::face, found->id,
+            core::placementOf(m_history.document(), m_registry, m_result->features, found->name));
+        if (!ref) {
+            return std::nullopt; // without a name it could not be found again
+        }
+        // Upright: the top of the picture points up on a wall, away from the front lying down.
+        const geo::FlatFace face = m_kernel->flatFace(made->second.solid, number);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const bool wall = std::abs(face.normal.z) < 0.7;
+        double turn = 0.0;
+        double best = -2.0;
+        constexpr double kQuarters[4][3] = {
+            {0.0, 0.0, 1.0}, {90.0, -1.0, 0.0}, {180.0, 0.0, -1.0}, {270.0, 1.0, 0.0}};
+        for (const auto& [degrees, a, b] : kQuarters) {
+            const geo::Point3d top = alongFace(plane, a, b);
+            const double fits = wall ? top.z : top.y;
+            if (fits > best + 1e-6) {
+                best = fits;
+                turn = degrees;
+            }
+        }
+        return ReliefFace{target->id, std::move(*ref), turn};
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
+}
+
+QVariantMap DocumentModel::reliefRoom(const QString& bodyId, int faceNumber) const {
+    QVariantMap room{{QStringLiteral("ok"), false}};
+    const auto where = reliefFace(bodyId, faceNumber);
+    if (!where || !m_scene) {
+        return room;
+    }
+    const auto drawn = std::ranges::find_if(m_scene->bodies, [&](const render::RenderBody& body) {
+        return body.id == where->body.value;
+    });
+    if (drawn == m_scene->bodies.end()) {
+        return room;
+    }
+    const auto number = static_cast<std::uint32_t>(faceNumber);
+    const geo::FlatFace face = m_kernel->flatFace(m_result->bodies.at(where->body).solid, number);
+    const core::SketchPlane plane = core::planeOnFace(face.centre, face.normal, face.longestEdge);
+    const geo::Point3d u = plane.uAxis();
+    const geo::Point3d v = plane.vAxis();
+    // From the middle of the face, where the picture starts, to the nearer end.
+    double low[2] = {0.0, 0.0};
+    double high[2] = {0.0, 0.0};
+    const geo::TriangleMesh& mesh = drawn->geometry();
+    for (std::size_t i = 0; i < mesh.indices.size(); ++i) {
+        if (mesh.faceIds[i / 3] != number) {
+            continue;
+        }
+        const geo::Point3f& p = mesh.positions[mesh.indices[i]];
+        const geo::Point3d d{p.x - face.centre.x, p.y - face.centre.y, p.z - face.centre.z};
+        const double at[2] = {d.x * u.x + d.y * u.y + d.z * u.z, d.x * v.x + d.y * v.y + d.z * v.z};
+        for (int k = 0; k < 2; ++k) {
+            low[k] = std::min(low[k], at[k]);
+            high[k] = std::max(high[k], at[k]);
+        }
+    }
+    const double sizes[2] = {2.0 * std::min(-low[0], high[0]), 2.0 * std::min(-low[1], high[1])};
+    if (!(sizes[0] > 0.0) || !(sizes[1] > 0.0)) {
+        return room;
+    }
+    const bool lying = where->turn == 90.0 || where->turn == 270.0;
+    room[QStringLiteral("ok")] = true;
+    room[QStringLiteral("body")] = bodyId;
+    room[QStringLiteral("face")] = faceNumber;
+    room[QStringLiteral("width")] = sizes[lying ? 1 : 0];
+    room[QStringLiteral("height")] = sizes[lying ? 0 : 1];
+    return room;
+}
+
+QString DocumentModel::addFaceRelief(const QString& fileName, std::vector<std::uint8_t> picture,
+                                     const ReliefFace& where, const QString& side, double width) {
+    const core::FeatureType* type = m_registry.find("heightmap");
+    const core::Body* target = m_history.document().findBody(where.body);
+    // The body may have been changed while the picture was read: the face is found by its name.
+    if (type == nullptr || !(width > 0.0) || target == nullptr ||
+        m_history.document().consumerOf(where.body)) {
+        return {};
+    }
+    const double layer = printerLayerHeight() > 0.0 ? printerLayerHeight() : 0.2;
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    for (const char* name : {"x", "y", "z", "rotX", "rotY", "rotZ"}) {
+        draft.params.erase(name); // its place is the one on the face: it moves with the body
+    }
+    draft.texts["side"] = side == QLatin1String("engraved") ? "engraved" : "raised";
+    draft.params["width"].expression = lengthText(width);
+    draft.params["maxThickness"].expression =
+        lengthText(std::max(1.0, std::round(1.0 / layer)) * layer);
+    draft.params["pointSpacing"].expression = lengthText(nozzle() / 2.0);
+    draft.params["turn"].expression = lengthText(where.turn);
+    draft.inputs = {where.body};
+    draft.refs["face"] = {where.face};
+    draft.newBodies = 1;
+    std::vector<core::ImportedPart> parts;
+    parts.push_back({std::move(draft), target->name, target->color});
+    const std::size_t steps = m_history.document().features().size();
+    if (!m_history.execute(
+            core::makeImportFile(fileName.toStdString(), std::move(picture), std::move(parts)))) {
+        return {};
+    }
+    documentChanged();
+    const auto& features = m_history.document().features();
+    return features.size() > steps && !features[steps].outputs.empty()
+               ? toQString(features[steps].outputs.front().value)
+               : QString();
+}
+
+QVariantList DocumentModel::reliefHandles(const core::Feature& feature,
+                                          const core::FeatureState& state) const {
+    QVariantList handles;
+    const auto number = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found == state.params.end() ? 0.0 : found->second.value;
+    };
+    const auto lies = state.refs.find("face");
+    const auto body =
+        feature.inputs.empty() ? m_result->bodies.end() : m_result->bodies.find(feature.inputs[0]);
+    if (lies == state.refs.end() || lies->second.empty() || lies->second.front().id == 0 ||
+        body == m_result->bodies.end() || body->second.isFree() || !(number("width") > 0.0)) {
+        return handles;
+    }
+    try {
+        const geo::FlatFace face = m_kernel->flatFace(body->second.solid, lies->second.front().id);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const geo::Point3d middle = plane.toWorld({number("u"), number("v")});
+        const double turn = number("turn") * std::numbers::pi / 180.0;
+        const geo::Point3d right = alongFace(plane, std::cos(turn), std::sin(turn));
+        const auto side = feature.texts.find("side");
+        const bool engraved = side != feature.texts.end() && side->second == "engraved";
+        const double thick = number("maxThickness");
+        const double half = number("width") / 2.0;
+        const auto put = [&](const char* name, const geo::Point3d& from, double along, double rise,
+                             const geo::Point3d& way, double travel) {
+            QVariantMap entry;
+            entry[QStringLiteral("parameter")] = QString::fromLatin1(name);
+            entry[QStringLiteral("kind")] = QStringLiteral("distance");
+            entry[QStringLiteral("role")] = QStringLiteral("size");
+            entry[QStringLiteral("x")] = middle.x + along * from.x + rise * face.normal.x;
+            entry[QStringLiteral("y")] = middle.y + along * from.y + rise * face.normal.y;
+            entry[QStringLiteral("z")] = middle.z + along * from.z + rise * face.normal.z;
+            entry[QStringLiteral("dx")] = way.x;
+            entry[QStringLiteral("dy")] = way.y;
+            entry[QStringLiteral("dz")] = way.z;
+            entry[QStringLiteral("sign")] = 1.0;
+            entry[QStringLiteral("travel")] = travel;
+            entry[QStringLiteral("rise")] = 0.0;
+            entry[QStringLiteral("riseDx")] = 0.0;
+            entry[QStringLiteral("riseDy")] = 0.0;
+            entry[QStringLiteral("riseDz")] = 1.0;
+            entry[QStringLiteral("extent")] = 0.0;
+            entry[QStringLiteral("value")] = number(name);
+            handles.push_back(entry);
+        };
+        const geo::Point3d left{-right.x, -right.y, -right.z};
+        const geo::Point3d& out = face.normal;
+        const geo::Point3d in{-out.x, -out.y, -out.z};
+        const double top = engraved ? 0.0 : thick;
+        put("width", right, half, top, right, 0.5);
+        put("width", left, half, top, left, 0.5);
+        put("maxThickness", right, 0.0, engraved ? -thick : thick, engraved ? in : out, 1.0);
+        // The place: two dots half way out, each along its way of the face.
+        const geo::Point3d u = plane.uAxis();
+        const geo::Point3d v = plane.vAxis();
+        put("u", u, half / 2.0, top, u, 1.0);
+        put("v", v, half / 2.0, top, v, 1.0);
+    } catch (const geo::GeometryError&) {
+        handles.clear();
+    }
+    return handles;
 }
 
 bool DocumentModel::setReliefWord(int stepIndex, const QString& name, const QString& value) {

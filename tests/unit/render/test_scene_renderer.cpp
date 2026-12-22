@@ -142,6 +142,7 @@ TEST_CASE("a frame with soft shadows runs through all passes and follows a resiz
     Fixture f;
     RenderScene scene;
     scene.bodies = {body("a", 1)};
+    scene.bodies[0].lithophane = true;
 
     for (const QSize size : {QSize(320, 200), QSize(640, 400)}) {
         std::unique_ptr<QRhiTexture> color(
@@ -169,9 +170,22 @@ TEST_CASE("a frame with soft shadows runs through all passes and follows a resiz
         frame.view.lookAt({60, -80, 60}, {0, 0, 5}, {0, 0, 1});
         frame.ambientOcclusion = true;
         f.renderer->draw(cb, target.get(), frame);
+        frame.againstLight = true; // the pass for lithophanes, with its own image of this size
+        f.renderer->draw(cb, target.get(), frame);
         f.rhi->endOffscreenFrame();
     }
     SUCCEED();
+}
+
+TEST_CASE("a body that light shines through is sent again when that changes",
+          "[render][scene-renderer]") {
+    Fixture f;
+    RenderScene scene;
+    scene.bodies = {body("a", 1)};
+    f.upload(scene);
+    scene.bodies[0].lithophane = true;
+    CHECK(f.upload(scene).uploaded == 1);
+    CHECK(f.upload(scene).kept == 1);
 }
 
 TEST_CASE("handles are drawn twice: faint where a body hides them, full where they are seen",

@@ -73,6 +73,8 @@ class DocumentModel : public QObject {
     /// The time marker "now": how many steps of the recipe count, -1 when all of them do. The
     /// steps behind it are not calculated, what they make is not shown.
     Q_PROPERTY(int marker READ marker NOTIFY recipeChanged)
+    /// There is a lithophane: the view can be held "against the light" (AP-4.6c).
+    Q_PROPERTY(bool hasLithophane READ hasLithophane NOTIFY recipeChanged)
     /// The colours on offer for bodies: [{ key, nameKey, color, custom }] (`nameKey`: the plain
     /// word for the colour now). The filament colours of the program, as adjusted for this project,
     /// then the person's own colours. A setting of the project for this session, not a step of the
@@ -177,8 +179,10 @@ public:
         std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
 
         bool isFree() const noexcept { return !mesh.empty(); }
-        /// The triangles of the body: an exact one as fine as `params` says, a free-form one as it
-        /// is. Throws `GeometryError`. May run on any thread.
+        /// The triangles of the body, with face numbers: an exact one stays within `params`
+        /// everywhere on its surface (rule 12), a free-form one is taken as it is. For files and
+        /// checks: without normals, edges and corners. Throws `GeometryError`. May run on any
+        /// thread.
         geo::TriangleMesh triangles(const geo::GeometryKernel& kernel,
                                     const geo::TessellationParams& params) const;
         /// The exact box round the body. Throws `GeometryError`.
@@ -190,6 +194,7 @@ public:
     /// now. Faces that cannot be found any more are left out (rule 6).
     std::map<std::uint32_t, core::Color> faceColorsByNumber(const core::Body& body) const;
 
+    bool hasLithophane() const;
     QVariantList measures() const { return m_measureList; }
     QVariantList variants() const { return m_variantList; }
     /// Adds a variant with the values of now and switches to it. The first time the state so far
@@ -249,8 +254,23 @@ public:
     /// Returns the id of the new body, empty when nothing was added.
     QString addPictureRelief(const QString& fileName, std::vector<std::uint8_t> picture,
                              const QString& use, const QString& shape, double size);
-    /// Changes a word of a relief step ("shape", "invert") as one step of the history. A shape
-    /// that needs a larger radius for this width gets one.
+    /// A flat face a picture is to lie on (AP-4.6d), named so that it is found again after a
+    /// change.
+    struct ReliefFace {
+        core::BodyId body;
+        core::PersistentRef face;
+        double turn = 0.0; ///< Degrees, so that the picture stands upright.
+    };
+    /// Nothing for a face that is not flat, or on a body that is free-form or part of another one.
+    std::optional<ReliefFace> reliefFace(const QString& bodyId, int faceNumber) const;
+    /// How much room a picture has there: { ok, body, face, width, height } (mm, upright).
+    Q_INVOKABLE QVariantMap reliefRoom(const QString& bodyId, int faceNumber) const;
+    /// A picture as a relief on that face, `side` "raised" or "engraved", as one step of the
+    /// history. Returns the id of the new body, empty when nothing was added.
+    QString addFaceRelief(const QString& fileName, std::vector<std::uint8_t> picture,
+                          const ReliefFace& where, const QString& side, double width);
+    /// Changes a word of a relief step ("shape", "invert", "side") as one step of the history. A
+    /// shape that needs a larger radius for this width gets one.
     Q_INVOKABLE bool setReliefWord(int stepIndex, const QString& name, const QString& value);
     /// One body of a mesh file that was read (AP-4.1c).
     struct ImportedMeshInfo {
@@ -1151,6 +1171,8 @@ private:
     /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
     /// face, rising the way a growing angle takes the face.
     QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The handles of a relief on a face: place, width and depth. They follow the face.
+    QVariantList reliefHandles(const core::Feature& feature, const core::FeatureState& state) const;
     /// The grips of a deform step (AP-4.3): a ring for a twist, an arc for a bend, arrows else.
     QVariantList deformHandles(const core::Feature& feature, const core::FeatureState& state) const;
     /// Axis, side and reach of the body a deform step works on; nothing when they are not known.

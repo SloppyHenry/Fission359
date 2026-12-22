@@ -82,6 +82,7 @@ public:
         frame.displayMode = m_snapshot.displayMode;
         frame.palette = m_snapshot.palette;
         frame.ambientOcclusion = m_snapshot.ambientOcclusion;
+        frame.againstLight = m_snapshot.againstLight;
         frame.highlights = m_snapshot.highlights;
         frame.handles = m_snapshot.handles;
         frame.accent = m_snapshot.accent;
@@ -458,6 +459,14 @@ void Viewport3D::setOrthographic(bool orthographic) {
         m_camera.setOrthographic(orthographic);
         emit orthographicChanged();
         cameraMoved();
+    }
+}
+
+void Viewport3D::setAgainstLight(bool on) {
+    if (m_againstLight != on) {
+        m_againstLight = on;
+        emit againstLightChanged();
+        update();
     }
 }
 
@@ -1214,6 +1223,7 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
     snapshot.bedVisible = m_bedVisible;
     snapshot.snapGridStep = m_snapGridShown ? static_cast<float>(m_snapGridStep) : 0.0F;
     snapshot.ambientOcclusion = m_ambientOcclusion;
+    snapshot.againstLight = m_againstLight;
     snapshot.clip = m_clip;
     snapshot.caps = m_caps;
     snapshot.sceneVersion = m_sceneVersion;

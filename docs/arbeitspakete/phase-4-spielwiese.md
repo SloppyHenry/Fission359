@@ -92,7 +92,7 @@
 ---
 
 ### AP-4.6 Relief und Lithophanie
-**Status:** in Arbeit (Teile a und b gebaut; offen: c Vorschau „gegen Licht“, d Relief auf Flächen) · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (Teile a bis d gebaut; offen: Foto-Vergleich der Vorschau mit einem Druck) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.6.md](anleitungen/AP-4.6.md)
 
 **Umfang:**

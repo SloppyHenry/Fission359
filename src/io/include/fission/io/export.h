@@ -34,7 +34,7 @@ std::uint64_t stlFileSize(std::uint64_t triangles) noexcept;
 /// with "about".
 std::uint64_t estimate3mfSize(std::uint64_t triangles) noexcept;
 
-/// One body ready to be written: its mesh (from `GeometryKernel::tessellate` with
+/// One body ready to be written: its mesh (from `GeometryKernel::faceTriangles` with
 /// `exportTessellation`), the name and the colour the person gave it. Millimetres.
 struct MeshForExport {
     std::string name;

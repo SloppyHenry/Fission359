@@ -1347,6 +1347,30 @@
         <source>Choose one flat or round face, then the structure, its depth and its size in the panel.</source>
         <translation>Wähle eine ebene oder runde Fläche, dann rechts die Struktur, ihre Tiefe und ihre Größe.</translation>
     </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
+    </message>
+    <message>
+        <source>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</source>
+        <translation>Schau von vorn auf das Bild. Ist es zu dunkel, mach die größte Dicke kleiner.</translation>
+    </message>
+    <message>
+        <source>Relief on a face</source>
+        <translation>Relief auf Fläche</translation>
+    </message>
+    <message>
+        <source>Puts a picture on a flat face of a body, raised or sunk in, for example on a lid. The body becomes free-form then.</source>
+        <translation>Bringt ein Bild auf eine ebene Fläche eines Körpers, erhaben oder vertieft, zum Beispiel auf einen Deckel. Der Körper wird dabei frei geformt.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
+        <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -2139,6 +2163,34 @@
     <message>
         <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
         <translation>Gegen das Licht gehalten zeigt der Druck das Bild: Dunkle Stellen werden dick, helle dünn. Alles lässt sich danach in der rechten Spalte ändern.</translation>
+    </message>
+    <message>
+        <source>Raised</source>
+        <translation>Erhaben</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Vertieft</translation>
+    </message>
+    <message>
+        <source>Where the relief goes</source>
+        <translation>Wohin das Relief kommt</translation>
+    </message>
+    <message>
+        <source>On its own</source>
+        <translation>Für sich</translation>
+    </message>
+    <message>
+        <source>On the chosen face</source>
+        <translation>Auf die gewählte Fläche</translation>
+    </message>
+    <message>
+        <source>Raised or sunk in</source>
+        <translation>Erhaben oder vertieft</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
+        <translation>Helle Stellen stehen hervor, dunkle liegen tief. Das Relief folgt der Fläche, wenn der Körper sich ändert; was über ihren Rand ragt, wird abgeschnitten. Der Körper wird dabei frei geformt: Mach vorher, was exakte Kanten braucht, zum Beispiel Abrunden.</translation>
     </message>
 </context>
 <context>
@@ -4589,6 +4641,34 @@
         <translation>Struktur</translation>
     </message>
     <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Make a lithophane from a picture first.</source>
+        <translation>Mach zuerst eine Lithophanie aus einem Bild.</translation>
+    </message>
+    <message>
+        <source>A relief needs a flat face of a body that is not part of another body yet.</source>
+        <translation>Ein Relief braucht eine ebene Fläche eines Körpers, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the relief should go on, then choose “Relief on a face” again.</source>
+        <translation>Klick die ebene Fläche an, auf die das Relief soll, und wähl dann noch einmal „Relief auf Fläche“.</translation>
+    </message>
+    <message>
+        <source>Turned by</source>
+        <translation>Gedreht um</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Click a flat face first, then choose the picture.</source>
+        <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
+    </message>
+    <message>
         <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
         <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
     </message>
@@ -6040,6 +6120,14 @@
         <source>A structure needs a flat or an evenly round face. Choose such a face again.</source>
         <translation>Eine Struktur braucht eine ebene oder gleichmäßig runde Fläche. Wähle so eine Fläche neu.</translation>
     </message>
+    <message>
+        <source>A relief needs an exact flat face.</source>
+        <translation>Ein Relief braucht eine exakte ebene Fläche.</translation>
+    </message>
+    <message>
+        <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
+        <translation>Das Bild liegt neben der Fläche, deshalb ist nichts zu sehen. Setz „Quer“ und „Längs“ zurück auf 0 oder mach es größer.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -6800,6 +6888,14 @@
     <message>
         <source>Structure “%1”, %2 mm deep, size %3 mm</source>
         <translation>Struktur „%1“, %2 mm tief, Größe %3 mm</translation>
+    </message>
+    <message>
+        <source>Picture “%1” sunk into a face, %2 mm wide</source>
+        <translation>Bild „%1“ in eine Fläche vertieft, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Picture “%1” raised on a face, %2 mm wide</source>
+        <translation>Bild „%1“ erhaben auf einer Fläche, %2 mm breit</translation>
     </message>
 </context>
 <context>
@@ -7567,6 +7663,14 @@
     <message>
         <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
         <translation>Die Struktur geht nur nach innen, höchstens halb so tief, wie die Wand dick ist. Am Rand der Fläche läuft sie aus.</translation>
+    </message>
+    <message>
+        <source>Raised</source>
+        <translation>Erhaben</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Vertieft</translation>
     </message>
 </context>
 <context>
@@ -9134,6 +9238,14 @@
     <message>
         <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
         <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
     </message>
 </context>
 <context>

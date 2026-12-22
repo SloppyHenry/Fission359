@@ -13,11 +13,26 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <map>
 #include <memory>
+#include <numbers>
+#include <vector>
 
+#include "fission/analysis/orientation.h"
+#include "fission/analysis/printcheck.h"
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
+#include "fission/io/export.h"
+#include "fission/io/mesh_import.h"
 #include "fission/ui/document_model.h"
 #include "fission/ui/export_controller.h"
+
+#include <lib3mf_implicit.hpp>
 
 using fission::ui::DocumentModel;
 using fission::ui::ExportController;
@@ -58,6 +73,33 @@ struct Session {
         }
     }
 };
+
+using fission::geo::Point3d;
+
+// The largest value of `away` (the distance to the true surface) on 15 places of every triangle.
+template <typename Away>
+double worst(const std::vector<std::array<Point3d, 3>>& triangles, const Away& away) {
+    double most = 0.0;
+    for (const auto& [a, b, c] : triangles) {
+        for (int i = 0; i <= 4; ++i) {
+            for (int j = 0; i + j <= 4; ++j) {
+                const double u = i / 4.0;
+                const double v = j / 4.0;
+                const double w = 1.0 - u - v;
+                most = std::max(
+                    most, std::abs(away({a.x * w + b.x * u + c.x * v, a.y * w + b.y * u + c.y * v,
+                                         a.z * w + b.z * u + c.z * v})));
+            }
+        }
+    }
+    return most;
+}
+
+double areaOf(const std::array<Point3d, 3>& t) {
+    const Point3d u{t[1].x - t[0].x, t[1].y - t[0].y, t[1].z - t[0].z};
+    const Point3d v{t[2].x - t[0].x, t[2].y - t[0].y, t[2].z - t[0].z};
+    return 0.5 * std::hypot(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x);
+}
 
 } // namespace
 
@@ -184,6 +226,35 @@ TEST_CASE("estimate: triangles grow with quality, STL size is exact, same values
     CHECK(session.exporter.estimatedBytes() < 0);
 }
 
+TEST_CASE("estimate: a body with another shape is counted again", "[export][export-ui]") {
+    application();
+    Session session;
+    const auto run = [&] {
+        session.exporter.estimate(QStringLiteral("stl"), QStringLiteral("normal"), 0.01, 5.0, {});
+        QElapsedTimer clock;
+        clock.start();
+        while (session.exporter.estimating() && clock.elapsed() < 20000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        return session.exporter.estimatedTriangles();
+    };
+    REQUIRE(session.model.addShape(QStringLiteral("cylinder"), false) == 1);
+    session.model.setStepValue(1, QStringLiteral("radius"), QStringLiteral("2"));
+    session.model.waitForCalculation();
+    const double small = run();
+    CHECK(small > 0);
+    // Same bodies, same settings: nothing to count again.
+    session.exporter.estimate(QStringLiteral("stl"), QStringLiteral("normal"), 0.01, 5.0, {});
+    CHECK_FALSE(session.exporter.estimating());
+
+    // The same body, but larger: a round shape needs more triangles.
+    session.model.setStepValue(1, QStringLiteral("radius"), QStringLiteral("60"));
+    session.model.waitForCalculation();
+    const double large = run();
+    CHECK(large > small);
+    CHECK(session.exporter.estimatedBytes() == 84.0 + 50.0 * large);
+}
+
 TEST_CASE("a colour change at a height goes into the 3MF", "[export][ui][colour]") {
     application();
     Session session;
@@ -200,4 +271,213 @@ TEST_CASE("a colour change at a height goes into the 3MF", "[export][ui][colour]
     QFile written(file);
     REQUIRE(written.open(QIODevice::ReadOnly));
     CHECK(written.readAll().contains("Prusa_Slicer_custom_gcode_per_print_z.xml"));
+}
+
+TEST_CASE("the file of a ball keeps to the promised distance, and the card tells its size",
+          "[export][export-ui]") {
+    application();
+    Session session;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const int step = session.model.addShape(QStringLiteral("sphere"), false);
+    REQUIRE(step == 1);
+    session.model.setStepValue(step, QStringLiteral("radius"), QStringLiteral("20"));
+    session.model.waitForCalculation();
+    const QStringList only{session.model.bodyOfStep(step)};
+    const QString file = folder.filePath(QStringLiteral("ball.stl"));
+    REQUIRE(session.exporter.start(QStringLiteral("stl"), QStringLiteral("normal"), only,
+                                   QUrl::fromLocalFile(file), {}));
+    session.waitForAnswer();
+    REQUIRE(session.code == QString());
+
+    QFile written(file);
+    REQUIRE(written.open(QIODevice::ReadOnly));
+    const QByteArray bytes = written.readAll();
+    const auto meshes = fission::geo::mesh::makeMeshKernel();
+    const fission::io::MeshFile back = fission::io::importMeshFile(
+        {bytes.begin(), bytes.end()}, fission::io::MeshFormat::stl, *meshes);
+    REQUIRE(back.parts.size() == 1);
+    CHECK(back.repairs.closedGaps == 0);
+    const fission::geo::TriangleSoup& soup = back.parts.front().soup;
+    std::vector<std::array<Point3d, 3>> triangles;
+    for (std::size_t t = 0; t < soup.indices.size(); t += 3) {
+        triangles.push_back({soup.positions[soup.indices[t]], soup.positions[soup.indices[t + 1]],
+                             soup.positions[soup.indices[t + 2]]});
+    }
+    const fission::geo::Bounds round =
+        session.model.exportBodies(only).front().bounds(*session.kernel);
+    const Point3d middle{0.5 * (round.min.x + round.max.x), 0.5 * (round.min.y + round.max.y),
+                         0.5 * (round.min.z + round.max.z)};
+    CHECK(worst(triangles, [&](const Point3d& p) {
+              return std::hypot(p.x - middle.x, p.y - middle.y, p.z - middle.z) - 20.0;
+          }) <= 0.01 + 1e-5); // the file has single precision
+
+    session.exporter.estimate(QStringLiteral("stl"), QStringLiteral("normal"), 0.01, 5.0, only);
+    QElapsedTimer clock;
+    clock.start();
+    while (session.exporter.estimating() && clock.elapsed() < 20000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(session.exporter.estimatedBytes() == static_cast<double>(bytes.size()));
+}
+
+TEST_CASE("the faces of a rounded box keep their colours in the 3MF",
+          "[export][export-ui][colour]") {
+    application();
+    Session session;
+    for (const char* side : {"width", "depth", "height"}) {
+        session.model.setStepValue(0, QString::fromLatin1(side), QStringLiteral("60"));
+    }
+    session.model.waitForCalculation();
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString box = session.model.bodyOfStep(0);
+    QVariantList edges;
+    for (int i = 1; i <= 12; ++i) {
+        edges << i;
+    }
+    const QString body = session.model.blendEdges(box, edges, QStringLiteral("fillet"));
+    REQUIRE_FALSE(body.isEmpty());
+    session.model.setStepValue(1, QStringLiteral("radius"), QStringLiteral("20"));
+    session.model.waitForCalculation();
+    const auto bodies = session.model.exportBodies({body});
+    REQUIRE(bodies.size() == 1);
+
+    // On every flat face and every rounded edge a colour of its own; the corners stay as they are.
+    // `beyond`: which sides of the box a place is on; a rounded edge is on two of them.
+    const fission::geo::Bounds round = bodies.front().bounds(*session.kernel);
+    const Point3d middle{0.5 * (round.min.x + round.max.x), 0.5 * (round.min.y + round.max.y),
+                         0.5 * (round.min.z + round.max.z)};
+    const auto beyond = [&](const Point3d& p) {
+        const std::array<double, 3> d{p.x - middle.x, p.y - middle.y, p.z - middle.z};
+        std::array<int, 3> side{};
+        for (std::size_t i = 0; i < 3; ++i) {
+            side[i] = d[i] > 10.0 ? 1 : d[i] < -10.0 ? -1 : 0;
+        }
+        return side;
+    };
+    const auto sides = [](const std::array<int, 3>& side) {
+        return std::abs(side[0]) + std::abs(side[1]) + std::abs(side[2]);
+    };
+    const fission::geo::TriangleMesh shown = session.kernel->tessellate(bodies.front().solid, {});
+    std::map<std::array<int, 3>, int> colors; // place -> red value
+    std::uint32_t last = 0;
+    for (std::size_t t = 0; t < shown.faceIds.size(); ++t) {
+        if (shown.faceIds[t] == last) {
+            continue;
+        }
+        last = shown.faceIds[t];
+        Point3d p{};
+        for (std::size_t k = 0; k < 3; ++k) {
+            const auto& corner = shown.positions[shown.indices[3 * t + k]];
+            p = {p.x + corner.x / 3.0, p.y + corner.y / 3.0, p.z + corner.z / 3.0};
+        }
+        const auto place = beyond(p);
+        if (sides(place) > 2) {
+            continue;
+        }
+        const int red = 100 + 5 * static_cast<int>(colors.size());
+        REQUIRE(session.model.setFaceColor(
+            body, static_cast<int>(last),
+            QStringLiteral("#%1ff01").arg(red, 2, 16, QLatin1Char('0'))));
+        REQUIRE(colors.emplace(place, red).second);
+    }
+    REQUIRE(colors.size() == 18);
+
+    const QString file = folder.filePath(QStringLiteral("box.3mf"));
+    REQUIRE(session.exporter.start(QStringLiteral("3mf"), QStringLiteral("normal"), {body},
+                                   QUrl::fromLocalFile(file), {}));
+    session.waitForAnswer();
+    REQUIRE(session.code == QString());
+
+    const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+    const auto model = wrapper->CreateModel();
+    model->QueryReader("3mf")->ReadFromFile(file.toStdString());
+    const auto objects = model->GetMeshObjects();
+    REQUIRE(objects->Count() == 1);
+    REQUIRE(objects->MoveNext());
+    const auto object = objects->GetCurrentMeshObject();
+    std::vector<std::array<Point3d, 3>> triangles;
+    std::map<int, double> areas; // red value -> area in the file
+    int wrong = 0;
+    for (Lib3MF_uint32 i = 0; i < object->GetTriangleCount(); ++i) {
+        const Lib3MF::sTriangle triangle = object->GetTriangle(i);
+        std::array<Point3d, 3> at{};
+        for (std::size_t k = 0; k < 3; ++k) {
+            const Lib3MF::sPosition p = object->GetVertex(triangle.m_Indices[k]);
+            at[k] = {p.m_Coordinates[0], p.m_Coordinates[1], p.m_Coordinates[2]};
+        }
+        triangles.push_back(at);
+        Lib3MF::sTriangleProperties properties{};
+        object->GetTriangleProperties(i, properties);
+        const auto color = model->GetBaseMaterialGroupByID(properties.m_ResourceID)
+                               ->GetDisplayColor(properties.m_PropertyIDs[0]);
+        const auto place =
+            beyond({(at[0].x + at[1].x + at[2].x) / 3.0, (at[0].y + at[1].y + at[2].y) / 3.0,
+                    (at[0].z + at[1].z + at[2].z) / 3.0});
+        const auto expected = colors.find(place);
+        const bool own = color.m_Green == 255 && color.m_Blue == 1;
+        if (own != (expected != colors.end()) || (own && color.m_Red != expected->second)) {
+            ++wrong;
+        }
+        if (own) {
+            areas[color.m_Red] += areaOf(at);
+        }
+    }
+    CHECK(wrong == 0);
+    for (const auto& [place, red] : colors) { // every coloured face is there as a whole
+        const double area = sides(place) == 1 ? 20.0 * 20.0 : 0.5 * std::numbers::pi * 20.0 * 20.0;
+        CHECK(std::abs(areas[red] - area) < 0.5);
+    }
+    // The rounded corners are curved both ways: the file is as true there as anywhere.
+    CHECK(worst(triangles, [&](const Point3d& p) {
+              const std::array<double, 3> d{std::abs(p.x - middle.x) - 10.0,
+                                            std::abs(p.y - middle.y) - 10.0,
+                                            std::abs(p.z - middle.z) - 10.0};
+              return std::hypot(std::max(d[0], 0.0), std::max(d[1], 0.0), std::max(d[2], 0.0)) -
+                     20.0;
+          }) <= 0.01 + 1e-5);
+}
+
+// How long the triangles of an export take, and the checks on them. Not part of the normal run.
+TEST_CASE("export: times for large bodies", "[.time][export-ui]") {
+    using Clock = std::chrono::steady_clock;
+    using fission::io::ExportQuality;
+    const auto kernel = fission::geo::occt::makeKernel();
+    const auto ms = [](Clock::time_point from) {
+        return std::chrono::duration<double, std::milli>(Clock::now() - from).count();
+    };
+    for (const double radius : {20.0, 60.0, 100.0}) {
+        const fission::geo::Solid ball =
+            kernel->makePrimitive(fission::geo::SphereSpec{radius}, {}).solid;
+        for (const auto quality : {ExportQuality::normal, ExportQuality::fine}) {
+            const auto params = fission::io::exportTessellation(quality);
+            for (const bool close : {false, true}) {
+                auto start = Clock::now();
+                fission::geo::TriangleMesh mesh;
+                if (close) {
+                    const auto soup = kernel->faceTriangles(ball, params, mesh.faceIds);
+                    mesh.indices = soup.indices;
+                    for (const Point3d& p : soup.positions) {
+                        mesh.positions.push_back({static_cast<float>(p.x), static_cast<float>(p.y),
+                                                  static_cast<float>(p.z)});
+                    }
+                } else {
+                    mesh = kernel->tessellate(ball, params);
+                }
+                const double made = ms(start);
+                start = Clock::now();
+                const auto report = fission::analysis::checkPrintability(mesh, {});
+                const double checked = ms(start);
+                start = Clock::now();
+                const auto turned = fission::analysis::suggestOrientations(mesh, {});
+                std::printf("ball %3.0f %-6s %-9s %8zu triangles %6.0f ms, print check %6.0f ms "
+                            "(%zu findings), orientation %6.0f ms\n",
+                            radius, quality == ExportQuality::fine ? "fine" : "normal",
+                            close ? "true" : "displayed", mesh.triangleCount(), made, checked,
+                            report ? report->findings.size() : 0, ms(start));
+                CHECK(turned.has_value());
+            }
+        }
+    }
 }

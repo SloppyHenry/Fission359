@@ -1742,6 +1742,36 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("light")) {
+            // light:10,0,2,0.85,0.03 - where this point of the room (mm) is shown, so much of the
+            // light comes through, up to 0.03 (AP-4.6c: green of the picture, without the warm tone
+            // and the gamma of the screen); light:10,0,2,off - no light comes through there.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 900;
+            checkAfter(delay, viewport, model, [viewport, spec] {
+                const QPointF at = viewport->mapToScene(viewport->project(
+                    spec.value(0).toDouble(), spec.value(1).toDouble(), spec.value(2).toDouble()));
+                const QImage frame = viewport->window()->grabWindow();
+                const double ratio = double(frame.width()) / viewport->window()->width();
+                const QColor seen = frame.pixelColor((at * ratio).toPoint());
+                const double light = std::pow(seen.greenF(), 2.2) / 0.94;
+                // Light through is warm: more red than blue. Matte bodies are neutral.
+                const bool warm = seen.red() > seen.blue() + 3;
+                qInfo().noquote() << QStringLiteral("light at %1,%2: %3 (%4)")
+                                         .arg(spec.value(0), spec.value(1))
+                                         .arg(light)
+                                         .arg(seen.name());
+                const bool good = spec.value(3) == QLatin1String("off")
+                                      ? !warm
+                                      : warm && std::abs(light - spec.value(3).toDouble()) <=
+                                                    spec.value(4).toDouble();
+                if (!good) {
+                    qWarning().noquote() << QStringLiteral("expected light %1").arg(spec.value(3));
+                    g_simulationFailure = 12;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("samevolume")) {
             // samevolume:0,2,0.5 - these two free-form bodies (numbers of the list) are closed and
             // have the same volume, up to so many mm³; samevolume:0,=8000,0.5 - body 0 has 8000

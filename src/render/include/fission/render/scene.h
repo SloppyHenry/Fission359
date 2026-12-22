@@ -42,13 +42,16 @@ struct RenderBody {
     /// Not a part but a helper of the view (a hole, the red preview of a step that failed): left
     /// out of pictures for sharing.
     bool tool = false;
+    /// Made to be held against the light (AP-4.6): it glows when `Frame::againstLight` is on.
+    bool lithophane = false;
 
     /// The tessellation, or an empty one if there is none yet.
     const geo::TriangleMesh& geometry() const;
     bool operator==(const RenderBody& other) const {
         return id == other.id && meshVersion == other.meshVersion && color == other.color &&
                faceColors == other.faceColors && material == other.material &&
-               faceMaterials == other.faceMaterials && tool == other.tool;
+               faceMaterials == other.faceMaterials && tool == other.tool &&
+               lithophane == other.lithophane;
     }
 };
 

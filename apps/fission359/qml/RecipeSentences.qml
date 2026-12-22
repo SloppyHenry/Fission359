@@ -77,6 +77,11 @@ QtObject {
         }
         if (step.type === "heightmap" && v.length > 0) {
             const litho = step.texts.use === "lithophane"
+            if (step.onFace === true) {
+                return (step.texts.side === "engraved" ? qsTr("Picture “%1” sunk into a face, %2 mm wide")
+                                                       : qsTr("Picture “%1” raised on a face, %2 mm wide"))
+                    .arg(step.texts.asset).arg(len(v[0]))
+            }
             if (step.texts.shape === "cylinder") {
                 return (litho ? qsTr("Lithophane from “%1”, radius %2 mm") : qsTr("Relief from “%1”, radius %2 mm"))
                     .arg(step.texts.asset).arg(len(v[0]))

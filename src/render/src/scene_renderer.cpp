@@ -38,8 +38,10 @@ struct Params {
     float bodyOverride[4];
     float view[4];
     float clip[4]; // normal and offset of the cut plane; all 0: no cut
+    float glow[4]; // held against the light, see body.frag
+    float look[4]; // the way the camera looks
 };
-static_assert(sizeof(Params) == 64 * 3 + 16 * 13, "Params must match the std140 block");
+static_assert(sizeof(Params) == 64 * 3 + 16 * 15, "Params must match the std140 block");
 
 // The block of the ambient-occlusion shaders (fullscreen.vert, ssao.frag, aoblur.frag).
 struct AoParams {
@@ -132,7 +134,8 @@ MeshVertex meshVertex(float x, float y, float z, float nx, float ny, float nz) {
 }
 
 // The numbers body.frag knows the materials by.
-constexpr float kClearSolid = 6.0F; // clear filament on a solid body: glossy, not see-through
+constexpr float kClearSolid = 6.0F;      // clear filament on a solid body: glossy, not see-through
+constexpr float kLithophaneFlag = 16.0F; // added for a body that light can shine through
 float materialNumber(core::FilamentMaterial material) {
     switch (material) {
     case core::FilamentMaterial::silk:
@@ -181,8 +184,6 @@ std::vector<QPointF> roundedRectangle(const BedSpec& bed) {
 } // namespace
 
 SceneRenderer::SceneRenderer(QRhi* rhi) : m_rhi(rhi) {
-    const auto stages =
-        QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
     m_uniforms.reset(
         m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(Params)));
     m_uniforms->create();
@@ -210,25 +211,14 @@ SceneRenderer::SceneRenderer(QRhi* rhi) : m_rhi(rhi) {
     m_shadowTarget->setRenderPassDescriptor(m_shadowPass.get());
     m_shadowTarget->create();
 
-    m_srb.reset(m_rhi->newShaderResourceBindings());
-    m_srb->setBindings(
-        {QRhiShaderResourceBinding::uniformBuffer(0, stages, m_uniforms.get()),
-         QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage,
-                                                   m_shadowTexture.get(), m_sampler.get()),
-         QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::FragmentStage,
-                                                   m_aoWhite.get(), m_linearSampler.get())});
-    m_srb->create();
     m_clipUniforms.reset(
         m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(Params)));
     m_clipUniforms->create();
+    m_srb.reset(m_rhi->newShaderResourceBindings());
     m_clipSrb.reset(m_rhi->newShaderResourceBindings());
-    m_clipSrb->setBindings(
-        {QRhiShaderResourceBinding::uniformBuffer(0, stages, m_clipUniforms.get()),
-         QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage,
-                                                   m_shadowTexture.get(), m_sampler.get()),
-         QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::FragmentStage,
-                                                   m_aoWhite.get(), m_linearSampler.get())});
-    m_clipSrb->create();
+    bindImages();
+    const auto stages =
+        QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
     m_shadowSrb.reset(m_rhi->newShaderResourceBindings());
     m_shadowSrb->setBindings(
         {QRhiShaderResourceBinding::uniformBuffer(0, stages, m_shadowUniforms.get())});
@@ -248,6 +238,7 @@ SceneRenderer::SceneRenderer(QRhi* rhi) : m_rhi(rhi) {
     m_ssaoFragment = loadShader("ssao.frag");
     m_aoBlurFragment = loadShader("aoblur.frag");
     m_normalFragment = loadShader("normal.frag");
+    m_exitFragment = loadShader("exit.frag");
     m_pickVertex = loadShader("pick.vert");
     m_pickCornerVertex = loadShader("pickcorner.vert");
     m_pickFragment = loadShader("pick.frag");
@@ -467,7 +458,8 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
             known != m_gpuBodies.end() && known->second.meshVersion == body.meshVersion &&
             known->second.color == body.color && known->second.faceColors == body.faceColors &&
             known->second.material == body.material &&
-            known->second.faceMaterials == body.faceMaterials;
+            known->second.faceMaterials == body.faceMaterials &&
+            known->second.lithophane == body.lithophane;
         if (sameMesh && !edgeColorChanged) {
             gpu = std::move(known->second);
             m_gpuBodies.erase(known);
@@ -540,6 +532,11 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
                     }
                 }
             }
+            if (body.lithophane && solidColor) {
+                for (MeshVertex& vertex : vertices) {
+                    vertex.pattern[3] += kLithophaneFlag;
+                }
+            }
             for (const geo::EdgePolyline& edge : mesh.edges) {
                 for (std::size_t i = 0; i + 1 < edge.points.size(); ++i) {
                     const geo::Point3f& a = edge.points[i];
@@ -553,6 +550,7 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
             gpu.faceColors = body.faceColors;
             gpu.material = body.material;
             gpu.faceMaterials = body.faceMaterials;
+            gpu.lithophane = body.lithophane;
             gpu.mesh = body.mesh;
             gpu.slot = known != m_gpuBodies.end() && known->second.slot != 0 ? known->second.slot
                                                                              : takeSlot();
@@ -778,6 +776,14 @@ void SceneRenderer::writeUniforms(QRhiResourceUpdateBatch* updates, QRhiBuffer* 
     p.lightDir[0] = m_lightDirection.x();
     p.lightDir[1] = m_lightDirection.y();
     p.lightDir[2] = m_lightDirection.z();
+    const QVector3D look = -frame.view.row(2).toVector3D();
+    p.look[0] = look.x();
+    p.look[1] = look.y();
+    p.look[2] = look.z();
+    p.glow[0] = frame.againstLight ? 1.0F : 0.0F;
+    p.glow[1] = frame.projection(2, 2);
+    p.glow[2] = frame.projection(2, 3);
+    p.glow[3] = frame.projection(3, 3) > 0.5F ? 1.0F : 0.0F;
     setColor(p.bedColor, frame.palette.bed);
     setColor(p.gridColor, frame.palette.grid);
     setColor(p.gridMajor, frame.palette.gridMajor);
@@ -800,6 +806,81 @@ void SceneRenderer::writeUniforms(QRhiResourceUpdateBatch* updates, QRhiBuffer* 
         p.bodyOverride[3] = 1.0F;
     }
     updates->updateDynamicBuffer(buffer, 0, sizeof(Params), &p);
+}
+
+void SceneRenderer::bindImages() {
+    const auto stages =
+        QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
+    const auto fragment = QRhiShaderResourceBinding::FragmentStage;
+    QRhiTexture* occlusion = m_aoBlurTexture ? m_aoBlurTexture.get() : m_aoWhite.get();
+    QRhiTexture* exit = m_exitTexture ? m_exitTexture.get() : m_aoWhite.get();
+    const std::pair<QRhiShaderResourceBindings*, QRhiBuffer*> sets[] = {
+        {m_srb.get(), m_uniforms.get()}, {m_clipSrb.get(), m_clipUniforms.get()}};
+    for (const auto& [bindings, uniforms] : sets) {
+        bindings->setBindings(
+            {QRhiShaderResourceBinding::uniformBuffer(0, stages, uniforms),
+             QRhiShaderResourceBinding::sampledTexture(1, fragment, m_shadowTexture.get(),
+                                                       m_sampler.get()),
+             QRhiShaderResourceBinding::sampledTexture(2, fragment, occlusion,
+                                                       m_linearSampler.get()),
+             QRhiShaderResourceBinding::sampledTexture(3, fragment, exit, m_sampler.get())});
+        bindings->create();
+    }
+}
+
+bool SceneRenderer::ensureExitTarget(const QSize& size) {
+    if (size.isEmpty()) {
+        return false;
+    }
+    if (m_exitSize == size && m_exitTarget) {
+        return true;
+    }
+    if (!m_exitUniforms) {
+        m_exitUniforms.reset(
+            m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(Params)));
+        m_exitUniforms->create();
+        m_exitSrb.reset(m_rhi->newShaderResourceBindings());
+        m_exitSrb->setBindings({QRhiShaderResourceBinding::uniformBuffer(
+            0, QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage,
+            m_exitUniforms.get())});
+        m_exitSrb->create();
+    }
+    m_exitTarget.reset();
+    m_exitTexture.reset(m_rhi->newTexture(QRhiTexture::D32F, size, 1, QRhiTexture::RenderTarget));
+    m_exitTexture->create();
+    QRhiTextureRenderTargetDescription description;
+    description.setDepthTexture(m_exitTexture.get());
+    m_exitTarget.reset(m_rhi->newTextureRenderTarget(description));
+    if (!m_exitPass) {
+        m_exitPass.reset(m_exitTarget->newCompatibleRenderPassDescriptor());
+    }
+    m_exitTarget->setRenderPassDescriptor(m_exitPass.get());
+    m_exitTarget->create();
+    if (!m_exitPipeline) {
+        m_exitPipeline =
+            makePipeline(m_bodyVertex, m_exitFragment, false, false, false, true, m_exitPass.get(),
+                         1, m_exitSrb.get(), QRhiGraphicsPipeline::LessOrEqual, false);
+    }
+    m_exitSize = size;
+    bindImages();
+    return true;
+}
+
+void SceneRenderer::renderExitDepth(QRhiCommandBuffer* cb, const Frame& frame, const QSize& size) {
+    QRhiResourceUpdateBatch* updates = m_rhi->nextResourceUpdateBatch();
+    writeUniforms(updates, m_exitUniforms.get(),
+                  m_rhi->clipSpaceCorrMatrix() * frame.projection * frame.view, frame, size, false,
+                  true);
+    cb->beginPass(m_exitTarget.get(), QColor(0, 0, 0, 255), {1.0F, 0}, updates);
+    cb->setGraphicsPipeline(m_exitPipeline.get());
+    cb->setViewport({0, 0, float(size.width()), float(size.height())});
+    cb->setShaderResources(m_exitSrb.get());
+    for (const GpuBody* body : m_drawOrder) {
+        if (body->lithophane && !isGhost(*body)) {
+            drawBody(cb, *body, Part::whole);
+        }
+    }
+    cb->endPass();
 }
 
 bool SceneRenderer::ensureAmbientOcclusionTargets(const QSize& size) {
@@ -901,20 +982,7 @@ bool SceneRenderer::ensureAmbientOcclusionTargets(const QSize& size) {
         m_aoBlurPipeline = makeFullscreen(m_aoBlurFragment, m_aoBlurSrb.get());
     }
 
-    // The shaders of the main pass read the finished occlusion image.
-    m_srb->setBindings({QRhiShaderResourceBinding::uniformBuffer(0, stages, m_uniforms.get()),
-                        QRhiShaderResourceBinding::sampledTexture(
-                            1, fragment, m_shadowTexture.get(), m_sampler.get()),
-                        QRhiShaderResourceBinding::sampledTexture(
-                            2, fragment, m_aoBlurTexture.get(), m_linearSampler.get())});
-    m_srb->create();
-    m_clipSrb->setBindings(
-        {QRhiShaderResourceBinding::uniformBuffer(0, stages, m_clipUniforms.get()),
-         QRhiShaderResourceBinding::sampledTexture(1, fragment, m_shadowTexture.get(),
-                                                   m_sampler.get()),
-         QRhiShaderResourceBinding::sampledTexture(2, fragment, m_aoBlurTexture.get(),
-                                                   m_linearSampler.get())});
-    m_clipSrb->create();
+    bindImages(); // the main pass reads the finished occlusion image
     m_aoSize = size;
     return true;
 }
@@ -1021,6 +1089,14 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
     if (occlusion) {
         renderAmbientOcclusion(cb, frame, size);
     }
+    const bool glowing =
+        frame.againstLight && frame.displayMode != DisplayMode::wireframe &&
+        std::any_of(m_drawOrder.begin(), m_drawOrder.end(),
+                    [](const GpuBody* body) { return body->lithophane && !isGhost(*body); }) &&
+        ensureExitTarget(size);
+    if (glowing) {
+        renderExitDepth(cb, frame, size);
+    }
     QRhiResourceUpdateBatch* updates = m_rhi->nextResourceUpdateBatch();
     writeUniforms(updates, m_uniforms.get(),
                   m_rhi->clipSpaceCorrMatrix() * frame.projection * frame.view, frame, size,
@@ -1068,7 +1144,8 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
             if (isGhost(*body)) {
                 continue;
             }
-            const bool isClearHere = clearFilament && isClear(*body);
+            const bool isClearHere =
+                clearFilament && isClear(*body) && !(glowing && body->lithophane);
             drawBody(cb, *body, isClearHere ? Part::solid : Part::whole);
             if (isClearHere) {
                 clear.push_back(body);

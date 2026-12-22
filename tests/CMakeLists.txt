@@ -1035,6 +1035,41 @@ if(_fission_run_window_tests)
             --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_lithophane;clickitem:segment_curved;clickitem:pictureImport;wait:1500;expect:width,100;near:minThickness,0.8;near:maxThickness,3.2;near:pointSpacing,0.2;set:pointSpacing,1;near:pointSpacing,1;grab:width,-30,0,6;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41;clickitem:slider_contrast;key:Right;near:contrast,1.2;menu:undo;near:contrast,1.1;menu:undo;near:contrast,1;menu:undo;near:radius,40;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41")
   set_tests_properties(app_lithophane_from_picture PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # AP-4.6c: against the light, the three grey bands of a picture let 10 %, 30 % and 85 % of the light
+  # through (3.2, 2.0 and 0.8 mm), from the front and from the back. The switch is there only with a
+  # lithophane, and neither the recipe nor the thickness changes.
+  add_test(NAME app_lithophane_against_light
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-against-light.png" --language de --size 1280x800
+            --camera=0,89,200
+            --simulate "menu:selectall;menu:delete;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/bands.png;clickitem:segment_lithophane;clickitem:pictureImport;wait:4000;set:pointSpacing,0.5;near:width,100;recipe:heightmap;wait:8000;menu:selectnone;light:0,6,2,off;wait:1000;clickitem:againstLight;light:-31,6,3.2,0.10,0.02;light:0,6,2,0.292,0.03;light:31,6,0.8,0.85,0.04;recipe:heightmap;menu:bed;menu:view.bottom;wait:900;light:-31,6,0,0.10,0.02;light:5,6,0,0.292,0.03;light:31,6,0,0.85,0.04;clickitem:againstLight;light:31,6,0,off;clickitem:againstLight;menu:view.top;wait:900;light:31,6,0.8,0.85,0.04")
+  set_tests_properties(app_lithophane_against_light PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... the same with a lampshade: only the wall in front counts, not the far one behind it.
+  add_test(NAME app_lampshade_against_light
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-lampshade-light.png" --language en --size 1280x800
+            --camera=0,8,260
+            --simulate "menu:selectall;menu:delete;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_lithophane;clickitem:segment_cylinder;clickitem:pictureImport;wait:1500;set:pointSpacing,0.5;recipe:heightmap;menu:selectnone;clickitem:againstLight")
+  set_tests_properties(app_lampshade_against_light PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # AP-4.6d: a picture on the top of the box. The command starts without a face (it says what to do),
+  # then the card offers the face; the relief is pulled wider at its dot, moved and sunk in.
+  add_test(NAME app_face_relief
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-face-relief.png" --language de --size 1280x800
+            --camera=20,40,120
+            --simulate "menu:selectnone;menu:facerelief;expecthint:ebene Fläche;clickmm:0,0,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;clickitem:segment_face;clickitem:pictureImport;wait:1500;recipe:box,heightmap;near:u,0;near:maxThickness,1;value:width,14;near:width,14;value:u,2;near:u,2;clickitem:reliefSide_engraved;clickitem:reliefSide_raised;grab:maxThickness,0,-20;least:maxThickness,1.5")
+  set_tests_properties(app_face_relief PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and its card, with the face offered.
+  add_test(NAME app_face_relief_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-face-relief-card.png" --language de --size 1280x800
+            --camera=20,40,120
+            --simulate "menu:selectnone;menu:colorface;clickmm:0,0,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;clickitem:segment_face;clickitem:segment_engraved;wait:500;recipe:box")
+  set_tests_properties(app_face_relief_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # ... and the card with a relief chosen, before anything is imported (German, for its picture).
   add_test(NAME app_relief_card
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

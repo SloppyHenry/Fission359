@@ -144,6 +144,8 @@ public:
         bool transparentBackground = false;
         /// The axes and the rim of the plate; the view shows them even when the bed is hidden.
         bool axesVisible = true;
+        /// Lithophanes are shown as if a light shone through them from behind (AP-4.6c).
+        bool againstLight = false;
     };
 
     /// Creates buffers and loads the shaders. Needs a current RHI.
@@ -224,6 +226,11 @@ private:
     void uploadCaps(QRhiResourceUpdateBatch* updates);
     QShader m_capFragment;
     std::unique_ptr<QRhiGraphicsPipeline> m_capPipeline;
+    /// The images the shaders of the main pass read: whatever is there, else a white one.
+    void bindImages();
+    /// The depth where the line of sight leaves a lithophane; fills `m_exitTexture`.
+    void renderExitDepth(QRhiCommandBuffer* cb, const Frame& frame, const QSize& size);
+    bool ensureExitTarget(const QSize& size);
     /// Depth of the scene, then the occlusion from it, then the blur; fills `m_aoBlurTexture`.
     void renderAmbientOcclusion(QRhiCommandBuffer* cb, const Frame& frame, const QSize& size);
     bool ensureAmbientOcclusionTargets(const QSize& size);
@@ -243,6 +250,7 @@ private:
         std::map<std::uint32_t, QColor> faceColors;
         core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
         std::map<std::uint32_t, core::FilamentMaterial> faceMaterials;
+        bool lithophane = false;
         std::unique_ptr<QRhiBuffer> vertices;
         std::unique_ptr<QRhiBuffer> indices;
         std::unique_ptr<QRhiBuffer> lines;
@@ -327,6 +335,15 @@ private:
     std::unique_ptr<QRhiShaderResourceBindings> m_aoBlurSrb;
     std::unique_ptr<QRhiGraphicsPipeline> m_aoRawPipeline;
     std::unique_ptr<QRhiGraphicsPipeline> m_aoBlurPipeline;
+    // a lithophane against the light: the depth where the line of sight leaves it
+    QSize m_exitSize;
+    std::unique_ptr<QRhiTexture> m_exitTexture;
+    std::unique_ptr<QRhiTextureRenderTarget> m_exitTarget;
+    std::unique_ptr<QRhiRenderPassDescriptor> m_exitPass;
+    std::unique_ptr<QRhiBuffer> m_exitUniforms;
+    std::unique_ptr<QRhiShaderResourceBindings> m_exitSrb;
+    std::unique_ptr<QRhiGraphicsPipeline> m_exitPipeline;
+    QShader m_exitFragment;
     QShader m_fullscreenVertex, m_ssaoFragment, m_aoBlurFragment, m_normalFragment;
     std::unique_ptr<QRhiTexture> m_shadowTexture;
     std::unique_ptr<QRhiTextureRenderTarget> m_shadowTarget;

@@ -30,6 +30,8 @@ layout(std140, binding = 0) uniform Params {
     vec4 bodyOverride; // rgb, a = 1: draw every body in this colour
     vec4 view;       // x, y: size of the image in pixels, z: 1 if ambient occlusion is on
     vec4 clip;       // xyz: normal of the cut plane, w: offset; what lies beyond (dot(n, p) > w) is cut away. All 0: off
+    vec4 glow;       // held against the light, see body.frag
+    vec4 look;       // xyz: the way the camera looks
 } u;
 
 out gl_PerVertex {

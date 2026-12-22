@@ -542,6 +542,24 @@ std::vector<std::uint8_t> pictureForRelief(const std::vector<std::uint8_t>& file
 } // namespace
 
 bool ImportController::importRelief(const QString& use, const QString& shape, double size) {
+    return makeRelief(
+        [this, use, shape, size](const QString& file, std::vector<std::uint8_t> picture) {
+            return m_model->addPictureRelief(file, std::move(picture), use, shape, size);
+        });
+}
+
+bool ImportController::importFaceRelief(const QString& bodyId, int face, const QString& side,
+                                        double width) {
+    // Named now: the number of a face may be another one when the picture is ready.
+    const auto where = m_model->reliefFace(bodyId, face);
+    return where && makeRelief([this, where = *where, side,
+                                width](const QString& file, std::vector<std::uint8_t> picture) {
+               return m_model->addFaceRelief(file, std::move(picture), where, side, width);
+           });
+}
+
+bool ImportController::makeRelief(
+    std::function<QString(const QString&, std::vector<std::uint8_t>)> add) {
     if (m_importing || m_gray.pixels.empty() || m_svgBytes.empty()) {
         return false;
     }
@@ -550,18 +568,15 @@ bool ImportController::importRelief(const QString& use, const QString& shape, do
     cancelSvg();
     m_importing = true;
     emit importingChanged();
-    m_pool.start([this, name, use, shape, size, file = std::move(file)] {
+    m_pool.start([this, name, add = std::move(add), file = std::move(file)] {
         bool rewritten = false;
         std::vector<std::uint8_t> picture = pictureForRelief(file, rewritten);
         const QString kept =
             rewritten ? QFileInfo(name).completeBaseName() + QStringLiteral(".png") : name;
         QMetaObject::invokeMethod(
             this,
-            [this, name, kept, use, shape, size, picture = std::move(picture)]() mutable {
-                const QString body =
-                    picture.empty()
-                        ? QString()
-                        : m_model->addPictureRelief(kept, std::move(picture), use, shape, size);
+            [this, name, kept, add, picture = std::move(picture)]() mutable {
+                const QString body = picture.empty() ? QString() : add(kept, std::move(picture));
                 m_importing = false;
                 emit importingChanged();
                 if (body.isEmpty()) {

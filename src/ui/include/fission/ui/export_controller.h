@@ -13,8 +13,11 @@
 
 #include <atomic>
 #include <memory>
+#include <utility>
+#include <vector>
 
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
 
 namespace fission::ui {
 
@@ -121,6 +124,9 @@ private:
     double m_estimatedBytes = -1.0;
     bool m_estimateExact = false;
     QString m_estimateKey; ///< values of the last finished estimate
+    /// The shapes it counted, in the same order. Kept, so that another shape can never have the
+    /// address of one of them.
+    std::vector<std::pair<geo::Solid, geo::MeshBody>> m_estimatedShapes;
 };
 
 } // namespace fission::ui

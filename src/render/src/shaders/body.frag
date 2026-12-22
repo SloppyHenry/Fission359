@@ -27,10 +27,13 @@ layout(std140, binding = 0) uniform Params {
     vec4 bodyOverride; // rgb, a = 1: draw every body in this colour
     vec4 view;       // x, y: size of the image in pixels, z: 1 if ambient occlusion is on
     vec4 clip;       // xyz: normal of the cut plane, w: offset; what lies beyond (dot(n, p) > w) is cut away. All 0: off
+    vec4 glow;       // held against the light, see body.frag
+    vec4 look;       // xyz: the way the camera looks
 } u;
 
 layout(binding = 1) uniform sampler2D shadowMap;
 layout(binding = 2) uniform sampler2D aoMap;
+layout(binding = 3) uniform sampler2D exitMap; // depth where the line of sight leaves a lithophane
 
 // Ambient occlusion at this pixel: 1 = open, smaller = in a corner. Same image orientation
 // rule as the shadow map: y is flipped where textures run downwards.
@@ -119,6 +122,30 @@ vec3 wood(vec3 base, vec3 p) {
     return base * (1.0 - 0.33 * late) * (0.9 + 0.16 * fibre);
 }
 
+// --- a lithophane held against the light (AP-4.6c) ---
+// u.glow: x = 1 when it is on; y, z: the numbers of the projection that turn a depth into a
+// distance along the view; w = 1 for a parallel projection.
+float distanceOf(float depth) {
+    float ndc = 2.0 * depth - 1.0;
+    return u.glow.w > 0.5 ? (u.glow.z - ndc) / u.glow.y : u.glow.z / (ndc + u.glow.y);
+}
+
+// The part of the light behind the body that comes through here: 1.735 exp(-0.892 d) for white
+// PLA, which is 85 % at 0.8 mm and 10 % at 3.2 mm. d is the material along the line of sight, up
+// to where it first leaves the body.
+float lightThrough() {
+    vec2 uv = gl_FragCoord.xy / u.view.xy; // the depth image has the rows of this one
+    float depth = texture(exitMap, uv).r;
+    if (depth >= 1.0) {
+        return 0.0; // the very rim: seen edge on
+    }
+    vec3 fromEye = vWorld - u.eye.xyz;
+    float here = dot(fromEye, u.look.xyz);
+    float slant = u.glow.w > 0.5 ? 1.0 : length(fromEye) / here;
+    float thickness = max(distanceOf(depth) - here, 0.0) * slant;
+    return min(1.734797 * exp(-0.891694 * thickness), 1.0);
+}
+
 void main() {
     if (dot(u.clip.xyz, vWorld) > u.clip.w) {
         discard;
@@ -129,13 +156,22 @@ void main() {
     if (seenFromBehind) {
         n = -n; // two-sided: a face is lit from the side the viewer sees
     }
+    // 16 is added to the number of the material of a lithophane.
+    bool lithophane = vPattern.w > 15.5;
+    if (lithophane && u.glow.x > 0.5 && !seenFromBehind) {
+        // Warm light in the tone of the filament, in the brightness of the screen (gamma 2.2).
+        vec3 tone = vColor.rgb / max(max(vColor.r, max(vColor.g, vColor.b)), 0.01);
+        vec3 through = lightThrough() * vec3(1.0, 0.94, 0.84);
+        fragColor = vec4(pow(through, vec3(1.0 / 2.2)) * tone, 1.0);
+        return;
+    }
     float lit = lightAmount(n);
     float diffuse = max(dot(n, u.lightDir.xyz), 0.0) * lit;
     float fill = max(dot(n, viewDir), 0.0);
     float ambient = 0.46 + 0.14 * n.z;
     vec3 base = u.bodyOverride.a > 0.5 ? u.bodyOverride.rgb : vColor.rgb;
     // One neutral colour for all bodies also means no materials.
-    int material = u.bodyOverride.a > 0.5 ? 0 : int(vPattern.w + 0.5);
+    int material = u.bodyOverride.a > 0.5 ? 0 : int(vPattern.w + 0.5) - (lithophane ? 16 : 0);
     if (material == 4) {
         base = marble(base, vPattern.xyz);
     } else if (material == 5) {

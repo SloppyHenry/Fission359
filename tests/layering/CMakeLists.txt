@@ -23,3 +23,9 @@ add_test(NAME layering_rejects_qt_in_core
           -DTARGET=fission_layering_violation_qt_in_core
           "-DEXPECT_REGEX=QString"
           -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_build_failure.cmake")
+
+# Both start ninja in the same build folder. At its start ninja may write its log of dependencies
+# anew (it deletes and renames the file); a second one that opens it just then fails with "opening
+# deps log: No such file or directory". So one after the other.
+set_tests_properties(layering_control_builds layering_rejects_qt_in_core
+  PROPERTIES RESOURCE_LOCK fission_build_folder)

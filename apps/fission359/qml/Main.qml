@@ -58,6 +58,8 @@ Window {
     readonly property bool sidebarsShown: !focusMode && !veryNarrow
     // Column widths (pflege P24): dragged widths come from the settings (0 = standard width) and
     // never take more than a third of the window, so the 3D view stays usable.
+    // Lithophanes are shown with light behind them (AP-4.6c); a matter of the view only.
+    property bool heldAgainstLight: false
     readonly property bool rightOpen: Preferences.rightPanelOpen
     readonly property int stripWidth: 28
     function columnWidth(chosen, standard, low) {
@@ -158,6 +160,7 @@ Window {
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
             { id: "softshadows", text: qsTr("Soft shadows"), checked: viewport.ambientOcclusion },
+            { id: "againstlight", text: qsTr("Against the light"), checked: viewport.againstLight, enabled: DocumentModel.hasLithophane },
             { id: "snapgrid", text: qsTr("Grid while dragging"), checked: viewport.snapGridShown },
             { id: "rightpanel", text: qsTr("Show right column"), shortcut: isMac ? "⌥⌘P" : qsTr("Ctrl+Alt+P"), checked: root.rightOpen },
             { id: "focus", text: qsTr("Focus"), shortcut: isMac ? "⇧F" : qsTr("Shift+F"), checked: root.focusMode },
@@ -513,6 +516,9 @@ Window {
         case "variants":
             if (DocumentModel.variants.length < 2) { return qsTr("Add a variant first (+ Variant in the table of named measures).") }
             break
+        case "lithophane":
+            if (!DocumentModel.hasLithophane) { return qsTr("Make a lithophane from a picture first.") }
+            break
         case "faces":
             if (!facesChosen) { return qsTr("Choose one or more faces first.") }
             break
@@ -702,7 +708,8 @@ Window {
         case "saveas": shell.askSaveAs(); break
         case "import": shell.askImport(); break
         case "relief":
-        case "lithophane": shell.askPicture(id); break
+        case "lithophane": shell.askPicture(id, false); break
+        case "facerelief": faceReliefChosen(); break
         case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
         case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
         case "shareimage":
@@ -786,6 +793,9 @@ Window {
         case "softshadows":
             viewport.ambientOcclusion = !viewport.ambientOcclusion
             Preferences.softShadows = viewport.ambientOcclusion
+            break
+        case "againstlight":
+            root.heldAgainstLight = !root.heldAgainstLight
             break
         case "snapgrid":
             viewport.snapGridShown = !viewport.snapGridShown
@@ -1372,6 +1382,20 @@ Window {
         showHint(qsTr("Hole drilled into the middle of the face. Type the diameter, the depth and the place in the panel."))
     }
 
+    // A picture as a relief on the chosen flat face (AP-4.6d): the card asks for the rest.
+    function faceReliefChosen() {
+        const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
+        root.flyout = ""
+        if (item === undefined) {
+            Selection.filter = "face"
+            showHint(qsTr("Click the flat face the relief should go on, then choose “Relief on a face” again."))
+        } else if (!DocumentModel.reliefRoom(item.body, item.number).ok) {
+            showHint(qsTr("A relief needs a flat face of a body that is not part of another body yet."))
+        } else {
+            shell.askPicture("relief", true)
+        }
+    }
+
     // Cuts a real thread into the chosen round face: a pin becomes a bolt, a hole a nut.
     function cutThreadChosen() {
         const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
@@ -1401,6 +1425,10 @@ Window {
               .filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
               .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
                            icon: c.icon, reason: root.commandReason(c) })) },
+        { id: "picture", heading: qsTr("Picture"), note: qsTr("Click a flat face first, then choose the picture."),
+          tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: qsTr("Relief"), tip: c.tip,
+                           icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
         decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
         { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
           tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
@@ -1926,10 +1954,12 @@ Window {
 
     // What the next picture becomes (the card that opens then can change it).
     property string pictureUse: "outline"
+    property bool pictureOnFace: false
 
     // "Relief from picture…" and "Lithophane from picture…" (AP-4.6): only pictures are offered.
-    function askPicture(use) {
+    function askPicture(use, onFace) {
         shell.pictureUse = use
+        shell.pictureOnFace = onFace
         if (Platform.browser) {
             BrowserFiles.pick(".png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -1939,6 +1969,7 @@ Window {
 
     function askImport() {
         shell.pictureUse = "outline"
+        shell.pictureOnFace = false
         if (Platform.browser) {
             BrowserFiles.pick(".step,.stp,.iges,.igs,.stl,.obj,.3mf,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -2044,6 +2075,7 @@ Window {
         keys: ["text/uri-list"]
         onDropped: drop => {
             shell.pictureUse = "outline"
+            shell.pictureOnFace = false
             for (let i = 0; i < drop.urls.length; ++i) {
                 const url = drop.urls[i]
                 if (url.toString().toLowerCase().endsWith(".fission")) {
@@ -2353,19 +2385,34 @@ Window {
             visible = false
             Importer.importRelief(use, shape, size)
         }
+        room: {
+            const item = visible && Selection.singleFaceChosen ? Selection.items[0] : undefined
+            DocumentModel.bodies // again when the body changed
+            return item !== undefined ? DocumentModel.reliefRoom(item.body, item.number) : { ok: false }
+        }
+        onFaceReliefRequested: (side, size) => {
+            const place = room // it is only known while the card is open
+            visible = false
+            if (!Importer.importFaceRelief(place.body, place.face, side, size)) {
+                root.showHint(qsTr("A relief needs a flat face of a body that is not part of another body yet."))
+            }
+        }
     }
 
     Connections {
         target: Importer
 
         function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
-            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse)
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse, shell.pictureOnFace)
             imageImportCard.visible = true
         }
 
         // The new relief is chosen: its values stand in the right column, its width at the handle.
         function onFinished(code, fileName, bodies, notes) {
             if (code === "" && notes.relief) {
+                if (Selection.filter === "face") {
+                    Selection.filter = "all" // a face was asked for; now the body is chosen
+                }
                 root.tool = "size"
                 Selection.chooseBodies([notes.body])
             }
@@ -2682,6 +2729,7 @@ Window {
                 bedVisible: root.bedVisible
                 orthographic: root.orthographic
                 displayMode: root.display
+                againstLight: root.heldAgainstLight && DocumentModel.hasLithophane
                 viewCenter: Theme.view
                 viewEdge: Theme.view2
                 bedColor: Theme.bed
@@ -2973,6 +3021,9 @@ Window {
                 anchors.fill: parent
                 orthographic: root.orthographic
                 display: root.display
+                lithophane: DocumentModel.hasLithophane
+                againstLight: viewport.againstLight
+                onAgainstLightToggled: root.run("againstlight")
                 tool: root.tool
                 focusMode: root.focusMode
                 mouseStyle: root.mouseStyle
@@ -3340,7 +3391,9 @@ Window {
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
         case "minThickness": return qsTr("Thinnest")
-        case "maxThickness": return qsTr("Thickest")
+        case "maxThickness":
+            return root.chosenStepData && root.chosenStepData.texts && root.chosenStepData.texts.side === "engraved"
+                ? qsTr("Depth") : qsTr("Thickest")
         case "frameWidth": return qsTr("Frame width")
         case "contrast": return qsTr("Contrast")
         case "gamma": return qsTr("Middle tones")
@@ -3408,6 +3461,7 @@ Window {
         case "diameter": return qsTr("Diameter")
         case "u": return qsTr("Across")
         case "v": return qsTr("Along")
+        case "turn": return qsTr("Turned by")
         default: return name
         }
     }

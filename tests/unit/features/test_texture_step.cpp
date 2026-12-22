@@ -166,6 +166,45 @@ TEST_CASE("texture step: the outside of a pin and the wall of a hole", "[feature
     CHECK(report.volume < before - 10.0); // deeper into the material: the hole gets wider
 }
 
+TEST_CASE("texture step: on a body with rounded edges", "[features][texture]") {
+    // The rounded rim of a cylinder gets more triangles than the display has.
+    for (const bool box : {true, false}) {
+        CAPTURE(box);
+        World world;
+        const BodyId sharp =
+            box ? world.add("box", {{"width", "30"}, {"depth", "30"}, {"height", "20"}})
+                : world.add("cylinder", {{"radius", "30"}, {"height", "50"}});
+        const RecomputeResult now = world.run();
+        const BodyResult& made = now.bodies.at(sharp);
+        const BodyLooks looks = describeBody(made.faces, world.kernel->signatures(made.solid));
+        FeatureDraft draft = defaultDraft(*world.registry.find("fillet"));
+        draft.inputs = {sharp};
+        draft.params.at("radius").expression = "2";
+        for (const NamedLook& edge : looks.edges) {
+            draft.refs["edges"].push_back(
+                *makeRef(looks, ElementKind::edge, edge.id,
+                         placementOf(world.document, world.registry, now.features, edge.name)));
+        }
+        const FeatureId fillet = *world.document.addFeature(std::move(draft));
+        const BodyId round = world.document.findFeature(fillet)->outputs.front();
+        const RecomputeResult rounded = world.run();
+        REQUIRE(rounded.state(fillet)->status == FeatureStatus::ok);
+
+        const FeatureId step = world.texture(round, box ? "/box/top" : "/cylinder/top", "hammered");
+        const geo::MeshBody body = world.mesh(world.run(), step);
+        CHECK(world.meshes->report(body).manifold);
+        CHECK_FALSE(geo::cutsItself(world.meshes->triangles(body)));
+        const double before = world.meshes
+                                  ->report(geo::meshOfSolid(*world.kernel, *world.meshes,
+                                                            rounded.bodies.at(round).solid))
+                                  .volume;
+        const double top = box ? 26.0 * 26.0 : std::numbers::pi * 28.0 * 28.0;
+        const double gone = before - world.meshes->report(body).volume;
+        CHECK(gone > 0.0);
+        CHECK(gone < 0.6 * top);
+    }
+}
+
 TEST_CASE("texture step: the same numbers make the same body", "[features][texture]") {
     World world;
     const BodyId box = world.add("box");

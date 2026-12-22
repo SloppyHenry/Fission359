@@ -12,6 +12,9 @@ Item {
 
     property bool orthographic: false
     property string display: "color"       // wire | solid | color
+    property bool lithophane: false        // there is one: it can be held against the light
+    property bool againstLight: false
+    signal againstLightToggled
     property string tool: "move"
     property real cameraYaw: 0
     property real cameraPitch: 0
@@ -82,6 +85,8 @@ Item {
         Qt.rect(displayBar.x, displayBar.y, displayBar.width, displayBar.height),
         Qt.rect(filterBar.x, filterBar.y, filterBar.width, filterBar.height),
         Qt.rect(palette.x, palette.y, palette.width, palette.height),
+        lightBar.visible ? Qt.rect(lightBar.x, lightBar.y, lightBar.width, lightBar.height)
+                         : Qt.rect(0, 0, 0, 0),
         shapeFlyout.visible ? Qt.rect(shapeFlyout.x, shapeFlyout.y, shapeFlyout.width, shapeFlyout.height)
                             : Qt.rect(0, 0, 0, 0),
         Qt.rect(cubeColumn.x, cubeColumn.y, cubeColumn.width, cubeColumn.height),
@@ -325,6 +330,70 @@ Item {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // --- a lithophane against the light (second row, only when there is one; AP-4.6c) ------------
+    Float {
+        id: lightBar
+
+        visible: root.lithophane && !root.sketchActive && root.flyout === ""
+        x: palette.x + palette.width + 8
+        y: 60
+        width: lightButton.implicitWidth + 6
+        height: 38
+
+        AbstractButton {
+            id: lightButton
+
+            objectName: "againstLight"
+            x: 3
+            y: 4
+            implicitHeight: 30
+            implicitWidth: lightRow.implicitWidth + leftPadding + rightPadding
+            horizontalPadding: 10
+            hoverEnabled: true
+            Accessible.name: qsTr("Against the light")
+            Accessible.checkable: true
+            Accessible.checked: root.againstLight
+            onClicked: root.againstLightToggled()
+
+            contentItem: Row {
+                id: lightRow
+
+                spacing: 7
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "sun"
+                    size: 14
+                    color: root.againstLight || lightButton.hovered ? Theme.fg : Theme.fg3
+                }
+
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Against the light")
+                    font.pixelSize: Theme.fontSizeSmallPlus
+                    font.weight: root.againstLight ? Font.DemiBold : Font.Normal
+                    color: root.againstLight || lightButton.hovered ? Theme.fg : Theme.fg3
+                    elide: Text.ElideNone
+                }
+            }
+
+            background: Rectangle {
+                radius: Theme.radius
+                color: root.againstLight ? Theme.field2 : "transparent"
+
+                Focusring {
+                    visible: lightButton.visualFocus
+                }
+            }
+
+            TooltipCard {
+                visible: lightButton.hovered
+                title: qsTr("Against the light")
+                sentence: qsTr("Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.")
             }
         }
     }
