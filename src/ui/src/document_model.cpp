@@ -687,6 +687,23 @@ DocumentModel::ExportBody::triangles(const geo::GeometryKernel& kernel,
     return meshKernel->tessellate(mesh);
 }
 
+geo::TriangleMesh
+DocumentModel::ExportBody::exportTriangles(const geo::GeometryKernel& kernel,
+                                           const geo::TessellationParams& params) const {
+    if (isFree()) {
+        return triangles(kernel, params);
+    }
+    geo::TriangleMesh made;
+    geo::TriangleSoup soup = kernel.faceTriangles(solid, params, made.faceIds);
+    made.positions.reserve(soup.positions.size());
+    for (const geo::Point3d& p : soup.positions) {
+        made.positions.push_back(
+            {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z)});
+    }
+    made.indices = std::move(soup.indices);
+    return made;
+}
+
 geo::Bounds DocumentModel::ExportBody::bounds(const geo::GeometryKernel& kernel) const {
     if (!isFree()) {
         return kernel.exactBounds(solid);

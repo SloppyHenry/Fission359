@@ -7,6 +7,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "fission/geo/error.h"
@@ -736,24 +737,26 @@ public:
 
     /// The triangles of a body in full precision, to calculate with (`tessellate` rounds to float
     /// for the screen: faces that lie on each other would come apart). Points on shared edges
-    /// are listed once per face and coincide. The default takes them from `tessellate`.
+    /// are listed once per face and coincide.
     virtual TriangleSoup triangles(const Solid& solid, const TessellationParams& params) const {
-        const TriangleMesh mesh = tessellate(solid, params);
+        std::vector<std::uint32_t> faces;
+        return faceTriangles(solid, params, faces);
+    }
+
+    /// Like `triangles`, and tells the 1-based face number of every triangle in `faces`; both come
+    /// from one pass, so they always fit together. Not the triangles of `tessellate`: a kernel may
+    /// divide more finely here. The default takes them from there.
+    virtual TriangleSoup faceTriangles(const Solid& solid, const TessellationParams& params,
+                                       std::vector<std::uint32_t>& faces) const {
+        TriangleMesh mesh = tessellate(solid, params);
         TriangleSoup soup;
         soup.positions.reserve(mesh.positions.size());
         for (const Point3f& p : mesh.positions) {
             soup.positions.push_back({p.x, p.y, p.z});
         }
-        soup.indices = mesh.indices;
+        soup.indices = std::move(mesh.indices);
+        faces = std::move(mesh.faceIds);
         return soup;
-    }
-
-    /// Like `triangles`, and tells the 1-based face number of every triangle in `faces`. The
-    /// default takes both from `tessellate`.
-    virtual TriangleSoup faceTriangles(const Solid& solid, const TessellationParams& params,
-                                       std::vector<std::uint32_t>& faces) const {
-        faces = tessellate(solid, params).faceIds;
-        return triangles(solid, params);
     }
 
     /// What every face and edge of a body looks like (ADR-0003, the base of persistent

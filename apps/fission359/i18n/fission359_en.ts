@@ -4546,6 +4546,14 @@
         <source>Turned by</source>
         <translation>Turned by</translation>
     </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Click a flat face first, then choose the picture.</source>
+        <translation>Click a flat face first, then choose the picture.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>

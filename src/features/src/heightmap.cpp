@@ -293,12 +293,8 @@ public:
     static geo::TriangleSoup trianglesOfFace(const geo::GeometryKernel& kernel,
                                              const geo::Solid& solid, std::uint32_t faceId) {
         const geo::TessellationParams fine;
-        const std::vector<std::uint32_t> faceIds = kernel.tessellate(solid, fine).faceIds;
-        const geo::TriangleSoup all = kernel.triangles(solid, fine);
-        if (all.indices.size() != 3 * faceIds.size()) {
-            throw geo::GeometryError(geo::GeometryErrorCode::kernelFailure,
-                                     "heightmap: the triangles of the face are not known");
-        }
+        std::vector<std::uint32_t> faceIds;
+        const geo::TriangleSoup all = kernel.faceTriangles(solid, fine, faceIds);
         geo::TriangleSoup face;
         std::map<std::uint32_t, std::uint32_t> known;
         for (std::size_t i = 0; i < all.indices.size(); ++i) {

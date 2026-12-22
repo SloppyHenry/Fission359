@@ -648,6 +648,37 @@ TEST_CASE("face relief: what sticks out past the rim or over a hole is cut off",
     CHECK(beside.state(result).issue->subject == "reliefOffFace");
 }
 
+TEST_CASE("face relief: on the top of a body with rounded edges", "[features][heightmap]") {
+    // The rounded rim of a cylinder gets more triangles than the display has.
+    for (const char* type : {"box", "cylinder"}) {
+        CAPTURE(type);
+        const bool box = std::string(type) == "box";
+        FaceWorld world({{"width", "60"}, {"depth", "60"}, {"height", "50"}});
+        const FeatureId base =
+            box ? world.base : world.step(type, {{"radius", "30"}, {"height", "50"}}, {}, {});
+        const RecomputeResult now = world.calculate();
+        const BodyResult& body = now.bodies.at(world.find(base).outputs.at(0));
+        const BodyLooks looks = describeBody(body.faces, world.kernel->signatures(body.solid));
+        FeatureDraft draft = defaultDraft(*world.registry.find("fillet"));
+        draft.inputs = {world.find(base).outputs.at(0)};
+        draft.params.at("radius").expression = "2";
+        for (const NamedLook& edge : looks.edges) {
+            draft.refs["edges"].push_back(*makeRef(
+                looks, ElementKind::edge, edge.id,
+                placementOf(world.history.document(), world.registry, now.features, edge.name)));
+        }
+        REQUIRE_FALSE(draft.refs["edges"].empty());
+        const FeatureId round = *world.history.addFeature(std::move(draft));
+        const RecomputeResult rounded = world.calculate();
+        REQUIRE(rounded.state(round)->status == FeatureStatus::ok);
+        const double before =
+            world.kernel->measure(rounded.bodies.at(world.find(round).outputs.at(0)).solid).volume;
+
+        world.put(plain(255, 40, 20), {}, "raised", round, world.faceTowards(round, {0, 0, 1}));
+        CHECK(world.made().volume == Approx(before + 200.0).epsilon(5e-4));
+    }
+}
+
 TEST_CASE("face relief: it follows the face, and a face that is gone needs help",
           "[features][heightmap]") {
     FaceWorld world;

@@ -178,10 +178,15 @@ public:
         std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
 
         bool isFree() const noexcept { return !mesh.empty(); }
-        /// The triangles of the body: an exact one as fine as `params` says, a free-form one as it
-        /// is. Throws `GeometryError`. May run on any thread.
+        /// The triangles of the body, with face numbers: an exact one as fine as `params` says, a
+        /// free-form one as it is. Throws `GeometryError`. May run on any thread. Good enough to
+        /// look at and to check; between its corners a ball lies deeper than `params` says.
         geo::TriangleMesh triangles(const geo::GeometryKernel& kernel,
                                     const geo::TessellationParams& params) const;
+        /// The same for a file: `params` is kept everywhere on the surface (rule 12). Without
+        /// normals, edges and corners.
+        geo::TriangleMesh exportTriangles(const geo::GeometryKernel& kernel,
+                                          const geo::TessellationParams& params) const;
         /// The exact box round the body. Throws `GeometryError`.
         geo::Bounds bounds(const geo::GeometryKernel& kernel) const;
     };

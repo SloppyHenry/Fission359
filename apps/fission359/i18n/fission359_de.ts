@@ -4546,6 +4546,14 @@
         <source>Turned by</source>
         <translation>Gedreht um</translation>
     </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Click a flat face first, then choose the picture.</source>
+        <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
