@@ -299,8 +299,6 @@ public:
     Q_INVOKABLE void lightUpBodies(const QStringList& bodyIds);
     /// Asks what can be seen inside a rectangle (item pixels); the answer comes as `regionPicked`.
     void requestRegionPick(const QRectF& area, bool extend);
-    /// A pick has been asked for and its answer is not here yet (it comes with a drawn frame).
-    bool picking() const { return !m_pickQueue.empty() || m_picksInFlight.load() > 0; }
 
     // --- pictures for sharing (AP-5.5) ---
     /// Pictures that are drawn beside the screen, one per frame of the view.

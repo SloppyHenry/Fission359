@@ -135,9 +135,7 @@ void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
                     std::function<void()> check, int patience = 5000, bool countSteps = true) {
     // Also not while a shape is still being put down: on a slow machine (CI with the memory
     // checker) the check came before the shape was let go, and a hole cuts only then.
-    // Nor while the view still looks for what was clicked: it answers with the next drawn frame.
-    const auto* view = qobject_cast<const fission::ui::Viewport3D*>(context);
-    const bool done = g_pullsRunning == 0 && (view == nullptr || !view->picking()) &&
+    const bool done = g_pullsRunning == 0 &&
                       (!countSteps || (g_waitingSteps == 0 && g_actionQueue.empty())) &&
                       !model->placing() && !model->calculating() && model->result() &&
                       model->result()->revision == model->document().revision();
