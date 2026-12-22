@@ -86,7 +86,7 @@ Float {
             id: offNote
 
             visible: !Preferences.keepVersions
-            color: Theme.amberFg
+            color: Theme.amber
             text: qsTr("Keeping versions is switched off in the settings. The next save removes the versions from the file.")
         }
 
@@ -94,7 +94,7 @@ Float {
             id: damagedNote
 
             visible: Files.damagedVersions > 0
-            color: Theme.amberFg
+            color: Theme.amber
             text: qsTr("%n version(s) are damaged and cannot be restored. The project itself is fine.", "", Files.damagedVersions)
         }
 
