@@ -98,10 +98,8 @@ public:
             throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                      "extrude: the sketch is not there", "sketch");
         }
-        const std::vector<SketchElement>& elements = sketch->data.elements;
-
-        const SketchCurves built = sketchCurvesOf(elements);
-        const SketchRegionSet regions = computeSketchRegions(context.kernel, elements);
+        const SketchCurves built = sketchCurvesOf(sketch->data);
+        const SketchRegionSet regions = computeSketchRegions(context.kernel, sketch->data);
         const std::string regionId = textOf(input.feature, "region", "");
         const SketchRegionInfo* region = nullptr;
         for (const SketchRegionInfo& info : regions.regions) {

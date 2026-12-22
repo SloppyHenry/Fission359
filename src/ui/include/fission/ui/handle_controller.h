@@ -211,6 +211,7 @@ private:
     // The drag in progress. The pointer is a ray into the scene; it is laid on a plane that holds
     // the axis of the handle and faces the viewer, and the handle follows where the ray meets it.
     bool m_dragging = false;
+    bool m_dragWhole = false;  ///< the value is a count: whole numbers only
     int m_dragIndex = -1;      ///< the handle as shown (position in `handles`)
     double m_dragExtent = 0.0; ///< the length it measured when grabbed
     QVector3D m_dragOrigin;    ///< where the handle sat when it was grabbed (mm)

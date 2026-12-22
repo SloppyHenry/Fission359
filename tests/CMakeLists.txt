@@ -378,6 +378,28 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "selectall;menu:patternLinear;recipe:box,pattern;expectundo:pattern;menu:undo;recipe:box;selectall;menu:patternCircular;recipe:box,pattern;expectundo:pattern")
   set_tests_properties(app_pattern PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.9: the kaleidoscope for bodies: one step, one undo step, the grip changes the number.
+  add_test(NAME app_kaleidoscope
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-kaleidoscope.png" --language en --size 1280x800
+            --camera=35,35,300 --simulate "search:mandala,menu.kaleidoscope;search:schneeflocke,menu.kaleidoscope;selectall;menu:kaleidoscope;recipe:box,kaleidoscope;expectundo:kaleidoscope;grab:count,0,-40,6;least:count,7;clickitem:kaleidoscopeMirrored;recipe:box,kaleidoscope")
+  set_tests_properties(app_kaleidoscope PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.9: the menu of the kaleidoscope fits into a small window, down to the last number field.
+  add_test(NAME app_sketch_kaleidoscope_menu
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-sketch-kaleidoscope-menu.png" --language en --size 1280x800
+            --camera=0,90,260 --simulate "menu:sketch;click:60,60;expectsketch:active;clickitem:sketchWays_kaleidoscope;clickitem:sketchWay_kaleidoscope_4;expectundo:setSketchKaleidoscope;clickitem:sketchWays_kaleidoscope;clickitem:kaleidoNumber;clickitem:kaleidoCentreV")
+  set_tests_properties(app_sketch_kaleidoscope_menu PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.9: a snowflake: six mirrored segments, three lines from border to border, the closed area
+  # is chosen and pulled into a body; undo takes the body away, redo brings it back.
+  add_test(NAME app_sketch_snowflake
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-sketch-snowflake.png" --language en --size 1280x800
+            --camera=0,90,260 --simulate "menu:sketch;click:60,60;expectsketch:active;menu:sketchtool.kaleidoscope;clickitem:sketchWays_kaleidoscope;clickitem:sketchWay_kaleidoscope_6;expectundo:setSketchKaleidoscope;menu:sketchtool.line;sketchclickmm:45,0;sketchclickmm:25,5;sketchclickmm:34,12;sketchclickmm:17.32,10;key:Escape;key:Escape;expectsketchtool:;expectsketchelements:line=3;expectsketchregions:1,none;sketchclickmm:0,0;expectsketchregions:1,selected;key:Return;expectsketch:idle;recipe:box,sketch,extrude;expectundo:extrude;menu:undo;recipe:box,sketch;menu:redo;recipe:box,sketch,extrude")
+  set_tests_properties(app_sketch_snowflake PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.8c: a mirror image of the chosen body from the menu: one step with its bodies, one undo.
   add_test(NAME app_mirror
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

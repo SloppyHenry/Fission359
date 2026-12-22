@@ -238,6 +238,10 @@ QtObject {
             default: return qsTr("Mirrored at %1 = %2 mm, the original stays").arg(letter).arg(place)
             }
         }
+        if (step.type === "kaleidoscope" && v.length === 1) {
+            return step.texts.mirrored === "yes" ? qsTr("Kaleidoscope with %1 segments, mirrored").arg(n(v[0]))
+                                                 : qsTr("Kaleidoscope with %1 segments").arg(n(v[0]))
+        }
         if (step.type === "pattern" && v.length >= 2) {
             const left = String(step.texts.skip === undefined ? "" : step.texts.skip)
                 .split(",").map(t => parseInt(t.trim())).filter(k => !isNaN(k) && k > 0 && k < v[0])
@@ -250,7 +254,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

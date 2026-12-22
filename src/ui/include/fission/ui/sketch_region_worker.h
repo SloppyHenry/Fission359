@@ -31,10 +31,11 @@ public:
     explicit SketchRegionWorker(QObject* parent = nullptr);
     ~SketchRegionWorker() override;
 
-    /// Calculates for these elements unless it is the same as the last request. `kernel` is kept
-    /// by the running calculation.
+    /// Calculates for this sketch (with the copies of its kaleidoscope) unless the elements and the
+    /// kaleidoscope are those of the last request. `kernel` is kept by the running calculation.
     void request(std::shared_ptr<const geo::GeometryKernel> kernel,
-                 const std::vector<core::SketchElement>& elements);
+                 const std::vector<core::SketchElement>& elements,
+                 const std::optional<core::SketchKaleidoscope>& kaleidoscope = std::nullopt);
     /// Forgets everything (the sketch mode was left); a running calculation's result is dropped.
     void reset();
 
@@ -56,7 +57,7 @@ signals:
 private:
     struct Job {
         std::shared_ptr<const geo::GeometryKernel> kernel;
-        std::vector<core::SketchElement> elements;
+        core::SketchData sketch; ///< elements and kaleidoscope only
     };
     void start(Job job);
     void finished(std::uint64_t generation, features::SketchRegionSet set, bool failed,
@@ -67,9 +68,9 @@ private:
     bool m_failed = false;
     bool m_running = false;
     double m_lastMilliseconds = 0.0;
-    std::uint64_t m_generation = 0;                         ///< of the calculation that is running
-    std::optional<Job> m_waiting;                           ///< the newest request while one runs
-    std::optional<std::vector<core::SketchElement>> m_last; ///< what the last request asked for
+    std::uint64_t m_generation = 0;         ///< of the calculation that is running
+    std::optional<Job> m_waiting;           ///< the newest request while one runs
+    std::optional<core::SketchData> m_last; ///< what the last request asked for
 };
 
 } // namespace fission::ui

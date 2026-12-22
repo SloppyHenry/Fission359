@@ -75,6 +75,9 @@ class SketchController : public QObject {
     Q_PROPERTY(bool kaleidoscopeOn READ kaleidoscopeOn NOTIFY kaleidoscopeChanged)
     Q_PROPERTY(int kaleidoN READ kaleidoN NOTIFY kaleidoscopeChanged)
     Q_PROPERTY(bool kaleidoMirror READ kaleidoMirror NOTIFY kaleidoscopeChanged)
+    /// Its centre on the sketch plane (mm).
+    Q_PROPERTY(double kaleidoU READ kaleidoU NOTIFY kaleidoscopeChanged)
+    Q_PROPERTY(double kaleidoV READ kaleidoV NOTIFY kaleidoscopeChanged)
     Q_PROPERTY(bool drawing READ drawing NOTIFY draftChanged)
     /// How many clicks of the element being pulled are made (0 when none): the hint line.
     Q_PROPERTY(int placed READ placed NOTIFY draftChanged)
@@ -173,12 +176,16 @@ public:
     QString step() const { return m_step; }
     /// A point of the sketch is being dragged live (no tool on, AP-2.2c4).
     bool draggingPoint() const noexcept { return m_pointDrag != nullptr; }
+    /// The centre of the kaleidoscope is being dragged (no tool on, AP-4.9e).
+    bool draggingCentre() const noexcept { return m_centreDragBefore.has_value(); }
     QVariantMap snap() const { return m_snapMap; }
     double gridStep() const noexcept { return m_gridStep; }
 
     bool kaleidoscopeOn() const noexcept { return m_kaleido.has_value(); }
     int kaleidoN() const noexcept { return m_kaleido ? m_kaleido->n : 6; }
     bool kaleidoMirror() const noexcept { return m_kaleido && m_kaleido->mirror; }
+    double kaleidoU() const noexcept { return m_kaleido ? m_kaleido->centre.u : 0.0; }
+    double kaleidoV() const noexcept { return m_kaleido ? m_kaleido->centre.v : 0.0; }
     /// Switches the kaleidoscope mode of the open sketch on (6 segments, or the last setting) or
     /// off: one undo step.
     Q_INVOKABLE void toggleKaleidoscope();
@@ -188,6 +195,9 @@ public:
     /// Sets the mode as typed: `n` segments (2 to 32), mirrored or not. False when `n` is out of
     /// range (a hint tells why).
     Q_INVOKABLE bool setKaleidoscope(int n, bool mirror);
+    /// Puts the centre of the kaleidoscope at (u, v), mm on the sketch plane: one undo step. The
+    /// elements stay. False when the mode is off. With no tool on the centre can be dragged, too.
+    Q_INVOKABLE bool setKaleidoscopeCentre(double u, double v);
 
     /// Starts choosing the plane. Does nothing while a sketch mode is on.
     Q_INVOKABLE void start();
@@ -560,6 +570,8 @@ private:
     core::SketchPoint m_pointDragFrom;                    ///< the pointer on the plane at the press
     std::vector<core::SketchElement> m_pointDragElements; ///< the elements before the drag
     bool m_pointDragMoved = false;
+    /// The kaleidoscope before a drag of its centre (AP-4.9e); set while it is dragged.
+    std::optional<core::SketchKaleidoscope> m_centreDragBefore;
 };
 
 } // namespace fission::ui

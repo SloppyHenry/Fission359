@@ -108,9 +108,8 @@ public:
             if (sketch == nullptr || !sketch->plane) {
                 refuse("a sketch is not there", "sketch");
             }
-            SketchCurves built = sketchCurvesOf(sketch->data.elements);
-            const SketchRegionSet regions =
-                computeSketchRegions(context.kernel, sketch->data.elements);
+            SketchCurves built = sketchCurvesOf(sketch->data);
+            const SketchRegionSet regions = computeSketchRegions(context.kernel, sketch->data);
             const SketchRegionInfo* region = nullptr;
             for (const SketchRegionInfo& info : regions.regions) {
                 if (info.id == section.region) {

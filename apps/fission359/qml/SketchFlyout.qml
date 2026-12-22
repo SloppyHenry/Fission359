@@ -18,6 +18,10 @@ Float {
     property bool kaleidoscope: false // the switch "Kaleidoscope" (AP-4.9b)
     property int kaleidoN: 6
     property bool kaleidoMirror: false
+    property real kaleidoU: 0             // its centre (mm)
+    property real kaleidoV: 0
+    signal kaleidoNumberTyped(int n)
+    signal kaleidoCentreTyped(real u, real v)
     signal kaleidoscopeToggled
     signal kaleidoscopeWayChosen(int way)
     signal toolChosen(string id, int variant)  // variant -1: the way used last
@@ -150,15 +154,19 @@ Float {
         }
     }
 
-    // The menu of ways, under the row of its tool.
+    // The menu of ways, at the row of its tool.
     Float {
         id: waysMenu
 
         readonly property var entry: root.catalog && root.menuFor !== "" ? root.catalog.find(root.menuFor) : null
 
         visible: entry !== null
-        x: 24
-        y: root.menuY
+        // Under the row; where the window ends before the menu does, beside the tools and moved up.
+        readonly property real lowest: root.parent ? root.parent.height - root.y - height - 8 : 0
+        readonly property bool fits: root.menuY <= lowest
+
+        x: fits ? 24 : root.width + 4
+        y: fits ? root.menuY : Math.max(lowest, -root.y + 8)
         width: 168
         height: waysColumn.implicitHeight + 12
         z: 6
@@ -189,13 +197,13 @@ Float {
                     text: modelData
                     Accessible.name: modelData
                     onClicked: {
-                        const id = root.menuFor
-                        root.menuFor = ""
-                        if (id === "kaleidoscope") {
+                        // Closing the menu takes this entry away: it comes last.
+                        if (root.menuFor === "kaleidoscope") {
                             root.kaleidoscopeWayChosen(index)
                         } else {
-                            root.toolChosen(id, index)
+                            root.toolChosen(root.menuFor, index)
                         }
+                        root.menuFor = ""
                     }
 
                     background: Rectangle {
@@ -207,6 +215,61 @@ Float {
                         verticalAlignment: Text.AlignVCenter
                         text: way.modelData
                         color: way.current ? Theme.accentText : Theme.fg2
+                    }
+                }
+            }
+
+            // Any number of segments and the place of the centre (AP-4.9e): typed here; the centre
+            // can be dragged in the view, too.
+            Column {
+                visible: root.menuFor === "kaleidoscope"
+                width: parent.width
+                topPadding: 6
+                bottomPadding: 4
+                spacing: 6
+
+                NumberField {
+                    id: numberField
+
+                    objectName: "kaleidoNumber"
+                    width: parent.width
+                    label: qsTr("Number of segments")
+                    kind: "plain"
+                    unit: ""
+                    value: root.kaleidoN
+                    onEdited: newValue => {
+                        // a number that is no whole one is refused with the same hint as 1 or 40
+                        root.kaleidoNumberTyped(Number.isInteger(newValue) ? newValue : 0)
+                        // the field shows what counts now, also after a refusal
+                        numberField.value = Qt.binding(() => root.kaleidoN)
+                    }
+                }
+
+                NumberField {
+                    id: centreU
+
+                    objectName: "kaleidoCentreU"
+                    width: parent.width
+                    visible: root.kaleidoscope
+                    label: qsTr("Centre, across")
+                    value: root.kaleidoU
+                    onEdited: newValue => {
+                        root.kaleidoCentreTyped(newValue, root.kaleidoV)
+                        centreU.value = Qt.binding(() => root.kaleidoU)
+                    }
+                }
+
+                NumberField {
+                    id: centreV
+
+                    objectName: "kaleidoCentreV"
+                    width: parent.width
+                    visible: root.kaleidoscope
+                    label: qsTr("Centre, up")
+                    value: root.kaleidoV
+                    onEdited: newValue => {
+                        root.kaleidoCentreTyped(root.kaleidoU, newValue)
+                        centreV.value = Qt.binding(() => root.kaleidoV)
                     }
                 }
             }

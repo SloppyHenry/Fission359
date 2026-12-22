@@ -41,6 +41,10 @@ Item {
     property bool sketchKaleidoscope: false  // the switch "Kaleidoscope" (AP-4.9b)
     property int sketchKaleidoN: 6
     property bool sketchKaleidoMirror: false
+    property real sketchKaleidoU: 0
+    property real sketchKaleidoV: 0
+    signal sketchKaleidoNumberTyped(int n)
+    signal sketchKaleidoCentreTyped(real u, real v)
     signal sketchKaleidoscopeToggled
     signal sketchKaleidoscopeWayChosen(int way)
     signal measureRequested()
@@ -523,6 +527,10 @@ Item {
         kaleidoscope: root.sketchKaleidoscope
         kaleidoN: root.sketchKaleidoN
         kaleidoMirror: root.sketchKaleidoMirror
+        kaleidoU: root.sketchKaleidoU
+        kaleidoV: root.sketchKaleidoV
+        onKaleidoNumberTyped: n => root.sketchKaleidoNumberTyped(n)
+        onKaleidoCentreTyped: (u, v) => root.sketchKaleidoCentreTyped(u, v)
         onKaleidoscopeToggled: root.sketchKaleidoscopeToggled()
         onKaleidoscopeWayChosen: way => root.sketchKaleidoscopeWayChosen(way)
         onToolChosen: (id, variant) => root.sketchToolRequested(id, variant)

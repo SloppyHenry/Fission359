@@ -23,6 +23,9 @@ struct SketchRegionInfo {
     /// or removing a bounding element does. Regions that share the same elements (a lens and what
     /// is left of its two circles) get "/" and one letter for every element: `l` when the region
     /// is on its left (inside a circle), `r` on its right, `b` on both; if still equal, "#2", ...
+    /// In a sketch with the kaleidoscope on, the copies count ("L1+L1@1"). The area round the
+    /// centre and the rings about it have every copy of a curve on their boundary: there "L1@*"
+    /// stands for all of them, so that the id stays when the number of segments changes.
     std::string id;
     std::vector<std::string> elements; ///< the bounding elements, sorted, no repeats
     geo::SketchRegion shape;
@@ -51,6 +54,11 @@ SketchCurves sketchCurvesOf(const std::vector<core::SketchElement>& elements);
 /// kernel gets them). Throws `geo::GeometryError`.
 SketchRegionSet computeSketchRegions(const geo::GeometryKernel& kernel,
                                      const std::vector<core::SketchElement>& elements);
+
+/// The same with the copies of the kaleidoscope (AP-4.9c), when it is on.
+SketchCurves sketchCurvesOf(const core::SketchData& sketch);
+SketchRegionSet computeSketchRegions(const geo::GeometryKernel& kernel,
+                                     const core::SketchData& sketch);
 
 /// True when `at` lies inside the region (inside the outer boundary and in none of the holes).
 bool regionContains(const geo::SketchRegion& region, const core::SketchPoint& at);

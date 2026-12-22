@@ -199,6 +199,7 @@ Window {
             { id: "helperPoint", text: qsTr("Helper point"), enabled: true },
             { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
+            { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 },
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
             { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
             { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
@@ -779,6 +780,7 @@ Window {
         case "helperPoint": helperDatumChosen("point"); break
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
+        case "kaleidoscope": kaleidoscopeChosen(); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
@@ -1081,6 +1083,18 @@ Window {
         Selection.chooseBodies([made])
         showHint(mode === "circular" ? qsTr("Circle of 6 copies. Type another number or angle in the panel.")
                                      : qsTr("Row of 3 copies. Drag the arrow or type another distance in the panel."))
+    }
+
+    // The chosen bodies all round an axis, 6 segments (AP-4.9d).
+    function kaleidoscopeChosen() {
+        const made = root.chosenBodies.length > 0 ? DocumentModel.addKaleidoscope(root.chosenBodies) : []
+        if (made.length === 0) {
+            showHint(qsTr("These bodies cannot be repeated: one may already be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the arrow for the number is shown by this tool
+        showHint(qsTr("Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel."))
     }
 
     // The mirror image of the chosen body, kept beside it and just touching (AP-2.8c).
@@ -2624,6 +2638,10 @@ Window {
                 sketchKaleidoscope: Sketch.kaleidoscopeOn
                 sketchKaleidoN: Sketch.kaleidoN
                 sketchKaleidoMirror: Sketch.kaleidoMirror
+                sketchKaleidoU: Sketch.kaleidoU
+                sketchKaleidoV: Sketch.kaleidoV
+                onSketchKaleidoNumberTyped: n => Sketch.setKaleidoscope(n, Sketch.kaleidoMirror)
+                onSketchKaleidoCentreTyped: (u, v) => Sketch.setKaleidoscopeCentre(u, v)
                 onSketchKaleidoscopeToggled: Sketch.toggleKaleidoscope()
                 onSketchKaleidoscopeWayChosen: way => Sketch.chooseKaleidoscopeWay(way)
                 onSketchDoneRequested: Sketch.finish()
@@ -2912,6 +2930,7 @@ Window {
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
+        if (type === "kaleidoscope") { return qsTr("Kaleidoscope") }
         if (type === "place") { return qsTr("Placing") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "sketch") { return qsTr("Sketch") }
@@ -3035,6 +3054,7 @@ Window {
         case "helperPoint": return qsTr("Helper point added")
         case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
+        case "kaleidoscope": return qsTr("Kaleidoscope added")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")

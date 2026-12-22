@@ -7,10 +7,14 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <numbers>
 #include <set>
+#include <string>
+#include <vector>
 
 #include "fission/core/kaleidoscope.h"
 #include "fission/core/sketch.h"
@@ -62,7 +66,9 @@ TEST_CASE("kaleidoscope: mirrored doubles the segments", "[kaleidoscope]") {
     const std::vector<SketchElement> copies = kaleidoscopeCopies(sketch);
     REQUIRE(copies.size() == 11);
     // Copy 1 is the mirror image at the u axis (turn 0): v changes sign.
-    CHECK(copies[0].id == "L1@1");
+    CHECK(copies[0].id == "L1@0m");
+    CHECK(copies[1].id == "L1@1"); // the same id as without mirroring
+    CHECK(copies[2].id == "L1@1m");
     CHECK(copies[0].points[0].u == Approx(10.0));
     CHECK(copies[0].points[0].v == Approx(-2.0));
     // Copy 2 is the original turned by 60 degrees, copy 3 its mirror image at the turned line.
@@ -164,4 +170,66 @@ TEST_CASE("kaleidoscope: a point outside the first segment is turned back into i
     // The result lies in the first segment (0 to 30 degrees) and is a fixed point of the fold.
     const SketchPoint again = kaleidoscopeFold(mirrored, kaleidoscopeFold(mirrored, at50));
     CHECK(angleOf(again) == Approx(10.0 * kPi / 180.0));
+}
+
+TEST_CASE("kaleidoscope: copies in the same place count once", "[kaleidoscope]") {
+    SketchData sketch;
+    sketch.kaleidoscope = SketchKaleidoscope{6, true, {3.0, 1.0}};
+    const auto add = [&](SketchElementKind kind, std::vector<SketchPoint> points) {
+        sketch.elements.push_back({sketch.allocateId(kind), kind, std::move(points)});
+    };
+    add(SketchElementKind::circle, {{3.0, 1.0}, {8.0, 1.0}}); // about the centre: only itself
+    add(SketchElementKind::line, {{5.0, 1.0}, {9.0, 1.0}});   // on the border: six, not twelve
+    add(SketchElementKind::circle, {{9.0, 2.0}, {9.5, 2.0}}); // anywhere: all twelve
+    std::set<std::string> ids;
+    for (const SketchElement& element : kaleidoscopeElements(sketch)) {
+        ids.insert(element.id);
+    }
+    CHECK(ids.size() == 1 + 6 + 12);
+    CHECK(ids.contains("L1@5"));
+    CHECK_FALSE(ids.contains("L1@0m")); // the turned copies are the ones that stay
+    CHECK(ids.contains("C2@5m"));
+}
+
+TEST_CASE("kaleidoscope: points on a border stay when they are folded", "[kaleidoscope]") {
+    for (const bool mirror : {false, true}) {
+        const SketchKaleidoscope mode{6, mirror, {2.0, 3.0}};
+        const double width = kaleidoscopeSegmentWidth(mode);
+        for (const double radius : {0.5, 10.0, 180.0}) {
+            for (const double off : {-1e-9, 0.0, 1e-9}) {
+                const SketchPoint second{2.0 + radius * std::cos(width) - off * std::sin(width),
+                                         3.0 + radius * std::sin(width) + off * std::cos(width)};
+                CHECK(kaleidoscopeFold(mode, second) == second);
+                const SketchPoint first{2.0 + radius, 3.0 + off};
+                CHECK(kaleidoscopeFold(mode, first) == first);
+            }
+        }
+    }
+}
+
+TEST_CASE("kaleidoscope: 200 curves in 12 mirrored segments follow in under 50 ms",
+          "[kaleidoscope][performance]") {
+    SketchData sketch;
+    sketch.kaleidoscope = SketchKaleidoscope{12, true, {}};
+    for (int i = 0; i < 200; ++i) {
+        const double r = 10.0 + 0.4 * i;
+        const std::string id = sketch.allocateId(SketchElementKind::line);
+        sketch.elements.push_back({id, SketchElementKind::line, {{r, 0.5}, {r + 0.3, 1.0}}});
+    }
+    double best = 1e9;
+    std::size_t count = 0;
+    for (int run = 0; run < 5; ++run) {
+        const auto begin = std::chrono::steady_clock::now();
+        count = kaleidoscopeElements(sketch).size();
+        const std::chrono::duration<double, std::milli> took =
+            std::chrono::steady_clock::now() - begin;
+        best = std::min(best, took.count());
+    }
+    CHECK(count == 200 * 24);
+    UNSCOPED_INFO("best of 5: " << best << " ms");
+#ifdef NDEBUG // the budget is for the program as people get it
+    CHECK(best < 50.0);
+#else
+    CHECK(best < 1000.0);
+#endif
 }

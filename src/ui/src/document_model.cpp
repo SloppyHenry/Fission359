@@ -1186,10 +1186,19 @@ void DocumentModel::rebuildLists() {
              type == "chamfer" || type == "pushFace" || type == "stretch" ||
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
-             type == "draft" || type == "pattern" || type == "mirror") &&
+             type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
-            const Origin& started = origin.at(maker->inputs.front().value);
+            // A kaleidoscope has a result for each of its bodies; the others go on from the first.
+            core::BodyId from = maker->inputs.front();
+            if (maker->type == "kaleidoscope") {
+                const auto at = std::find(maker->outputs.begin(), maker->outputs.end(), body.id);
+                const auto place = static_cast<std::size_t>(at - maker->outputs.begin());
+                if (place < maker->inputs.size() && origin.contains(maker->inputs[place].value)) {
+                    from = maker->inputs[place];
+                }
+            }
+            const Origin started = origin.at(from.value);
             type = started.type;
             number = started.number;
             partNumber = started.part;
@@ -1197,7 +1206,7 @@ void DocumentModel::rebuildLists() {
                 const auto at = std::find(maker->outputs.begin(), maker->outputs.end(), body.id);
                 partNumber = static_cast<int>(at - maker->outputs.begin()) + 1;
             }
-            const core::Body* first = m_history.document().findBody(maker->inputs.front());
+            const core::Body* first = m_history.document().findBody(from);
             if (name.empty() && first != nullptr) {
                 name = first->name;
             }
@@ -1379,6 +1388,10 @@ QVariantList DocumentModel::buildStepValues() const {
                 ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
             : feature.type == "mirror"  ? mirrorGroup(feature, state, spec.name)
+            : feature.type == "kaleidoscope"
+                ? (spec.name == "count"               ? QStringLiteral("size")
+                   : spec.name.rfind("axisD", 0) == 0 ? QStringLiteral("hidden")
+                                                      : QStringLiteral("position"))
             : (feature.type == "shell" && spec.name == "wallThickness" &&
                feature.refs.find("wallFaces") == feature.refs.end())
                 ? QStringLiteral("hidden")
@@ -1391,8 +1404,8 @@ QVariantList DocumentModel::buildStepValues() const {
             : (noDistance && spec.name == "distance") ? QStringLiteral("hidden")
                                                       : QStringLiteral("size");
         // The coloured letter in front of a place or a turn: x, y, z (empty for sizes).
-        const bool patternPlace =
-            feature.type == "pattern" && spec.name.rfind("axis", 0) == 0 && spec.name.size() == 5;
+        const bool patternPlace = (feature.type == "pattern" || feature.type == "kaleidoscope") &&
+                                  spec.name.rfind("axis", 0) == 0 && spec.name.size() == 5;
         entry[QStringLiteral("axis")] = turn ? toQString(spec.name.substr(3, 1)).toLower()
                                         : (spec.name == "x" || spec.name == "y" || spec.name == "z")
                                             ? toQString(spec.name)
@@ -1450,8 +1463,9 @@ QVariantList DocumentModel::buildStepTexts() const {
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
                     spec.name == "threadSize" || spec.name == "fitKind" ||
                     spec.name == "connector" ||
-                    (feature.type == "pattern" && spec.name == "skip") || spec.name == "sketch" ||
-                    spec.name == "region" || spec.name == "extent" ||
+                    (feature.type == "pattern" && spec.name == "skip") ||
+                    (feature.type == "kaleidoscope" && spec.name == "mirrored") ||
+                    spec.name == "sketch" || spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
                     (feature.type == "sweep" &&
                      (spec.name == "path" || spec.name == "pathElements")) ||
@@ -1534,6 +1548,12 @@ QVariantList DocumentModel::buildStepHandles() const {
     if (feature.type == "fillet" || feature.type == "chamfer") {
         followBlendEdge(feature, *state, params);
     }
+    const std::vector<core::ParamSpec> known = type->parameters();
+    const auto isCount = [&known](const std::string& name) {
+        return std::ranges::any_of(known, [&](const core::ParamSpec& spec) {
+            return spec.name == name && spec.kind == core::QuantityKind::plain;
+        });
+    };
     for (const core::HandleSpec& spec : type->placedHandles(params)) {
         const auto value = state->params.find(spec.parameter);
         if (value == state->params.end() || (noDistance && spec.parameter == "distance")) {
@@ -1561,6 +1581,7 @@ QVariantList DocumentModel::buildStepHandles() const {
         entry[QStringLiteral("riseDy")] = spec.riseDirection.y;
         entry[QStringLiteral("riseDz")] = spec.riseDirection.z;
         entry[QStringLiteral("extent")] = spec.extent;
+        entry[QStringLiteral("whole")] = isCount(spec.parameter); // no unit, whole numbers
         entry[QStringLiteral("value")] = value->second.value;
         handles.push_back(entry);
     }
@@ -5128,8 +5149,8 @@ std::vector<features::SweepPathOption> sweepOptionsOf(
     }
     const core::SketchPlane& plane = *profile->plane;
     const geo::SketchFrame frame{plane.origin(), plane.uAxis(), plane.vAxis()};
-    return features::sweepPathOptions(
-        kernel, features::sketchCurvesOf(profile->data.elements).curves, {u, v}, frame, others);
+    return features::sweepPathOptions(kernel, features::sketchCurvesOf(profile->data).curves,
+                                      {u, v}, frame, others);
 }
 
 std::string joinIds(const std::vector<std::string>& ids) {
@@ -6469,6 +6490,88 @@ QString DocumentModel::addPattern(const QString& bodyId, const QString& mode) {
     return toQString(result.value);
 }
 
+QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
+    const core::FeatureType* type = m_registry.find("kaleidoscope");
+    if (type == nullptr || !m_result || bodyIds.isEmpty()) {
+        return {};
+    }
+    std::vector<core::Body> before;
+    double low[3] = {0.0, 0.0, 0.0};
+    double high[3] = {0.0, 0.0, 0.0};
+    for (const QString& id : bodyIds) {
+        const core::Body* target = findBody(id);
+        if (target == nullptr || m_history.document().consumerOf(target->id) ||
+            std::ranges::any_of(before, [&](const core::Body& b) { return b.id == target->id; })) {
+            return {};
+        }
+        const auto made = m_result->bodies.find(target->id);
+        if (made == m_result->bodies.end()) {
+            return {};
+        }
+        geo::Bounds box;
+        try {
+            box = m_kernel->exactBounds(made->second.solid);
+        } catch (const geo::GeometryError&) {
+            return {};
+        }
+        const double lo[3] = {box.min.x, box.min.y, box.min.z};
+        const double hi[3] = {box.max.x, box.max.y, box.max.z};
+        for (int i = 0; i < 3; ++i) {
+            low[i] = before.empty() ? lo[i] : std::min(low[i], lo[i]);
+            high[i] = before.empty() ? hi[i] : std::max(high[i], hi[i]);
+        }
+        before.push_back(*target);
+    }
+    // In the middle of the axis the copies would lie on each other: it steps aside, as in
+    // `addPattern`.
+    const bool onAxis = std::hypot(low[0] + high[0], low[1] + high[1]) < 2e-6;
+    const double aside = std::ceil(std::hypot(high[0] - low[0], high[1] - low[1]) + 5.0);
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.params.at("axisX").expression = digits(onAxis ? -aside : 0.0);
+    draft.params.at("anchor").expression = digits(std::ceil(high[2] + 5.0));
+    for (const core::Body& body : before) {
+        draft.inputs.push_back(body.id);
+    }
+    draft.newBodies = static_cast<int>(before.size());
+
+    m_history.beginTransaction({"kaleidoscope", {{"count", std::to_string(before.size())}}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.size() != before.size()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    const std::vector<core::BodyId> outputs = feature->outputs;
+    QStringList results;
+    for (std::size_t i = 0; i < outputs.size(); ++i) {
+        if (!before[i].name.empty()) {
+            m_history.execute(core::makeSetBodyName(outputs[i], before[i].name));
+        }
+        m_history.execute(core::makeSetBodyColor(outputs[i], before[i].color));
+    }
+    for (const core::BodyId& output : outputs) {
+        core::BodyId shown = output;
+        if (outputs.size() > 1) { // each can be moved by a step of its own, as after a mirror
+            core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
+            place.inputs = {output};
+            const auto placed = m_history.addFeature(std::move(place));
+            const core::Feature* step =
+                placed ? m_history.document().findFeature(*placed) : nullptr;
+            if (step == nullptr || step->outputs.empty()) {
+                m_history.cancelTransaction();
+                return {};
+            }
+            shown = step->outputs.front();
+        }
+        results << toQString(shown.value);
+    }
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
+    return results;
+}
+
 QString DocumentModel::addMirror(const QString& bodyId, const QString& mode) {
     const core::FeatureType* type = m_registry.find("mirror");
     const core::Body* target = findBody(bodyId);
@@ -6586,7 +6689,7 @@ bool DocumentModel::setPatternDirection(int index, bool circular, int axis, int 
         return false;
     }
     const core::Feature& step = features[static_cast<std::size_t>(index)];
-    if (step.type != "pattern") {
+    if (step.type != "pattern" && !(circular && step.type == "kaleidoscope")) {
         return false;
     }
     const core::FeatureId id = step.id;
