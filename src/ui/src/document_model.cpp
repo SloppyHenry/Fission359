@@ -678,20 +678,11 @@ void DocumentModel::addDemoBox() {
 geo::TriangleMesh
 DocumentModel::ExportBody::triangles(const geo::GeometryKernel& kernel,
                                      const geo::TessellationParams& params) const {
-    if (!isFree()) {
-        return kernel.tessellate(solid, params);
-    }
-    if (meshKernel == nullptr) {
-        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
-    }
-    return meshKernel->tessellate(mesh);
-}
-
-geo::TriangleMesh
-DocumentModel::ExportBody::exportTriangles(const geo::GeometryKernel& kernel,
-                                           const geo::TessellationParams& params) const {
     if (isFree()) {
-        return triangles(kernel, params);
+        if (meshKernel == nullptr) {
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+        }
+        return meshKernel->tessellate(mesh);
     }
     geo::TriangleMesh made;
     geo::TriangleSoup soup = kernel.faceTriangles(solid, params, made.faceIds);

@@ -135,7 +135,7 @@ void ExportController::estimate(const QString& format, const QString& quality, d
             }
             try {
                 triangles += body.isFree() ? body.mesh.triangleCount()
-                                           : body.exportTriangles(*kernel, params).triangleCount();
+                                           : body.triangles(*kernel, params).triangleCount();
             } catch (const geo::GeometryError&) {
                 QMetaObject::invokeMethod(
                     this,
@@ -325,8 +325,7 @@ bool ExportController::start(const QString& format, const QString& quality,
                 return;
             }
             try {
-                meshes.push_back({labels[i], bodies[i].color,
-                                  bodies[i].exportTriangles(*kernel, params),
+                meshes.push_back({labels[i], bodies[i].color, bodies[i].triangles(*kernel, params),
                                   bodies[i].faceColors});
             } catch (const geo::GeometryError&) {
                 finish(QStringLiteral("needsHelp"), 0); // no kernel text reaches the person
