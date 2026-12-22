@@ -13,6 +13,7 @@
 
 #include <memory>
 
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/ui/document_model.h"
 
@@ -33,7 +34,8 @@ struct DecorWorld {
     explicit DecorWorld(const char* shape) {
         application();
         kernel = fission::geo::occt::makeKernel();
-        model = std::make_unique<DocumentModel>(kernel);
+        model = std::make_unique<DocumentModel>(kernel, nullptr, nullptr,
+                                                fission::geo::mesh::makeMeshKernel());
         REQUIRE(model->addShape(QString::fromLatin1(shape), false) == 0);
         model->waitForCalculation();
         body = model->bodyOfStep(0);
