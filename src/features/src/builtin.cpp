@@ -32,6 +32,7 @@ std::unique_ptr<const core::FeatureType> makeImportType();
 std::unique_ptr<const core::FeatureType> makeImportMeshType();
 std::unique_ptr<const core::FeatureType> makeImportMeshType();
 std::unique_ptr<const core::FeatureType> makeHeightmapType();
+std::unique_ptr<const core::FeatureType> makeDeformType();
 std::unique_ptr<const core::FeatureType> makeSketchType();
 std::unique_ptr<const core::FeatureType> makeHelperPlaneType();
 std::unique_ptr<const core::FeatureType> makeHelperAxisType();
@@ -69,6 +70,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeImportMeshType());
     registry.add(detail::makeImportMeshType());
     registry.add(detail::makeHeightmapType());
+    registry.add(detail::makeDeformType());
     registry.add(detail::makeSketchType());
     registry.add(detail::makeHelperPlaneType());
     registry.add(detail::makeHelperAxisType());

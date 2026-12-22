@@ -772,6 +772,23 @@ public:
     /// body is joined with its own copies. Bodies built later are not part of it. Returns the ids
     /// of the new bodies in the order given, empty when nothing can be done.
     Q_INVOKABLE QStringList addKaleidoscope(const QStringList& bodyIds);
+    /// Deforms the body (AP-4.3), one step of the history: `kind` is "twist" (a quarter turn about
+    /// the upright axis), "bend", "taper", "waves", "bumps", "sphere", "lowPoly" or "distort" (at
+    /// 100 %, so nothing changes yet). The result is a free-form body; the numbers fit the size of
+    /// the body. Returns the id of the new body, empty when nothing can be done.
+    Q_INVOKABLE QString addDeform(const QString& bodyId, const QString& kind);
+    /// The axes the step "deform" at `index` can work along: the main axes and every straight line
+    /// of the sketches before it. Each entry is { value, kind ("main", "line"), name, sketch (the
+    /// number of the sketch step in the recipe) }. Empty for a kind without an axis.
+    Q_INVOKABLE QVariantList deformAxes(int index) const;
+    /// The axis in use, as a value of `deformAxes`; empty when the step has none.
+    Q_INVOKABLE QString deformAxis(int index) const;
+    /// Changes a word of a deform step, one step of the history: "axis" (a value of `deformAxes`)
+    /// or "twistBy" ("total" or "perLength": the number is worked out anew, the shape stays).
+    Q_INVOKABLE bool setDeformWord(int index, const QString& name, const QString& value);
+    /// The axis of the chosen deform step, for drawing it: { valid, ax, ay, az, bx, by, bz } (mm,
+    /// from a to b, a little longer than the body).
+    Q_INVOKABLE QVariantMap deformAxisLine() const;
     /// Sets the way of the row (`circular` false: dirX/Y/Z) or the axis of the circle (dirs
     /// axisDx/Dy/Dz; also of a kaleidoscope) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one
     /// step of the history.
@@ -1050,6 +1067,11 @@ private:
     /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
     /// face, rising the way a growing angle takes the face.
     QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The grips of a deform step (AP-4.3): a ring for a twist, an arc for a bend, arrows else.
+    QVariantList deformHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// Axis, side and reach of the body a deform step works on; nothing when they are not known.
+    struct DeformPlace;
+    std::optional<DeformPlace> deformPlace(const core::Feature& feature, double sideDegrees) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);

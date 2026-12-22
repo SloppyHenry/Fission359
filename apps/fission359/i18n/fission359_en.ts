@@ -1188,6 +1188,102 @@
         <translation>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</translation>
     </message>
     <message>
+        <source>Twist</source>
+        <translation>Twist</translation>
+    </message>
+    <message>
+        <source>Turns the body more and more from bottom to top, like a twisted vase. Angle and axis can be changed afterwards.</source>
+        <translation>Turns the body more and more from bottom to top, like a twisted vase. Angle and axis can be changed afterwards.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the ring or type the angle.</source>
+        <translation>Choose one body, then pull the ring or type the angle.</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Bend</translation>
+    </message>
+    <message>
+        <source>Bends the body along an arc, all of it or only a part: for a curved name plate, for example.</source>
+        <translation>Bends the body along an arc, all of it or only a part: for a curved name plate, for example.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the dot on the arc or type the angle. The way it bends to is in the panel.</source>
+        <translation>Choose one body, then pull the dot on the arc or type the angle. The way it bends to is in the panel.</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Taper</translation>
+    </message>
+    <message>
+        <source>Makes one end of the body narrower or wider, evenly from the other end.</source>
+        <translation>Makes one end of the body narrower or wider, evenly from the other end.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how wide the end is, in percent.</source>
+        <translation>Choose one body, then pull the arrow or type how wide the end is, in percent.</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Waves</translation>
+    </message>
+    <message>
+        <source>Puts even waves around the body, from bottom to top.</source>
+        <translation>Puts even waves around the body, from bottom to top.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the waves; their length is in the panel.</source>
+        <translation>Choose one body, then pull the arrow for the height of the waves; their length is in the panel.</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Roughen</translation>
+    </message>
+    <message>
+        <source>Puts irregular bumps on the body, like stone or bark. Every number for the pattern gives another one.</source>
+        <translation>Puts irregular bumps on the body, like stone or bark. Every number for the pattern gives another one.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the bumps; size and pattern are in the panel.</source>
+        <translation>Choose one body, then pull the arrow for the height of the bumps; size and pattern are in the panel.</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Round out</translation>
+    </message>
+    <message>
+        <source>Blows the body up towards a ball, a little or all the way.</source>
+        <translation>Blows the body up towards a ball, a little or all the way.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how round it gets, in percent.</source>
+        <translation>Choose one body, then pull the arrow or type how round it gets, in percent.</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-poly</translation>
+    </message>
+    <message>
+        <source>Gives the body few flat facets instead of its smooth surface: the angular style of simple figures.</source>
+        <translation>Gives the body few flat facets instead of its smooth surface: the angular style of simple figures.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type the number of facets (4 to 500).</source>
+        <translation>Choose one body, then pull the arrow or type the number of facets (4 to 500).</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Distort</translation>
+    </message>
+    <message>
+        <source>Stretches the body differently in each direction. Roundings and holes become oval; to only make it longer, pull a face.</source>
+        <translation>Stretches the body differently in each direction. Roundings and holes become oval; to only make it longer, pull a face.</translation>
+    </message>
+    <message>
+        <source>Choose one body. A card asks first, because roundings and holes become oval.</source>
+        <translation>Choose one body. A card asks first, because roundings and holes become oval.</translation>
+    </message>
+    <message>
         <source>New variant</source>
         <translation>New variant</translation>
     </message>
@@ -3907,6 +4003,182 @@
         <source>Size (times)</source>
         <translation>Size (times)</translation>
     </message>
+    <message>
+        <source>Deform</source>
+        <translation>Deform</translation>
+    </message>
+    <message>
+        <source>Twist</source>
+        <translation>Twist</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Bend</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Taper</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Waves</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Roughen</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Round out</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-poly</translation>
+    </message>
+    <message>
+        <source>Distort…</source>
+        <translation>Distort…</translation>
+    </message>
+    <message>
+        <source>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</source>
+        <translation>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</translation>
+    </message>
+    <message>
+        <source>This body cannot be deformed: it may already be part of another body.</source>
+        <translation>This body cannot be deformed: it may already be part of another body.</translation>
+    </message>
+    <message>
+        <source>Twisted. Pull the ring or type an angle; the axis is in the panel.</source>
+        <translation>Twisted. Pull the ring or type an angle; the axis is in the panel.</translation>
+    </message>
+    <message>
+        <source>Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.</source>
+        <translation>Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.</translation>
+    </message>
+    <message>
+        <source>Pull an arrow or type a percentage: each direction stretches on its own.</source>
+        <translation>Pull an arrow or type a percentage: each direction stretches on its own.</translation>
+    </message>
+    <message>
+        <source>Done. Pull the arrow or type a number; more is in the panel.</source>
+        <translation>Done. Pull the arrow or type a number; more is in the panel.</translation>
+    </message>
+    <message>
+        <source>Roundings and holes become oval. Would you rather stretch the body?</source>
+        <translation>Roundings and holes become oval. Would you rather stretch the body?</translation>
+    </message>
+    <message>
+        <source>Stretch instead</source>
+        <translation>Stretch instead</translation>
+    </message>
+    <message>
+        <source>Distort anyway</source>
+        <translation>Distort anyway</translation>
+    </message>
+    <message>
+        <source>Click a face and pull it: the body gets longer, roundings and holes keep their shape.</source>
+        <translation>Click a face and pull it: the body gets longer, roundings and holes keep their shape.</translation>
+    </message>
+    <message>
+        <source>Deforming</source>
+        <translation>Deforming</translation>
+    </message>
+    <message>
+        <source>Degrees for each mm</source>
+        <translation>Degrees for each mm</translation>
+    </message>
+    <message>
+        <source>Bends towards</source>
+        <translation>Bends towards</translation>
+    </message>
+    <message>
+        <source>Bends from (%)</source>
+        <translation>Bends from (%)</translation>
+    </message>
+    <message>
+        <source>Bends up to (%)</source>
+        <translation>Bends up to (%)</translation>
+    </message>
+    <message>
+        <source>Width at the end (%)</source>
+        <translation>Width at the end (%)</translation>
+    </message>
+    <message>
+        <source>Height of the waves</source>
+        <translation>Height of the waves</translation>
+    </message>
+    <message>
+        <source>Length of the waves</source>
+        <translation>Length of the waves</translation>
+    </message>
+    <message>
+        <source>Height of the bumps</source>
+        <translation>Height of the bumps</translation>
+    </message>
+    <message>
+        <source>Size of the bumps</source>
+        <translation>Size of the bumps</translation>
+    </message>
+    <message>
+        <source>Pattern number</source>
+        <translation>Pattern number</translation>
+    </message>
+    <message>
+        <source>Roundness (%)</source>
+        <translation>Roundness (%)</translation>
+    </message>
+    <message>
+        <source>Facets</source>
+        <translation>Facets</translation>
+    </message>
+    <message>
+        <source>Width (%)</source>
+        <translation>Width (%)</translation>
+    </message>
+    <message>
+        <source>Depth (%)</source>
+        <translation>Depth (%)</translation>
+    </message>
+    <message>
+        <source>Height (%)</source>
+        <translation>Height (%)</translation>
+    </message>
+    <message>
+        <source>Body bent</source>
+        <translation>Body bent</translation>
+    </message>
+    <message>
+        <source>Body tapered</source>
+        <translation>Body tapered</translation>
+    </message>
+    <message>
+        <source>Waves added</source>
+        <translation>Waves added</translation>
+    </message>
+    <message>
+        <source>Body roughened</source>
+        <translation>Body roughened</translation>
+    </message>
+    <message>
+        <source>Body rounded out</source>
+        <translation>Body rounded out</translation>
+    </message>
+    <message>
+        <source>Body made low-poly</source>
+        <translation>Body made low-poly</translation>
+    </message>
+    <message>
+        <source>Body distorted</source>
+        <translation>Body distorted</translation>
+    </message>
+    <message>
+        <source>Body twisted</source>
+        <translation>Body twisted</translation>
+    </message>
+    <message>
+        <source>Deforming changed</source>
+        <translation>Deforming changed</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5063,6 +5335,42 @@
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tip: do it before the bodies are combined (step %1).</translation>
     </message>
+    <message>
+        <source>This body needs at least %1 facets: every hole and every separate part takes some.</source>
+        <translation>This body needs at least %1 facets: every hole and every separate part takes some.</translation>
+    </message>
+    <message>
+        <source>This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3.</source>
+        <translation>“%1” lies between %2 and %3.</translation>
+    </message>
+    <message>
+        <source>The line this works along was removed from the sketch. Choose another line or an axis.</source>
+        <translation>The line this works along was removed from the sketch. Choose another line or an axis.</translation>
+    </message>
+    <message>
+        <source>With this value the surface would run through itself. Use a smaller one.</source>
+        <translation>With this value the surface would run through itself. Use a smaller one.</translation>
+    </message>
+    <message>
+        <source>With so few facets the surface would run through itself. Use more facets.</source>
+        <translation>With so few facets the surface would run through itself. Use more facets.</translation>
+    </message>
+    <message>
+        <source>The waves are higher than the body is thick. Make them lower.</source>
+        <translation>The waves are higher than the body is thick. Make them lower.</translation>
+    </message>
+    <message>
+        <source>That is more than ten turns. Use fewer degrees for each mm.</source>
+        <translation>That is more than ten turns. Use fewer degrees for each mm.</translation>
+    </message>
+    <message>
+        <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
+        <translation>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5727,6 +6035,42 @@
     <message>
         <source>Kaleidoscope with %1 segments, mirrored</source>
         <translation>Kaleidoscope with %1 segments, mirrored</translation>
+    </message>
+    <message>
+        <source>Bent by %1°</source>
+        <translation>Bent by %1°</translation>
+    </message>
+    <message>
+        <source>Tapered to %1 %</source>
+        <translation>Tapered to %1 %</translation>
+    </message>
+    <message>
+        <source>Waves %1 mm high, %2 mm long</source>
+        <translation>Waves %1 mm high, %2 mm long</translation>
+    </message>
+    <message>
+        <source>Roughened, bumps %1 mm high</source>
+        <translation>Roughened, bumps %1 mm high</translation>
+    </message>
+    <message>
+        <source>Rounded out by %1 %</source>
+        <translation>Rounded out by %1 %</translation>
+    </message>
+    <message>
+        <source>Low-poly with %1 facets</source>
+        <translation>Low-poly with %1 facets</translation>
+    </message>
+    <message>
+        <source>Distorted: %1 × %2 × %3 %</source>
+        <translation>Distorted: %1 × %2 × %3 %</translation>
+    </message>
+    <message>
+        <source>Twisted by %1° for each mm</source>
+        <translation>Twisted by %1° for each mm</translation>
+    </message>
+    <message>
+        <source>Twisted by %1°</source>
+        <translation>Twisted by %1°</translation>
     </message>
 </context>
 <context>
@@ -6426,6 +6770,30 @@
     <message>
         <source>Mirrored</source>
         <translation>Mirrored</translation>
+    </message>
+    <message>
+        <source>Deform</source>
+        <translation>Deform</translation>
+    </message>
+    <message>
+        <source>Along the axis</source>
+        <translation>Along the axis</translation>
+    </message>
+    <message>
+        <source>A line of a sketch</source>
+        <translation>A line of a sketch</translation>
+    </message>
+    <message>
+        <source>How the angle is meant</source>
+        <translation>How the angle is meant</translation>
+    </message>
+    <message>
+        <source>Whole angle</source>
+        <translation>Whole angle</translation>
+    </message>
+    <message>
+        <source>For each mm</source>
+        <translation>For each mm</translation>
     </message>
 </context>
 <context>
@@ -7921,6 +8289,13 @@
     <message>
         <source>Fit test pins</source>
         <translation>Fit test pins</translation>
+    </message>
+</context>
+<context>
+    <name>DecorateFlyout</name>
+    <message>
+        <source>Choose one body first.</source>
+        <translation>Choose one body first.</translation>
     </message>
 </context>
 </TS>

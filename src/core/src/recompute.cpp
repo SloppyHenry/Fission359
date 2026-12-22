@@ -284,11 +284,13 @@ const RecomputeCache::Entry* RecomputeCache::find(const std::string& key) {
 
 const RecomputeCache::Entry& RecomputeCache::store(const std::string& key,
                                                    std::vector<Output> outputs,
-                                                   std::optional<SketchResult> sketch) {
+                                                   std::optional<SketchResult> sketch,
+                                                   std::optional<FeatureIssue> hint) {
     Entry entry;
     entry.token = nextToken_++;
     entry.outputs = std::move(outputs);
     entry.sketch = std::move(sketch);
+    entry.hint = std::move(hint);
     entry.lastUsed = clock_;
     const auto [position, inserted] = entries_.insert_or_assign(key, std::move(entry));
     trim();
@@ -671,6 +673,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
         } else {
             std::vector<Output> outputs;
             std::optional<SketchResult> sketch;
+            std::optional<FeatureIssue> hint;
             try {
                 const ExecuteContext context{kernel, cancel, &document.assets(), sketchSolver,
                                              meshKernel};
@@ -690,6 +693,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     continue;
                 }
                 sketch = std::move(made.sketch);
+                hint = std::move(made.hint);
                 bool violated = false;
                 for (FeatureOutput& output : made.outputs) {
                     if (output.isFree()) {
@@ -732,12 +736,12 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 fail(issueOf(FeatureIssueCode::kernelFailed, {}, error.what()));
                 continue;
             }
-            entry = &cache.store(key, std::move(outputs), std::move(sketch));
+            entry = &cache.store(key, std::move(outputs), std::move(sketch), std::move(hint));
             ++result.executed;
             state.computed = true;
         }
 
-        state.hint = type->hint(state.params);
+        state.hint = entry->hint ? entry->hint : type->hint(state.params);
         publish(feature, *entry, /*stale=*/false);
         if (staleInput) {
             // Calculated, but from the last valid result of an earlier step: shown, with a warning.

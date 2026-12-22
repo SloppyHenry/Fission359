@@ -1188,6 +1188,102 @@
         <translation>„Wiederherstellen“ holt eine Version zurück und lässt sich rückgängig machen; „Als Kopie öffnen“ lässt das Projekt, wie es ist.</translation>
     </message>
     <message>
+        <source>Twist</source>
+        <translation>Verdrehen</translation>
+    </message>
+    <message>
+        <source>Turns the body more and more from bottom to top, like a twisted vase. Angle and axis can be changed afterwards.</source>
+        <translation>Dreht den Körper von unten nach oben immer weiter, wie bei einer gedrehten Vase. Winkel und Achse lassen sich danach ändern.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the ring or type the angle.</source>
+        <translation>Wähle einen Körper, dann zieh am Ring oder tippe den Winkel.</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Biegen</translation>
+    </message>
+    <message>
+        <source>Bends the body along an arc, all of it or only a part: for a curved name plate, for example.</source>
+        <translation>Biegt den Körper entlang eines Bogens, ganz oder nur ein Stück: zum Beispiel für ein gebogenes Namensschild.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the dot on the arc or type the angle. The way it bends to is in the panel.</source>
+        <translation>Wähle einen Körper, dann zieh am Punkt auf dem Bogen oder tippe den Winkel. Wohin er sich biegt, steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Verjüngen</translation>
+    </message>
+    <message>
+        <source>Makes one end of the body narrower or wider, evenly from the other end.</source>
+        <translation>Macht ein Ende des Körpers schmaler oder breiter, gleichmäßig vom anderen Ende aus.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how wide the end is, in percent.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil oder tippe, wie breit das Ende ist, in Prozent.</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Wellen</translation>
+    </message>
+    <message>
+        <source>Puts even waves around the body, from bottom to top.</source>
+        <translation>Legt gleichmäßige Wellen um den Körper, von unten nach oben.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the waves; their length is in the panel.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil für die Höhe der Wellen; ihre Länge steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Aufrauen</translation>
+    </message>
+    <message>
+        <source>Puts irregular bumps on the body, like stone or bark. Every number for the pattern gives another one.</source>
+        <translation>Gibt dem Körper unregelmäßige Buckel, wie Stein oder Rinde. Jede Musternummer ergibt ein anderes Muster.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the bumps; size and pattern are in the panel.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil für die Höhe der Buckel; Größe und Muster stehen in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Kugelig</translation>
+    </message>
+    <message>
+        <source>Blows the body up towards a ball, a little or all the way.</source>
+        <translation>Bläst den Körper zu einer Kugel auf, ein wenig oder ganz.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how round it gets, in percent.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil oder tippe, wie rund er wird, in Prozent.</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-Poly</translation>
+    </message>
+    <message>
+        <source>Gives the body few flat facets instead of its smooth surface: the angular style of simple figures.</source>
+        <translation>Gibt dem Körper wenige flache Facetten statt seiner glatten Oberfläche: der kantige Stil einfacher Figuren.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type the number of facets (4 to 500).</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil oder tippe die Zahl der Facetten (4 bis 500).</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Verzerren</translation>
+    </message>
+    <message>
+        <source>Stretches the body differently in each direction. Roundings and holes become oval; to only make it longer, pull a face.</source>
+        <translation>Zieht den Körper in jeder Richtung anders in die Länge. Rundungen und Löcher werden oval; soll er nur länger werden, zieh an einer Fläche.</translation>
+    </message>
+    <message>
+        <source>Choose one body. A card asks first, because roundings and holes become oval.</source>
+        <translation>Wähle einen Körper. Eine Karte fragt erst nach, weil Rundungen und Löcher oval werden.</translation>
+    </message>
+    <message>
         <source>New variant</source>
         <translation>Neue Variante</translation>
     </message>
@@ -3907,6 +4003,182 @@
         <source>Size (times)</source>
         <translation>Größe (Faktor)</translation>
     </message>
+    <message>
+        <source>Deform</source>
+        <translation>Verformen</translation>
+    </message>
+    <message>
+        <source>Twist</source>
+        <translation>Verdrehen</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Biegen</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Verjüngen</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Wellen</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Aufrauen</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Kugelig</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-Poly</translation>
+    </message>
+    <message>
+        <source>Distort…</source>
+        <translation>Verzerren…</translation>
+    </message>
+    <message>
+        <source>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</source>
+        <translation>Deko: Wähle einen Körper, dann verdrehe, biege oder verjünge ihn, oder gib ihm Wellen, Buckel oder flache Facetten.</translation>
+    </message>
+    <message>
+        <source>This body cannot be deformed: it may already be part of another body.</source>
+        <translation>Dieser Körper lässt sich nicht verformen: Vielleicht gehört er schon zu einem anderen Körper.</translation>
+    </message>
+    <message>
+        <source>Twisted. Pull the ring or type an angle; the axis is in the panel.</source>
+        <translation>Verdreht. Zieh am Ring oder tippe einen Winkel; die Achse steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.</source>
+        <translation>Gebogen. Zieh am Punkt auf dem Bogen oder tippe einen Winkel; Achse und Biegerichtung stehen in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Pull an arrow or type a percentage: each direction stretches on its own.</source>
+        <translation>Zieh an einem Pfeil oder tippe Prozent: Jede Richtung ändert sich für sich.</translation>
+    </message>
+    <message>
+        <source>Done. Pull the arrow or type a number; more is in the panel.</source>
+        <translation>Fertig. Zieh am Pfeil oder tippe eine Zahl; mehr steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Roundings and holes become oval. Would you rather stretch the body?</source>
+        <translation>Rundungen und Löcher werden dabei oval. Möchtest du stattdessen strecken?</translation>
+    </message>
+    <message>
+        <source>Stretch instead</source>
+        <translation>Stattdessen strecken</translation>
+    </message>
+    <message>
+        <source>Distort anyway</source>
+        <translation>Trotzdem verzerren</translation>
+    </message>
+    <message>
+        <source>Click a face and pull it: the body gets longer, roundings and holes keep their shape.</source>
+        <translation>Klicke eine Fläche an und zieh sie: Der Körper wird länger, Rundungen und Löcher behalten ihre Form.</translation>
+    </message>
+    <message>
+        <source>Deforming</source>
+        <translation>Verformen</translation>
+    </message>
+    <message>
+        <source>Degrees for each mm</source>
+        <translation>Grad je mm</translation>
+    </message>
+    <message>
+        <source>Bends towards</source>
+        <translation>Biegt sich nach</translation>
+    </message>
+    <message>
+        <source>Bends from (%)</source>
+        <translation>Biegt ab (%)</translation>
+    </message>
+    <message>
+        <source>Bends up to (%)</source>
+        <translation>Biegt bis (%)</translation>
+    </message>
+    <message>
+        <source>Width at the end (%)</source>
+        <translation>Breite am Ende (%)</translation>
+    </message>
+    <message>
+        <source>Height of the waves</source>
+        <translation>Höhe der Wellen</translation>
+    </message>
+    <message>
+        <source>Length of the waves</source>
+        <translation>Länge der Wellen</translation>
+    </message>
+    <message>
+        <source>Height of the bumps</source>
+        <translation>Höhe der Buckel</translation>
+    </message>
+    <message>
+        <source>Size of the bumps</source>
+        <translation>Größe der Buckel</translation>
+    </message>
+    <message>
+        <source>Pattern number</source>
+        <translation>Musternummer</translation>
+    </message>
+    <message>
+        <source>Roundness (%)</source>
+        <translation>Rundheit (%)</translation>
+    </message>
+    <message>
+        <source>Facets</source>
+        <translation>Facetten</translation>
+    </message>
+    <message>
+        <source>Width (%)</source>
+        <translation>Breite (%)</translation>
+    </message>
+    <message>
+        <source>Depth (%)</source>
+        <translation>Tiefe (%)</translation>
+    </message>
+    <message>
+        <source>Height (%)</source>
+        <translation>Höhe (%)</translation>
+    </message>
+    <message>
+        <source>Body bent</source>
+        <translation>Körper gebogen</translation>
+    </message>
+    <message>
+        <source>Body tapered</source>
+        <translation>Körper verjüngt</translation>
+    </message>
+    <message>
+        <source>Waves added</source>
+        <translation>Wellen hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Body roughened</source>
+        <translation>Körper aufgeraut</translation>
+    </message>
+    <message>
+        <source>Body rounded out</source>
+        <translation>Körper kugelig gemacht</translation>
+    </message>
+    <message>
+        <source>Body made low-poly</source>
+        <translation>Körper in Low-Poly umgewandelt</translation>
+    </message>
+    <message>
+        <source>Body distorted</source>
+        <translation>Körper verzerrt</translation>
+    </message>
+    <message>
+        <source>Body twisted</source>
+        <translation>Körper verdreht</translation>
+    </message>
+    <message>
+        <source>Deforming changed</source>
+        <translation>Verformung geändert</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5063,6 +5335,42 @@
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
     </message>
+    <message>
+        <source>This body needs at least %1 facets: every hole and every separate part takes some.</source>
+        <translation>Dieser Körper braucht mindestens %1 Facetten: Jedes Loch und jedes getrennte Teil braucht welche.</translation>
+    </message>
+    <message>
+        <source>This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>Dieser Körper ist so groß, dass seine Punkte bis zu %1 mm auseinander liegen, sonst würde die Datei zu groß. Mach ihn kleiner, wenn du feinere Einzelheiten willst.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3.</source>
+        <translation>„%1“ liegt zwischen %2 und %3.</translation>
+    </message>
+    <message>
+        <source>The line this works along was removed from the sketch. Choose another line or an axis.</source>
+        <translation>Die Linie, an der sich das ausrichtet, wurde aus der Skizze entfernt. Wähle eine andere Linie oder eine Achse.</translation>
+    </message>
+    <message>
+        <source>With this value the surface would run through itself. Use a smaller one.</source>
+        <translation>Mit diesem Wert würde die Oberfläche durch sich selbst laufen. Nimm einen kleineren.</translation>
+    </message>
+    <message>
+        <source>With so few facets the surface would run through itself. Use more facets.</source>
+        <translation>Mit so wenigen Facetten würde die Oberfläche durch sich selbst laufen. Nimm mehr Facetten.</translation>
+    </message>
+    <message>
+        <source>The waves are higher than the body is thick. Make them lower.</source>
+        <translation>Die Wellen sind höher, als der Körper dick ist. Mach sie niedriger.</translation>
+    </message>
+    <message>
+        <source>That is more than ten turns. Use fewer degrees for each mm.</source>
+        <translation>Das sind mehr als zehn Umdrehungen. Nimm weniger Grad je mm.</translation>
+    </message>
+    <message>
+        <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
+        <translation>So weit gebogen würde sich die Innenseite überschlagen. Hier gehen höchstens %1°; ein längeres Biegestück erlaubt mehr.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5727,6 +6035,42 @@
     <message>
         <source>Kaleidoscope with %1 segments, mirrored</source>
         <translation>Kaleidoskop mit %1 Segmenten, gespiegelt</translation>
+    </message>
+    <message>
+        <source>Bent by %1°</source>
+        <translation>Um %1° gebogen</translation>
+    </message>
+    <message>
+        <source>Tapered to %1 %</source>
+        <translation>Auf %1 % verjüngt</translation>
+    </message>
+    <message>
+        <source>Waves %1 mm high, %2 mm long</source>
+        <translation>Wellen, %1 mm hoch und %2 mm lang</translation>
+    </message>
+    <message>
+        <source>Roughened, bumps %1 mm high</source>
+        <translation>Aufgeraut, Buckel %1 mm hoch</translation>
+    </message>
+    <message>
+        <source>Rounded out by %1 %</source>
+        <translation>Zu %1 % kugelig</translation>
+    </message>
+    <message>
+        <source>Low-poly with %1 facets</source>
+        <translation>Low-Poly mit %1 Facetten</translation>
+    </message>
+    <message>
+        <source>Distorted: %1 × %2 × %3 %</source>
+        <translation>Verzerrt: %1 × %2 × %3 %</translation>
+    </message>
+    <message>
+        <source>Twisted by %1° for each mm</source>
+        <translation>Um %1° je mm verdreht</translation>
+    </message>
+    <message>
+        <source>Twisted by %1°</source>
+        <translation>Um %1° verdreht</translation>
     </message>
 </context>
 <context>
@@ -6426,6 +6770,30 @@
     <message>
         <source>Mirrored</source>
         <translation>Gespiegelt</translation>
+    </message>
+    <message>
+        <source>Deform</source>
+        <translation>Verformen</translation>
+    </message>
+    <message>
+        <source>Along the axis</source>
+        <translation>Entlang der Achse</translation>
+    </message>
+    <message>
+        <source>A line of a sketch</source>
+        <translation>Eine Linie einer Skizze</translation>
+    </message>
+    <message>
+        <source>How the angle is meant</source>
+        <translation>Wie der Winkel gemeint ist</translation>
+    </message>
+    <message>
+        <source>Whole angle</source>
+        <translation>Gesamtwinkel</translation>
+    </message>
+    <message>
+        <source>For each mm</source>
+        <translation>Je mm</translation>
     </message>
 </context>
 <context>
@@ -7921,6 +8289,13 @@
     <message>
         <source>Fit test pins</source>
         <translation>Passungs-Teststifte</translation>
+    </message>
+</context>
+<context>
+    <name>DecorateFlyout</name>
+    <message>
+        <source>Choose one body first.</source>
+        <translation>Wähle zuerst einen Körper.</translation>
     </message>
 </context>
 </TS>

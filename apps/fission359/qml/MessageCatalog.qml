@@ -343,6 +343,12 @@ QtObject {
 
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.code === "detailReduced" && hint.numbers.facets !== undefined) {
+            return qsTr("This body needs at least %1 facets: every hole and every separate part takes some.").arg(hint.numbers.facets)
+        }
+        if (hint && hint.code === "detailReduced" && hint.type === "deform") {
+            return qsTr("This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
+        }
         if (hint && hint.code === "detailReduced") {
             return qsTr("This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
         }
@@ -534,6 +540,10 @@ QtObject {
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
             }
+            if (step && step.type === "deform" && problem.numbers && problem.numbers.highest !== undefined) {
+                return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
+                    .arg(problem.numbers.lowest).arg(problem.numbers.highest)
+            }
             if (step && step.type === "heightmap") {
                 switch (problem.field) {
                 case "radius":
@@ -622,6 +632,14 @@ QtObject {
             }
             if (problem.field === "loftTooFew" || problem.field === "sections") {
                 return qsTr("A blend needs at least two areas. Switch on another one.")
+            }
+            switch (step && step.type === "deform" ? problem.field : "") {
+            case "axisMissing": return qsTr("The line this works along was removed from the sketch. Choose another line or an axis.")
+            case "selfCut": return qsTr("With this value the surface would run through itself. Use a smaller one.")
+            case "facetsSelfCut": return qsTr("With so few facets the surface would run through itself. Use more facets.")
+            case "wavesTooHigh": return qsTr("The waves are higher than the body is thick. Make them lower.")
+            case "twistTooFar": return qsTr("That is more than ten turns. Use fewer degrees for each mm.")
+            case "bendTooFar": return qsTr("Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.").arg(problem.numbers.largestAngle)
             }
             if (problem.field === "axisMissing") {
                 return qsTr("The line this turn is about was removed from the sketch. Choose another line or an axis.")

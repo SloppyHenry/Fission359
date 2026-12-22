@@ -56,6 +56,9 @@ Item {
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
     signal combineRequested(string way)
+    /// The commands of the group "Decorate" (AP-4.3).
+    property var decorateCommands: []
+    signal decorateRequested(string id)
     signal filterRequested(string filter)
     signal orthographicToggled
     signal displayRequested(string mode)
@@ -429,6 +432,7 @@ Item {
                     delegate: ToolButton3D {
                         required property var modelData
 
+                        objectName: "group_" + modelData.id
                         width: paletteColumn.width
                         text: modelData.name
                         iconName: modelData.icon
@@ -473,6 +477,7 @@ Item {
                     delegate: ToolButton3D {
                         required property var modelData
 
+                        objectName: "group_" + modelData.id
                         width: paletteColumn.width
                         text: modelData.text
                         iconName: modelData.icon
@@ -513,6 +518,22 @@ Item {
             return Math.max(60, Math.min(wanted, root.height - height - 12))
         }
         onWayChosen: way => root.combineRequested(way)
+    }
+
+    // --- the ways to deform, next to the button "Decorate" (AP-4.3) ---------------------------------
+    DecorateFlyout {
+        id: decorateFlyout
+
+        visible: root.flyout === "decorate"
+        commands: root.decorateCommands
+        chosen: root.chosenCount
+        x: palette.x + palette.width + 10
+        y: {
+            const button = groupRepeater.itemAt(5)
+            const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
+            return Math.max(60, Math.min(wanted, root.height - height - 12))
+        }
+        onCommandChosen: id => root.decorateRequested(id)
     }
 
     // --- the drawing tools of "Sketch", next to its button in the palette (AP-2.1c1) -----------------

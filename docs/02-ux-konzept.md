@@ -353,6 +353,14 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
 | Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
 | Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |
+| Deform | Verformen | Deform | Einen Körper als Ganzes verdrehen, biegen, verjüngen …; das Ergebnis ist eine freie Form |
+| Twist | Verdrehen | Twist | Von unten nach oben immer weiter drehen (gedrehte Vase) |
+| Bend | Biegen | Bend | Entlang eines Bogens krümmen (gebogenes Namensschild) |
+| Taper | Verjüngen | Taper | Ein Ende schmaler oder breiter machen |
+| Wave / Noise | Wellen / Aufrauen | Waves / Roughen | Gleichmäßige Wellen bzw. unregelmäßige Buckel auf der Oberfläche |
+| Spherize | Kugelig | Round out | Zu einer Kugel hin aufblasen |
+| Low-poly / Decimate | Low-Poly | Low-poly | Wenige flache Facetten als bewusster Stil |
+| Non-uniform scale | Verzerren | Distort | Je Richtung anders strecken; Rundungen und Löcher werden oval, deshalb mit Rückfrage |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |
 | – | Motiv | Motif | 2D-Bild zum Prägen, Gravieren oder Durchbrechen |
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |
