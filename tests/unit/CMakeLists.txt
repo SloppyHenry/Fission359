@@ -119,7 +119,8 @@ set(_core_tests
   core/test_generator.cpp
   features/generator_checks.cpp
   features/test_star_generator.cpp
-  features/test_gear.cpp)
+  features/test_gear.cpp
+  features/test_box_with_lid.cpp)
 
 set(_app_tests
   services/test_settings.cpp

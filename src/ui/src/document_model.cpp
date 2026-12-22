@@ -1306,7 +1306,16 @@ void DocumentModel::rebuildLists() {
                 name = first->name;
             }
         } else {
-            number = ++counted[type];
+            const auto at = maker != nullptr
+                                ? std::find(maker->outputs.begin(), maker->outputs.end(), body.id)
+                                : std::vector<core::BodyId>::const_iterator{};
+            if (maker != nullptr && maker->outputs.size() > 1 && at != maker->outputs.end()) {
+                // A box and its lid: "Box with lid 1, part 1" and "part 2".
+                partNumber = static_cast<int>(at - maker->outputs.begin()) + 1;
+                number = partNumber == 1 ? ++counted[type] : counted[type];
+            } else {
+                number = ++counted[type];
+            }
         }
         origin[body.id.value] = {type, number, partNumber};
         QVariantMap entry;
@@ -3451,11 +3460,17 @@ int DocumentModel::startPlacing(const QString& type, bool asHole, double x, doub
     // Everything until finishPlacing is one step: "Sphere added".
     m_history.beginTransaction({"addFeature", {{"type", type.toStdString()}}});
     core::FeatureDraft draft = core::defaultDraft(*featureType);
-    if (dynamic_cast<const core::GeneratorType*>(featureType) != nullptr &&
-        draft.params.contains("clearance")) {
-        // The play of the printer in use (AP-4.8: a gear turns as printed on this one).
-        draft.params["clearance"].expression =
-            QString::number(printerClearance(), 'g', 6).toStdString();
+    if (const auto* generator = dynamic_cast<const core::GeneratorType*>(featureType);
+        generator != nullptr && draft.params.contains("clearance")) {
+        // The play of the printer in use (AP-4.8: a gear turns as printed on this one), as far as
+        // the shape allows it.
+        double play = printerClearance();
+        for (const core::ValueLimits& limit : generator->limits(generator->defaults())) {
+            if (limit.name == "clearance") {
+                play = std::clamp(play, limit.min, limit.max);
+            }
+        }
+        draft.params["clearance"].expression = QString::number(play, 'g', 6).toStdString();
     }
     const auto id = m_history.addFeature(std::move(draft));
     if (!id) {
@@ -3465,6 +3480,19 @@ int DocumentModel::startPlacing(const QString& type, bool asHole, double x, doub
     setValueQuietly(*id, "x", x);
     setValueQuietly(*id, "y", y);
     setValueQuietly(*id, "z", z);
+    if (const core::Feature* made = m_history.document().findFeature(*id);
+        made != nullptr && made->outputs.size() > 1) {
+        // A box and its lid: each can be moved by a step of its own, as after a split (ADR-0010).
+        const std::vector<core::BodyId> parts = made->outputs;
+        for (const core::BodyId& part : parts) {
+            core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
+            place.inputs = {part};
+            if (!m_history.addFeature(std::move(place))) {
+                m_history.cancelTransaction();
+                return -1;
+            }
+        }
+    }
     if (asHole) {
         const core::Feature* feature = m_history.document().findFeature(*id);
         if (feature != nullptr && !feature->outputs.empty()) {
@@ -8484,6 +8512,20 @@ QVariantMap DocumentModel::generatorInfo(int index) const {
             {QStringLiteral("type"), toQString(step->type)},
             {QStringLiteral("variants"), static_cast<int>(type->galleryVariants().size())},
             {QStringLiteral("limits"), limits}};
+}
+
+int DocumentModel::generatorBehind(int index) const {
+    const auto& steps = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(steps.size())) {
+        return -1;
+    }
+    const core::Feature& step = steps[static_cast<std::size_t>(index)];
+    if (step.type != "place" || step.inputs.size() != 1) {
+        return -1;
+    }
+    const core::Body* part = m_history.document().findBody(step.inputs.front());
+    const int maker = part != nullptr ? stepIndexOf(part->createdBy) : -1;
+    return generatorAt(maker).second != nullptr ? maker : -1;
 }
 
 bool DocumentModel::setGeneratorValues(core::FeatureId id, const core::GeneratorValues& values,

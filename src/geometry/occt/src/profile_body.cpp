@@ -102,26 +102,7 @@ void check(const ProfileSpec& spec) {
     }
 }
 
-using Roles = std::vector<std::pair<std::string, TopoDS_Shape>>;
-
-// The body that these faces enclose.
-NamedSolid closedBody(Roles roles) {
-    BRepBuilderAPI_Sewing sewing(1e-5);
-    for (const auto& [role, face] : roles) {
-        sewing.Add(face);
-    }
-    sewing.Perform();
-    const TopoDS_Shape skin = sewing.SewedShape();
-    if (skin.IsNull() || skin.ShapeType() != TopAbs_SHELL || sewing.NbFreeEdges() != 0) {
-        throw GeometryError(GeometryErrorCode::kernelFailure, "profile: the faces do not close");
-    }
-    TopoDS_Solid solid = BRepBuilderAPI_MakeSolid(TopoDS::Shell(skin)).Solid();
-    BRepLib::OrientClosedSolid(solid);
-    for (auto& [role, face] : roles) {
-        face = sewing.ModifiedSubShape(face);
-    }
-    return withRoles(solid, "profile", roles);
-}
+using Roles = FaceRoles;
 
 struct Line {
     const ProfileEdge* edge;
@@ -174,7 +155,7 @@ NamedSolid roofPyramid(const ProfileSpec& spec, const Point3d& base) {
     }
     ground.Close();
     roles.emplace_back("ground", BRepBuilderAPI_MakeFace(ground.Wire(), /*OnlyPlane=*/true).Face());
-    return closedBody(std::move(roles));
+    return closedBody(std::move(roles), "profile");
 }
 
 gp_Circ circle(const Point3d& base, double z, double radius, bool counterClockwise) {
@@ -218,10 +199,29 @@ NamedSolid wheelWithHub(const ProfileSpec& spec, const Point3d& base, const Topo
     }
     roles.emplace_back("bottom", bottom.Face());
     roles.emplace_back("hubTop", lid.Face());
-    return closedBody(std::move(roles));
+    return closedBody(std::move(roles), "profile");
 }
 
 } // namespace
+
+NamedSolid closedBody(FaceRoles roles, const char* what) {
+    BRepBuilderAPI_Sewing sewing(1e-5);
+    for (const auto& [role, face] : roles) {
+        sewing.Add(face);
+    }
+    sewing.Perform();
+    const TopoDS_Shape skin = sewing.SewedShape();
+    if (skin.IsNull() || skin.ShapeType() != TopAbs_SHELL || sewing.NbFreeEdges() != 0) {
+        throw GeometryError(GeometryErrorCode::kernelFailure,
+                            std::string(what) + ": the faces do not close");
+    }
+    TopoDS_Solid solid = BRepBuilderAPI_MakeSolid(TopoDS::Shell(skin)).Solid();
+    BRepLib::OrientClosedSolid(solid);
+    for (auto& [role, face] : roles) {
+        face = sewing.ModifiedSubShape(face);
+    }
+    return withRoles(solid, what, roles);
+}
 
 NamedSolid makeProfileBody(const ProfileSpec& spec, const Point3d& base) {
     check(spec);

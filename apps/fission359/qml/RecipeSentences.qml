@@ -69,6 +69,10 @@ QtObject {
         if (step.type === "gear" && v.length === 3) {
             return qsTr("Gear with %1 teeth, module %2, pitch circle %3 mm").arg(n(v[0])).arg(n(v[1])).arg(len(v[2]))
         }
+        if (step.type === "boxWithLid" && v.length === 4) {
+            return (v[3] >= 0.5 ? qsTr("Box %1 × %2 × %3 mm with a sliding lid") : qsTr("Box %1 × %2 × %3 mm with a lid"))
+                .arg(len(v[0])).arg(len(v[1])).arg(len(v[2]))
+        }
         if (step.type === "text" && v.length === 2) {
             const style = step.texts.style
             return style !== undefined && style !== "regular"

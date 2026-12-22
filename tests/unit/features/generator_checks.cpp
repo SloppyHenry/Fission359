@@ -67,8 +67,16 @@ public:
         const auto& state = result->features.front();
         INFO("problem: " << (state.issue ? state.issue->subject + " " + state.issue->detail : ""));
         REQUIRE_FALSE(state.issue);
-        REQUIRE(result->bodies.size() == 1);
-        const geo::Solid& solid = result->bodies.begin()->second.solid;
+        const auto& outputs = document.features().front().outputs;
+        REQUIRE(result->bodies.size() == outputs.size());
+        for (std::size_t i = 0; i < outputs.size(); ++i) {
+            INFO("body " << i);
+            checkBody(result->bodies.at(outputs[i]).solid);
+        }
+    }
+
+private:
+    void checkBody(const geo::Solid& solid) const {
         const geo::SolidReport report = kernel_->measure(solid);
         CHECK(report.valid);
         CHECK(report.volume > 0.0);
@@ -90,7 +98,6 @@ public:
         }
     }
 
-private:
     core::FeatureRegistry registry_;
     const core::GeneratorType* generator_ = nullptr;
     std::shared_ptr<const geo::GeometryKernel> kernel_ = geo::occt::makeKernel();
@@ -98,6 +105,47 @@ private:
 };
 
 } // namespace
+
+Generated generate(const std::string& type, const core::GeneratorValues& values) {
+    core::FeatureRegistry registry;
+    features::registerBuiltinFeatures(registry);
+    core::Document document;
+    core::FeatureDraft draft = core::defaultDraft(*registry.find(type));
+    for (const auto& [name, value] : values) {
+        std::ostringstream text;
+        text.precision(17);
+        text << value;
+        REQUIRE(draft.params.contains(name));
+        draft.params[name].expression = text.str();
+    }
+    document.addFeature(std::move(draft));
+    Generated made;
+    made.kernel = geo::occt::makeKernel();
+    core::RecomputeCache cache;
+    const auto result = core::recompute(document, registry, *made.kernel, cache);
+    REQUIRE(result);
+    const auto& issue = result->features.front().issue;
+    INFO("problem: " << (issue ? issue->subject + " " + issue->detail : ""));
+    REQUIRE_FALSE(issue);
+    for (const core::BodyId& id : document.features().front().outputs) {
+        geo::NamedSolid body;
+        body.solid = result->bodies.at(id).solid;
+        for (const core::BodyFace& face : result->bodies.at(id).faces) {
+            body.faces.push_back({face.faceId, face.name});
+        }
+        made.bodies.push_back(std::move(body));
+    }
+    return made;
+}
+
+core::GeneratorValues randomValues(const std::string& type, std::uint64_t seed) {
+    core::FeatureRegistry registry;
+    features::registerBuiltinFeatures(registry);
+    const auto* generator = dynamic_cast<const core::GeneratorType*>(registry.find(type));
+    REQUIRE(generator != nullptr);
+    return generator->randomize(seed, core::GeneratorType::RandomRange::full,
+                                generator->defaults());
+}
 
 void checkGenerator(const std::string& type, int part, int parts) {
     Bench bench(type);

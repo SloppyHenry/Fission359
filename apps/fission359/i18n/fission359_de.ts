@@ -1954,6 +1954,22 @@
         <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
         <translation>Zwei Räder passen, wenn ihre Achsen je einen halben Teilkreis voneinander entfernt sind. Wie groß der Teilkreis ist, steht im Rezept.</translation>
     </message>
+    <message>
+        <source>Box with lid</source>
+        <translation>Box mit Deckel</translation>
+    </message>
+    <message>
+        <source>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</source>
+        <translation>Eine Box mit passendem Deckel: zum Aufstecken oder zum Schieben. Stell Außenmaße, Wand und Ecken ein.</translation>
+    </message>
+    <message>
+        <source>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</source>
+        <translation>Box und Deckel liegen druckfertig nebeneinander. Das Spiel kommt von deinem Drucker; „Schiebedeckel“ steht rechts.</translation>
+    </message>
+    <message>
+        <source>Snowflake</source>
+        <translation>Schneeflocke</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4548,6 +4564,10 @@
         <source>Puts something finished on the bed; you set the values in the panel.</source>
         <translation>Stellt etwas Fertiges aufs Druckbett; die Werte stellst du rechts ein.</translation>
     </message>
+    <message>
+        <source>Sliding lid</source>
+        <translation>Schiebedeckel</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6685,6 +6705,14 @@
         <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
         <translation>Zahnrad mit %1 Zähnen, Modul %2, Teilkreis %3 mm</translation>
     </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a sliding lid</source>
+        <translation>Box %1 × %2 × %3 mm mit Schiebedeckel</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a lid</source>
+        <translation>Box %1 × %2 × %3 mm mit Deckel</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -7443,6 +7471,14 @@
     <message>
         <source>Suggestions</source>
         <translation>Vorschläge</translation>
+    </message>
+    <message>
+        <source>Sizes</source>
+        <translation>Maße</translation>
+    </message>
+    <message>
+        <source>Change the sizes</source>
+        <translation>Maße ändern</translation>
     </message>
 </context>
 <context>

@@ -45,4 +45,5 @@ in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).
 "Rot PLA" (matte), "Silber Silk" (silk) and an unnamed wood filament, with one box.
 
 `v11/starGenerator.fission` (6 points) and `v11/gear.fission` (24 teeth, module 1) are the first
-files with a step of a generator (AP-4.8); all other values are the defaults.
+files with a step of a generator (AP-4.8); all other values are the defaults. The same for
+`v11/boxWithLid.fission` (sliding lid, two bodies).

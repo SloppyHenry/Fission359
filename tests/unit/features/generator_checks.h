@@ -8,7 +8,12 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <vector>
+
+#include "fission/core/generator.h"
+#include "fission/geo/kernel.h"
 
 namespace fission::tests {
 
@@ -18,6 +23,19 @@ inline constexpr int kGeneratorThrows = 10; // ten times slower, and here it is 
 #else
 inline constexpr int kGeneratorThrows = 100;
 #endif
+
+/// The bodies one step of a generator makes, in their order, with the kernel that made them.
+struct Generated {
+    std::shared_ptr<const geo::GeometryKernel> kernel;
+    std::vector<geo::NamedSolid> bodies;
+};
+
+/// A step of `type` with its default values, except for `values`. Fails the test when the step
+/// has a problem.
+Generated generate(const std::string& type, const core::GeneratorValues& values);
+
+/// Random values anywhere inside the limits.
+core::GeneratorValues randomValues(const std::string& type, std::uint64_t seed);
 
 /// Also checks the gallery (six sound variants inside the limits) and the dice of the interface.
 /// `part` of `parts`: slow generators share the hundred out among several test cases.

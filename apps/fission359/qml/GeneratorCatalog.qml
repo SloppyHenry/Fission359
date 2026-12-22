@@ -18,7 +18,12 @@ QtObject {
           tip: qsTr("A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub."),
           hint: qsTr("Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is."),
           synonyms: { de: ["zahnrad", "ritzel", "getriebe", "evolvente", "modul", "zähne", "stirnrad", "generator"],
-                      en: ["gear", "cog", "cogwheel", "pinion", "transmission", "involute", "module", "teeth", "generator"] } }
+                      en: ["gear", "cog", "cogwheel", "pinion", "transmission", "involute", "module", "teeth", "generator"] } },
+        { type: "boxWithLid", name: qsTr("Box with lid"), icon: "boxlid",
+          tip: qsTr("A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners."),
+          hint: qsTr("Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel."),
+          synonyms: { de: ["box", "schachtel", "dose", "kiste", "deckel", "schiebedeckel", "steckdeckel", "schatulle", "behälter", "generator"],
+                      en: ["box", "lid", "container", "case", "sliding lid", "casket", "crate", "generator"] } }
     ]
 
     function find(type) {

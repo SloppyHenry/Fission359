@@ -1,6 +1,6 @@
 # AP-4.8 Generatoren („Zauberformen“)
 
-**Größe:** L · **Phasendatei:** AP-4.8 · **Stand 2026-12-22:** Teile a–c gebaut, d–i offen
+**Größe:** L · **Phasendatei:** AP-4.8 · **Stand 2026-12-22:** Teile a–e, g und h gebaut, f und i offen
 
 ## Ziel
 Ein Generator ist ein parametrisches Feature mit Konfigurator-Panel und Live-Vorschau-Galerie, das in Sekunden etwas Schönes und Druckbares macht:
@@ -38,7 +38,7 @@ Ein Teil-PR je Generator nach dem gemeinsamen Gerüst; AP-4.8 beginnt erst, wenn
 4. Würfeln wählt nur innerhalb der Grenzen und ist ein Command (Undo bringt die alten Werte zurück).
 5. Print-in-Place (Kette): Abstand zwischen Gliedern ≥ Spiel des Profils (Standard 0,2 mm); der Druckcheck-Fund „Kante-an-Kante“ ist hier erlaubt.
 
-## Stand nach a–c (2026-12-22)
+## Stand (2026-12-22)
 **Einen Generator hinzufügen:** Klasse von `core::GeneratorType` (`src/core/include/fission/core/generator.h`) in `src/features/src/`, in `builtin.cpp`
 anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: damit steht er in der Palette „Deko“ und in der Befehlssuche); Namen der Werte in
 `valueLabel` und Symbol in `recipeIcon` (`Main.qml`); Satz in `RecipeSentences.qml`; Farbe in `shape_previews.cpp`; Test
@@ -53,6 +53,12 @@ anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: d
    Spitzen genau eingehalten. Grate schärfer als ein rechter Winkel und Kerben ohne Fleisch sind durch die Grenzen ausgeschlossen.
 9. **Zahnrad:** Typ `gear`. Das Spiel gilt je Zahnpaar, jedes Rad gibt die Hälfte. Zahnfuß ist die Bahn der Zahnstangen-Ecke (echter Unterschnitt bei wenigen
    Zähnen). Die Nabe begrenzt die Bohrung (0,8 mm Wand). Zahnspitzen schmaler als 0,45 mm werden gekürzt (vor allem bei Modul 0,5). Das Rad passt auf ein 250-mm-Bett: bei Modul 3 höchstens 81 Zähne.
+10. **Mehrere Körper:** `newBodies()` ist fest je Typ (Box: Box und Deckel, Kugel: zwei Hälften), nie von einem Wert abhängig. Beim Einfügen bekommt jeder Körper
+   einen eigenen Schritt `place` wie nach dem Teilen; „Maße ändern“ im Panel führt von dort zurück zum Generator. Grenze: `place` dreht nicht, gedreht wird das Paar.
+   Jeder Teil ist einzeln verschiebbar. Das Spiel ist bei beiden ein eintippbarer Wert „Spiel“ (`clearance`, mm je Seite, 0–0,5; bei dünner Schiebedeckel-Wand weniger).
+   Voreinstellung ist das Spiel des gewählten Druckerprofils, im generischen Profil 0,2 mm. „einrasten“ nimmt es einfach, „lose“ doppelt (`fit_tables.h`).
+11. **Box mit Deckel:** Typ `boxWithLid`, Außenmaße ohne Deckel. Steckdeckel mit Spiel „einrasten“, liegt mit dem Rand nach oben; Schiebedeckel mit Spiel „lose“,
+   vorn offen, dort eckige Ecken.
 
 ## Haltepunkte
 1. **Generator = ein Feature-Typ je Generator** (Empfehlung), mit Grenzen je Wert (min/max) im Typ; Galerie zeigt 6 Varianten (Seed/Werte variiert).

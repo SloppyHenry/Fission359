@@ -46,6 +46,7 @@ std::unique_ptr<const core::FeatureType> makeSweepType();
 std::unique_ptr<const core::FeatureType> makeLoftType();
 std::unique_ptr<const core::FeatureType> makeStarGeneratorType();
 std::unique_ptr<const core::FeatureType> makeGearType();
+std::unique_ptr<const core::FeatureType> makeBoxWithLidType();
 } // namespace detail
 
 void registerBuiltinFeatures(core::FeatureRegistry& registry) {
@@ -87,6 +88,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeLoftType());
     registry.add(detail::makeStarGeneratorType());
     registry.add(detail::makeGearType());
+    registry.add(detail::makeBoxWithLidType());
 }
 
 } // namespace fission::features

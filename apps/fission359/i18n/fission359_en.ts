@@ -1954,6 +1954,22 @@
         <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
         <translation>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</translation>
     </message>
+    <message>
+        <source>Box with lid</source>
+        <translation>Box with lid</translation>
+    </message>
+    <message>
+        <source>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</source>
+        <translation>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</translation>
+    </message>
+    <message>
+        <source>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</source>
+        <translation>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</translation>
+    </message>
+    <message>
+        <source>Snowflake</source>
+        <translation>Snowflake</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4548,6 +4564,10 @@
         <source>Puts something finished on the bed; you set the values in the panel.</source>
         <translation>Puts something finished on the bed; you set the values in the panel.</translation>
     </message>
+    <message>
+        <source>Sliding lid</source>
+        <translation>Sliding lid</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6685,6 +6705,14 @@
         <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
         <translation>Gear with %1 teeth, module %2, pitch circle %3 mm</translation>
     </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a sliding lid</source>
+        <translation>Box %1 × %2 × %3 mm with a sliding lid</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a lid</source>
+        <translation>Box %1 × %2 × %3 mm with a lid</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -7443,6 +7471,14 @@
     <message>
         <source>Suggestions</source>
         <translation>Suggestions</translation>
+    </message>
+    <message>
+        <source>Sizes</source>
+        <translation>Sizes</translation>
+    </message>
+    <message>
+        <source>Change the sizes</source>
+        <translation>Change the sizes</translation>
     </message>
 </context>
 <context>

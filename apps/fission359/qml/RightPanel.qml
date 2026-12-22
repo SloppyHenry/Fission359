@@ -124,6 +124,10 @@ Rectangle {
     readonly property bool isGenerator: generator.valid === true
     signal variantChosen(int index)
     signal surpriseRequested
+    /// The generator that made the chosen part (a box and its lid are moved by steps of their own),
+    /// or -1.
+    property int generatorBehind: -1
+    signal generatorStepRequested(int step)
     // Hole pattern and grip grooves (AP-4.7): chosen in a gallery, like in the group "Decorate".
     signal seedRolled
     readonly property var holePatternText: stepTexts.find(t => t.name === "pattern")
@@ -572,6 +576,18 @@ Rectangle {
                             onClicked: root.combineRequested(modelData.id)
                         }
                     }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.generatorBehind >= 0
+                heading: qsTr("Sizes")
+
+                Btn {
+                    objectName: "toGenerator"
+                    iconName: "scale"
+                    text: qsTr("Change the sizes")
+                    onClicked: root.generatorStepRequested(root.generatorBehind)
                 }
             }
 

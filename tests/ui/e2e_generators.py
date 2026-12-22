@@ -98,4 +98,30 @@ with tempfile.TemporaryDirectory() as data:
         "step:1;focus:bore;key:Ctrl+A;typetext:60;clickitem:problemBadge;clickitem:problemAction_useMaximum;"
         "near:bore,14.4", model, language="de")
 
+    # The other generators: each from its tile, with a picture of its own.
+    def alone(kind, picture, actions, bodies=1):
+        """A new model with nothing but that generator; gives its values."""
+        run(data, picture, "selectall;menu:delete;flyout:decorate;clickitem:generator_%s;%swait:1500;save:%s"
+            % (kind, actions, model), language="de", size="1280x1100")
+        with zipfile.ZipFile(model) as archive:
+            document = json.loads(archive.read("document.json"))
+        made = next(step for step in document["features"] if step["type"] == kind)
+        check(len(made["outputs"]) == bodies, "%s made %s" % (kind, made["outputs"]))
+        # Two bodies of one step are moved by steps of their own.
+        places = [step for step in document["features"] if step["type"] == "place"]
+        check(len(places) == (bodies if bodies > 1 else 0), "%s has %d places" % (kind, len(places)))
+        return {name: float(value["expression"]) for name, value in made["params"].items()}
+
+    box = alone("boxWithLid", "window-generator-box.png",
+                "recipe:boxWithLid,place,place;clickitem:switch_sliding;expectundo:setValue;", bodies=2)
+    check(box["sliding"] == 1, "the lid does not slide: %s" % box)
+    # A part that is chosen in the view leads back to the sizes.
+    run(data, "window-generator-box-part.png",
+        "step:1;clickitem:toGenerator;focus:width;key:Ctrl+A;typetext:100;save:%s" % model, model, language="de")
+    check(float(step_of(model, "boxWithLid")["width"]) == 100, "the width did not arrive")
+
+    run(data, "window-generator-words.png",
+        "search:schiebedeckel,generator.boxWithLid;"
+        "", language="de")
+
 print("OK")
