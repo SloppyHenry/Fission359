@@ -1225,8 +1225,6 @@ static QString patternGroup(const core::Feature& step, const std::string& name) 
     return QStringLiteral("hidden");
 }
 
-// Where a value of a mirror step is shown: only the place of the plane along its axis, as a size;
-// the rest (the other two places, the direction) is set by the buttons and hidden.
 // The width of a cylinder follows from its radius, and a flat relief has no radius.
 static bool heightmapHides(const core::Feature& step, const std::string& name) {
     const auto word = step.texts.find("shape");
@@ -1234,6 +1232,8 @@ static bool heightmapHides(const core::Feature& step, const std::string& name) {
     return (name == "width" && shape == "cylinder") || (name == "radius" && shape == "flat");
 }
 
+// Where a value of a mirror step is shown: only the place of the plane along its axis, as a size;
+// the rest (the other two places, the direction) is set by the buttons and hidden.
 static QString mirrorGroup(const core::Feature& step, const core::FeatureState* state,
                            const std::string& name) {
     const auto number = [&](const char* key) {
