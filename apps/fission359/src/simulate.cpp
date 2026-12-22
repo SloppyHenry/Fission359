@@ -253,6 +253,33 @@ void waitForRowEditing(QObject* context, std::function<QQuickItem*()> findRow, Q
     g_simulationFailure = 5;
 }
 
+// Holds back the later steps until the view has answered the click that was just asked for (it
+// answers with the next drawn frame, which comes late on a busy machine), at most two seconds.
+void waitForAnswer(fission::ui::Viewport3D* viewport) {
+    ++g_waitingSteps;
+    auto* answered = new QObject(viewport); // lives until the answer is here
+    const auto done = [answered] {
+        if (answered->property("done").toBool()) {
+            return;
+        }
+        answered->setProperty("done", true);
+        answered->deleteLater();
+        --g_waitingSteps;
+        drainActions();
+    };
+    QObject::connect(
+        viewport, &fission::ui::Viewport3D::picked, answered,
+        [done](int intent) {
+            if (intent != static_cast<int>(fission::ui::Viewport3D::PickIntent::hover)) {
+                done();
+            }
+        },
+        Qt::QueuedConnection); // after the program has dealt with it
+    QObject::connect(viewport, &fission::ui::Viewport3D::regionPicked, answered, done,
+                     Qt::QueuedConnection);
+    QTimer::singleShot(2000, answered, done);
+}
+
 // One pull of the pointer. Every timer holds the pull, so it lives until its last move.
 struct Pull : std::enable_shared_from_this<Pull> {
     QQuickWindow* window = nullptr;
@@ -2163,6 +2190,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     viewport->requestPick(Viewport3D::PickIntent::click,
                                           viewport->project(numbers[0], numbers[1], numbers[2]),
                                           kind.startsWith(QLatin1String("shift")));
+                    waitForAnswer(viewport);
                     return;
                 }
                 // hovermm:-10,0,20 - the pointer rests where that point of the room (mm) is shown.
@@ -2177,13 +2205,17 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                         viewport->hoverAt(at.x(), at.y());
                     } else if (kind == QLatin1String("click")) {
                         viewport->requestPick(Viewport3D::PickIntent::click, at, false);
+                        waitForAnswer(viewport);
                     } else if (kind == QLatin1String("shiftclick")) {
                         viewport->requestPick(Viewport3D::PickIntent::click, at, true);
+                        waitForAnswer(viewport);
                     } else if (kind == QLatin1String("doubleclick")) {
                         viewport->requestPick(Viewport3D::PickIntent::doubleClick, at, false);
+                        waitForAnswer(viewport);
                     } else if (kind == QLatin1String("frame") && numbers.size() >= 4) {
                         viewport->requestRegionPick(
                             QRectF(at, QPointF(numbers[2], numbers[3])).normalized(), false);
+                        waitForAnswer(viewport);
                     }
                 }
             });

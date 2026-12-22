@@ -690,6 +690,20 @@ QtObject {
                 return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }
+            if (problem.numbers && problem.numbers.lowest !== undefined) { // a generator (AP-4.8)
+                if (problem.field === "module") {
+                    return qsTr("Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.")
+                }
+                const low = problem.numbers.lowest
+                const high = problem.numbers.highest
+                if (problem.numbers.whole !== undefined) {
+                    return qsTr("“%1” is a whole number from %2 to %3 here.").arg(valueLabel(problem.field)).arg(low).arg(high)
+                }
+                return problem.numbers.length !== undefined
+                    ? qsTr("“%1” lies between %2 and %3 mm here.").arg(valueLabel(problem.field))
+                          .arg(mm(Math.ceil(low * 100) / 100)).arg(mm(Math.floor(high * 100) / 100))
+                    : qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field)).arg(low).arg(high)
+            }
             if (step && step.type === "heightmap") {
                 switch (problem.field) {
                 case "radius":

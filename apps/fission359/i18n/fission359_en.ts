@@ -1324,6 +1324,18 @@
         <translation>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</translation>
     </message>
     <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</source>
+        <translation>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</translation>
+    </message>
+    <message>
+        <source>Again and again until you like it; undo goes back.</source>
+        <translation>Again and again until you like it; undo goes back.</translation>
+    </message>
+    <message>
         <source>Surface structure</source>
         <translation>Surface structure</translation>
     </message>
@@ -1401,6 +1413,10 @@
     <message>
         <source>What do you want to do?</source>
         <translation>What do you want to do?</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Generator</translation>
     </message>
 </context>
 <context>
@@ -1946,6 +1962,52 @@
     <message>
         <source>No font with that name.</source>
         <translation>No font with that name.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorCatalog</name>
+    <message>
+        <source>Ornament star</source>
+        <translation>Ornament star</translation>
+    </message>
+    <message>
+        <source>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</source>
+        <translation>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</translation>
+    </message>
+    <message>
+        <source>Try the tiles, the sliders or “Surprise me” in the panel.</source>
+        <translation>Try the tiles, the sliders or “Surprise me” in the panel.</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation>Gear</translation>
+    </message>
+    <message>
+        <source>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</source>
+        <translation>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</translation>
+    </message>
+    <message>
+        <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
+        <translation>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorPanel</name>
+    <message>
+        <source>Suggestion %1</source>
+        <translation>Suggestion %1</translation>
+    </message>
+    <message>
+        <source>Takes over these values. Undo brings yours back.</source>
+        <translation>Takes over these values. Undo brings yours back.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
+        <translation>Throws the dice for new values that can be printed. Undo brings yours back.</translation>
     </message>
 </context>
 <context>
@@ -4487,12 +4549,68 @@
         <translation>Helpers</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face.</source>
-        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face.</translation>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
     </message>
     <message>
         <source>Works at once on the chosen body.</source>
         <translation>Works at once on the chosen body.</translation>
+    </message>
+    <message>
+        <source>Choose a star, a gear or another generator first.</source>
+        <translation>Choose a star, a gear or another generator first.</translation>
+    </message>
+    <message>
+        <source>Outer diameter</source>
+        <translation>Outer diameter</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Inner diameter</translation>
+    </message>
+    <message>
+        <source>Pointed ridges</source>
+        <translation>Pointed ridges</translation>
+    </message>
+    <message>
+        <source>Rounding of the tips</source>
+        <translation>Rounding of the tips</translation>
+    </message>
+    <message>
+        <source>Module</source>
+        <translation>Module</translation>
+    </message>
+    <message>
+        <source>Teeth</source>
+        <translation>Teeth</translation>
+    </message>
+    <message>
+        <source>Bore diameter</source>
+        <translation>Bore diameter</translation>
+    </message>
+    <message>
+        <source>Height of the hub</source>
+        <translation>Height of the hub</translation>
+    </message>
+    <message>
+        <source>Hub diameter</source>
+        <translation>Hub diameter</translation>
+    </message>
+    <message>
+        <source>Dice thrown for %1</source>
+        <translation>Dice thrown for %1</translation>
+    </message>
+    <message>
+        <source>Suggestion taken for %1</source>
+        <translation>Suggestion taken for %1</translation>
+    </message>
+    <message>
+        <source>Generators</source>
+        <translation>Generators</translation>
+    </message>
+    <message>
+        <source>Puts something finished on the bed; you set the values in the panel.</source>
+        <translation>Puts something finished on the bed; you set the values in the panel.</translation>
     </message>
     <message>
         <source>Surface structure</source>
@@ -5939,6 +6057,18 @@
         <translation>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</translation>
     </message>
     <message>
+        <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
+        <translation>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</translation>
+    </message>
+    <message>
+        <source>“%1” is a whole number from %2 to %3 here.</source>
+        <translation>“%1” is a whole number from %2 to %3 here.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3 mm here.</source>
+        <translation>“%1” lies between %2 and %3 mm here.</translation>
+    </message>
+    <message>
         <source>Set the size to %1 mm</source>
         <translation>Set the size to %1 mm</translation>
     </message>
@@ -6732,6 +6862,14 @@
         <translation>%1 grip grooves, %2 mm deep</translation>
     </message>
     <message>
+        <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
+        <translation>Ornament star with %1 points, %2 mm across, height %3 mm</translation>
+    </message>
+    <message>
+        <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
+        <translation>Gear with %1 teeth, module %2, pitch circle %3 mm</translation>
+    </message>
+    <message>
         <source>Wood</source>
         <translation>Wood</translation>
     </message>
@@ -7513,6 +7651,10 @@
     <message>
         <source>The bars between the holes and the border never get thinner than your printer can print.</source>
         <translation>The bars between the holes and the border never get thinner than your printer can print.</translation>
+    </message>
+    <message>
+        <source>Suggestions</source>
+        <translation>Suggestions</translation>
     </message>
     <message>
         <source>Surface structure</source>
@@ -9094,8 +9236,8 @@
         <translation>Spin</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces.</source>
-        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces.</translation>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
     </message>
     <message>
         <source>Against the light</source>

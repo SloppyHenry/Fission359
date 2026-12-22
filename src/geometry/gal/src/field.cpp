@@ -233,6 +233,10 @@ FieldPtr shapeField(const TextSpec& /*spec*/, const Point3d& /*base*/) {
     return nullptr;
 }
 
+FieldPtr shapeField(const ProfileSpec& /*spec*/, const Point3d& /*base*/) {
+    return nullptr; // any outline: `meshField` is the way
+}
+
 // --- changing and combining ----------------------------------------------------------------------
 
 class MovedField final : public Field {

@@ -281,7 +281,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
-            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -453,6 +453,7 @@ Window {
         tools: toolCatalog
         sketchTools: sketchToolCatalog
         shapes: shapeCatalog
+        generators: generatorCatalog
         isMac: root.isMac
         primaryKey: root.primaryKey
     }
@@ -502,6 +503,9 @@ Window {
             break
         case "face":
             if (!Selection.singleFaceChosen) { return qsTr("Choose one face first.") }
+            break
+        case "generator":
+            if (!generatorInfo.valid) { return qsTr("Choose a star, a gear or another generator first.") }
             break
         case "sketch":
             if (!Sketch.active) { return qsTr("Open a sketch first (the tool “Sketch”).") }
@@ -572,7 +576,13 @@ Window {
         }
         switch (command.run.kind) {
         case "tool": tool = command.run.id; break
-        case "shape": Placement.add(command.run.id, false); break
+        case "shape":
+            if (generatorCatalog.find(command.run.id) !== null) {
+                root.addGenerator(command.run.id)
+            } else {
+                Placement.add(command.run.id, false)
+            }
+            break
         case "menu": run(command.run.id); break
         }
         return true
@@ -860,6 +870,7 @@ Window {
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
         case "kaleidoscope": kaleidoscopeChosen(); break
+        case "surprise": DocumentModel.surpriseStep(DocumentModel.currentStep); break
         case "deform.distort": distortCard.ask(); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
@@ -1182,6 +1193,23 @@ Window {
         showHint(qsTr("Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel."))
     }
 
+    // The values and limits of the chosen generator step (AP-4.8); asked again when they change.
+    readonly property var generatorInfo: {
+        DocumentModel.stepValues
+        return DocumentModel.generatorInfo(DocumentModel.currentStep)
+    }
+
+    // A generator goes on a free place of the bed, with its panel open.
+    function addGenerator(type) {
+        if (Placement.add(type, false) < 0) {
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the dots for its sizes are shown by this tool
+        root.rightTab = "object"
+        showHint(generatorCatalog.find(type).hint)
+    }
+
     // Twists, bends ... the body (AP-4.3): a new step with a ring or an arrow, shown with the size
     // tool. Distorting asks first (`distortCard`).
     function deformChosen(body, kind) {
@@ -1401,7 +1429,10 @@ Window {
           tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
               .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
                            icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
-        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : ""))
+        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
+        { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
+          tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
+                                                              name: c.name, tip: c.tip, icon: c.icon })) }
     ]
 
     onFlyoutChanged: {
@@ -3014,7 +3045,8 @@ Window {
                 onCombineRequested: way => root.combine(way)
                 decorateGroups: root.decorateGroups
                 decorateWaiting: root.decorWaiting
-                onDecorateRequested: (group, id) => group === "face" ? root.decorate(id) : root.run(id)
+                onDecorateRequested: (group, id) => group === "face" ? root.decorate(id)
+                                               : group === "generator" ? root.addGenerator(id) : root.run(id)
                 onReasonRequested: reason => root.showHint(reason)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
@@ -3250,6 +3282,9 @@ Window {
                 return step && step.hint
                     ? messageCatalog.stepHint(Object.assign({ type: step.type }, step.hint)) : ""
             }
+            generator: root.generatorInfo
+            onVariantChosen: index => DocumentModel.applyGeneratorVariant(DocumentModel.currentStep, index)
+            onSurpriseRequested: root.run("surprise")
             onSeedRolled: DocumentModel.rollSeed(DocumentModel.currentStep)
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
             deformAxes: { DocumentModel.stepTexts; return DocumentModel.deformAxes(DocumentModel.currentStep) }
@@ -3303,6 +3338,10 @@ Window {
     }
 
     // --- the document as the interface shows it (texts are composed here, see DocumentModel) ---
+    GeneratorCatalog {
+        id: generatorCatalog
+    }
+
     ShapeCatalog {
         id: shapeCatalog
     }
@@ -3341,7 +3380,7 @@ Window {
         if (type === "helperPlane") { return qsTr("Helper plane") }
         if (type === "helperAxis") { return qsTr("Helper axis") }
         if (type === "helperPoint") { return qsTr("Helper point") }
-        const name = shapeCatalog.nameOf(type)
+        const name = shapeCatalog.nameOf(type) || generatorCatalog.nameOf(type)
         return name !== "" ? name : qsTr("Body")
     }
 
@@ -3404,6 +3443,15 @@ Window {
         case "seed": return qsTr("Random number")
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
+        case "outerDiameter": return qsTr("Outer diameter")
+        case "innerDiameter": return qsTr("Inner diameter")
+        case "tapered": return qsTr("Pointed ridges")
+        case "tipRadius": return qsTr("Rounding of the tips")
+        case "module": return qsTr("Module")
+        case "teeth": return qsTr("Teeth")
+        case "bore": return qsTr("Bore diameter")
+        case "hubHeight": return qsTr("Height of the hub")
+        case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
         case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
@@ -3464,6 +3512,8 @@ Window {
                 ? qsTr("%1 changed to %2").arg(valueLabel(step.field)).arg(step.value)
                 : qsTr("%1 changed").arg(valueLabel(step.field))
         case "setText": return qsTr("Text of %1 changed").arg(body)
+        case "surprise": return qsTr("Dice thrown for %1").arg(typeLabel(step.type))
+        case "generatorVariant": return qsTr("Suggestion taken for %1").arg(typeLabel(step.type))
         case "restoreVersion": return qsTr("Version from %1 restored").arg(versionsCard.timeText(new Date(step.saved)))
         case "cutTargets": return qsTr("What %1 cuts out changed").arg(body)
         case "holeBody": return qsTr("%1 made a hole").arg(body)
@@ -3614,6 +3664,8 @@ Window {
         case "draft": return "cube"
         case "place": return "move"
         case "text": return "text"
+        case "starGenerator": return "star"
+        case "gear": return "gear"
         case "perforate":
         case "knurl":
         case "texture":

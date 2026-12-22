@@ -3239,6 +3239,16 @@ DocumentModel::scaleStartOf(const core::Feature& feature) const {
     return start;
 }
 
+bool DocumentModel::canScale() const {
+    const auto& features = m_history.document().features();
+    if (m_currentStep < 0 || m_currentStep >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::FeatureType* type =
+        m_registry.find(features[static_cast<std::size_t>(m_currentStep)].type);
+    return type != nullptr && !type->sizeParameters().empty();
+}
+
 bool DocumentModel::beginScale() {
     const auto& features = m_history.document().features();
     if (!currentPosition() || m_currentStep < 0 ||
@@ -3521,7 +3531,14 @@ int DocumentModel::startPlacing(const QString& type, bool asHole, double x, doub
     }
     // Everything until finishPlacing is one step: "Sphere added".
     m_history.beginTransaction({"addFeature", {{"type", type.toStdString()}}});
-    const auto id = m_history.addFeature(core::defaultDraft(*featureType));
+    core::FeatureDraft draft = core::defaultDraft(*featureType);
+    if (dynamic_cast<const core::GeneratorType*>(featureType) != nullptr &&
+        draft.params.contains("clearance")) {
+        // The play of the printer in use (AP-4.8: a gear turns as printed on this one).
+        draft.params["clearance"].expression =
+            QString::number(printerClearance(), 'g', 6).toStdString();
+    }
+    const auto id = m_history.addFeature(std::move(draft));
     if (!id) {
         m_history.cancelTransaction();
         return -1;
@@ -8829,6 +8846,126 @@ QString DocumentModel::openingsPreview(const QString& pattern, int seed, double 
 double DocumentModel::printerClearance() const {
     const double play = currentPrinter().clearance;
     return play > 0.0 && play <= 0.5 ? play : features::kFitClearance;
+}
+
+// --- generators (AP-4.8) ----------------------------------------------------------------------
+
+std::pair<const core::Feature*, const core::GeneratorType*>
+DocumentModel::generatorAt(int index) const {
+    const auto& steps = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(steps.size())) {
+        return {nullptr, nullptr};
+    }
+    const core::Feature& step = steps[static_cast<std::size_t>(index)];
+    return {&step, dynamic_cast<const core::GeneratorType*>(m_registry.find(step.type))};
+}
+
+core::ResolvedParams DocumentModel::generatorParams(const core::Feature& step,
+                                                    const core::GeneratorType& type) const {
+    core::ResolvedParams params = type.defaults();
+    const core::FeatureState* state = m_result ? m_result->state(step.id) : nullptr;
+    for (auto& [name, value] : params) {
+        const auto given = step.params.find(name);
+        if (given == step.params.end()) {
+            continue;
+        }
+        // A plain number is known at once, a formula once the model is calculated.
+        if (isPlainNumber(given->second.expression)) {
+            const core::QuantityKind kind =
+                value.dimension == core::Dimension{1, 0}   ? core::QuantityKind::length
+                : value.dimension == core::Dimension{0, 1} ? core::QuantityKind::angle
+                                                           : core::QuantityKind::plain;
+            value.value =
+                core::evaluateExpression(given->second.expression, kind, {},
+                                         m_history.document().settings().defaultUnitMillimetres)
+                    .value_or(value.value);
+        } else if (state != nullptr && state->params.contains(name)) {
+            value.value = state->params.at(name).value;
+        }
+    }
+    return params;
+}
+
+QVariantMap DocumentModel::generatorInfo(int index) const {
+    const auto [step, type] = generatorAt(index);
+    if (type == nullptr) {
+        return {{QStringLiteral("valid"), false}};
+    }
+    QVariantList limits;
+    for (const core::ValueLimits& limit : type->limits(generatorParams(*step, *type))) {
+        QVariantList choices;
+        for (const double choice : limit.choices) {
+            choices.push_back(choice);
+        }
+        limits.push_back(QVariantMap{{QStringLiteral("name"), toQString(limit.name)},
+                                     {QStringLiteral("min"), limit.min},
+                                     {QStringLiteral("max"), limit.max},
+                                     {QStringLiteral("step"), limit.step},
+                                     {QStringLiteral("whole"), limit.whole},
+                                     {QStringLiteral("toggle"), limit.toggle},
+                                     {QStringLiteral("choices"), choices},
+                                     {QStringLiteral("active"), limit.active}});
+    }
+    return {{QStringLiteral("valid"), true},
+            {QStringLiteral("type"), toQString(step->type)},
+            {QStringLiteral("variants"), static_cast<int>(type->galleryVariants().size())},
+            {QStringLiteral("limits"), limits}};
+}
+
+bool DocumentModel::setGeneratorValues(core::FeatureId id, const core::GeneratorValues& values,
+                                       const char* historyKey) {
+    const core::Feature* step = m_history.document().findFeature(id);
+    if (step == nullptr || m_history.inTransaction()) {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    const double unit = m_history.document().settings().defaultUnitMillimetres;
+    const core::FeatureType* type = m_registry.find(step->type);
+    m_history.beginTransaction({historyKey, {{"type", step->type}}});
+    for (const core::ParamSpec& spec : type->parameters()) {
+        const auto value = values.find(spec.name);
+        if (value == values.end()) {
+            continue;
+        }
+        std::string text = QString::number(value->second, 'g', 10).toStdString();
+        if (spec.kind == core::QuantityKind::length && unit != 1.0) {
+            text += " mm"; // a bare number would be read in the unit of the document
+        }
+        if (!m_history.execute(core::makeSetFeatureValue(id, spec.name, text))) {
+            m_history.cancelTransaction();
+            return false;
+        }
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return true;
+}
+
+bool DocumentModel::surpriseStep(int index, qint64 seed) {
+    const auto [step, type] = generatorAt(index);
+    if (type == nullptr) {
+        return false;
+    }
+    const std::uint64_t throwOfDice =
+        seed >= 0 ? static_cast<std::uint64_t>(seed) : QRandomGenerator::global()->generate64();
+    return setGeneratorValues(step->id,
+                              type->randomize(throwOfDice, core::GeneratorType::RandomRange::nice,
+                                              generatorParams(*step, *type)),
+                              "surprise");
+}
+
+bool DocumentModel::applyGeneratorVariant(int index, int variant) {
+    const auto [step, type] = generatorAt(index);
+    if (type == nullptr) {
+        return false;
+    }
+    const std::vector<core::GeneratorValues> variants = type->galleryVariants();
+    return variant >= 0 && variant < static_cast<int>(variants.size()) &&
+           setGeneratorValues(step->id, variants[static_cast<std::size_t>(variant)],
+                              "generatorVariant");
 }
 
 QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceNumbers,

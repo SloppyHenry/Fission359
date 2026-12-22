@@ -63,6 +63,12 @@ QtObject {
         if (step.type === "star" && v.length === 3) {
             return qsTr("Star with %1 points, radius %2 mm, height %3 mm").arg(n(v[0])).arg(len(v[1])).arg(len(v[2]))
         }
+        if (step.type === "starGenerator" && v.length === 3) {
+            return qsTr("Ornament star with %1 points, %2 mm across, height %3 mm").arg(n(v[0])).arg(len(v[1])).arg(len(v[2]))
+        }
+        if (step.type === "gear" && v.length === 3) {
+            return qsTr("Gear with %1 teeth, module %2, pitch circle %3 mm").arg(n(v[0])).arg(n(v[1])).arg(len(v[2]))
+        }
         if (step.type === "text" && v.length === 2) {
             const style = step.texts.style
             return style !== undefined && style !== "regular"

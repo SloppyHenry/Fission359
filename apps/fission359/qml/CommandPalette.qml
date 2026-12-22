@@ -38,6 +38,7 @@ Float {
         switch (group) {
         case "tool": return qsTr("Tool")
         case "shape": return qsTr("Shape")
+        case "generator": return qsTr("Generator")
         case "file": return qsTr("File")
         case "edit": return qsTr("Edit")
         case "body": return qsTr("Body")

@@ -15,6 +15,7 @@
 #include <numbers>
 #include <random>
 #include <string>
+#include <tuple>
 #include <unistd.h>
 #include <vector>
 
@@ -415,8 +416,9 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
-    // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3)
-    const std::size_t newer = 18;
+    // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
+    // starGenerator, gear (AP-4.8)
+    const std::size_t newer = 20;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -657,6 +659,49 @@ TEST_CASE("the version 11 fixture file with a surface structure still opens and 
     const auto report = meshes->report(result->bodies.at(step.outputs.front()).mesh);
     CHECK(report.manifold);
     CHECK(report.volume == Approx(7936.9932).epsilon(2e-5));
+}
+
+// The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixtures]") {
+    World world;
+    fs::create_directories(fixtureFolder("v11"));
+    for (const auto& [type, name, value] :
+         {std::tuple{"starGenerator", "points", "6"}, {"gear", "teeth", "24"}}) {
+        const fs::path target = fixtureFolder("v11") / (std::string(type) + ".fission");
+        if (fs::exists(target)) {
+            continue;
+        }
+        Document document(1000);
+        document.title = std::string("Fixture ") + type + " v11";
+        FeatureDraft draft = defaultDraft(*world.registry.find(type));
+        draft.params.at(name).expression = value;
+        document.addFeature(std::move(draft));
+        SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+        REQUIRE(save(document, target, fixed).ok);
+    }
+}
+
+TEST_CASE("the version 11 fixture files with generators still open", "[fission-file][generator]") {
+    World world;
+    // With the sizes they had when they were written.
+    for (const auto& [type, across, height] :
+         {std::tuple{"starGenerator", 70.0, 6.0}, {"gear", 26.0, 6.0}}) {
+        CAPTURE(type);
+        OpenResult opened = open(fixtureFolder("v11") / (std::string(type) + ".fission"));
+        REQUIRE(opened.document);
+        CHECK(opened.problems.empty());
+        CHECK(opened.documentProblems.empty());
+        CHECK(opened.info.formatVersion == 11);
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        const auto report = world.kernel->measure(result->bodies.begin()->second.solid);
+        CHECK(report.valid);
+        CHECK(report.boxMax.y - report.boxMin.y == Approx(across).margin(1e-5));
+        CHECK(report.boxMax.z - report.boxMin.z == Approx(height).margin(1e-6));
+    }
 }
 
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written

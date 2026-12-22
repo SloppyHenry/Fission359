@@ -6,6 +6,9 @@
 #include <optional>
 #include <string>
 #include <variant>
+#include <vector>
+
+#include "fission/geo/outline.h"
 
 namespace fission::geo {
 
@@ -121,7 +124,38 @@ struct TextSpec {
     FontStyle style = FontStyle::regular;
 };
 
-using PrimitiveSpec = std::variant<SphereSpec, HemisphereSpec, ConeSpec, TorusSpec, TubeSpec,
-                                   PrismSpec, PyramidSpec, WedgeSpec, StarSpec, TextSpec>;
+/// One piece of the outline of a profile body, with the name its side face gets.
+struct ProfileEdge {
+    enum class Kind {
+        line, ///< from the first to the second point
+        arc   ///< of a circle, through three points
+    };
+    std::string name;
+    Kind kind = Kind::line;
+    std::vector<Point2d> through; ///< mm, measured from the middle of the body
+};
+
+/// A closed outline pulled up from the plane (AP-4.8, for the generators). The edges run
+/// counter-clockwise seen from above, each one starts where the one before ends.
+/// With `rim` > 0 the sides only stand up `rim` high; from there a flat face over every straight
+/// edge runs up to one point above the middle, at `height`, with sharp ridges between them (the
+/// outline must then be seen whole from the middle). Other edges have no face of their own up
+/// there: their side reaches up to the ridge.
+/// `bore` > 0 leaves a round hole of that radius in the middle, `hubHeight` > 0 puts a round hub
+/// of `hubRadius` on the top (inside the outline, wider than the bore); neither goes with a rim.
+/// Faces: "bottom", "top" (not with a rim), the name of every edge; "<name>Roof" for every
+/// straight edge with a rim; "bore"; "hub" and "hubTop".
+struct ProfileSpec {
+    std::vector<ProfileEdge> outline;
+    double height = 5.0;
+    double rim = 0.0;
+    double bore = 0.0;
+    double hubHeight = 0.0;
+    double hubRadius = 0.0;
+};
+
+using PrimitiveSpec =
+    std::variant<SphereSpec, HemisphereSpec, ConeSpec, TorusSpec, TubeSpec, PrismSpec, PyramidSpec,
+                 WedgeSpec, StarSpec, TextSpec, ProfileSpec>;
 
 } // namespace fission::geo
