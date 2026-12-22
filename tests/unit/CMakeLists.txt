@@ -110,6 +110,7 @@ set(_core_tests
   geometry/test_pattern.cpp
   geometry/test_pattern2d.cpp
   geometry/test_surface_texture.cpp
+  geometry/test_text_layout.cpp
   geometry/test_openings.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp
