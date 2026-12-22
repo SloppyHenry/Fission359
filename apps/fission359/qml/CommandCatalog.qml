@@ -19,6 +19,7 @@ QtObject {
 
     property var tools: null    // ToolCatalog
     property var shapes: null   // ShapeCatalog
+    property var generators: null // GeneratorCatalog
     property var sketchTools: null // SketchToolCatalog
     property bool isMac: false
     property string primaryKey: ""
@@ -239,6 +240,12 @@ QtObject {
           synonyms: { de: ["eigener drucker", "drucker anlegen", "drucker hinzufügen", "anderer drucker", "druckbett", "bauraum"],
                       en: ["own printer", "custom printer", "add printer", "other printer", "print bed", "build volume"] },
           run: { kind: "menu", id: "ownprinter" } },
+        { id: "menu.surprise", group: "body", name: qsTr("Surprise me"), needs: "generator",
+          tip: qsTr("Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed."),
+          hint: qsTr("Again and again until you like it; undo goes back."),
+          synonyms: { de: ["überrasch mich", "würfeln", "zufall", "zufällig", "variante", "inspiration"],
+                      en: ["surprise me", "dice", "random", "shuffle", "variation", "inspiration"] },
+          run: { kind: "menu", id: "surprise" } },
         { id: "menu.hole", group: "body", name: qsTr("As hole"),
           tip: qsTr("Makes the chosen bodies holes: they cut out of the bodies they touch."),
           hint: qsTr("The hole stays visible as a ghost; you can still move it and change its size."),
@@ -581,6 +588,12 @@ QtObject {
         hint: shapes.dragTip, shortcut: "", synonyms: shape.synonyms,
         run: { kind: "shape", id: shape.type } }))
 
+    // The generators (AP-4.8) are put on a free place of the bed like the shapes.
+    readonly property var generatorCommands: generators === null ? [] : generators.generators.map(entry => ({
+        id: "generator." + entry.type, group: "generator", name: entry.name, icon: entry.icon,
+        tip: entry.tip, hint: entry.hint, shortcut: "", synonyms: entry.synonyms,
+        run: { kind: "shape", id: entry.type } }))
+
     // The drawing tools of the sketch mode; they run only while a sketch is open (needs "sketch").
     readonly property var sketchCommands: sketchTools === null ? [] : sketchTools.tools.map(tool => ({
         id: "sketch." + tool.id, group: "tool", name: tool.name, tip: tool.tip, hint: tool.hint,
@@ -634,7 +647,7 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

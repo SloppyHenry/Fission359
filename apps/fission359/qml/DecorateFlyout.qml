@@ -14,10 +14,21 @@ Float {
     /// How many bodies are chosen.
     property int chosen: 0
     signal commandChosen(string id)
+    /// The generators (AP-4.8), a group of their own below.
+    property alias generators: generatorTiles.commands
+    signal generatorChosen(string type)
 
     width: grid.implicitWidth + 16
-    height: grid.implicitHeight + 16
+    height: generatorTiles.y + generatorTiles.implicitHeight + 8
     z: 5
+
+    GeneratorTiles {
+        id: generatorTiles
+
+        x: 8
+        y: grid.y + grid.implicitHeight + 10
+        onChosen: type => root.generatorChosen(type)
+    }
 
     Grid {
         id: grid

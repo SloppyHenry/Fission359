@@ -1299,6 +1299,18 @@
         <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
         <translation>Die Drehung beginnt bei deinem jetzigen Blickwinkel. Sie entsteht im Hintergrund und lässt sich abbrechen.</translation>
     </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</source>
+        <translation>Würfelt die Werte des gewählten Sterns, Zahnrads oder eines anderen Generators. Alles, was dabei herauskommt, lässt sich drucken.</translation>
+    </message>
+    <message>
+        <source>Again and again until you like it; undo goes back.</source>
+        <translation>So oft, bis es dir gefällt. Rückgängig geht zurück.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1341,6 +1353,10 @@
     <message>
         <source>What do you want to do?</source>
         <translation>Was möchtest du tun?</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Generator</translation>
     </message>
 </context>
 <context>
@@ -1866,6 +1882,39 @@
     <message>
         <source>No font with that name.</source>
         <translation>Keine Schrift mit diesem Namen.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorCatalog</name>
+    <message>
+        <source>Gear</source>
+        <translation>Zahnrad</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorPanel</name>
+    <message>
+        <source>Suggestion %1</source>
+        <translation>Vorschlag %1</translation>
+    </message>
+    <message>
+        <source>Takes over these values. Undo brings yours back.</source>
+        <translation>Übernimmt diese Werte. Rückgängig bringt deine zurück.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
+        <translation>Würfelt neue Werte, die sich drucken lassen. Rückgängig bringt deine zurück.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorTiles</name>
+    <message>
+        <source>Generators</source>
+        <translation>Generatoren</translation>
     </message>
 </context>
 <context>
@@ -4322,6 +4371,18 @@
         <source>Deforming changed</source>
         <translation>Verformung geändert</translation>
     </message>
+    <message>
+        <source>Choose a star, a gear or another generator first.</source>
+        <translation>Wähle zuerst einen Zierstern, ein Zahnrad oder einen anderen Generator.</translation>
+    </message>
+    <message>
+        <source>Dice thrown for %1</source>
+        <translation>%1 gewürfelt</translation>
+    </message>
+    <message>
+        <source>Suggestion taken for %1</source>
+        <translation>Vorschlag für %1 übernommen</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5613,6 +5674,14 @@
     <message>
         <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
         <translation>So weit gebogen würde sich die Innenseite überschlagen. Hier gehen höchstens %1°; ein längeres Biegestück erlaubt mehr.</translation>
+    </message>
+    <message>
+        <source>“%1” is a whole number from %2 to %3 here.</source>
+        <translation>„%1“ ist hier eine ganze Zahl von %2 bis %3.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3 mm here.</source>
+        <translation>„%1“ liegt hier zwischen %2 und %3 mm.</translation>
     </message>
 </context>
 <context>
@@ -7037,6 +7106,10 @@
     <message>
         <source>For each mm</source>
         <translation>Je mm</translation>
+    </message>
+    <message>
+        <source>Suggestions</source>
+        <translation>Vorschläge</translation>
     </message>
 </context>
 <context>

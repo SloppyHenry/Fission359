@@ -613,6 +613,17 @@ QtObject {
                 return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }
+            if (problem.numbers && problem.numbers.lowest !== undefined) { // a generator (AP-4.8)
+                const low = problem.numbers.lowest
+                const high = problem.numbers.highest
+                if (problem.numbers.whole !== undefined) {
+                    return qsTr("“%1” is a whole number from %2 to %3 here.").arg(valueLabel(problem.field)).arg(low).arg(high)
+                }
+                return problem.numbers.length !== undefined
+                    ? qsTr("“%1” lies between %2 and %3 mm here.").arg(valueLabel(problem.field))
+                          .arg(mm(Math.ceil(low * 100) / 100)).arg(mm(Math.floor(high * 100) / 100))
+                    : qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field)).arg(low).arg(high)
+            }
             if (step && step.type === "heightmap") {
                 switch (problem.field) {
                 case "radius":

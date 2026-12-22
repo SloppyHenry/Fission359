@@ -1299,6 +1299,18 @@
         <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
         <translation>The turn starts from where you look now. It is made in the background and can be cancelled.</translation>
     </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</source>
+        <translation>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</translation>
+    </message>
+    <message>
+        <source>Again and again until you like it; undo goes back.</source>
+        <translation>Again and again until you like it; undo goes back.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1341,6 +1353,10 @@
     <message>
         <source>What do you want to do?</source>
         <translation>What do you want to do?</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Generator</translation>
     </message>
 </context>
 <context>
@@ -1866,6 +1882,39 @@
     <message>
         <source>No font with that name.</source>
         <translation>No font with that name.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorCatalog</name>
+    <message>
+        <source>Gear</source>
+        <translation>Gear</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorPanel</name>
+    <message>
+        <source>Suggestion %1</source>
+        <translation>Suggestion %1</translation>
+    </message>
+    <message>
+        <source>Takes over these values. Undo brings yours back.</source>
+        <translation>Takes over these values. Undo brings yours back.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
+        <translation>Throws the dice for new values that can be printed. Undo brings yours back.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorTiles</name>
+    <message>
+        <source>Generators</source>
+        <translation>Generators</translation>
     </message>
 </context>
 <context>
@@ -4322,6 +4371,18 @@
         <source>Deforming changed</source>
         <translation>Deforming changed</translation>
     </message>
+    <message>
+        <source>Choose a star, a gear or another generator first.</source>
+        <translation>Choose a star, a gear or another generator first.</translation>
+    </message>
+    <message>
+        <source>Dice thrown for %1</source>
+        <translation>Dice thrown for %1</translation>
+    </message>
+    <message>
+        <source>Suggestion taken for %1</source>
+        <translation>Suggestion taken for %1</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5613,6 +5674,14 @@
     <message>
         <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
         <translation>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</translation>
+    </message>
+    <message>
+        <source>“%1” is a whole number from %2 to %3 here.</source>
+        <translation>“%1” is a whole number from %2 to %3 here.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3 mm here.</source>
+        <translation>“%1” lies between %2 and %3 mm here.</translation>
     </message>
 </context>
 <context>
@@ -7037,6 +7106,10 @@
     <message>
         <source>For each mm</source>
         <translation>For each mm</translation>
+    </message>
+    <message>
+        <source>Suggestions</source>
+        <translation>Suggestions</translation>
     </message>
 </context>
 <context>

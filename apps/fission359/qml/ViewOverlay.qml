@@ -56,6 +56,9 @@ Item {
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
     signal combineRequested(string way)
+    /// The generators of the group "Decorate" (AP-4.8).
+    property var generatorCommands: []
+    signal generatorRequested(string type)
     /// The commands of the group "Decorate" (AP-4.3).
     property var decorateCommands: []
     signal decorateRequested(string id)
@@ -526,6 +529,7 @@ Item {
 
         visible: root.flyout === "decorate"
         commands: root.decorateCommands
+        generators: root.generatorCommands
         chosen: root.chosenCount
         x: palette.x + palette.width + 10
         y: {
@@ -534,6 +538,7 @@ Item {
             return Math.max(60, Math.min(wanted, root.height - height - 12))
         }
         onCommandChosen: id => root.decorateRequested(id)
+        onGeneratorChosen: type => root.generatorRequested(type)
     }
 
     // --- the drawing tools of "Sketch", next to its button in the palette (AP-2.1c1) -----------------
