@@ -934,6 +934,23 @@ if(_fission_run_window_tests)
             --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;wait:500;recipe:box")
   set_tests_properties(app_relief_card PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.3: a twisted vase from a polygon prism in three clicks at most: the prism is chosen, then
+  # "Decorate" and "Twist". The ring turns it further, and one undo takes back one change.
+  add_test(NAME app_twisted_vase
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-twisted-vase.png" --language de --size 1280x800
+            --camera=20,35,260
+            --simulate "put:prism;clickitem:group_decorate;expectflyout:decorate;clickitem:decorate_deform.twist;recipe:box,prism,deform;expect:twist,90;expectflyout:;wait:1500;grab:twist,-60,0,6;least:twist,95;menu:undo;expect:twist,90;menu:undo;recipe:box,prism;menu:redo;recipe:box,prism,deform")
+  set_tests_properties(app_twisted_vase PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and the numbers of a bend with its axis in the right column (English, for its picture).
+  add_test(NAME app_deform_bend
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-deform-bend.png" --language en --size 1280x800
+            --camera=20,35,260
+            --simulate "selectall;menu:deform.bend;recipe:box,deform;expect:bend,45;clickitem:segment_x;wait:500;set:bend,60;expect:bend,60")
+  set_tests_properties(app_deform_bend PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
   add_test(NAME app_start_time
     COMMAND ${_fission_gui_runner} ${Python3_EXECUTABLE}
             "${CMAKE_SOURCE_DIR}/scripts/tools/check_startup.py" ${_fission_app_exe})

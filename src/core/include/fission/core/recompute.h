@@ -137,6 +137,7 @@ private:
         std::uint64_t token = 0;
         std::vector<Output> outputs;
         std::optional<SketchResult> sketch;
+        std::optional<FeatureIssue> hint; ///< `FeatureResult::hint`
         std::uint64_t lastUsed = 0;
 
         bool holdsMesh() const {
@@ -147,7 +148,8 @@ private:
 
     const Entry* find(const std::string& key);
     const Entry& store(const std::string& key, std::vector<Output> outputs,
-                       std::optional<SketchResult> sketch = std::nullopt);
+                       std::optional<SketchResult> sketch = std::nullopt,
+                       std::optional<FeatureIssue> hint = std::nullopt);
     void trim();
     bool dropOldest(bool onlyMeshes);
 

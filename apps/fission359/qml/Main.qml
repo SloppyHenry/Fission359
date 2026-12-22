@@ -209,6 +209,15 @@ Window {
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
             { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
         ].map(entry => root.withFreeFormReason(entry)) },
+        { title: qsTr("Deform"), items: [
+            { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
+            { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
+            { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
+            { id: "deform.waves", text: qsTr("Waves"), enabled: root.chosenBodies.length === 1 },
+            { id: "deform.bumps", text: qsTr("Roughen"), enabled: root.chosenBodies.length === 1 },
+            { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
+            { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 }
+        ] },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
             { id: "prevtab", text: qsTr("Previous tab"), shortcut: isMac ? "⌃⇧⇥" : qsTr("Ctrl+Shift+Tab"), enabled: Files.tabs.length > 1 },
@@ -248,6 +257,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
+            : root.flyout === "decorate" ? qsTr("Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -803,6 +813,8 @@ Window {
         default:
             if (id.indexOf("mouse.") === 0) {
                 Preferences.mouseStyle = id.substring(6)
+            } else if (id.indexOf("deform.") === 0) {
+                deformChosen(root.chosenBodies.length === 1 ? root.chosenBodies[0] : "", id.substring(7))
             } else if (id.indexOf("view.") === 0) {
                 viewport.setStandardView(id.substring(5))
             } else {
@@ -1099,6 +1111,23 @@ Window {
         root.flyout = ""
         root.tool = "size" // the arrow for the number is shown by this tool
         showHint(qsTr("Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel."))
+    }
+
+    // Twists, bends ... the body (AP-4.3): a new step with a ring or an arrow, shown with the size
+    // tool. Distorting asks first (`distortCard`).
+    function deformChosen(body, kind) {
+        if (body === "" || DocumentModel.addDeform(body, kind) === "") {
+            showHint(qsTr("This body cannot be deformed: it may already be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the ring or arrow is shown by this tool
+        switch (kind) {
+        case "twist": showHint(qsTr("Twisted. Pull the ring or type an angle; the axis is in the panel.")); break
+        case "bend": showHint(qsTr("Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.")); break
+        case "distort": showHint(qsTr("Pull an arrow or type a percentage: each direction stretches on its own.")); break
+        default: showHint(qsTr("Done. Pull the arrow or type a number; more is in the panel."))
+        }
     }
 
     // The mirror image of the chosen body, kept beside it and just touching (AP-2.8c).
@@ -2502,6 +2531,13 @@ Window {
             }
 
             // The cutting plane of the chosen split, as a translucent sheet.
+            // The axis of the chosen deform step (AP-4.3).
+            DeformAxisLayer {
+                anchors.fill: parent
+                viewport: viewport
+                line: { DocumentModel.stepHandles; return DocumentModel.deformAxisLine() }
+            }
+
             SplitPlaneLayer {
                 anchors.fill: parent
                 viewport: viewport
@@ -2671,6 +2707,8 @@ Window {
                 onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
+                decorateCommands: commandCatalog.menuCommands.filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
+                onDecorateRequested: id => root.run(id)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
                 sketchTools: sketchToolCatalog
@@ -2699,6 +2737,8 @@ Window {
                         root.flyout = root.flyout === "shapes" ? "" : "shapes"
                     } else if (group === "combine") {
                         root.flyout = root.flyout === "combine" ? "" : "combine"
+                    } else if (group === "decorate") {
+                        root.flyout = root.flyout === "decorate" ? "" : "decorate"
                     } else if (group === "check") {
                         root.flyout = root.flyout === "check" ? "" : "check"
                     } else if (group === "sketch") {
@@ -2900,9 +2940,13 @@ Window {
             }
             reliefHint: {
                 const step = root.chosenStepData
-                return step && step.hint ? messageCatalog.stepHint(step.hint) : ""
+                return step && step.hint
+                    ? messageCatalog.stepHint(Object.assign({ type: step.type }, step.hint)) : ""
             }
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
+            deformAxes: { DocumentModel.stepTexts; return DocumentModel.deformAxes(DocumentModel.currentStep) }
+            deformAxis: { DocumentModel.stepTexts; return DocumentModel.deformAxis(DocumentModel.currentStep) }
+            onDeformWordChosen: (name, value) => DocumentModel.setDeformWord(DocumentModel.currentStep, name, value)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -2978,6 +3022,7 @@ Window {
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
         if (type === "kaleidoscope") { return qsTr("Kaleidoscope") }
+        if (type === "deform") { return qsTr("Deforming") }
         if (type === "place") { return qsTr("Placing") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "heightmap") { return qsTr("Relief") }
@@ -3001,6 +3046,23 @@ Window {
         case "contrast": return qsTr("Contrast")
         case "gamma": return qsTr("Middle tones")
         case "pointSpacing": return qsTr("Point spacing")
+        case "twist": return qsTr("Angle")
+        case "twistRate": return qsTr("Degrees for each mm")
+        case "bend": return qsTr("Angle")
+        case "bendWay": return qsTr("Bends towards")
+        case "bendFrom": return qsTr("Bends from (%)")
+        case "bendTo": return qsTr("Bends up to (%)")
+        case "taper": return qsTr("Width at the end (%)")
+        case "waveHeight": return qsTr("Height of the waves")
+        case "waveLength": return qsTr("Length of the waves")
+        case "bumpHeight": return qsTr("Height of the bumps")
+        case "bumpSize": return qsTr("Size of the bumps")
+        case "seed": return qsTr("Pattern number")
+        case "roundness": return qsTr("Roundness (%)")
+        case "facets": return qsTr("Facets")
+        case "stretchX": return qsTr("Width (%)")
+        case "stretchY": return qsTr("Depth (%)")
+        case "stretchZ": return qsTr("Height (%)")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
         case "endRadius": return qsTr("End radius")
@@ -3109,6 +3171,18 @@ Window {
         case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
         case "kaleidoscope": return qsTr("Kaleidoscope added")
+        case "deform":
+            switch (step.kind) {
+            case "bend": return qsTr("Body bent")
+            case "taper": return qsTr("Body tapered")
+            case "waves": return qsTr("Waves added")
+            case "bumps": return qsTr("Body roughened")
+            case "sphere": return qsTr("Body rounded out")
+            case "lowPoly": return qsTr("Body made low-poly")
+            case "distort": return qsTr("Body distorted")
+            default: return qsTr("Body twisted")
+            }
+        case "changeDeform": return qsTr("Deforming changed")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")
@@ -3214,6 +3288,7 @@ Window {
         case "place": return "move"
         case "text": return "text"
         case "heightmap": return "sparkle"
+        case "deform": return "twist"
         default: return "cube"
         }
     }
