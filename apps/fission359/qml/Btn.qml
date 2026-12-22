@@ -13,6 +13,9 @@ Button {
     property string variant: "default"
     property bool small: false
     property string iconName: ""
+    /// Why the button cannot do its work now: it looks switched off, a card says why, and a click
+    /// still arrives (so that the reason can be shown as a hint too).
+    property string blockedReason: ""
 
     readonly property bool primary: variant === "primary"
     readonly property bool amber: variant === "amber"
@@ -24,6 +27,7 @@ Button {
     hoverEnabled: true
     font.pixelSize: small ? Theme.fontSizeSmall : Theme.fontSize
     Accessible.name: text
+    Accessible.description: blockedReason
 
     contentItem: Row {
         id: contentRow
@@ -46,8 +50,14 @@ Button {
             font.pixelSize: control.font.pixelSize
             font.weight: control.primary || control.amber ? Font.DemiBold : Font.Medium
             color: control.primary ? Theme.accentFg : control.amber ? Theme.amberFg : Theme.fg
-            opacity: control.enabled ? 1.0 : 0.45
+            opacity: control.enabled && control.blockedReason === "" ? 1.0 : 0.45
         }
+    }
+
+    TooltipCard {
+        visible: control.blockedReason !== "" && control.hovered
+        title: control.text
+        sentence: control.blockedReason
     }
 
     background: Rectangle {

@@ -334,6 +334,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Pattern | Muster | Repeat | Etwas mehrfach anordnen |
 | Mirror | Spiegeln | Mirror | Spiegelbildlich kopieren |
 | Sketch | Skizze | Sketch | 2D-Zeichnung als Grundlage |
+| Mesh body | frei geformt | free-form | Körper aus vielen kleinen Dreiecken, ohne exakte Kanten (AP-4.1) |
 | Profile / Region | Bereich | Area | Geschlossene Fläche in einer Skizze, aus der ein Körper werden kann |
 | Constraint | Regel | Rule | z. B. „parallel“, „gleich lang“ |
 | Dimension | Maß | Measure | Länge, Abstand oder Winkel festlegen |
@@ -349,6 +350,8 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Fit | Passung | Fit | Wie zwei Teile zusammensitzen: locker, Steckpassung, Presspassung, Drehpassung (AP-3.3) |
 | Emboss / Deboss | Prägen / Gravieren | Emboss / Engrave | Erhaben / vertieft |
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
+| Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
+| Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |
 | – | Motiv | Motif | 2D-Bild zum Prägen, Gravieren oder Durchbrechen |
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |

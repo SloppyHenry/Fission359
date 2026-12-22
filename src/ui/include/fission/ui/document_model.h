@@ -212,6 +212,16 @@ public:
     /// added.
     QString addImportedFile(const QString& fileName, std::vector<std::uint8_t> bytes, bool iges,
                             const std::vector<ImportedBodyInfo>& bodies);
+    /// A picture as a relief or a lithophane (AP-4.6): embeds the picture and adds the step that
+    /// makes it, as one step of the history. `use` is "relief" or "lithophane" and decides the
+    /// thicknesses to start with (whole layers of the printer), `shape` "flat", "curved",
+    /// "cylinder" or "sphere"; `size` is the width, for a cylinder the inner diameter (mm).
+    /// Returns the id of the new body, empty when nothing was added.
+    QString addPictureRelief(const QString& fileName, std::vector<std::uint8_t> picture,
+                             const QString& use, const QString& shape, double size);
+    /// Changes a word of a relief step ("shape", "invert") as one step of the history. A shape
+    /// that needs a larger radius for this width gets one.
+    Q_INVOKABLE bool setReliefWord(int stepIndex, const QString& name, const QString& value);
     /// Puts right the unit of an embedded file (25.4 for "it was inches"): every step that reads
     /// it gets the factor, as one step of the history. False when no step reads that file.
     bool setImportUnitFactor(const QString& asset, double factor);
@@ -453,6 +463,9 @@ public:
     // combining) is left out.
     /// The box that touches the body `bodyId` exactly (mm); nothing when it is not calculated.
     std::optional<geo::Bounds> bodyBounds(const QString& bodyId) const;
+    /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
+    /// its step has an error.
+    std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
     /// The box round the bodies `bodyIds` together: { valid, min: [x, y, z], max: [x, y, z] } (mm).
     /// Not valid when none of them is calculated. For things that float beside a body.
     Q_INVOKABLE QVariantMap boundsOfBodies(const QStringList& bodyIds) const;
@@ -1129,6 +1142,8 @@ private:
     int m_currentStep = -1;
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
+    bool m_dragging = false;   // between the begin and the end of a drag
+    bool m_draftAsked = false; // the newest calculation asked for is a coarse one
 
     // Tessellations by result, made on the worker thread, read when the scene is put together.
     std::mutex m_meshMutex;

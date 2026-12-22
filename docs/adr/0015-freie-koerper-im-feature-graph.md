@@ -46,3 +46,14 @@ präzise Körper (`geo::Solid`, B-Rep, ADR-0008).
 - Die Anzeige tesselliert freie Körper über `MeshKernel::tessellate`, ohne Fangpunkte und ohne feinere Stufen.
 - Dateiformat 8: Netze liegen als Datei `*.fmesh` in `assets/` (eigenes verlustfreies Binärformat, `geo::encodeMeshFile`, Doubles in mm);
   der Schritt `importMesh` nennt sie im Wort `asset`. Die Importer (STL/OBJ/3MF, Teil c) wandeln in dieses Format um.
+
+## Umsetzung Teile b2 und b3 (2026-12-22)
+- `combine` rechnet mit Netzen, sobald ein Eingang frei ist; sonst exakt wie bisher. Präzise Eingänge kommen über
+  `geo::meshOfSolid` ins Netz (0,01 mm, 5°, Koordinaten als `double`). Live-Löcher (`reconcileCuts`) gehen denselben Weg und auch
+  durch freie Körper ganz hindurch.
+- `importMesh` hat dazu `scale` (eine Zahl für alle Richtungen, Regel 11), `rotX/Y/Z` und `anchorX/Y/Z`. Der Anker ist der
+  Drehpunkt: die Mitte des Netz-Hüllquaders in mm, nach der Einheit und vor `scale`. Er wird beim Import geschrieben und nicht
+  im Panel gezeigt. Alte Schritte ohne diese Werte verhalten sich wie vorher (Standardwerte), die Formatnummer bleibt.
+- Die Schritt-Nummer in der Begründung ausgegrauter Werkzeuge ist der erste Schritt, der einen präzisen Körper mit einem freien
+  vereint hat. Kam der Körper aus einer Datei, entfällt der Tipp.
+- „Bereiche“ (Dreiecksgruppen mit Herkunft) sind noch nicht gebaut; das Anzeigenetz hat weiter eine Fläche.

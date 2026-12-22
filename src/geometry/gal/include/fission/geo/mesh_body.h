@@ -40,13 +40,6 @@ private:
     std::shared_ptr<const MeshBodyData> data_;
 };
 
-/// Raw triangles to build a mesh body from (mm): three indices per triangle, counter-clockwise
-/// seen from outside.
-struct TriangleSoup {
-    std::vector<Point3d> positions;
-    std::vector<std::uint32_t> indices;
-};
-
 /// What golden tests and the property panel need to know about a mesh body.
 struct MeshReport {
     double volume = 0.0; ///< mm³
@@ -81,6 +74,12 @@ public:
 
     virtual MeshReport report(const MeshBody& body) const = 0;
 
+    /// The box round a body (mm), exactly and quickly. The default asks `report`.
+    virtual Bounds bounds(const MeshBody& body) const {
+        const MeshReport all = report(body);
+        return {all.boxMin, all.boxMax};
+    }
+
     /// The triangles of the body (merged points).
     virtual TriangleSoup triangles(const MeshBody& body) const = 0;
 
@@ -88,5 +87,11 @@ public:
     /// belong to face 1 (a free-form body has no named faces), no edge lines.
     virtual TriangleMesh tessellate(const MeshBody& body) const = 0;
 };
+
+/// An exact body as a mesh body, as fine as an export (`TessellationParams`: 0.01 mm), for
+/// calculations that mix exact and free-form bodies (ADR-0015). Throws `invalidResult` when the
+/// triangles of the body do not close.
+MeshBody meshOfSolid(const GeometryKernel& kernel, const MeshKernel& meshKernel,
+                     const Solid& solid);
 
 } // namespace fission::geo

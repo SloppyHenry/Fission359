@@ -120,6 +120,8 @@ Window {
             { id: "versions", text: qsTr("Versions…"), checked: root.versionsOpen },
             { separator: true },
             { id: "import", text: qsTr("Import…") },
+            { id: "relief", text: qsTr("Relief from picture…") },
+            { id: "lithophane", text: qsTr("Lithophane from picture…") },
             { id: "export", text: qsTr("Export…"), shortcut: primaryKey + "E", nativeShortcut: "Ctrl+E" },
             { separator: true },
             { id: "close", text: qsTr("Close"), shortcut: primaryKey + "W", nativeShortcut: "Ctrl+W" },
@@ -205,7 +207,7 @@ Window {
             { separator: true },
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
             { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
-        ] },
+        ].map(entry => root.withFreeFormReason(entry)) },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
             { id: "prevtab", text: qsTr("Previous tab"), shortcut: isMac ? "⌃⇧⇥" : qsTr("Ctrl+Shift+Tab"), enabled: Files.tabs.length > 1 },
@@ -419,8 +421,29 @@ Window {
         primaryKey: root.primaryKey
     }
 
+    // Why the tool `id` cannot work on one of these bodies because it is free-form (AP-4.1); empty
+    // when it can. Without `bodies`: the chosen ones.
+    function freeFormReason(id, bodies) {
+        for (const body of DocumentModel.bodies) {
+            if (body.freeForm && (bodies || chosenBodies).indexOf(DocumentModel.bodyIdAt(body.index)) >= 0) {
+                return messageCatalog.freeFormReason(id, body.freeFormSince)
+            }
+        }
+        return ""
+    }
+
+    // A menu entry, greyed with the reason when its tool cannot work on the chosen body.
+    function withFreeFormReason(entry) {
+        const reason = entry.id !== undefined ? freeFormReason(entry.id) : ""
+        return reason === "" ? entry : Object.assign({}, entry, { enabled: false, reason: reason })
+    }
+
     // Why a command cannot run now, in a sentence; empty when it can.
     function commandReason(command) {
+        const freeForm = command.run.kind === "menu" ? freeFormReason(command.run.id) : ""
+        if (freeForm !== "") {
+            return freeForm
+        }
         if (command.run.kind === "soon") {
             return qsTr("Arrives in a later version.")
         }
@@ -581,6 +604,11 @@ Window {
     }
 
     function run(id) {
+        const freeForm = freeFormReason(id)
+        if (freeForm !== "") { // greyed, but it says why
+            showHint(freeForm)
+            return
+        }
         if (id.startsWith("sketch.open.")) { // the developer option --simulate: a double click on a step
             Sketch.reopen(parseInt(id.substring(12)))
             return
@@ -619,6 +647,8 @@ Window {
             break
         case "saveas": shell.askSaveAs(); break
         case "import": shell.askImport(); break
+        case "relief":
+        case "lithophane": shell.askPicture(id); break
         case "export": exportOpen = !exportOpen; versionsOpen = false; break
         case "versions": versionsOpen = !versionsOpen; exportOpen = false; break
         case "measures":
@@ -1116,6 +1146,11 @@ Window {
     }
 
     function shellClick(body, number, extend) {
+        const freeForm = freeFormReason("shell", [body])
+        if (freeForm !== "") {
+            showHint(freeForm)
+            return
+        }
         const done = DocumentModel.shellToolClick(root.shellTarget, body, number, extend)
         if (done.outcome === "made" || done.outcome === "chosen") {
             root.shellTarget = done.body
@@ -1232,7 +1267,7 @@ Window {
     // Combines the chosen bodies: the one chosen first is changed, the others are the tools.
     function combine(way) {
         if (way === "split") {
-            splitChosen()
+            run("split") // says why when the body is free-form
             return
         }
         const made = DocumentModel.combineBodies(root.chosenBodies, way)
@@ -1586,6 +1621,7 @@ Window {
     // Arrow keys move the chosen body by 1 mm (with Shift 10 mm) along the axis of the bed that
     // is closest to the way on screen; Page up and Page down lift and lower it (like Tinkercad).
     readonly property bool nudgeKeys: Selection.count > 0 && root.tool !== "select" && !root.typing
+                                       && !(root.activeFocusItem && root.activeFocusItem.takesArrowKeys === true)
                                       && !Gizmo.editing && !Handles.editing && !Rotate.editing
                                       && !Scale.editing
     Shortcut { sequence: "Left"; enabled: root.nudgeKeys; onActivated: Gizmo.nudge(-1, 0, 0, false) }
@@ -1669,7 +1705,21 @@ Window {
         }
     }
 
+    // What the next picture becomes (the card that opens then can change it).
+    property string pictureUse: "outline"
+
+    // "Relief from picture…" and "Lithophane from picture…" (AP-4.6): only pictures are offered.
+    function askPicture(use) {
+        shell.pictureUse = use
+        if (Platform.browser) {
+            BrowserFiles.pick(".png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
+        } else {
+            pictureDialog.open()
+        }
+    }
+
     function askImport() {
+        shell.pictureUse = "outline"
         if (Platform.browser) {
             BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -1759,11 +1809,22 @@ Window {
         onAccepted: Importer.importFrom(selectedFile)
     }
 
+    FileDialog {
+        id: pictureDialog
+
+        title: qsTr("Choose a picture")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        onAccepted: Importer.importFrom(selectedFile)
+    }
+
     // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
         onDropped: drop => {
+            shell.pictureUse = "outline"
             for (let i = 0; i < drop.urls.length; ++i) {
                 const url = drop.urls[i]
                 if (url.toString().toLowerCase().endsWith(".fission")) {
@@ -2013,14 +2074,26 @@ Window {
             visible = false
             Importer.importImage(widthMm, threshold, lightInk, evenOut)
         }
+        onReliefRequested: (use, shape, size) => {
+            visible = false
+            Importer.importRelief(use, shape, size)
+        }
     }
 
     Connections {
         target: Importer
 
         function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
-            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight)
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse)
             imageImportCard.visible = true
+        }
+
+        // The new relief is chosen: its values stand in the right column, its width at the handle.
+        function onFinished(code, fileName, bodies, notes) {
+            if (code === "" && notes.relief) {
+                root.tool = "size"
+                Selection.chooseBodies([notes.body])
+            }
         }
 
         function onSvgReady(fileName, widthMm, heightMm) {
@@ -2546,6 +2619,7 @@ Window {
                 allHoles: root.chosenAreHoles
                 bodyColor: root.chosenColor
                 verticalEdges: root.chosenBodyHasVerticalEdges
+                reasonFor: id => root.freeFormReason(id)
                 busy: Handles.editing || Gizmo.editing || Rotate.editing || Scale.editing
                       || Placement.active || root.seating || root.typing
                 onActionRequested: action => root.run(action)
@@ -2738,6 +2812,9 @@ Window {
             stepTitle: root.currentStepTitle
             mode: root.panelMode
             bodyName: root.bodyName(root.panelBodyIndex)
+            freeForm: root.panelBodyIndex >= 0 && root.panelBodyIndex < root.bodyList.length
+                      && root.bodyList[root.panelBodyIndex].freeForm
+            freeFormTip: messageCatalog.freeFormTip
             factsBodyId: root.panelMode === "body" && root.panelBodyIndex >= 0 ? DocumentModel.bodyIdAt(root.panelBodyIndex) : ""
             renamable: root.panelBodyIndex >= 0
             partText: Selection.items.length === 1 ? root.partName(Selection.items[0].kind, Selection.items[0].bodyIndex) : ""
@@ -2803,6 +2880,11 @@ Window {
                     root.showHint(messageCatalog.sketchNotice(on ? "loftNoArea" : "loftKeepTwo", 0))
                 }
             }
+            reliefHint: {
+                const step = root.chosenStepData
+                return step && step.hint ? messageCatalog.stepHint(step.hint) : ""
+            }
+            onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -2878,7 +2960,8 @@ Window {
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
         if (type === "place") { return qsTr("Placing") }
-        if (type === "import") { return qsTr("Imported body") }
+        if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
+        if (type === "heightmap") { return qsTr("Relief") }
         if (type === "sketch") { return qsTr("Sketch") }
         if (type === "helperPlane") { return qsTr("Helper plane") }
         if (type === "helperAxis") { return qsTr("Helper axis") }
@@ -2893,6 +2976,12 @@ Window {
         case "depth": return qsTr("Depth")
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
+        case "minThickness": return qsTr("Thinnest")
+        case "maxThickness": return qsTr("Thickest")
+        case "frameWidth": return qsTr("Frame width")
+        case "contrast": return qsTr("Contrast")
+        case "gamma": return qsTr("Middle tones")
+        case "pointSpacing": return qsTr("Point spacing")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
         case "endRadius": return qsTr("End radius")
@@ -2916,6 +3005,7 @@ Window {
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
         case "size": return qsTr("Letter size")
+        case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
         case "thickness": return qsTr("Wall thickness")
         case "wallThickness": return qsTr("Wall of chosen faces")
@@ -3019,6 +3109,7 @@ Window {
                 : qsTr("%1 made larger to %2 %").arg(body).arg(Numbers.format(Number(step.value), 1))
         case "solidBody": return qsTr("%1 made a part again").arg(body)
         case "importFile": return step.count === "1" ? qsTr("“%1” imported").arg(step.file) : qsTr("“%1” imported with %2 bodies").arg(step.file).arg(step.count)
+        case "changeRelief": return qsTr("Relief changed")
         case "importUnit": return qsTr("Unit of “%1” put right").arg(step.file)
         case "addSketchElement": return qsTr("%1 added to the sketch").arg(sketchElementLabel(step.kind))
         case "removeSketchElement": return qsTr("%1 removed from the sketch").arg(sketchElementLabel(step.kind))
@@ -3102,6 +3193,7 @@ Window {
         case "draft": return "cube"
         case "place": return "move"
         case "text": return "text"
+        case "heightmap": return "sparkle"
         default: return "cube"
         }
     }
@@ -3162,6 +3254,7 @@ Window {
         hole: body.hole,
         consumed: body.consumed,
         cut: body.cut,
+        freeForm: body.freeForm,
         chosen: chosenBodyIndexes.indexOf(body.index) >= 0
     }))
 
