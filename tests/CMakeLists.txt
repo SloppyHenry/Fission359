@@ -412,6 +412,13 @@ if(_fission_run_window_tests)
             --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decor_diamonds")
   set_tests_properties(app_decorate_gallery PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-3.1: a body close to the build height shows the frame of the build volume; a low one does not.
+  add_test(NAME app_build_height
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-build-height.png" --language de --size 1280x800
+            --camera=30,20,900 --simulate "selectall;set:height,240;expect:height,240;menu:selectnone;wait:1500")
+  set_tests_properties(app_build_height PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-4.7d: a surface structure waits for its face; the body is free-form then, another structure
   # is one click, and too deep a one is put right with one click. A ball cannot take one.
   add_test(NAME app_surface_structure

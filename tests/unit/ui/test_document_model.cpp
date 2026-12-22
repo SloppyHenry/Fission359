@@ -453,6 +453,7 @@ TEST_CASE("the print bed has the size of the chosen printer", "[ui][document-mod
     // the scene for the 3D view follows, the bodies stay as they are
     CHECK(f.model->scene()->bed.sizeX == Approx(250.0F));
     CHECK(f.model->scene()->bed.sizeY == Approx(210.0F));
+    CHECK(f.model->scene()->bed.height == Approx(220.0F));
     CHECK(f.model->scene()->bodies.size() == 1);
 
     // an unknown printer changes nothing

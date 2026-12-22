@@ -61,7 +61,15 @@ struct BedSpec {
     float sizeY = 256.0F; ///< mm
     float cornerRadius = 6.0F;
     float thickness = 5.0F;
+    float height = 0.0F; ///< The build height of the printer in mm; 0 = not known.
 };
+
+/// How much of the build height a body has to reach before the frame of the build volume shows.
+inline constexpr float kNearBuildHeight = 0.9F;
+/// The dashed frame of the build volume (AP-3.1): two points per line, in mm. Empty unless `top`,
+/// the highest point of the bodies, comes close to the build height or lies above it: nobody is
+/// to work in a cage.
+std::vector<QVector3D> buildHeightFrame(const BedSpec& bed, float top);
 
 /// A plane that cuts bodies away for display (AP-2.11b): what lies on the side the normal points
 /// to is not drawn and cannot be picked. Nothing is stored in the document.

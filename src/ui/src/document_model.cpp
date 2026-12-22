@@ -1202,6 +1202,7 @@ void DocumentModel::rebuildScene() {
     }
     scene->bed.sizeX = static_cast<float>(bedX());
     scene->bed.sizeY = static_cast<float>(bedY());
+    scene->bed.height = static_cast<float>(bedZ());
     m_scene = scene;
     emit sceneReady(m_scene);
 }

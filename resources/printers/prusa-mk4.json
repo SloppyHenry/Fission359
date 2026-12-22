@@ -14,5 +14,6 @@
   "clearance": 0.2,
   "colours": 1,
   "slicer": "prusa",
-  "source": "https://www.prusa3d.com/product/original-prusa-mk4s-3d-printer-5/"
+  "source": "https://www.prusa3d.com/product/original-prusa-mk4s-3d-printer/",
+  "sourceNote": "Build volume checked on the page of the sister model MK4S (2026-12-22)."
 }
