@@ -174,3 +174,40 @@ TEST_CASE("texture: it can be stopped at any moment", "[geometry][texture]") {
         CHECK_FALSE(made.smallestSpacing);
     }
 }
+
+TEST_CASE("refine: a shorter side is not halved for ever beside a longer one",
+          "[geometry][texture]") {
+    // The map has a kink that the long side misses and the one beside it does not. The triangles
+    // used to get flatter and flatter without an end.
+    for (int turn = 0; turn < 40; ++turn) {
+        CAPTURE(turn);
+        const TriangleSoup soup{{{0, 0, 0}, {10, 0, 0}, {3.0 + 0.1 * turn, 8, 0}, {5, 4, 6}},
+                                {0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3}};
+        TextureSpec look;
+        look.style = TextureStyle::wood;
+        look.seed = static_cast<std::uint32_t>(turn);
+        RefineSpec spec;
+        spec.map = [&look](const Point3d& p) {
+            return Point3d{p.x, p.y, p.z + 0.6 * textureAt(look, {p.x, p.y})};
+        };
+        spec.coarsest = 1.0;
+        int rounds = 0;
+        const RefinedMesh fine = refineMesh(soup, spec, [&rounds] { return ++rounds > 200; });
+        REQUIRE_FALSE(fine.soup.indices.empty());
+        double flattest = 1.0;
+        for (std::size_t t = 0; t < fine.soup.indices.size(); t += 3) {
+            const Point3d& a = fine.soup.positions[fine.soup.indices[t]];
+            const Point3d& b = fine.soup.positions[fine.soup.indices[t + 1]];
+            const Point3d& c = fine.soup.positions[fine.soup.indices[t + 2]];
+            const double ab = std::hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+            const double bc = std::hypot(c.x - b.x, c.y - b.y, c.z - b.z);
+            const double ca = std::hypot(a.x - c.x, a.y - c.y, a.z - c.z);
+            const double half = 0.5 * (ab + bc + ca);
+            const double area =
+                std::sqrt(std::max(0.0, half * (half - ab) * (half - bc) * (half - ca)));
+            const double longest = std::max({ab, bc, ca});
+            flattest = std::min(flattest, 2.0 * area / (longest * longest));
+        }
+        CHECK(flattest > 0.1);
+    }
+}

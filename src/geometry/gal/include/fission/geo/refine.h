@@ -47,8 +47,9 @@ struct RefinedMesh {
 };
 
 /// Splits the long edges of a closed mesh in the middle, longest first, always for both triangles
-/// at an edge: the surface stays closed and where it was, only with more points. The first points
-/// of the result are those of `soup`.
+/// at an edge: the surface stays closed and where it was, only with more points. The longest side
+/// of a triangle is always split with it, so no triangle gets flat. The first points of the result
+/// are those of `soup`.
 RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAsked& stop = {});
 
 } // namespace fission::geo

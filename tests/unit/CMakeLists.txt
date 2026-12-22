@@ -206,11 +206,23 @@ target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 
+# Surface structures refine a mesh in rounds: a loop without an end is to fail soon (sanitizers
+# are several times slower). Every other test keeps the limit of ctest.
+set(_fission_texture_timeout 60)
+if(FISSION_SANITIZE)
+  set(_fission_texture_timeout 300)
+endif()
 # Under AddressSanitizer, known leaks of third-party libraries are listed in tests/lsan.supp.
 if(FISSION_SANITIZE MATCHES "address")
-  catch_discover_tests(fission_unit_tests
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]"
     PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
     ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+    PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
+    TIMEOUT ${_fission_texture_timeout}
+    ${_fission_discovery})
 else()
-  catch_discover_tests(fission_unit_tests ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]" ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+    PROPERTIES TIMEOUT ${_fission_texture_timeout} ${_fission_discovery})
 endif()

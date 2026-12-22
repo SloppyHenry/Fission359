@@ -149,6 +149,48 @@ void cutTriangle(const TriangleSoup& soup, const std::array<std::uint32_t, 3>& p
     }
 }
 
+// Adds the longest side of every triangle that is cut (and of those beside it, and so on). Without
+// it a long side that is good enough keeps its triangle, while a shorter one beside it is halved
+// for ever: the triangle gets flatter and flatter and never done. So the corners stay wide, too.
+void alsoLongest(const TriangleSoup& soup, const std::vector<Edge>& edges, const Halves& halves,
+                 const std::vector<std::uint8_t>& only,
+                 std::vector<std::pair<double, std::uint32_t>>& wanted) {
+    std::vector<std::uint32_t> edgeOf(soup.indices.size()); // by half edge
+    for (std::uint32_t e = 0; e < edges.size(); ++e) {
+        for (std::uint32_t h = edges[e].first; h < edges[e].last; ++h) {
+            edgeOf[halves[h].second] = e;
+        }
+    }
+    const auto lengthOf = [&](std::uint32_t e) {
+        return distance(soup.positions[edges[e].a], soup.positions[edges[e].b]);
+    };
+    std::vector<std::uint8_t> marked(edges.size(), 0);
+    for (const auto& item : wanted) {
+        marked[item.second] = 1;
+    }
+    for (std::size_t i = 0; i < wanted.size(); ++i) { // grows on the way
+        const Edge& edge = edges[wanted[i].second];
+        for (std::uint32_t h = edge.first; h < edge.last; ++h) {
+            const std::uint32_t t = halves[h].second / 3;
+            if (!only.empty() && only[t] == 0) {
+                continue;
+            }
+            std::pair<double, std::uint32_t> longest = wanted[i];
+            for (std::uint32_t k = 0; k < 3; ++k) {
+                const std::uint32_t e = edgeOf[3 * t + k];
+                // As good as equal is equal: always the same result.
+                if (const double length = lengthOf(e); length > longest.first * (1.0 + 1e-9)) {
+                    longest = {length, e};
+                }
+            }
+            if (marked[longest.second] == 0) {
+                marked[longest.second] = 1;
+                wanted.push_back(longest);
+            }
+        }
+    }
+}
+
 } // namespace
 
 RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAsked& stop) {
@@ -185,6 +227,7 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
         }
         // The longest first: only those that stay longer than half the longest one.
         std::erase_if(wanted, [&](const auto& item) { return item.first <= 0.5 * longest; });
+        alsoLongest(soup, edges, halves, only, wanted);
         const std::size_t count = soup.indices.size() / 3;
         const std::size_t room = spec.maxTriangles > count ? (spec.maxTriangles - count) / 2 : 0;
         const bool full = wanted.size() > room;
