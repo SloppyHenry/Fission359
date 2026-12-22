@@ -281,7 +281,9 @@ Rectangle {
                         selected: modelData.chosen
                         swatch: modelData.color
                         hole: modelData.hole === true
-                        badge: modelData.hole === true ? qsTr("Hole") : ""
+                        badge: modelData.hole === true ? qsTr("Hole")
+                             : modelData.freeForm === true ? qsTr("free-form") : ""
+                        badgeTip: modelData.hole !== true && modelData.freeForm === true ? root.catalog.freeFormTip : ""
                         renamable: true
                         colorEditable: true
                         text: modelData.name

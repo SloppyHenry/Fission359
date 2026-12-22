@@ -672,6 +672,20 @@ public:
 
     virtual TriangleMesh tessellate(const Solid& solid, const TessellationParams& params) const = 0;
 
+    /// The triangles of a body in full precision, to calculate with (`tessellate` rounds to float
+    /// for the screen: faces that lie on each other would come apart). Points on shared edges
+    /// are listed once per face and coincide. The default takes them from `tessellate`.
+    virtual TriangleSoup triangles(const Solid& solid, const TessellationParams& params) const {
+        const TriangleMesh mesh = tessellate(solid, params);
+        TriangleSoup soup;
+        soup.positions.reserve(mesh.positions.size());
+        for (const Point3f& p : mesh.positions) {
+            soup.positions.push_back({p.x, p.y, p.z});
+        }
+        soup.indices = mesh.indices;
+        return soup;
+    }
+
     /// What every face and edge of a body looks like (ADR-0003, the base of persistent
     /// references). Costs about as much as a tessellation of the body's topology: ask only for
     /// bodies a reference points to. The default refuses.

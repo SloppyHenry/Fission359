@@ -38,6 +38,21 @@ public:
                                      "place: needs exactly one body");
         }
         const FeatureOutput& part = input.inputs.front();
+        if (part.isFree()) {
+            if (context.meshKernel == nullptr) {
+                throw geo::GeometryError(geo::GeometryErrorCode::kernelFailure,
+                                         "place: there is no mesh kernel");
+            }
+            geo::Transform3 move;
+            move.t = {valueOf(input.params, "x"), valueOf(input.params, "y"),
+                      valueOf(input.params, "z")};
+            FeatureResult result;
+            FeatureOutput output;
+            output.body = input.feature.outputs.at(0);
+            output.mesh = context.meshKernel->transformed(part.mesh, move);
+            result.outputs.push_back(std::move(output));
+            return result;
+        }
         geo::NamedSolid moved = context.kernel.translate(
             {part.solid, part.faces},
             {valueOf(input.params, "x"), valueOf(input.params, "y"), valueOf(input.params, "z")});
@@ -52,6 +67,8 @@ public:
     }
 
     bool passesOnNames() const override { return true; }
+
+    bool acceptsFreeBodies() const override { return true; }
 
     std::vector<HandleSpec> handles(const ResolvedParams&) const override { return {}; }
 };
