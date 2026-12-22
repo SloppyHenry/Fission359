@@ -90,6 +90,17 @@ Rectangle {
     property bool measuresOpen: false
     property var catalog
     signal measuresOpenRequested(bool open)
+
+    function newVariant() {
+        measuresPanel.newVariant()
+    }
+
+    function nextVariant() {
+        const active = measuresPanel.activeVariant
+        if (active !== null) {
+            measuresPanel.switchVariant((active.index + 1) % measuresPanel.variants.length)
+        }
+    }
     signal addRequested
     signal bodyVisibilityRequested(int index, bool visible)
     signal bodyChosen(int index, bool extend)

@@ -3771,6 +3771,17 @@ std::string nameFrom(const QString& text) {
     return name;
 }
 
+// A mistake in a formula for the message catalogue: { code, subject, path }.
+QVariantMap expressionErrorMap(const core::ExpressionError& error) {
+    QStringList path;
+    for (const std::string& step : error.path) {
+        path << toQString(step);
+    }
+    return {{QStringLiteral("code"), QString::fromLatin1(expressionCodeName(error.code))},
+            {QStringLiteral("subject"), toQString(error.subject)},
+            {QStringLiteral("path"), path}};
+}
+
 } // namespace
 
 void DocumentModel::rebuildMeasures() {
@@ -3799,16 +3810,7 @@ void DocumentModel::rebuildMeasures() {
                 valid = true;
                 entry[QStringLiteral("value")] = result.value->value;
             } else if (result.name == parameter.name && result.error) {
-                QVariantMap error;
-                error[QStringLiteral("code")] =
-                    QString::fromLatin1(expressionCodeName(result.error->code));
-                error[QStringLiteral("subject")] = toQString(result.error->subject);
-                QStringList path;
-                for (const std::string& step : result.error->path) {
-                    path << toQString(step);
-                }
-                error[QStringLiteral("path")] = path;
-                entry[QStringLiteral("error")] = error;
+                entry[QStringLiteral("error")] = expressionErrorMap(*result.error);
             }
         }
         entry[QStringLiteral("valid")] = valid;
@@ -3846,6 +3848,88 @@ void DocumentModel::rebuildMeasures() {
         m_measureList = list;
         emit measuresChanged();
     }
+    rebuildVariants();
+}
+
+void DocumentModel::rebuildVariants() {
+    const core::Document& document = m_history.document();
+    QVariantList list;
+    for (std::size_t i = 0; i < document.variants().size(); ++i) {
+        // Also the variants that are not shown: a formula that stopped working is told at once
+        // and not only when the person switches to it.
+        const core::MeasureResolution resolved = core::resolveMeasures(
+            document.measureDefinitions(i), document.settings().defaultUnitMillimetres);
+        QVariantList problems;
+        for (const core::MeasureResult& result : resolved.results) {
+            if (result.error) {
+                QVariantMap problem = expressionErrorMap(*result.error);
+                problem[QStringLiteral("measure")] = toQString(result.name);
+                problems.push_back(problem);
+            }
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("index")] = static_cast<int>(i);
+        entry[QStringLiteral("name")] = toQString(document.variants()[i].name);
+        entry[QStringLiteral("active")] = document.activeVariant() == i;
+        entry[QStringLiteral("problems")] = problems;
+        list.push_back(entry);
+    }
+    if (list != m_variantList) {
+        m_variantList = list;
+        emit variantsChanged();
+    }
+}
+
+bool DocumentModel::changeVariants(std::unique_ptr<core::Command> command) {
+    if (m_history.inTransaction()) {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    if (!m_history.execute(std::move(command))) {
+        return false;
+    }
+    if (m_history.document().revision() != before) {
+        rebuildMeasures();
+        documentChanged();
+        emit historyChanged();
+    }
+    return true;
+}
+
+QString DocumentModel::addVariant(const QString& base) {
+    const core::Document& document = m_history.document();
+    QStringList names;
+    for (int n = 1; names.size() < (document.variants().empty() ? 2 : 1); ++n) {
+        const QString name = base.trimmed() + QLatin1Char(' ') + QString::number(n);
+        if (!document.indexOfVariant(name.toStdString())) {
+            names << name;
+        }
+    }
+    const bool added = changeVariants(
+        core::makeAddVariant(names.last().toStdString(), names.first().toStdString()));
+    return added ? names.last() : QString();
+}
+
+QString DocumentModel::renameVariant(int index, const QString& name) {
+    const std::string typed = name.trimmed().toStdString();
+    if (index < 0 || typed.empty()) {
+        return QStringLiteral("invalidName");
+    }
+    const auto other = m_history.document().indexOfVariant(typed);
+    if (other && *other != static_cast<std::size_t>(index)) {
+        return QStringLiteral("duplicateName");
+    }
+    return changeVariants(core::makeRenameVariant(static_cast<std::size_t>(index), typed))
+               ? QString()
+               : QStringLiteral("invalidName");
+}
+
+bool DocumentModel::removeVariant(int index) {
+    return index >= 0 && changeVariants(core::makeRemoveVariant(static_cast<std::size_t>(index)));
+}
+
+bool DocumentModel::activateVariant(int index) {
+    return index >= 0 && changeVariants(core::makeActivateVariant(static_cast<std::size_t>(index)));
 }
 
 QString DocumentModel::addMeasure(const QString& name, const QString& expression,
@@ -3890,9 +3974,14 @@ QVariantMap DocumentModel::measureUses(const QString& name) const {
     for (const std::size_t other : use.measures) {
         measures << toQString(document.parameters()[other].name);
     }
+    QStringList variants;
+    for (const std::size_t variant : use.variants) {
+        variants << toQString(document.variants()[variant].name);
+    }
     return {{QStringLiteral("steps"), steps},
             {QStringLiteral("numbers"), numbers},
-            {QStringLiteral("measures"), measures}};
+            {QStringLiteral("measures"), measures},
+            {QStringLiteral("variants"), variants}};
 }
 
 bool DocumentModel::removeMeasure(const QString& name) {

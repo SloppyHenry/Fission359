@@ -1683,6 +1683,63 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("measure")) {
+            // measure:Breite,30 - the named measure gets this value; made when it is not there
+            const QString name = action.mid(colon + 1).section(QLatin1Char(','), 0, 0);
+            const QString value = action.mid(colon + 1).section(QLatin1Char(','), 1);
+            delay += 350;
+            scheduleAction(delay, viewport, [model, name, value] {
+                if (!model->setMeasureExpression(name, value) &&
+                    !model->addMeasure(name, value, QStringLiteral("length")).isEmpty()) {
+                    qWarning().noquote() << QStringLiteral("no measure %1").arg(name);
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectvariants")) {
+            // expectvariants:Klein=30,*Groß=80 - the variants of the project, * the active one,
+            // each with the formula of its first measure; "!" after it: it has a mistake
+            const QString wanted = action.mid(colon + 1);
+            delay += 350;
+            checkAfter(delay, viewport, model, [model, wanted] {
+                QStringList found;
+                for (const QVariant& entry : model->variants()) {
+                    const QVariantMap variant = entry.toMap();
+                    const auto measures = model->document().measureDefinitions(
+                        static_cast<std::size_t>(variant["index"].toInt()));
+                    found << (variant["active"].toBool() ? QStringLiteral("*") : QString()) +
+                                 variant["name"].toString() + QLatin1Char('=') +
+                                 (measures.empty()
+                                      ? QString()
+                                      : QString::fromStdString(measures.front().expression)) +
+                                 (variant["problems"].toList().isEmpty() ? QString()
+                                                                         : QStringLiteral("!"));
+                }
+                if (found.join(QLatin1Char(',')) != wanted) {
+                    qWarning().noquote() << QStringLiteral("expected the variants %1; found %2")
+                                                .arg(wanted, found.join(QLatin1Char(',')));
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("typetext")) {
+            // typetext:Groß - these words typed on the keyboard into the field that has it, and
+            // Enter; without the field the check after it fails
+            const QString words = action.mid(colon + 1);
+            delay += 350;
+            scheduleAction(delay, viewport, [window, words] {
+                for (const QChar& letter : words) {
+                    QKeyEvent press(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier,
+                                    QString(letter));
+                    QCoreApplication::sendEvent(window, &press);
+                }
+                QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &enter);
+            });
+            continue;
+        }
         if (kind == QLatin1String("key")) { // key:Right - a key pressed and let go
             const QKeySequence sequence = QKeySequence::fromString(action.mid(colon + 1).trimmed());
             delay += 350;
