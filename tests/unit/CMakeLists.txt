@@ -40,6 +40,7 @@ set(_core_tests
   io/test_fit_example.cpp
   features/test_pattern_step.cpp
   features/test_mirror_step.cpp
+  features/test_kaleidoscope_regions.cpp
   features/test_helper_plane.cpp
   features/test_helper_plane_use.cpp
   features/test_hole_step.cpp

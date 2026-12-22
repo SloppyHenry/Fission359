@@ -19,7 +19,7 @@ std::optional<LoftProfileOption> loftProfileOption(const geo::GeometryKernel& ke
         return std::nullopt;
     }
     try {
-        const SketchRegionSet regions = computeSketchRegions(kernel, sketch.data.elements);
+        const SketchRegionSet regions = computeSketchRegions(kernel, sketch.data);
         for (std::size_t i = 0; i < regions.regions.size(); ++i) {
             const SketchRegionInfo& info = regions.regions[i];
             if (regionId.empty() ? !info.shape.holes.empty() : info.id != regionId) {

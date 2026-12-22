@@ -29,6 +29,7 @@
 #include <BRepGProp.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepTools.hxx>
+#include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <GCPnts_QuasiUniformDeflection.hxx>
 #include <GProp_GProps.hxx>
@@ -47,6 +48,8 @@
 #include <TopoDS.hxx>
 #include <TopoDS_Edge.hxx>
 #include <TopoDS_Face.hxx>
+#include <TopoDS_Iterator.hxx>
+#include <TopoDS_Shape.hxx>
 #include <TopoDS_Vertex.hxx>
 #include <TopoDS_Wire.hxx>
 #include <gp_Ax2.hxx>
@@ -448,6 +451,50 @@ bool loopOf(const TopoDS_Wire& wire, const SourceMap& origin, const std::vector<
     return chain(std::move(stretches), outer, sources, loop);
 }
 
+// The face without loose ends of curves inside it (they would become walls inside the body and
+// make it invalid). The edges that stay are the same ones, so the map to the curves still fits.
+TopoDS_Face withoutLooseEnds(const TopoDS_Face& face) {
+    const BRep_Builder builder;
+    const TopoDS_Shape forward = face.Oriented(TopAbs_FORWARD);
+    TopoDS_Shape cleaned = forward.EmptyCopied();
+    bool changed = false;
+    for (TopoDS_Iterator wires(forward); wires.More(); wires.Next()) {
+        const TopoDS_Shape& wire = wires.Value();
+        if (wire.ShapeType() != TopAbs_WIRE) {
+            changed = true; // a loose point
+            continue;
+        }
+        const TopoDS_Shape forwardWire = wire.Oriented(TopAbs_FORWARD);
+        std::vector<TopoDS_Shape> edges;
+        for (TopoDS_Iterator it(forwardWire); it.More(); it.Next()) {
+            edges.push_back(it.Value());
+        }
+        TopoDS_Shape kept = forwardWire.EmptyCopied();
+        std::size_t count = 0;
+        for (const TopoDS_Shape& edge : edges) {
+            const bool loose = edge.Orientation() == TopAbs_INTERNAL ||
+                               edge.Orientation() == TopAbs_EXTERNAL ||
+                               std::ranges::count_if(edges, [&](const TopoDS_Shape& other) {
+                                   return other.IsSame(edge);
+                               }) > 1;
+            if (!loose) {
+                builder.Add(kept, edge);
+                ++count;
+            }
+        }
+        if (count == edges.size()) {
+            builder.Add(cleaned, wire);
+            continue;
+        }
+        changed = true;
+        if (count > 0) {
+            kept.Closed(BRep_Tool::IsClosed(kept));
+            builder.Add(cleaned, kept.Oriented(wire.Orientation()));
+        }
+    }
+    return changed ? TopoDS::Face(cleaned.Oriented(face.Orientation())) : face;
+}
+
 // The first half of `sketchRegions` and `regionFaceAt`, shared: one edge per curve, the big
 // frame face split by those edges, and the map from every piece of an edge back to the indices
 // of the curves it lies on. `op` names the calling operation in error messages.
@@ -574,10 +621,11 @@ std::optional<RegionFace> regionFaceAt(const std::vector<SketchCurve>& curves, P
         splitSketch(curves, "extrude", sources, frame, splitter, origin);
 
         for (TopExp_Explorer it(splitter.Shape(), TopAbs_FACE); it.More(); it.Next()) {
-            const TopoDS_Face face = TopoDS::Face(it.Current());
-            if (atCorner(face, frame.corners)) {
+            const TopoDS_Face whole = TopoDS::Face(it.Current());
+            if (atCorner(whole, frame.corners)) {
                 continue; // the rest of the plane
             }
+            const TopoDS_Face face = withoutLooseEnds(whole);
             GProp_GProps properties;
             BRepGProp::SurfaceProperties(face, properties);
             if (!(std::abs(properties.Mass()) >= kSketchRegionMinArea)) {
