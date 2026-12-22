@@ -901,6 +901,14 @@ public:
     /// Cuts grip grooves ("straight" or "diamond") into the outside of a pin or knob (AP-4.7c).
     /// Returns the new body, or "" when the face does not go all the way round.
     Q_INVOKABLE QString knurlFace(const QString& bodyId, int faceNumber, const QString& style);
+    /// Presses a structure ("wood", "leather", "hammered", "waves") into a flat or round face
+    /// (AP-4.7d): the body becomes a free-form one. Returns the new body, or "".
+    Q_INVOKABLE QString textureFace(const QString& bodyId, int faceNumber, const QString& style);
+    /// Whether the face can take a structure: flat or round, on an exact body.
+    Q_INVOKABLE bool takesTexture(const QString& bodyId, int faceNumber) const;
+    /// A small piece of a structure for a preview tile, as the lines of an SVG path.
+    Q_INVOKABLE static QString texturePreview(const QString& style, int seed, double width,
+                                              double height);
     /// Another arrangement for a pattern with a random number: one step to undo. The number is
     /// drawn here once and kept in the step.
     Q_INVOKABLE bool rollSeed(int stepIndex);

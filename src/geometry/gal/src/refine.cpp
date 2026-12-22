@@ -149,12 +149,55 @@ void cutTriangle(const TriangleSoup& soup, const std::array<std::uint32_t, 3>& p
     }
 }
 
+// Adds the longest side of every triangle that is cut (and of those beside it, and so on). Without
+// it a long side that is good enough keeps its triangle, while a shorter one beside it is halved
+// for ever: the triangle gets flatter and flatter and never done. So the corners stay wide, too.
+void alsoLongest(const TriangleSoup& soup, const std::vector<Edge>& edges, const Halves& halves,
+                 const std::vector<std::uint8_t>& only,
+                 std::vector<std::pair<double, std::uint32_t>>& wanted) {
+    std::vector<std::uint32_t> edgeOf(soup.indices.size()); // by half edge
+    for (std::uint32_t e = 0; e < edges.size(); ++e) {
+        for (std::uint32_t h = edges[e].first; h < edges[e].last; ++h) {
+            edgeOf[halves[h].second] = e;
+        }
+    }
+    const auto lengthOf = [&](std::uint32_t e) {
+        return distance(soup.positions[edges[e].a], soup.positions[edges[e].b]);
+    };
+    std::vector<std::uint8_t> marked(edges.size(), 0);
+    for (const auto& item : wanted) {
+        marked[item.second] = 1;
+    }
+    for (std::size_t i = 0; i < wanted.size(); ++i) { // grows on the way
+        const Edge& edge = edges[wanted[i].second];
+        for (std::uint32_t h = edge.first; h < edge.last; ++h) {
+            const std::uint32_t t = halves[h].second / 3;
+            if (!only.empty() && only[t] == 0) {
+                continue;
+            }
+            std::pair<double, std::uint32_t> longest = wanted[i];
+            for (std::uint32_t k = 0; k < 3; ++k) {
+                const std::uint32_t e = edgeOf[3 * t + k];
+                // As good as equal is equal: always the same result.
+                if (const double length = lengthOf(e); length > longest.first * (1.0 + 1e-9)) {
+                    longest = {length, e};
+                }
+            }
+            if (marked[longest.second] == 0) {
+                marked[longest.second] = 1;
+                wanted.push_back(longest);
+            }
+        }
+    }
+}
+
 } // namespace
 
 RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAsked& stop) {
     RefinedMesh result;
     Judge judge(spec);
     Halves halves;
+    std::vector<std::uint8_t> only = spec.only;
     const auto givenUp = [&stop] { return stop && stop(); };
     for (;;) {
         if (givenUp()) {
@@ -168,6 +211,11 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
             if (e % 65536 == 0 && givenUp()) {
                 return {};
             }
+            if (!only.empty() &&
+                std::none_of(halves.begin() + edges[e].first, halves.begin() + edges[e].last,
+                             [&](const auto& half) { return only[half.second / 3] != 0; })) {
+                continue;
+            }
             const double length = distance(soup.positions[edges[e].a], soup.positions[edges[e].b]);
             if (judge.tooLong(soup, edges[e], length)) {
                 wanted.emplace_back(length, e);
@@ -179,6 +227,7 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
         }
         // The longest first: only those that stay longer than half the longest one.
         std::erase_if(wanted, [&](const auto& item) { return item.first <= 0.5 * longest; });
+        alsoLongest(soup, edges, halves, only, wanted);
         const std::size_t count = soup.indices.size() / 3;
         const std::size_t room = spec.maxTriangles > count ? (spec.maxTriangles - count) / 2 : 0;
         const bool full = wanted.size() > room;
@@ -208,16 +257,22 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
         }
         std::vector<std::uint32_t> indices;
         indices.reserve(soup.indices.size() + wanted.size() * 6);
+        std::vector<std::uint8_t> onlyNow;
         for (std::size_t t = 0; t < soup.indices.size(); t += 3) {
             cutTriangle(soup, {soup.indices[t], soup.indices[t + 1], soup.indices[t + 2]},
                         {middle[t], middle[t + 1], middle[t + 2]}, indices);
+            if (!only.empty()) {
+                onlyNow.resize(indices.size() / 3, only[t / 3]);
+            }
         }
+        only = std::move(onlyNow);
         soup.indices = std::move(indices);
         if (full) {
             break;
         }
     }
     result.soup = std::move(soup);
+    result.only = std::move(only);
     return result;
 }
 

@@ -4,10 +4,12 @@
 #pragma once
 
 // A tree of boxes over the triangles of a mesh, for the questions "where does it cut itself"
-// (AP-4.3) and "how far away is it" (AP-4.2). Private to this library.
+// (AP-4.3), "how far away is it" (AP-4.2) and "how thick is the wall here" (AP-4.7d). Private to
+// this library.
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -104,6 +106,53 @@ public:
             }
         }
         return false;
+    }
+
+    /// Calls `see(triangle)` for every triangle whose box the ray from `from` along `way` meets
+    /// nearer than `nearest()`, which may shrink meanwhile.
+    template <typename See, typename Nearest>
+    void along(const Point3d& from, const Point3d& way, const Nearest& nearest,
+               const See& see) const {
+        if (nodes_.empty()) {
+            return;
+        }
+        const double start[3] = {from.x, from.y, from.z};
+        const double over[3] = {1.0 / way.x, 1.0 / way.y, 1.0 / way.z}; // infinite is right
+        const auto hits = [&](const Box& box) {
+            double enter = 0.0;
+            double leave = nearest();
+            for (int i = 0; i < 3; ++i) {
+                if (std::isinf(over[i])) {
+                    if (start[i] < box.low[i] || start[i] > box.high[i]) {
+                        return false;
+                    }
+                    continue;
+                }
+                const double a = (box.low[i] - start[i]) * over[i];
+                const double b = (box.high[i] - start[i]) * over[i];
+                enter = std::max(enter, std::min(a, b));
+                leave = std::min(leave, std::max(a, b));
+            }
+            return enter <= leave + 1e-9;
+        };
+        std::array<std::uint32_t, 64> waiting{};
+        std::size_t count = 0;
+        waiting[count++] = 0;
+        while (count > 0) {
+            const std::uint32_t at = waiting[--count];
+            const TreeNode& node = nodes_[at];
+            if (!hits(node.box)) {
+                continue;
+            }
+            if (node.right != 0) {
+                waiting[count++] = node.right;
+                waiting[count++] = at + 1;
+                continue;
+            }
+            for (std::uint32_t i = node.first; i < node.last; ++i) {
+                see(order_[i]);
+            }
+        }
     }
 
 private:

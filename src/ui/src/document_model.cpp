@@ -45,6 +45,7 @@
 #include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
 #include "fission/features/sweep_paths.h"
+#include "fission/features/texture.h"
 #include "fission/geo/error.h"
 #include "fission/geo/mesh_file.h"
 #include "fission/geo/pattern2d.h"
@@ -1320,7 +1321,7 @@ void DocumentModel::rebuildLists() {
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
-             type == "perforate" || type == "knurl" || type == "deform" ||
+             type == "perforate" || type == "knurl" || type == "deform" || type == "texture" ||
              type == "heightmap") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
@@ -1507,6 +1508,14 @@ bool openingsHide(const core::Feature& feature, const std::string& name) {
            (name == "seed" && !is("pattern", "voronoi"));
 }
 
+// Values of a surface structure that have no effect now.
+bool textureHides(const core::Feature& feature, const std::string& name) {
+    const auto word = feature.texts.find("textureStyle");
+    const auto style = features::parseTextureStyle(word != feature.texts.end() ? word->second : "");
+    return style && ((name == "direction" && !geo::textureHasDirection(*style)) ||
+                     (name == "seed" && !geo::textureIsRandom(*style)));
+}
+
 } // namespace
 
 // Which numbers of a deform step are shown: those of its kind (AP-4.3).
@@ -1587,6 +1596,8 @@ QVariantList DocumentModel::buildStepValues() const {
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
                 ? QStringLiteral("hidden")
             : feature.type == "perforate" && openingsHide(feature, spec.name)
+                ? QStringLiteral("hidden")
+            : feature.type == "texture" && textureHides(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
             : feature.type == "mirror"  ? mirrorGroup(feature, state, spec.name)
@@ -1676,7 +1687,8 @@ QVariantList DocumentModel::buildStepTexts() const {
                     feature.type == "deform" ||
                     (feature.type == "pattern" && spec.name == "skip") ||
                     (feature.type == "perforate" && spec.name == "pattern") ||
-                    spec.name == "knurlStyle" || spec.name == "cutThrough" ||
+                    spec.name == "knurlStyle" || spec.name == "textureStyle" ||
+                    spec.name == "cutThrough" ||
                     (feature.type == "kaleidoscope" && spec.name == "mirrored") ||
                     spec.name == "sketch" || spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -5716,6 +5728,23 @@ void putAnchor(std::map<std::string, double>& values, const geo::Point3d& at,
     }
 }
 
+// Where a grip stands on a round face, and the way it looks out: half way up, at the front where
+// it can.
+std::pair<geo::Point3d, geo::Point3d> frontOf(const geo::RoundFace& face) {
+    const geo::Point3d axis = face.axis;
+    geo::Point3d out{axis.y * axis.x, axis.y * axis.y - 1.0, axis.y * axis.z};
+    if (std::hypot(out.x, out.y, out.z) <= 0.1) { // the axis runs from front to back
+        out = {1.0 - axis.x * axis.x, -axis.x * axis.y, -axis.x * axis.z};
+    }
+    const double length = std::hypot(out.x, out.y, out.z);
+    out = {out.x / length, out.y / length, out.z / length};
+    const double half = 0.5 * face.length;
+    return {{face.base.x + half * axis.x + face.radius * out.x,
+             face.base.y + half * axis.y + face.radius * out.y,
+             face.base.z + half * axis.z + face.radius * out.z},
+            out};
+}
+
 } // namespace
 
 QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& type,
@@ -8579,29 +8608,149 @@ QString DocumentModel::knurlFace(const QString& bodyId, int faceNumber, const QS
         values["count"] = count;
         values["depth"] =
             std::floor(std::min({0.6, 0.3 * face.radius, 0.4 * around / count}) * 100.0) / 100.0;
-        // The grip stands half way up, at the front where it can.
-        const geo::Point3d axis = face.axis;
-        geo::Point3d out{axis.y * axis.x, axis.y * axis.y - 1.0, axis.y * axis.z};
-        if (const double length = std::hypot(out.x, out.y, out.z); length > 0.1) {
-            out = {out.x / length, out.y / length, out.z / length};
-        } else {
-            out = {1.0, 0.0, 0.0}; // the axis runs from front to back
-            const double lean = axis.x;
-            out = {1.0 - lean * axis.x, -lean * axis.y, -lean * axis.z};
-            const double size = std::hypot(out.x, out.y, out.z);
-            out = {out.x / size, out.y / size, out.z / size};
-        }
-        const double half = 0.5 * face.length;
-        putAnchor(values,
-                  {face.base.x + half * axis.x + face.radius * out.x,
-                   face.base.y + half * axis.y + face.radius * out.y,
-                   face.base.z + half * axis.z + face.radius * out.z},
-                  {{'D', out}});
+        const auto [at, out] = frontOf(face);
+        putAnchor(values, at, {{'D', out}});
     } catch (const geo::GeometryError&) {
         return {}; // not a round face
     }
     return addFaceStep(bodyId, "knurl", {static_cast<std::uint32_t>(faceNumber)}, "face", values,
                        "knurlFace", false, {{"knurlStyle", style.toStdString()}});
+}
+
+bool DocumentModel::takesTexture(const QString& bodyId, int faceNumber) const {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return false;
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end() || made->second.isFree()) {
+        return false;
+    }
+    try {
+        return features::textureGroundOf(*m_kernel, made->second.solid,
+                                         static_cast<std::uint32_t>(faceNumber))
+            .has_value();
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+}
+
+QString DocumentModel::textureFace(const QString& bodyId, int faceNumber, const QString& style) {
+    const auto kind = features::parseTextureStyle(style.toStdString());
+    if (!kind || !takesTexture(bodyId, faceNumber)) {
+        return {};
+    }
+    const geo::Solid& solid = m_result->bodies.at(findBody(bodyId)->id).solid;
+    const auto number = static_cast<std::uint32_t>(faceNumber);
+    // A size and a depth that suit the structure; the points as close as the nozzle can show.
+    std::map<std::string, double> values{{"pointSpacing", nozzle() / 2.0}};
+    switch (*kind) {
+    case geo::TextureStyle::wood:
+        values["structureSize"] = 4.0;
+        values["depth"] = 0.6;
+        break;
+    case geo::TextureStyle::leather:
+        values["structureSize"] = 4.0;
+        values["depth"] = 0.5;
+        break;
+    case geo::TextureStyle::hammered:
+        values["structureSize"] = 8.0;
+        values["depth"] = 0.8;
+        break;
+    case geo::TextureStyle::waves:
+        values["structureSize"] = 5.0;
+        values["depth"] = 1.0;
+        break;
+    }
+    if (geo::textureIsRandom(*kind)) {
+        values["seed"] = QRandomGenerator::global()->bounded(1, 1000);
+    }
+    try {
+        const auto ground = features::textureGroundOf(*m_kernel, solid, number);
+        if (ground->radius > 0.0) {
+            const auto [at, out] = frontOf(m_kernel->roundFace(solid, number));
+            // Seen from the wall of a hole, outwards is towards the axis.
+            const double way = ground->outside ? 1.0 : -1.0;
+            putAnchor(values, at,
+                      {{'D', {way * out.x, way * out.y, way * out.z}}, {'U', ground->x}});
+        } else {
+            putAnchor(values, ground->origin, {{'D', ground->out}, {'U', ground->x}});
+        }
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+    return addFaceStep(bodyId, "texture", {number}, "face", values, "textureFace", false,
+                       {{"textureStyle", style.toStdString()}});
+}
+
+QString DocumentModel::texturePreview(const QString& style, int seed, double width, double height) {
+    const auto kind = features::parseTextureStyle(style.toStdString());
+    if (!kind || !(width > 1.0) || !(height > 1.0) || width > 1000.0 || height > 1000.0) {
+        return {};
+    }
+    geo::TextureSpec spec;
+    spec.style = *kind;
+    spec.seed = static_cast<std::uint32_t>(std::max(0, seed));
+    double level = 0.5; // the picture is the line at this depth
+    switch (*kind) {
+    case geo::TextureStyle::wood:
+        spec.scale = 0.2 * height;
+        break;
+    case geo::TextureStyle::leather:
+        spec.scale = 0.3 * height;
+        break;
+    case geo::TextureStyle::hammered:
+        spec.scale = 0.36 * height;
+        level = 0.45;
+        break;
+    case geo::TextureStyle::waves:
+        spec.scale = 0.25 * height;
+        break;
+    }
+    // Along a grid of squares, each cut into two triangles: the line goes straight through each.
+    const double step = height / 40.0;
+    const double margin = 0.06 * height;
+    const auto columns = static_cast<int>((width - 2.0 * margin) / step);
+    const auto rows = static_cast<int>((height - 2.0 * margin) / step);
+    const auto stride = static_cast<std::size_t>(columns) + 1;
+    std::vector<double> depth;
+    depth.reserve(stride * (static_cast<std::size_t>(rows) + 1));
+    for (int j = 0; j <= rows; ++j) {
+        for (int i = 0; i <= columns; ++i) {
+            depth.push_back(geo::textureAt(spec, {margin + i * step, margin + j * step}) - level);
+        }
+    }
+    QString path;
+    using Node = std::pair<int, int>;
+    const auto at = [&](const Node& n) {
+        return depth[static_cast<std::size_t>(n.second) * stride +
+                     static_cast<std::size_t>(n.first)];
+    };
+    const auto triangle = [&](const std::array<Node, 3>& nodes) {
+        char letter = 'M';
+        for (std::size_t k = 0; k < 3; ++k) {
+            const Node& a = nodes[k];
+            const Node& b = nodes[(k + 1) % 3];
+            const double da = at(a);
+            const double db = at(b);
+            if ((da < 0.0) == (db < 0.0)) {
+                continue;
+            }
+            const double t = da / (da - db);
+            path += QLatin1Char(letter) +
+                    QString::number(margin + (a.first + t * (b.first - a.first)) * step, 'f', 1) +
+                    QLatin1Char(' ') +
+                    QString::number(margin + (a.second + t * (b.second - a.second)) * step, 'f', 1);
+            letter = 'L';
+        }
+    };
+    for (int j = 0; j < rows; ++j) {
+        for (int i = 0; i < columns; ++i) {
+            triangle({Node{i, j}, Node{i + 1, j}, Node{i + 1, j + 1}});
+            triangle({Node{i, j}, Node{i + 1, j + 1}, Node{i, j + 1}});
+        }
+    }
+    return path;
 }
 
 bool DocumentModel::rollSeed(int stepIndex) {

@@ -214,6 +214,7 @@ Window {
                 { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
                 { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
                 { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
+                { id: "texture", text: qsTr("Surface structure"), enabled: Selection.singleFaceChosen },
                 { separator: true },
                 { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
                 { id: "fitTest", text: qsTr("Test the fit…"), enabled: true }
@@ -280,7 +281,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
-            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -865,6 +866,7 @@ Window {
         case "cutThread": cutThreadChosen(); break
         case "perforate": decorate("voronoi"); break
         case "knurl": decorate("knurlStraight"); break
+        case "texture": decorate("textureWood"); break
         case "shell": shellChosen(); break
         case "draft": draftChosen(); break
         case "merge":
@@ -1395,7 +1397,11 @@ Window {
               .filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
               .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
                            icon: c.icon, reason: root.commandReason(c) })) },
-        decorCatalog.galleryGroup(step => root.freeFormReason(step))
+        { id: "picture", heading: qsTr("Picture"), note: qsTr("Click a flat face first, then choose the picture."),
+          tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
+                           icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
+        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : ""))
     ]
 
     onFlyoutChanged: {
@@ -1420,10 +1426,21 @@ Window {
         }
     }
 
-    // Cuts a hole pattern or grip grooves into the chosen face, or waits for a face.
+    // Why the chosen face cannot take a surface structure, "" when it can or none is chosen.
+    readonly property string textureReason: {
+        DocumentModel.bodies
+        return Selection.singleFaceChosen && freeFormReason("texture") === ""
+                && !DocumentModel.takesTexture(Selection.items[0].body, Selection.items[0].number)
+            ? qsTr("A structure needs a flat or an evenly round face. On this one it would be distorted.") : ""
+    }
+
+    // Cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
+    // waits for a face.
     function decorate(id) {
-        const grooves = id === "knurlStraight" || id === "knurlDiamond"
-        const freeForm = freeFormReason(grooves ? "knurl" : "perforate")
+        const entry = decorCatalog.all.find(e => e.id === id)
+        const grooves = entry.step === "knurl"
+        const structure = entry.step === "texture"
+        const freeForm = freeFormReason(entry.step) || (structure ? textureReason : "")
         if (freeForm !== "") {
             showHint(freeForm)
             return
@@ -1436,18 +1453,21 @@ Window {
             return
         }
         const item = Selection.items[0]
-        const made = grooves
-            ? DocumentModel.knurlFace(item.body, item.number, id === "knurlDiamond" ? "diamond" : "straight")
-            : DocumentModel.perforateFace(item.body, item.number, id)
+        const made = structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
+            : grooves ? DocumentModel.knurlFace(item.body, item.number, entry.word)
+            : DocumentModel.perforateFace(item.body, item.number, entry.word)
         if (made === "") {
-            showHint(grooves
+            showHint(structure
+                ? qsTr("A structure needs a flat or round face of a body that is not part of another body yet.")
+                : grooves
                 ? qsTr("Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.")
                 : qsTr("A hole pattern needs a flat face of a body that is not part of another body yet."))
             return
         }
         root.flyout = ""
         Selection.chooseBodies([made])
-        showHint(grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
+        showHint(structure ? qsTr("Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.")
+                         : grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
                          : qsTr("Hole pattern cut. Choose another pattern, the size and the bars in the panel."))
     }
 
@@ -3307,6 +3327,7 @@ Window {
         if (type === "thread") { return qsTr("Cutting a thread") }
         if (type === "perforate") { return qsTr("Hole pattern") }
         if (type === "knurl") { return qsTr("Grip grooves") }
+        if (type === "texture") { return qsTr("Structure") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
@@ -3349,6 +3370,8 @@ Window {
         case "waveLength": return qsTr("Length of the waves")
         case "bumpHeight": return qsTr("Height of the bumps")
         case "bumpSize": return qsTr("Size of the bumps")
+        case "structureSize": return qsTr("Size of the structure")
+        case "direction": return qsTr("Direction")
         case "seed": return qsTr("Pattern number")
         case "roundness": return qsTr("Roundness (%)")
         case "facets": return qsTr("Facets")
@@ -3485,6 +3508,7 @@ Window {
         case "cutThread": return qsTr("Thread cut")
         case "perforateFace": return qsTr("Hole pattern cut")
         case "knurlFace": return qsTr("Grip grooves cut")
+        case "textureFace": return qsTr("Surface structure added")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
@@ -3592,6 +3616,7 @@ Window {
         case "text": return "text"
         case "perforate":
         case "knurl":
+        case "texture":
         case "heightmap": return "sparkle"
         case "deform": return "twist"
         default: return "cube"

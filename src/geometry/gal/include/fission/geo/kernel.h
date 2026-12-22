@@ -748,6 +748,14 @@ public:
         return soup;
     }
 
+    /// Like `triangles`, and tells the 1-based face number of every triangle in `faces`. The
+    /// default takes both from `tessellate`.
+    virtual TriangleSoup faceTriangles(const Solid& solid, const TessellationParams& params,
+                                       std::vector<std::uint32_t>& faces) const {
+        faces = tessellate(solid, params).faceIds;
+        return triangles(solid, params);
+    }
+
     /// What every face and edge of a body looks like (ADR-0003, the base of persistent
     /// references). Costs about as much as a tessellation of the body's topology: ask only for
     /// bodies a reference points to. The default refuses.

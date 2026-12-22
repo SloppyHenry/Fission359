@@ -5,7 +5,7 @@ import QtQuick
 import Fission359.Ui
 
 // What the group "Decorate" can do with a face (AP-4.7): names, explanations and little pictures
-// of the hole patterns and the grip grooves, in one place for the gallery and the right panel.
+// of the hole patterns, the grip grooves and the surface structures, in one place for the gallery and the right panel.
 QtObject {
     id: root
 
@@ -27,17 +27,27 @@ QtObject {
         { id: "knurlDiamond", step: "knurl", word: "diamond", name: qsTr("Crossed grooves"),
           tip: qsTr("Two sets of grooves that cross and leave small diamonds: the best grip.") }
     ]
-    readonly property var all: patterns.concat(grooves)
+    readonly property var structures: [
+        { id: "textureWood", step: "texture", word: "wood", name: qsTr("Wood"),
+          tip: qsTr("Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.") },
+        { id: "textureLeather", step: "texture", word: "leather", name: qsTr("Leather"),
+          tip: qsTr("Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.") },
+        { id: "textureHammered", step: "texture", word: "hammered", name: qsTr("Hammered"),
+          tip: qsTr("Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.") },
+        { id: "textureWaves", step: "texture", word: "waves", name: qsTr("Ripples"),
+          tip: qsTr("Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.") }
+    ]
+    readonly property var all: patterns.concat(grooves, structures)
 
     /// The group of the gallery "Decorate" with all of them. `reasonOf(step)`: why the step cannot
     /// work on the chosen body, or "".
     function galleryGroup(reasonOf) {
         const tiles = all.map(entry => ({
             id: entry.id, objectName: "decor_" + entry.id, name: entry.name, tip: entry.tip,
-            path: picture(entry, 1), lines: entry.step === "knurl", span: entry.step === "knurl" ? 2 : 1,
+            path: picture(entry, 1), lines: entry.step !== "perforate", span: entry.step === "knurl" ? 2 : 1,
             reason: reasonOf(entry.step)
         }))
-        return { id: "face", heading: qsTr("Patterns and grooves"),
+        return { id: "face", heading: qsTr("Patterns, grooves, structures"),
                  note: qsTr("Click a tile, then the face – or the other way round."),
                  waitingNote: qsTr("Now click the face in the view."), tiles: tiles }
     }
@@ -45,6 +55,9 @@ QtObject {
     function picture(entry, seed) {
         if (entry.step === "perforate") {
             return DocumentModel.openingsPreview(entry.word, seed, 64, 40)
+        }
+        if (entry.step === "texture") {
+            return DocumentModel.texturePreview(entry.word, seed, 64, 40)
         }
         let path = ""
         for (let x = -24; x <= 88; x += 8) {

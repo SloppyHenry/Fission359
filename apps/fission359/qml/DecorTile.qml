@@ -22,6 +22,8 @@ AbstractButton {
 
     implicitWidth: 84
     implicitHeight: 70
+    leftPadding: 2 // room for longer names
+    rightPadding: 2
     hoverEnabled: true
     opacity: reason === "" ? 1.0 : 0.45
     Accessible.name: text

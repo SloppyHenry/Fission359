@@ -4,7 +4,9 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <vector>
 
 #include "fission/geo/mesh.h"
 #include "fission/geo/types.h"
@@ -32,17 +34,22 @@ struct RefineSpec {
     /// the places that are looked at.
     double coarsest = 0.0;
     std::size_t maxTriangles = 2'000'000;
+    /// One per triangle: only the edges of those with 1 are split (empty: of all). A neighbour
+    /// is cut along with a shared edge, it stays where it is.
+    std::vector<std::uint8_t> only;
 };
 
 struct RefinedMesh {
     TriangleSoup soup;    ///< Empty when `stop` asked to give up.
     bool coarser = false; ///< `maxTriangles` was reached before every edge was short enough.
     double longest = 0.0; ///< The longest edge that should still have been split (mm).
+    std::vector<std::uint8_t> only; ///< `RefineSpec::only` for the triangles of the result.
 };
 
 /// Splits the long edges of a closed mesh in the middle, longest first, always for both triangles
-/// at an edge: the surface stays closed and where it was, only with more points. The first points
-/// of the result are those of `soup`.
+/// at an edge: the surface stays closed and where it was, only with more points. The longest side
+/// of a triangle is always split with it, so no triangle gets flat. The first points of the result
+/// are those of `soup`.
 RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAsked& stop = {});
 
 } // namespace fission::geo
