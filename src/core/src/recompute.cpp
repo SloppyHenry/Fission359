@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <bit>
 #include <cstdio>
+#include <cstring>
 #include <exception>
 
 #include "fission/core/body_looks.h"
@@ -260,6 +261,44 @@ const FeatureState* RecomputeResult::state(const FeatureId& id) const {
 void RecomputeCache::clear() {
     entries_.clear();
     lastGood_.clear();
+    fingerprints_.clear();
+    triangles_ = 0;
+}
+
+void RecomputeCache::learn(const RecomputeResult& result) {
+    for (const auto& [key, mesh] : result.meshSources) {
+        if (!entries_.contains(key)) {
+            std::vector<Output> outputs;
+            outputs.push_back({geo::Solid{}, mesh, {}, {}});
+            store(key, std::move(outputs));
+        }
+    }
+}
+
+std::uint64_t RecomputeCache::fingerprint(const std::shared_ptr<const Bytes>& content) {
+    const auto known = fingerprints_.find(content.get());
+    if (known != fingerprints_.end() && known->second.first.lock() == content) {
+        return known->second.second;
+    }
+    std::erase_if(fingerprints_, [](const auto& entry) { return entry.second.first.expired(); });
+    // FNV-1a, eight bytes at a time.
+    std::uint64_t hash = 14695981039346656037ULL;
+    const auto mix = [&hash](std::uint64_t word) {
+        hash = (hash ^ word) * 1099511628211ULL;
+        hash ^= hash >> 32U;
+    };
+    std::size_t i = 0;
+    for (; i + 8 <= content->size(); i += 8) {
+        std::uint64_t word = 0;
+        std::memcpy(&word, content->data() + i, 8);
+        mix(word);
+    }
+    for (; i < content->size(); ++i) {
+        mix((*content)[i]);
+    }
+    mix(content->size());
+    fingerprints_[content.get()] = {content, hash};
+    return hash;
 }
 
 const RecomputeCache::Entry* RecomputeCache::find(const std::string& key) {
@@ -279,6 +318,13 @@ const RecomputeCache::Entry& RecomputeCache::store(const std::string& key,
     entry.outputs = std::move(outputs);
     entry.sketch = std::move(sketch);
     entry.lastUsed = clock_;
+    for (const Output& output : entry.outputs) {
+        entry.triangles += output.mesh.triangleCount();
+    }
+    if (const auto before = entries_.find(key); before != entries_.end()) {
+        triangles_ -= before->second.triangles;
+    }
+    triangles_ += entry.triangles;
     const auto [position, inserted] = entries_.insert_or_assign(key, std::move(entry));
     trim();
     return position->second;
@@ -286,10 +332,11 @@ const RecomputeCache::Entry& RecomputeCache::store(const std::string& key,
 
 // Drops the entries that were not used for the longest time (never the ones of this run).
 void RecomputeCache::trim() {
-    while (entries_.size() > capacity_) {
+    while (entries_.size() > capacity_ || triangles_ > kMostTriangles) {
+        const bool tooMany = entries_.size() > capacity_;
         auto oldest = entries_.end();
         for (auto it = entries_.begin(); it != entries_.end(); ++it) {
-            if (it->second.lastUsed != clock_ &&
+            if (it->second.lastUsed != clock_ && (tooMany || it->second.triangles > 0) &&
                 (oldest == entries_.end() || it->second.lastUsed < oldest->second.lastUsed)) {
                 oldest = it;
             }
@@ -297,6 +344,7 @@ void RecomputeCache::trim() {
         if (oldest == entries_.end()) {
             return;
         }
+        triangles_ -= oldest->second.triangles;
         entries_.erase(oldest);
     }
 }
@@ -339,7 +387,8 @@ std::vector<ConsumedElement> consumedBy(const Feature& feature, const FeatureTyp
 std::optional<RecomputeResult> recompute(const Document& document, const FeatureRegistry& registry,
                                          const geo::GeometryKernel& kernel, RecomputeCache& cache,
                                          CancelToken cancel, const geo::SketchSolver* sketchSolver,
-                                         const geo::MeshKernel* meshKernel) {
+                                         const geo::MeshKernel* meshKernel,
+                                         const std::set<FeatureId>* skip) {
     RecomputeResult result;
     result.revision = document.revision();
     result.measures =
@@ -407,7 +456,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             result.features.push_back(std::move(state));
         };
 
-        if (feature.suppressed) {
+        if (feature.suppressed || (skip != nullptr && skip->contains(feature.id))) {
             state.status = FeatureStatus::suppressed;
             result.features.push_back(std::move(state));
             continue;
@@ -636,8 +685,17 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
         };
 
         // Remembered, or ask the kernel.
-        const std::string key = cacheKey(feature, *type, state.params, inputBodies, resolvedRefs,
-                                         state.sketchMeasures, result.sketches, datum);
+        std::string key = cacheKey(feature, *type, state.params, inputBodies, resolvedRefs,
+                                   state.sketchMeasures, result.sketches, datum);
+        // An embedded file counts with its content: after an undo, or in another project, the same
+        // name can stand for another file.
+        if (const auto named = feature.texts.find("asset"); named != feature.texts.end()) {
+            if (const auto file = document.assets().find(named->second);
+                file != document.assets().end() && file->second != nullptr) {
+                key += "\x1f@";
+                key += std::to_string(cache.fingerprint(file->second));
+            }
+        }
         const Entry* entry = cache.find(key);
         if (entry != nullptr) {
             ++result.remembered;
@@ -711,6 +769,9 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
         }
 
         publish(feature, *entry, /*stale=*/false);
+        if (inputBodies.empty() && entry->triangles > 0 && entry->outputs.size() == 1) {
+            result.meshSources.emplace(key, entry->outputs.front().mesh);
+        }
         if (staleInput) {
             // Calculated, but from the last valid result of an earlier step: shown, with a warning.
             state.status = FeatureStatus::warning;

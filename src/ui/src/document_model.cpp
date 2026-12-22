@@ -912,7 +912,8 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         return;
     }
     m_result = std::move(result);
-    if (repairing()) { // the problem is gone (or the step): nothing left to pick
+    m_cutCache.learn(*m_result); // large meshes are not read from their files again for the cuts
+    if (repairing()) {           // the problem is gone (or the step): nothing left to pick
         const core::FeatureState* state = m_result->state(m_repairFeature);
         if (state == nullptr || !state->issue ||
             state->issue->code != core::FeatureIssueCode::referenceNeedsHelp) {
@@ -935,14 +936,25 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         // swept away as "not in this result": that left the body out of the view and let go of
         // the selection. So the newest meshes that are not part of this result stay; only older
         // ones go (the keys grow with time).
+        // Large ones are few: together they are not to take more memory than this.
         constexpr std::size_t kKeptNewer = 24;
+        constexpr std::size_t kKeptCorners = 12'000'000;
         std::vector<std::uint64_t> others;
         for (const auto& [key, mesh] : m_meshes) {
             if (!alive.contains(key)) {
                 others.push_back(key);
             }
         }
-        for (std::size_t i = 0; i + kKeptNewer < others.size(); ++i) { // `others` is ascending
+        std::size_t kept = 0;
+        std::size_t corners = 0;
+        while (kept < std::min(kKeptNewer, others.size())) { // `others` is ascending
+            corners += m_meshes.at(others[others.size() - 1 - kept])->indices.size();
+            if (kept > 0 && corners > kKeptCorners) {
+                break;
+            }
+            ++kept;
+        }
+        for (std::size_t i = 0; i + kept < others.size(); ++i) {
             m_meshes.erase(others[i]);
             m_snapPoints.erase(others[i]);
         }

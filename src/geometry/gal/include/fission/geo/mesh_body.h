@@ -23,6 +23,9 @@ public:
     MeshBodyData(const MeshBodyData&) = delete;
     MeshBodyData& operator=(const MeshBodyData&) = delete;
     virtual ~MeshBodyData() = default;
+
+    /// How many triangles it has: what it costs to keep it.
+    virtual std::size_t triangleCount() const noexcept = 0;
 };
 
 /// A free-form body (AP-4.1, ADR-0015): a closed triangle mesh without exact faces. It is
@@ -35,6 +38,9 @@ public:
 
     bool empty() const noexcept { return data_ == nullptr; }
     const MeshBodyData* data() const noexcept { return data_.get(); }
+    std::size_t triangleCount() const noexcept {
+        return data_ != nullptr ? data_->triangleCount() : 0;
+    }
 
 private:
     std::shared_ptr<const MeshBodyData> data_;
