@@ -406,6 +406,8 @@ QtObject {
         case "useMinimum": {
             const least = mm(Math.ceil(largest * 100 - 1e-6) / 100)
             return field === "web" ? qsTr("Set the bars to %1 mm").arg(least)
+                 : field === "structureSize" ? qsTr("Set the size to %1 mm").arg(least)
+                 : field === "pointSpacing" ? qsTr("Set the point spacing to %1 mm").arg(least)
                  : field === "margin" ? qsTr("Set the border to %1 mm").arg(least)
                  : qsTr("Set the cell size to %1 mm").arg(least)
         }
@@ -469,6 +471,14 @@ QtObject {
                 case "cellSize": return qsTr("The cells are too small.")
                 case "tooManyOpenings": return qsTr("Too many holes.")
                 case "noOpenings": return qsTr("No hole fits on this face.")
+                }
+            }
+            if (step && step.type === "texture") {
+                switch (problem.field) {
+                case "depth": if (problem.code === "kernelRejected") { return qsTr("The structure is too deep.") } break
+                case "structureSize": return qsTr("The structure is too fine.")
+                case "pointSpacing": return qsTr("Too many points.")
+                case "surface": return qsTr("This face cannot take a structure.")
                 }
             }
             if (step && step.type === "knurl" && problem.field === "round") {
@@ -575,6 +585,7 @@ QtObject {
         case "drillHole": what = qsTr("Drilling needs an exact face."); break
         case "perforate": what = qsTr("A hole pattern needs an exact face."); break
         case "knurl": what = qsTr("Grip grooves need an exact round face."); break
+        case "texture": what = qsTr("A structure needs an exact face."); break
         case "cutThread": what = qsTr("A thread needs an exact round face."); break
         case "split":
         case "splitForPrint": what = qsTr("Splitting needs exact faces."); break
@@ -616,6 +627,23 @@ QtObject {
         }
         if (problem.code === "kernelRejected" && problem.field === "unsure") {
             return qsTr("Hollowing did not work here for sure, so nothing was made. Try another wall thickness or leave other faces open.")
+        }
+        if (step && step.type === "texture") {
+            const needed = problem.numbers && problem.numbers.minValue !== undefined ? mm(problem.numbers.minValue) : ""
+            switch (problem.field) {
+            case "depth":
+                if (problem.code === "kernelRejected") {
+                    return largest !== undefined
+                        ? qsTr("The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.").arg(mm(Math.floor(largest * 100) / 100))
+                        : qsTr("The wall behind this face is too thin for a structure. Choose another face.")
+                }
+                break
+            case "structureSize": if (needed !== "") { return qsTr("The points lie too far apart for so fine a structure. It needs at least %1 mm.").arg(needed) } break
+            case "pointSpacing": if (needed !== "") { return qsTr("The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.").arg(needed) } break
+            case "direction": return qsTr("Use an angle from -360 to 360 degrees.")
+            case "seed": return qsTr("Use a whole number from 0 to 999999.")
+            case "surface": return qsTr("A structure needs a flat or an evenly round face. Choose such a face again.")
+            }
         }
         if (largest !== undefined && problem.field !== ""
                 && (problem.code === "parameterOutOfRange" || problem.code === "kernelRejected")) {

@@ -412,6 +412,22 @@ if(_fission_run_window_tests)
             --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decor_diamonds")
   set_tests_properties(app_decorate_gallery PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.7d: a surface structure waits for its face; the body is free-form then, another structure
+  # is one click, and too deep a one is put right with one click. A ball cannot take one.
+  add_test(NAME app_surface_structure
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure.png" --language de --size 1280x800
+            --camera=20,55,90 --simulate "search:maserung,menu.texture;menu:selectnone;flyout:decorate;clickitem:decor_textureWood;clickmm:3,3,20;recipe:box,texture;expectundo:textureFace;expecthint:frei geformt;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_leather;wait:600;clickitem:decorWay_hammered;tool:size;wait:1500;grab:structureSize,6,12;least:structureSize,8.5;expectundo:setValue;recipe:box,texture")
+  add_test(NAME app_surface_structure_round
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure-round.png" --language en --size 1280x800
+            --camera=20,30,90 --simulate "selectall;menu:delete;put:cylinder;wait:300;menu:selectnone;clickmm:0,-10,10;menu:texture;recipe:cylinder,texture;expectundo:textureFace;near:depth,0.6")
+  add_test(NAME app_surface_structure_gallery
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure-gallery.png" --language de --size 1280x800
+            --camera=20,30,110 --simulate "selectall;menu:delete;put:sphere;wait:300;menu:selectnone;clickmm:0,-10,10;flyout:decorate;clickitem:decor_textureWaves;expecthint:verzerrt;recipe:sphere")
+  set_tests_properties(app_surface_structure app_surface_structure_round app_surface_structure_gallery PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
   add_test(NAME app_grip_grooves
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

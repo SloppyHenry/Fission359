@@ -148,3 +148,76 @@ TEST_CASE("hole pattern ui: the preview tiles show the real pattern", "[ui][face
     }
     CHECK(DocumentModel::openingsPreview("circles", 1, 0, 40).isEmpty());
 }
+
+TEST_CASE("surface structure ui: a free-form body, the dice, and a way out of a thin wall",
+          "[ui][facedecor][texture]") {
+    DecorWorld f("box");
+    CHECK(f.model->takesTexture(f.body, f.face("/box/top")));
+    CHECK_FALSE(f.model->takesTexture(f.body, 0));
+    CHECK(f.model->textureFace(f.body, f.face("/box/top"), "velvet").isEmpty());
+    const int before = f.model->historyPosition();
+    const QString made = f.model->textureFace(f.body, f.face("/box/top"), "wood");
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    f.model->selectStep(1);
+    CHECK(f.step(1).value("type").toString() == "texture");
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK_FALSE(f.model->takesTexture(made, 1)); // free-form: no exact face any more
+    CHECK(f.value("direction").value("group").toString() == "size");
+    CHECK(f.value("seed").value("group").toString() == "size");
+    CHECK(f.grips() == QStringList{"structureSize", "depth"});
+
+    const double seed = f.value("seed").value("value").toDouble();
+    REQUIRE(f.model->rollSeed(1));
+    CHECK(f.value("seed").value("value").toDouble() != seed);
+    REQUIRE(f.model->setStepText(1, "textureStyle", "waves"));
+    CHECK(f.value("seed").value("group").toString() == "hidden");
+    REQUIRE(f.model->setStepText(1, "textureStyle", "leather"));
+    CHECK(f.value("direction").value("group").toString() == "hidden");
+
+    // Half of the 20 mm is the most: one click puts it right.
+    REQUIRE(f.model->setStepValue(1, "depth", "15"));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("problem").toMap().value("field").toString() == "depth");
+    REQUIRE(f.model->useMaximum(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.value("depth").value("value").toDouble() == Approx(10.0).margin(0.011));
+
+    // Finer than the points can show: again one click.
+    REQUIRE(f.model->setStepValue(1, "depth", "0,3"));
+    REQUIRE(f.model->setStepValue(1, "structureSize", "0,2"));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("problem").toMap().value("field").toString() == "structureSize");
+    REQUIRE(f.model->useMinimum(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+}
+
+TEST_CASE("surface structure ui: round faces, and those that would distort it",
+          "[ui][facedecor][texture]") {
+    DecorWorld pin("cylinder");
+    REQUIRE_FALSE(
+        pin.model->textureFace(pin.body, pin.face("/cylinder/side"), "hammered").isEmpty());
+    pin.model->waitForCalculation();
+    pin.model->selectStep(1);
+    CHECK(pin.step(1).value("state").toString() == "ok");
+    CHECK(pin.grips() == QStringList{"structureSize", "depth"});
+
+    DecorWorld ball("sphere");
+    CHECK_FALSE(ball.model->takesTexture(ball.body, 1));
+    CHECK(ball.model->textureFace(ball.body, 1, "wood").isEmpty());
+}
+
+TEST_CASE("surface structure ui: every structure has a picture", "[ui][facedecor][texture]") {
+    for (const char* word : {"wood", "leather", "hammered", "waves"}) {
+        CAPTURE(word);
+        const QString path = DocumentModel::texturePreview(QString::fromLatin1(word), 1, 64, 40);
+        CHECK(path.startsWith('M'));
+        CHECK(path.count('M') > 100);
+        CHECK(path == DocumentModel::texturePreview(QString::fromLatin1(word), 1, 64, 40));
+    }
+    CHECK(DocumentModel::texturePreview("velvet", 1, 64, 40).isEmpty());
+    CHECK(DocumentModel::texturePreview("wood", 1, 0, 40).isEmpty());
+}

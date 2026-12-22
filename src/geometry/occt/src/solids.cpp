@@ -524,8 +524,12 @@ TopoDS_Shape meshedCopy(const Solid& solid, const TessellationParams& params) {
 
 } // namespace
 
-TriangleSoup triangles(const Solid& solid, const TessellationParams& params) {
+TriangleSoup triangles(const Solid& solid, const TessellationParams& params,
+                       std::vector<std::uint32_t>* faceIds) {
     TriangleSoup soup;
+    if (faceIds != nullptr) {
+        faceIds->clear();
+    }
     try {
         const TopoDS_Shape shape = meshedCopy(solid, params);
         ShapeMap faces;
@@ -555,6 +559,9 @@ TriangleSoup triangles(const Solid& solid, const TessellationParams& params) {
                 for (const int node : {a, b, c}) {
                     soup.indices.push_back(base + static_cast<std::uint32_t>(node - 1));
                 }
+            }
+            if (faceIds != nullptr) {
+                faceIds->resize(soup.indices.size() / 3, static_cast<std::uint32_t>(i));
             }
         }
     } catch (const Standard_Failure&) {

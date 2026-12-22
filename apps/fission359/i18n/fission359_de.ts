@@ -1323,6 +1323,18 @@
         <source>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</source>
         <translation>Wähle die runde Außenseite eines Zapfens oder Knopfs, dann tippe Anzahl und Tiefe im Panel ein.</translation>
     </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Oberflächenstruktur</translation>
+    </message>
+    <message>
+        <source>Presses wood grain, leather, hammered dents or ripples into a flat or round face. It only goes inwards. The body becomes free-form.</source>
+        <translation>Drückt Holzmaserung, Leder, Hammerschlag oder kleine Wellen in eine ebene oder runde Fläche. Es geht nur nach innen. Der Körper wird dabei frei geformt.</translation>
+    </message>
+    <message>
+        <source>Choose one flat or round face, then the structure, its depth and its size in the panel.</source>
+        <translation>Wähle eine ebene oder runde Fläche, dann rechts die Struktur, ihre Tiefe und ihre Größe.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -4423,12 +4435,40 @@
         <translation>Hilfen</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</source>
-        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster und Rillen klicke erst die Kachel an, dann die Fläche.</translation>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche.</translation>
     </message>
     <message>
         <source>Works at once on the chosen body.</source>
         <translation>Wirkt sofort auf den gewählten Körper.</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Oberflächenstruktur</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. On this one it would be distorted.</source>
+        <translation>Eine Struktur braucht eine ebene oder gleichmäßig runde Fläche. Auf dieser wäre sie verzerrt.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or round face of a body that is not part of another body yet.</source>
+        <translation>Eine Struktur braucht eine ebene oder runde Fläche an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.</source>
+        <translation>Struktur eingedrückt; der Körper ist jetzt frei geformt. Andere Struktur, Tiefe und Größe wählst du rechts.</translation>
+    </message>
+    <message>
+        <source>Size of the structure</source>
+        <translation>Größe der Struktur</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>Richtung</translation>
+    </message>
+    <message>
+        <source>Surface structure added</source>
+        <translation>Oberflächenstruktur hinzugefügt</translation>
     </message>
 </context>
 <context>
@@ -5814,6 +5854,58 @@
         <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
         <translation>STEP nimmt nur exakte Formen auf, und alle Körper hier sind frei geformt. Exportiere sie stattdessen als 3MF.</translation>
     </message>
+    <message>
+        <source>Set the size to %1 mm</source>
+        <translation>Größe auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Set the point spacing to %1 mm</source>
+        <translation>Punktabstand auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>The structure is too deep.</source>
+        <translation>Die Struktur ist zu tief.</translation>
+    </message>
+    <message>
+        <source>The structure is too fine.</source>
+        <translation>Die Struktur ist zu fein.</translation>
+    </message>
+    <message>
+        <source>Too many points.</source>
+        <translation>Zu viele Punkte.</translation>
+    </message>
+    <message>
+        <source>This face cannot take a structure.</source>
+        <translation>Diese Fläche kann keine Struktur bekommen.</translation>
+    </message>
+    <message>
+        <source>A structure needs an exact face.</source>
+        <translation>Eine Struktur braucht eine präzise Fläche.</translation>
+    </message>
+    <message>
+        <source>The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.</source>
+        <translation>Die Struktur darf höchstens halb durch die Wand hinter der Fläche gehen. An der dünnsten Stelle sind das %1 mm.</translation>
+    </message>
+    <message>
+        <source>The wall behind this face is too thin for a structure. Choose another face.</source>
+        <translation>Die Wand hinter dieser Fläche ist zu dünn für eine Struktur. Wähle eine andere Fläche.</translation>
+    </message>
+    <message>
+        <source>The points lie too far apart for so fine a structure. It needs at least %1 mm.</source>
+        <translation>Für eine so feine Struktur liegen die Punkte zu weit auseinander. Sie braucht mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.</source>
+        <translation>Die Fläche ist so groß, dass die Datei zu groß würde. Ab einem Punktabstand von %1 mm geht es; die Struktur wird dann etwas weniger scharf.</translation>
+    </message>
+    <message>
+        <source>Use an angle from -360 to 360 degrees.</source>
+        <translation>Nimm einen Winkel von -360 bis 360 Grad.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. Choose such a face again.</source>
+        <translation>Eine Struktur braucht eine ebene oder gleichmäßig runde Fläche. Wähle so eine Fläche neu.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -6546,6 +6638,26 @@
     <message>
         <source>%1 grip grooves, %2 mm deep</source>
         <translation>%1 Griffrillen, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Holz</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leder</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammerschlag</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Kleine Wellen</translation>
+    </message>
+    <message>
+        <source>Structure “%1”, %2 mm deep, size %3 mm</source>
+        <translation>Struktur „%1“, %2 mm tief, Größe %3 mm</translation>
     </message>
 </context>
 <context>
@@ -7301,6 +7413,14 @@
     <message>
         <source>The bars between the holes and the border never get thinner than your printer can print.</source>
         <translation>Die Stege zwischen den Löchern und der Rand werden nie dünner, als dein Drucker drucken kann.</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Oberflächenstruktur</translation>
+    </message>
+    <message>
+        <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
+        <translation>Die Struktur geht nur nach innen, höchstens halb so tief, wie die Wand dick ist. Am Rand der Fläche läuft sie aus.</translation>
     </message>
 </context>
 <context>
@@ -8866,8 +8986,8 @@
         <translation>Drehen</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, cut hole patterns and grip grooves.</source>
-        <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden.</translation>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces.</source>
+        <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken.</translation>
     </message>
 </context>
 <context>
@@ -8932,8 +9052,8 @@
         <translation>Zwei Scharen von Rillen, die sich kreuzen und kleine Rauten stehen lassen: der beste Griff.</translation>
     </message>
     <message>
-        <source>Patterns and grooves</source>
-        <translation>Muster und Rillen</translation>
+        <source>Patterns, grooves, structures</source>
+        <translation>Muster, Rillen, Strukturen</translation>
     </message>
     <message>
         <source>Click a tile, then the face – or the other way round.</source>
@@ -8942,6 +9062,38 @@
     <message>
         <source>Now click the face in the view.</source>
         <translation>Klicke jetzt die Fläche in der Ansicht an.</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Holz</translation>
+    </message>
+    <message>
+        <source>Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Maserung wie bei einem Brett. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leder</translation>
+    </message>
+    <message>
+        <source>Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Unregelmäßige Felder mit feinen Falten dazwischen. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammerschlag</translation>
+    </message>
+    <message>
+        <source>Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Weiche Dellen nebeneinander, wie bei gehämmertem Kupfer. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Kleine Wellen</translation>
+    </message>
+    <message>
+        <source>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Gleichmäßige, weiche Wellen wie im Sand. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
     </message>
 </context>
 </TS>

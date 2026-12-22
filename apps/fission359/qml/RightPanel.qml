@@ -126,6 +126,8 @@ Rectangle {
     readonly property var cutThroughText: stepTexts.find(t => t.name === "cutThrough")
     readonly property var knurlText: stepTexts.find(t => t.name === "knurlStyle")
     readonly property bool isKnurl: knurlText !== undefined
+    readonly property var textureText: stepTexts.find(t => t.name === "textureStyle")
+    readonly property bool isTexture: textureText !== undefined
     readonly property int patternSeed: {
         const entry = stepValues.find(v => v.name === "seed")
         return entry ? Math.max(0, Math.round(entry.value)) : 1
@@ -1068,8 +1070,8 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && (root.isHolePattern || root.isKnurl)
-                heading: root.isKnurl ? qsTr("Grip grooves") : qsTr("Hole pattern")
+                visible: root.showsStep && (root.isHolePattern || root.isKnurl || root.isTexture)
+                heading: root.isTexture ? qsTr("Surface structure") : root.isKnurl ? qsTr("Grip grooves") : qsTr("Hole pattern")
 
                 DecorCatalog {
                     id: decorCatalog
@@ -1080,7 +1082,8 @@ Rectangle {
                     spacing: 6
 
                     Repeater {
-                        model: root.isHolePattern ? decorCatalog.patterns : root.isKnurl ? decorCatalog.grooves : []
+                        model: root.isHolePattern ? decorCatalog.patterns : root.isKnurl ? decorCatalog.grooves
+                             : root.isTexture ? decorCatalog.structures : []
 
                         delegate: DecorTile {
                             required property var modelData
@@ -1090,10 +1093,11 @@ Rectangle {
                             text: modelData.name
                             tipText: modelData.tip
                             path: decorCatalog.picture(modelData, root.patternSeed)
-                            lines: root.isKnurl
+                            lines: root.isKnurl || root.isTexture
                             checked: modelData.word === (root.isKnurl ? root.knurlText.value
+                                                       : root.isTexture ? root.textureText.value
                                                        : root.isHolePattern ? root.holePatternText.value : "")
-                            onClicked: root.textCommitted(root.isKnurl ? "knurlStyle" : "pattern", modelData.word)
+                            onClicked: root.textCommitted(root.isKnurl ? "knurlStyle" : root.isTexture ? "textureStyle" : "pattern", modelData.word)
                         }
                     }
                 }
@@ -1101,6 +1105,7 @@ Rectangle {
                 Btn {
                     objectName: "rollSeed"
                     visible: root.isHolePattern && root.holePatternText.value === "voronoi"
+                             || root.isTexture && root.textureText.value !== "waves"
                     iconName: "dice"
                     text: qsTr("Arrange anew")
                     onClicked: root.seedRolled()
@@ -1120,7 +1125,8 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     color: Theme.fg2
-                    text: root.isKnurl ? qsTr("The grooves run from one end of the round face to the other. At most a third of the radius deep.")
+                    text: root.isTexture ? qsTr("The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.")
+                        : root.isKnurl ? qsTr("The grooves run from one end of the round face to the other. At most a third of the radius deep.")
                                        : qsTr("The bars between the holes and the border never get thinner than your printer can print.")
                 }
             }

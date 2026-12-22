@@ -32,7 +32,10 @@ struct SamePlace {
 
 } // namespace
 
-TriangleSoup weldedMesh(const TriangleSoup& soup) {
+TriangleSoup weldedMesh(const TriangleSoup& soup, std::vector<std::uint32_t>* kept) {
+    if (kept != nullptr) {
+        kept->clear();
+    }
     std::unordered_map<Point3d, std::uint32_t, PointHash, SamePlace> known;
     known.reserve(soup.positions.size() / 2);
     std::vector<std::uint32_t> first(soup.positions.size());
@@ -52,6 +55,9 @@ TriangleSoup weldedMesh(const TriangleSoup& soup) {
         const std::uint32_t c = first[soup.indices[t + 2]];
         if (a == b || b == c || c == a) {
             continue;
+        }
+        if (kept != nullptr) {
+            kept->push_back(static_cast<std::uint32_t>(t / 3));
         }
         for (const std::uint32_t point : {a, b, c}) {
             if (number[point] == kUnused) {

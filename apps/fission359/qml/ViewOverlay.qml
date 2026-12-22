@@ -475,7 +475,7 @@ Item {
                         { id: "repeat", text: qsTr("Repeat"), icon: "pattern",
                           tip: qsTr("Arrange something several times or mirror it.") },
                         { id: "decorate", text: qsTr("Decorate"), icon: "sparkle",
-                          tip: qsTr("Twist, bend or deform a body, cut hole patterns and grip grooves.") },
+                          tip: qsTr("Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces.") },
                         { id: "check", text: qsTr("Check"), icon: "check",
                           tip: qsTr("Measure, section, print check, weight.") }
                     ]

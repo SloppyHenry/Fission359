@@ -117,8 +117,8 @@ TEST_CASE("the built-in feature types are registered", "[features]") {
               "kaleidoscope", "knurl",       "loft",       "mirror",   "offsetFaces", "pattern",
               "perforate",    "place",       "prism",      "pushFace", "pyramid",     "removeFaces",
               "revolve",      "shell",       "sketch",     "sphere",   "split",       "star",
-              "stretch",      "sweep",       "text",       "thread",   "tiltFace",    "torus",
-              "tube",         "wedge"});
+              "stretch",      "sweep",       "text",       "texture",  "thread",      "tiltFace",
+              "torus",        "tube",        "wedge"});
 }
 
 TEST_CASE("box: size, place, faces and their names", "[features]") {

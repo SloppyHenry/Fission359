@@ -155,6 +155,7 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
     RefinedMesh result;
     Judge judge(spec);
     Halves halves;
+    std::vector<std::uint8_t> only = spec.only;
     const auto givenUp = [&stop] { return stop && stop(); };
     for (;;) {
         if (givenUp()) {
@@ -167,6 +168,11 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
         for (std::uint32_t e = 0; e < edges.size(); ++e) {
             if (e % 65536 == 0 && givenUp()) {
                 return {};
+            }
+            if (!only.empty() &&
+                std::none_of(halves.begin() + edges[e].first, halves.begin() + edges[e].last,
+                             [&](const auto& half) { return only[half.second / 3] != 0; })) {
+                continue;
             }
             const double length = distance(soup.positions[edges[e].a], soup.positions[edges[e].b]);
             if (judge.tooLong(soup, edges[e], length)) {
@@ -208,16 +214,22 @@ RefinedMesh refineMesh(TriangleSoup soup, const RefineSpec& spec, const StopAske
         }
         std::vector<std::uint32_t> indices;
         indices.reserve(soup.indices.size() + wanted.size() * 6);
+        std::vector<std::uint8_t> onlyNow;
         for (std::size_t t = 0; t < soup.indices.size(); t += 3) {
             cutTriangle(soup, {soup.indices[t], soup.indices[t + 1], soup.indices[t + 2]},
                         {middle[t], middle[t + 1], middle[t + 2]}, indices);
+            if (!only.empty()) {
+                onlyNow.resize(indices.size() / 3, only[t / 3]);
+            }
         }
+        only = std::move(onlyNow);
         soup.indices = std::move(indices);
         if (full) {
             break;
         }
     }
     result.soup = std::move(soup);
+    result.only = std::move(only);
     return result;
 }
 
