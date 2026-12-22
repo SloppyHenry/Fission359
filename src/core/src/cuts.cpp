@@ -49,6 +49,7 @@ struct Knowledge {
     const FeatureRegistry& registry;
     const geo::GeometryKernel& kernel;
     const RecomputeResult& result;
+    const geo::MeshKernel* meshKernel = nullptr; ///< For free-form bodies; may be null.
 };
 
 // A kernel that fails on the pair (not: finds nothing in common) is taken as touching: the cut step
@@ -63,16 +64,42 @@ bool intersects(const geo::GeometryKernel& kernel, const geo::NamedSolid& a,
     }
 }
 
+// The same for two bodies of which at least one is free-form: compared as meshes.
+bool intersects(const geo::MeshKernel& kernel, const geo::MeshBody& a, const geo::MeshBody& b) {
+    try {
+        kernel.boolean(geo::BooleanOp::intersect, a, b);
+        return true;
+    } catch (const geo::GeometryError& error) {
+        return error.code() != geo::GeometryErrorCode::emptyResult;
+    }
+}
+
 bool touches(const Knowledge& know, const BodyId& holeId, const BodyResult& hole,
              const BodyResult& target) {
+    const bool free = hole.isFree() || target.isFree();
+    if (free && know.meshKernel == nullptr) {
+        return false; // nobody can tell
+    }
+    const auto boundsOf = [&know](const BodyResult& body) {
+        return body.isFree() ? know.meshKernel->bounds(body.mesh) : know.kernel.bounds(body.solid);
+    };
+    const auto meshOf = [&know](const geo::Solid& solid) {
+        return geo::meshOfSolid(know.kernel, *know.meshKernel, solid);
+    };
     try {
-        const geo::Bounds holeBox = know.kernel.bounds(hole.solid);
-        const geo::Bounds targetBox = know.kernel.bounds(target.solid);
+        const geo::Bounds holeBox = boundsOf(hole);
+        const geo::Bounds targetBox = boundsOf(target);
         if (!boxesOverlap(holeBox, targetBox)) {
             return false;
         }
         const geo::NamedSolid targetSolid = namedSolid(target);
-        if (intersects(know.kernel, namedSolid(hole), targetSolid)) {
+        geo::MeshBody targetMesh;
+        if (free) {
+            targetMesh = target.isFree() ? target.mesh : meshOf(target.solid);
+        }
+        if (free ? intersects(*know.meshKernel, hole.isFree() ? hole.mesh : meshOf(hole.solid),
+                              targetMesh)
+                 : intersects(know.kernel, namedSolid(hole), targetSolid)) {
             return true;
         }
         const Body* body = know.document.findBody(holeId);
@@ -86,7 +113,8 @@ bool touches(const Knowledge& know, const BodyId& holeId, const BodyResult& hole
         const ExecuteContext context{know.kernel, {}};
         const double reach = targetBox.diagonal() + holeBox.diagonal();
         if (const auto longer = throughTool(step, reach, context)) {
-            return intersects(know.kernel, *longer, targetSolid);
+            return free ? intersects(*know.meshKernel, meshOf(longer->solid), targetMesh)
+                        : intersects(know.kernel, *longer, targetSolid);
         }
         return false;
     } catch (const geo::GeometryError&) {
@@ -176,7 +204,8 @@ void removeCut(History& history, const FeatureId& cutId) {
 } // namespace
 
 bool reconcileCuts(History& history, const FeatureRegistry& registry,
-                   const geo::GeometryKernel& kernel, RecomputeCache& cache) {
+                   const geo::GeometryKernel& kernel, RecomputeCache& cache,
+                   const geo::MeshKernel* meshKernel) {
     const Document& document = history.document();
     const bool hasCuttingParts =
         std::any_of(document.bodies().begin(), document.bodies().end(),
@@ -185,12 +214,13 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     if (!hasCuttingParts) {
         return false;
     }
-    const std::optional<RecomputeResult> calculated = recompute(document, registry, kernel, cache);
+    const std::optional<RecomputeResult> calculated =
+        recompute(document, registry, kernel, cache, {}, nullptr, meshKernel);
     if (!calculated) {
         return false;
     }
     const RecomputeResult& result = *calculated;
-    const Knowledge know{document, registry, kernel, result};
+    const Knowledge know{document, registry, kernel, result, meshKernel};
     const std::uint64_t revisionBefore = document.revision();
 
     // 1. Holes that left, or are none any more, are taken out of their cuts.
@@ -269,8 +299,9 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
 
 std::vector<CutTarget> cutTargetsOf(const Document& document, const RecomputeResult& result,
                                     const FeatureRegistry& registry,
-                                    const geo::GeometryKernel& kernel, const BodyId& hole) {
-    const Knowledge know{document, registry, kernel, result};
+                                    const geo::GeometryKernel& kernel, const BodyId& hole,
+                                    const geo::MeshKernel* meshKernel) {
+    const Knowledge know{document, registry, kernel, result, meshKernel};
     std::vector<CutTarget> targets;
     const BodyResult* tool = resultOf(result, hole);
     const Body* body = document.findBody(hole);

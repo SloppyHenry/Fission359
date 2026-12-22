@@ -69,6 +69,15 @@ QtObject {
                 ? qsTr("Text “%1” (%2), letters %3 mm, height %4 mm").arg(step.texts.text).arg(root.styleLabel(style)).arg(len(v[0])).arg(len(v[1]))
                 : qsTr("Text “%1”, letters %2 mm, height %3 mm").arg(step.texts.text).arg(len(v[0])).arg(len(v[1]))
         }
+        if (step.type === "heightmap" && v.length > 0) {
+            const litho = step.texts.use === "lithophane"
+            if (step.texts.shape === "cylinder") {
+                return (litho ? qsTr("Lithophane from “%1”, radius %2 mm") : qsTr("Relief from “%1”, radius %2 mm"))
+                    .arg(step.texts.asset).arg(len(v[0]))
+            }
+            return (litho ? qsTr("Lithophane from “%1”, %2 mm wide") : qsTr("Relief from “%1”, %2 mm wide"))
+                .arg(step.texts.asset).arg(len(v[0]))
+        }
         if (step.helperPlane !== undefined && step.helperPlane >= 0
                 && (step.type === "split" || step.type === "mirror" || step.type === "sketch")) {
             // On a helper plane (AP-2.12c); 0 means the helper plane is gone.
@@ -254,7 +263,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

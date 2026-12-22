@@ -3,14 +3,17 @@
 
 #include "fission/ui/import_controller.h"
 
+#include <QBuffer>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QImageReader>
 #include <QMetaObject>
 #include <QPainter>
 
 #include <utility>
 
+#include "fission/features/picture_relief.h"
 #include "fission/geo/error.h"
 #include "fission/geo/exchange.h"
 #include "fission/io/dxf_import.h"
@@ -128,6 +131,8 @@ bool ImportController::importFrom(const QUrl& url) {
         m_grayEvened = {};
         m_svgName = name;
         m_svgBytes.assign(content.begin(), content.end());
+        m_pictureUrl = QUrl::fromLocalFile(path);
+        emit pictureUrlChanged();
         emit imageReady(name, m_gray.width, m_gray.height, io::otsuThreshold(m_gray),
                         io::needsBackgroundFix(m_gray));
         return true;
@@ -330,6 +335,84 @@ bool ImportController::importImage(double widthMm, int threshold, bool lightInk,
     notes[QStringLiteral("width")] = traced.widthMm;
     notes[QStringLiteral("height")] = traced.heightMm;
     emit finished(QString(), name, 0, notes);
+    return true;
+}
+
+namespace {
+
+// More pixels than this along a side are finer than any relief can show; they only make the
+// project big and every change slow.
+constexpr int kReliefPixels = 2400;
+
+// The picture as the project keeps it for a relief: the file itself when the relief step can read
+// it as it is, else a PNG (another file type, a photo that is stored lying on its side, a very big
+// picture). Empty when it cannot be read.
+std::vector<std::uint8_t> pictureForRelief(const std::vector<std::uint8_t>& file, bool& rewritten) {
+    rewritten = false;
+    QByteArray content(reinterpret_cast<const char*>(file.data()),
+                       static_cast<qsizetype>(file.size()));
+    QBuffer source(&content);
+    source.open(QIODevice::ReadOnly);
+    QImageReader reader(&source);
+    reader.setAutoTransform(true);
+    const bool upright = reader.transformation() == QImageIOHandler::TransformationNone;
+    const auto size = features::pictureSize(file);
+    if (upright && size && size->width <= kReliefPixels && size->height <= kReliefPixels &&
+        features::readPicture(file)) {
+        return file;
+    }
+    QImage picture = reader.read();
+    if (picture.isNull()) {
+        return {};
+    }
+    if (picture.width() > kReliefPixels || picture.height() > kReliefPixels) {
+        picture = picture.scaled(kReliefPixels, kReliefPixels, Qt::KeepAspectRatio,
+                                 Qt::SmoothTransformation);
+    }
+    QByteArray png;
+    QBuffer target(&png);
+    target.open(QIODevice::WriteOnly);
+    if (!picture.save(&target, "PNG")) {
+        return {};
+    }
+    rewritten = true;
+    return {png.begin(), png.end()};
+}
+
+} // namespace
+
+bool ImportController::importRelief(const QString& use, const QString& shape, double size) {
+    if (m_importing || m_gray.pixels.empty() || m_svgBytes.empty()) {
+        return false;
+    }
+    const QString name = m_svgName;
+    std::vector<std::uint8_t> file = std::move(m_svgBytes);
+    cancelSvg();
+    m_importing = true;
+    emit importingChanged();
+    m_pool.start([this, name, use, shape, size, file = std::move(file)] {
+        bool rewritten = false;
+        std::vector<std::uint8_t> picture = pictureForRelief(file, rewritten);
+        const QString kept =
+            rewritten ? QFileInfo(name).completeBaseName() + QStringLiteral(".png") : name;
+        QMetaObject::invokeMethod(
+            this,
+            [this, name, kept, use, shape, size, picture = std::move(picture)]() mutable {
+                const QString body =
+                    picture.empty()
+                        ? QString()
+                        : m_model->addPictureRelief(kept, std::move(picture), use, shape, size);
+                m_importing = false;
+                emit importingChanged();
+                if (body.isEmpty()) {
+                    emit finished(QStringLiteral("unreadable"), name, 0, {});
+                    return;
+                }
+                emit finished(QString(), name, 1,
+                              {{QStringLiteral("relief"), true}, {QStringLiteral("body"), body}});
+            },
+            Qt::QueuedConnection);
+    });
     return true;
 }
 

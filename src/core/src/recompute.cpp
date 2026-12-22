@@ -131,6 +131,14 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
         key += ',';
         key += std::to_string(value.dimension.angle);
     }
+    for (const auto& [name, value] : params) {
+        if (name.starts_with("derived.")) { // see `FeatureType::addDerived`
+            key += '\x1f';
+            key += name;
+            key += '=';
+            key += std::to_string(std::bit_cast<std::uint64_t>(value.value));
+        }
+    }
     for (const TextFieldSpec& spec : type.texts()) {
         const auto given = feature.texts.find(spec.name);
         const std::string& text = given != feature.texts.end() ? given->second : spec.defaultValue;
@@ -218,6 +226,9 @@ FeatureIssue issueFromKernelCode(const geo::GeometryError& error) {
     case geo::GeometryErrorCode::fontStyleMissing:
         return issueOf(FeatureIssueCode::fontStyleMissing, error.subject(), error.what());
     case geo::GeometryErrorCode::emptyResult:
+        if (error.subject() == "picture") {
+            return issueOf(FeatureIssueCode::pictureEmpty, {}, error.what());
+        }
         return issueOf(FeatureIssueCode::combineEmpty, {}, error.what());
     case geo::GeometryErrorCode::noOverlap:
         return issueOf(FeatureIssueCode::combineNoOverlap, {}, error.what());
@@ -284,21 +295,31 @@ const RecomputeCache::Entry& RecomputeCache::store(const std::string& key,
     return position->second;
 }
 
-// Drops the entries that were not used for the longest time (never the ones of this run).
+// Drops the entries that were not used for the longest time (never the ones of this run). Free-form
+// bodies can have millions of triangles, so far fewer of them are remembered.
 void RecomputeCache::trim() {
-    while (entries_.size() > capacity_) {
-        auto oldest = entries_.end();
-        for (auto it = entries_.begin(); it != entries_.end(); ++it) {
-            if (it->second.lastUsed != clock_ &&
-                (oldest == entries_.end() || it->second.lastUsed < oldest->second.lastUsed)) {
-                oldest = it;
-            }
-        }
-        if (oldest == entries_.end()) {
-            return;
-        }
-        entries_.erase(oldest);
+    constexpr std::ptrdiff_t kMostMeshes = 24;
+    while (entries_.size() > capacity_ && dropOldest(false)) {
     }
+    while (std::count_if(entries_.begin(), entries_.end(),
+                         [](const auto& item) { return item.second.holdsMesh(); }) > kMostMeshes &&
+           dropOldest(true)) {
+    }
+}
+
+bool RecomputeCache::dropOldest(bool onlyMeshes) {
+    auto oldest = entries_.end();
+    for (auto it = entries_.begin(); it != entries_.end(); ++it) {
+        if (it->second.lastUsed != clock_ && (!onlyMeshes || it->second.holdsMesh()) &&
+            (oldest == entries_.end() || it->second.lastUsed < oldest->second.lastUsed)) {
+            oldest = it;
+        }
+    }
+    if (oldest == entries_.end()) {
+        return false;
+    }
+    entries_.erase(oldest);
+    return true;
 }
 
 // What the step used up: the faces and edges of its inputs that are not in a result any more,
@@ -339,8 +360,9 @@ std::vector<ConsumedElement> consumedBy(const Feature& feature, const FeatureTyp
 std::optional<RecomputeResult> recompute(const Document& document, const FeatureRegistry& registry,
                                          const geo::GeometryKernel& kernel, RecomputeCache& cache,
                                          CancelToken cancel, const geo::SketchSolver* sketchSolver,
-                                         const geo::MeshKernel* meshKernel) {
+                                         const geo::MeshKernel* meshKernel, bool draft) {
     RecomputeResult result;
+    result.draft = draft;
     result.revision = document.revision();
     result.measures =
         resolveMeasures(document.measureDefinitions(), document.settings().defaultUnitMillimetres);
@@ -423,6 +445,11 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             fail(std::move(*issue));
             continue;
         }
+        if (draft && type->draftable()) {
+            state.params[std::string(kDraftParameter)] =
+                Quantity{1.0, dimensionOf(QuantityKind::plain)};
+        }
+        type->addDerived(feature, document.assets(), state.params);
         // The measures of a sketch step, worked out with the named measures ("2 * width").
         if (feature.sketch) {
             if (auto issue = resolveSketchMeasures(feature, result.measures, lookup,
@@ -710,6 +737,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             state.computed = true;
         }
 
+        state.hint = type->hint(state.params);
         publish(feature, *entry, /*stale=*/false);
         if (staleInput) {
             // Calculated, but from the last valid result of an earlier step: shown, with a warning.
@@ -787,11 +815,14 @@ RecomputeEngine::~RecomputeEngine() {
     worker_.join();
 }
 
-void RecomputeEngine::request(Document snapshot) {
+void RecomputeEngine::request(Document snapshot, bool draft) {
     {
         const std::lock_guard lock(mutex_);
         pending_ = std::move(snapshot);
-        running_.request_stop(); // whatever runs now is out of date
+        pendingDraft_ = draft;
+        if (!draft || !runningDraft_) {
+            running_.request_stop(); // whatever runs now is out of date
+        }
     }
     wake_.notify_one();
 }
@@ -820,6 +851,7 @@ void RecomputeEngine::run() {
     for (;;) {
         Document snapshot;
         CancelSource mine;
+        bool draft = false;
         {
             std::unique_lock lock(mutex_);
             busy_ = false;
@@ -830,6 +862,8 @@ void RecomputeEngine::run() {
             }
             snapshot = std::move(*pending_);
             pending_.reset();
+            draft = pendingDraft_;
+            runningDraft_ = draft;
             running_ = CancelSource();
             mine = running_;
             busy_ = true;
@@ -840,8 +874,8 @@ void RecomputeEngine::run() {
         started.revision = snapshot.revision();
         emit(started);
 
-        std::optional<RecomputeResult> result = recompute(snapshot, registry_, kernel_, cache_,
-                                                          mine.token(), sketchSolver_, meshKernel_);
+        std::optional<RecomputeResult> result = recompute(
+            snapshot, registry_, kernel_, cache_, mine.token(), sketchSolver_, meshKernel_, draft);
         if (!result || mine.stop_requested()) {
             RecomputeEvent cancelled;
             cancelled.type = RecomputeEventType::cancelled;

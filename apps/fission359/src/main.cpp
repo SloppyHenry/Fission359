@@ -189,10 +189,12 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "(drag a shape of the gallery there and let go; a third value other than 0 holds Alt: "
             "upright instead of lying on a wall), put:shape  puthole:shape "
             "(click its tile), type:50,tab,20,enter (type sizes), set:style,bold (a word "
-            "of the chosen step), grab:width,40,0,8 (press a handle, pull it by view pixels "
+            "or a value of the chosen step), grab:width,40,0,8 (press a handle, pull it by view "
+            "pixels "
             "in small moves, let go), point:cornerRadius (put the pointer on that handle and leave "
             "it there), recipe:box,cylinder,combine (fail unless the recipe has exactly these "
             "steps), "
+            "import:/path/picture.png (as if chosen in the import dialog), "
             "expect:width,40 (fail unless the chosen step has at least "
             "that value, no drag is left and its handles are still shown), near:x,12 (fail "
             "unless the chosen step has exactly that value), tool:size (choose a tool of the "
@@ -479,7 +481,7 @@ QByteArray previewPng(QQuickWindow* window) {
     if (frame.isNull()) {
         return {};
     }
-    frame = frame.scaledToWidth(320, Qt::SmoothTransformation);
+    frame = frame.scaled(320, 320, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     QByteArray bytes;
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::WriteOnly);
@@ -622,6 +624,9 @@ int main(int argc, char* argv[]) {
     QObject::connect(&preferences, &fission::ui::Preferences::unitsChanged, &files, [&] {
         files.setNewDocumentUnit(preferences.units() == QLatin1String("in") ? 25.4 : 1.0);
     });
+    files.setKeepVersions(preferences.keepVersions());
+    QObject::connect(&preferences, &fission::ui::Preferences::keepVersionsChanged, &files,
+                     [&] { files.setKeepVersions(preferences.keepVersions()); });
     numbers.setMaxDecimals(preferences.decimals());
     QObject::connect(&preferences, &fission::ui::Preferences::decimalsChanged, &numbers,
                      [&] { numbers.setMaxDecimals(preferences.decimals()); });
@@ -845,6 +850,7 @@ int main(int argc, char* argv[]) {
     fission::ui::FileController* const filesController = &files;
     fission::ui::Preferences* const preferencesPointer = &preferences;
     fission::ui::ExportController* const exporterPointer = &exporter;
+    fission::ui::ImportController* const importerPointer = &importer;
     if (!options.smokeTestPath.isEmpty()) {
         // Wait for the first frame and a moment more (animations, fonts), then grab the window.
         const QString path = options.smokeTestPath;
@@ -855,7 +861,8 @@ int main(int argc, char* argv[]) {
         auto grab = [window, viewport, placementController, &documentModel, handleController,
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
-                     exporterPointer, preferencesPointer, path, simulate, started] {
+                     exporterPointer, importerPointer, preferencesPointer, path, simulate,
+                     started] {
             if (*started) {
                 return; // the first frame can be reported more than once
             }
@@ -877,7 +884,7 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, preferencesPointer, simulate, shoot);
+                            exporterPointer, importerPointer, preferencesPointer, simulate, shoot);
             } else {
                 shoot();
             }

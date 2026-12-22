@@ -96,6 +96,10 @@
         <source>Click to rename the body.</source>
         <translation>Klick zum Umbenennen des Körpers.</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>frei geformt</translation>
+    </message>
 </context>
 <context>
     <name>CheckFlyout</name>
@@ -1136,6 +1140,30 @@
         <translation>Strg+Alt+P</translation>
     </message>
     <message>
+        <source>Relief from picture…</source>
+        <translation>Relief aus Bild…</translation>
+    </message>
+    <message>
+        <source>Turns a picture into a body: bright places stand out, dark ones lie low. Flat, curved, as a cylinder or as a dome.</source>
+        <translation>Macht aus einem Bild einen Körper: Helle Stellen stehen hervor, dunkle liegen tief. Eben, gebogen, als Zylinder oder als Kuppel.</translation>
+    </message>
+    <message>
+        <source>Choose a picture, then its width and shape. Thickness, contrast and frame can be changed afterwards in the right column.</source>
+        <translation>Wähle ein Bild, dann Breite und Form. Dicke, Kontrast und Rahmen änderst du danach in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophanie aus Bild…</translation>
+    </message>
+    <message>
+        <source>Turns a photo into a thin plate or lampshade that shows the picture when light shines through it.</source>
+        <translation>Macht aus einem Foto eine dünne Platte oder einen Lampenschirm. Scheint Licht hindurch, sieht man das Bild.</translation>
+    </message>
+    <message>
+        <source>Choose a photo, then its width and shape. Print it upright in white, with fine layers.</source>
+        <translation>Wähle ein Foto, dann Breite und Form. Drucke es stehend in Weiß, mit feinen Schichten.</translation>
+    </message>
+    <message>
         <source>Kaleidoscope</source>
         <translation>Kaleidoskop</translation>
     </message>
@@ -1146,6 +1174,18 @@
     <message>
         <source>Choose one or more bodies, then drag the arrow or type the number of segments.</source>
         <translation>Wähle einen oder mehrere Körper, dann zieh am Pfeil oder tippe die Zahl der Segmente.</translation>
+    </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versionen…</translation>
+    </message>
+    <message>
+        <source>Shows the earlier states of this project that saving has kept, with a picture and the time.</source>
+        <translation>Zeigt die früheren Stände dieses Projekts, die beim Speichern behalten wurden, mit Bild und Uhrzeit.</translation>
+    </message>
+    <message>
+        <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
+        <translation>„Wiederherstellen“ holt eine Version zurück und lässt sich rückgängig machen; „Als Kopie öffnen“ lässt das Projekt, wie es ist.</translation>
     </message>
 </context>
 <context>
@@ -1661,10 +1701,6 @@
 <context>
     <name>ImageImportCard</name>
     <message>
-        <source>Trace a picture</source>
-        <translation>Bild nachzeichnen</translation>
-    </message>
-    <message>
         <source>Outline preview</source>
         <translation>Vorschau des Umrisses</translation>
     </message>
@@ -1706,6 +1742,62 @@
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Import a picture</source>
+        <translation>Bild importieren</translation>
+    </message>
+    <message>
+        <source>What the picture becomes</source>
+        <translation>Was aus dem Bild wird</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Kontur</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Lithophane</source>
+        <translation>Lithophanie</translation>
+    </message>
+    <message>
+        <source>The picture</source>
+        <translation>Das Bild</translation>
+    </message>
+    <message>
+        <source>Shape of the relief</source>
+        <translation>Form des Reliefs</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Eben</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Gebogen</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Zylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Kuppel</translation>
+    </message>
+    <message>
+        <source>Diameter inside</source>
+        <translation>Durchmesser innen</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.</source>
+        <translation>Helle Stellen stehen hervor, dunkle liegen tief. Die Höhe folgt dem Seitenverhältnis des Bildes. Alles lässt sich danach in der rechten Spalte ändern.</translation>
+    </message>
+    <message>
+        <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
+        <translation>Gegen das Licht gehalten zeigt der Druck das Bild: Dunkle Stellen werden dick, helle dünn. Alles lässt sich danach in der rechten Spalte ändern.</translation>
     </message>
 </context>
 <context>
@@ -1852,6 +1944,10 @@
     <message>
         <source>This step needs a step above it - it cannot go there</source>
         <translation>Dieser Schritt braucht einen Schritt darüber – dorthin geht er nicht</translation>
+    </message>
+    <message>
+        <source>free-form</source>
+        <translation>frei geformt</translation>
     </message>
 </context>
 <context>
@@ -3680,6 +3776,54 @@
         <translation>Rechte Spalte zeigen (%1)</translation>
     </message>
     <message>
+        <source>Relief from picture…</source>
+        <translation>Relief aus Bild…</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophanie aus Bild…</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Bild auswählen</translation>
+    </message>
+    <message>
+        <source>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Thinnest</source>
+        <translation>Dünnste Stelle</translation>
+    </message>
+    <message>
+        <source>Thickest</source>
+        <translation>Dickste Stelle</translation>
+    </message>
+    <message>
+        <source>Frame width</source>
+        <translation>Rahmenbreite</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Kontrast</translation>
+    </message>
+    <message>
+        <source>Middle tones</source>
+        <translation>Mitteltöne</translation>
+    </message>
+    <message>
+        <source>Point spacing</source>
+        <translation>Punktabstand</translation>
+    </message>
+    <message>
+        <source>Relief changed</source>
+        <translation>Relief geändert</translation>
+    </message>
+    <message>
         <source>Kaleidoscope</source>
         <translation>Kaleidoskop</translation>
     </message>
@@ -3694,6 +3838,18 @@
     <message>
         <source>Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel.</source>
         <translation>Kaleidoskop erstellt. Zieh am Pfeil oder tippe eine andere Zahl; „Gespiegelt“ steht rechts im Bereich.</translation>
+    </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versionen…</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored</source>
+        <translation>Version von %1 wiederhergestellt</translation>
+    </message>
+    <message>
+        <source>Size (times)</source>
+        <translation>Größe (Faktor)</translation>
     </message>
 </context>
 <context>
@@ -4691,6 +4847,110 @@
         <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
         <translation>Ein Bereich mit Loch kann noch nicht entlang eines Pfads gezogen werden. Wähle einen Bereich ohne Loch.</translation>
     </message>
+    <message>
+        <source>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>Dieses Relief ist so groß, dass seine Punkte %1 mm auseinander liegen, sonst würde die Datei zu groß. Mach es kleiner, wenn du feinere Einzelheiten willst.</translation>
+    </message>
+    <message>
+        <source>The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.</source>
+        <translation>Das Bild passt nicht um diese Biegung. Nimm einen Radius von mindestens %1 mm oder mach es schmaler.</translation>
+    </message>
+    <message>
+        <source>“Thinnest” cannot be negative.</source>
+        <translation>„Dünnste Stelle“ darf nicht negativ sein.</translation>
+    </message>
+    <message>
+        <source>“Thickest” must be bigger than zero and at least as much as “Thinnest”.</source>
+        <translation>„Dickste Stelle“ muss größer als null und mindestens so groß wie „Dünnste Stelle“ sein.</translation>
+    </message>
+    <message>
+        <source>The frame leaves no room for the picture. Make it narrower, or 0 for no frame.</source>
+        <translation>Der Rahmen lässt keinen Platz für das Bild. Mach ihn schmaler, oder 0 für keinen Rahmen.</translation>
+    </message>
+    <message>
+        <source>Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.</source>
+        <translation>Von diesem Relief bleibt nichts übrig: Jede Stelle hat die Dicke 0. Erhöhe „Dünnste Stelle“ oder vertausche hell und dunkel.</translation>
+    </message>
+    <message>
+        <source>This version is damaged and cannot be opened. Your project is unchanged.</source>
+        <translation>Diese Version ist beschädigt und lässt sich nicht öffnen. Dein Projekt ist unverändert.</translation>
+    </message>
+    <message>
+        <source>The versions could not be removed. Is the folder writable and the disk not full?</source>
+        <translation>Die Versionen konnten nicht entfernt werden. Ist der Ordner beschreibbar und die Festplatte nicht voll?</translation>
+    </message>
+    <message>
+        <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
+        <translation>Dieser Körper besteht aus vielen kleinen Dreiecken und hat keine exakten Kanten. Du kannst ihn trotzdem verschieben, drehen, vergrößern, färben und kombinieren.</translation>
+    </message>
+    <message>
+        <source>Rounding needs exact edges.</source>
+        <translation>Abrunden braucht exakte Kanten.</translation>
+    </message>
+    <message>
+        <source>Bevelling needs exact edges.</source>
+        <translation>Abschrägen braucht exakte Kanten.</translation>
+    </message>
+    <message>
+        <source>Pulling a face needs exact faces.</source>
+        <translation>Eine Fläche zu ziehen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Tilting a face needs exact faces.</source>
+        <translation>Eine Fläche zu kippen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Removing a face needs exact faces.</source>
+        <translation>Eine Fläche zu entfernen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Offsetting faces needs exact faces.</source>
+        <translation>Flächen zu versetzen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A fit needs exact faces.</source>
+        <translation>Eine Passung braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Hollowing out needs exact faces.</source>
+        <translation>Aushöhlen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A draft needs exact faces.</source>
+        <translation>Eine Schräge braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Drilling needs an exact face.</source>
+        <translation>Bohren braucht eine exakte Fläche.</translation>
+    </message>
+    <message>
+        <source>A thread needs an exact round face.</source>
+        <translation>Ein Gewinde braucht eine exakte runde Fläche.</translation>
+    </message>
+    <message>
+        <source>Splitting needs exact faces.</source>
+        <translation>Teilen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A pattern needs an exact body.</source>
+        <translation>Ein Muster braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>Mirroring needs an exact body.</source>
+        <translation>Spiegeln braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>The kaleidoscope needs an exact body.</source>
+        <translation>Das Kaleidoskop braucht einen präzisen Körper.</translation>
+    </message>
+    <message>
+        <source>Tip: put a cylinder there and choose “As hole”.</source>
+        <translation>Tipp: Setze einen Zylinder an die Stelle und wähle „Als Loch“.</translation>
+    </message>
+    <message>
+        <source>Tip: do it before the bodies are combined (step %1).</source>
+        <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5331,6 +5591,22 @@
     <message>
         <source>Swept an area along a path into a body</source>
         <translation>Bereich entlang eines Pfads zu einem Körper gezogen</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, radius %2 mm</source>
+        <translation>Lithophanie aus „%1“, Radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, radius %2 mm</source>
+        <translation>Relief aus „%1“, Radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, %2 mm wide</source>
+        <translation>Lithophanie aus „%1“, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, %2 mm wide</source>
+        <translation>Relief aus „%1“, %2 mm breit</translation>
     </message>
     <message>
         <source>Kaleidoscope with %1 segments</source>
@@ -6008,6 +6284,30 @@
         <translation>Strg+Alt+P</translation>
     </message>
     <message>
+        <source>Flat</source>
+        <translation>Eben</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Gebogen</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Zylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Kuppel</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Dark is thick</source>
+        <translation>Dunkel ist dick</translation>
+    </message>
+    <message>
         <source>Kaleidoscope</source>
         <translation>Kaleidoskop</translation>
     </message>
@@ -6209,6 +6509,18 @@
     <message>
         <source>Back to the defaults</source>
         <translation>Zurück zu den Standardwerten</translation>
+    </message>
+    <message>
+        <source>Keep versions in the file</source>
+        <translation>Versionen in der Datei behalten</translation>
+    </message>
+    <message>
+        <source>Every save keeps the state before it. You find them under File ▸ Versions…</source>
+        <translation>Jedes Speichern behält den Stand davor. Du findest die Stände unter Datei ▸ Versionen…</translation>
+    </message>
+    <message>
+        <source>The next save of a project removes its earlier versions from the file.</source>
+        <translation>Beim nächsten Speichern eines Projekts werden seine früheren Versionen aus der Datei entfernt.</translation>
     </message>
 </context>
 <context>
@@ -7180,6 +7492,102 @@
     <message>
         <source>That is not a number or formula.</source>
         <translation>Das ist keine Zahl und keine Formel.</translation>
+    </message>
+</context>
+<context>
+    <name>VersionsCard</name>
+    <message>
+        <source>an unknown time</source>
+        <translation>unbekannter Zeit</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versionen</translation>
+    </message>
+    <message>
+        <source>Save the project first. From then on every save keeps the state before it.</source>
+        <translation>Speichere das Projekt zuerst. Ab dann behält jedes Speichern den Stand davor.</translation>
+    </message>
+    <message>
+        <source>No earlier versions yet. Every save with changes keeps the state before it.</source>
+        <translation>Noch keine früheren Versionen. Jedes Speichern mit Änderungen behält den Stand davor.</translation>
+    </message>
+    <message>
+        <source>Every save with changes keeps the state before it: up to 50 versions or 20 MB, then the oldest go.</source>
+        <translation>Jedes Speichern mit Änderungen behält den Stand davor: bis zu 50 Versionen oder 20 MB, danach fallen die ältesten weg.</translation>
+    </message>
+    <message>
+        <source>Keeping versions is switched off in the settings. The next save removes the versions from the file.</source>
+        <translation>Das Behalten von Versionen ist in den Einstellungen ausgeschaltet. Das nächste Speichern entfernt die Versionen aus der Datei.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n version(s) are damaged and cannot be restored. The project itself is fine.</source>
+        <translation>
+            <numerusform>%n Version ist beschädigt und lässt sich nicht wiederherstellen. Das Projekt selbst ist in Ordnung.</numerusform>
+            <numerusform>%n Versionen sind beschädigt und lassen sich nicht wiederherstellen. Das Projekt selbst ist in Ordnung.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Version from %1</source>
+        <translation>Version von %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n step(s)</source>
+        <translation>
+            <numerusform>%n Schritt</numerusform>
+            <numerusform>%n Schritte</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies)</source>
+        <translation>
+            <numerusform>%n Körper</numerusform>
+            <numerusform>%n Körper</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Restore the version from %1</source>
+        <translation>Version von %1 wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored. Undo brings your last state back.</source>
+        <translation>Version von %1 wiederhergestellt. „Rückgängig“ bringt deinen letzten Stand zurück.</translation>
+    </message>
+    <message>
+        <source>Open as copy</source>
+        <translation>Als Kopie öffnen</translation>
+    </message>
+    <message>
+        <source>Open the version from %1 as a copy</source>
+        <translation>Version von %1 als Kopie öffnen</translation>
+    </message>
+    <message>
+        <source>Remove all versions from the file? This cannot be undone. The project stays as it is.</source>
+        <translation>Alle Versionen aus der Datei entfernen? Das lässt sich nicht rückgängig machen. Das Projekt bleibt, wie es ist.</translation>
+    </message>
+    <message>
+        <source>Remove all</source>
+        <translation>Alle entfernen</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Speichern…</translation>
+    </message>
+    <message>
+        <source>Remove all versions…</source>
+        <translation>Alle Versionen entfernen…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>

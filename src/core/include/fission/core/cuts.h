@@ -28,9 +28,11 @@ namespace fission::core {
 /// "Touches" is exact (the kernel intersects both bodies, a box test comes first). A hole that goes
 /// all the way through also reaches what it lies on: it is tested made long as well. Calculates the
 /// document on the calling thread, but only when it has holes; `cache` is kept between calls so
-/// that unchanged steps cost nothing. Returns true if the document changed.
+/// that unchanged steps cost nothing. Free-form bodies are cut like others when `meshKernel` is
+/// given (ADR-0015). Returns true if the document changed.
 bool reconcileCuts(History& history, const FeatureRegistry& registry,
-                   const geo::GeometryKernel& kernel, RecomputeCache& cache);
+                   const geo::GeometryKernel& kernel, RecomputeCache& cache,
+                   const geo::MeshKernel* meshKernel = nullptr);
 
 /// A body a hole cuts or could cut.
 struct CutTarget {
@@ -43,6 +45,7 @@ struct CutTarget {
 /// order of the document. Empty for a body that is no hole.
 std::vector<CutTarget> cutTargetsOf(const Document& document, const RecomputeResult& result,
                                     const FeatureRegistry& registry,
-                                    const geo::GeometryKernel& kernel, const BodyId& hole);
+                                    const geo::GeometryKernel& kernel, const BodyId& hole,
+                                    const geo::MeshKernel* meshKernel = nullptr);
 
 } // namespace fission::core

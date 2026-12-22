@@ -47,4 +47,11 @@ struct TriangleMesh {
     bool empty() const noexcept { return indices.empty(); }
 };
 
+/// Raw triangles in full precision (mm), to calculate with: three indices per triangle,
+/// counter-clockwise seen from outside.
+struct TriangleSoup {
+    std::vector<Point3d> positions;
+    std::vector<std::uint32_t> indices;
+};
+
 } // namespace fission::geo

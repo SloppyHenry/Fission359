@@ -180,12 +180,14 @@ projekt.fission
  ├─ manifest.json        Format-Version, App-Version, Checksummen
  ├─ document.json        Parameter, Features, Referenzen, Körper-Metadaten
  ├─ assets/              eingebettete Dateien: importierte STEP/IGES-Dateien (AP-2.13), später Schriften, SVGs, Bilder
+ ├─ versions/            frühere Stände (AP-5.7): <n>/document.json, preview.png, info.json; assets/<sha256> nur für Versionen
  ├─ cache/               optional: BREP- und Netz-Cache für schnelles Öffnen
  └─ preview.png          Vorschaubild (für Dateimanager und Startbildschirm)
 ```
 
 - **Quelle der Wahrheit** ist `document.json`. Der Cache darf fehlen oder veraltet sein.
 - **Eingebettete Dateien** (`assets/<Name>`) haben je eine Prüfsumme im Manifest; ein Schritt nennt sie im Wort `asset`. Es werden nur Dateien gespeichert, die ein Schritt noch nennt ([ADR-0012](adr/0012-eingebettete-dateien-und-import.md)).
+- **Versionsverlauf** (`versions/`, AP-5.7): Speichern über die eigene Datei legt den bisherigen Stand als Version ab, wenn sich der Inhalt geändert hat. Höchstens 50 Versionen oder 20 MB (unkomprimiert gerechnet), älteste zuerst weg. Das Manifest nennt sie nicht, `formatVersion` bleibt: Ältere Programme übergehen den Ordner (und schreiben ihn beim Speichern nicht mit). Jede Version hat eigene Prüfsummen in `info.json`; ist sie beschädigt, fehlt nur sie, das Projekt öffnet normal. Dateien, die auch das aktuelle Dokument nutzt, liegen nur in `assets/`. Wiederherstellen läuft durch dieselbe Migrationskette.
 - **Versionierung:** `formatVersion` als Ganzzahl (derzeit 3: Version 2 fügt jedem Maß das Feld `slider` hinzu, AP-2.9; Version 3 den Schritten vom Typ `sketch` das Feld `sketch`, AP-2.1, ADR-0013). Version 6 den Dokument-Einstellungen das optionale Feld `printerId` (Id des Druckerprofils, nie die Werte; AP-3.1). Version 8 den Schritt-Typ `importMesh` (freie Körper, Netz als Datei `*.fmesh` in `assets/`; AP-4.1b1, ADR-0015). Für jede Erhöhung gibt es eine Migrationsfunktion, getestet mit archivierten Altdateien.
 - **Atomisches Speichern:** in eine temporäre Datei schreiben, dann umbenennen. Autosave alle 60 s und nach jedem 20. Command in ein Wiederherstellungsverzeichnis.
 - Import und Export: **3MF** (lib3mf, inkl. Farben/Objekte), **STL** (ASCII/Binär), **STEP** (OCCT XCAF, inkl. Farben), **OBJ**, **SVG** und **DXF** (für Skizzen), Bilder (PNG/JPG) für Reliefs.

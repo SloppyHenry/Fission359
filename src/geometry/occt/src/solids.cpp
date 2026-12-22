@@ -504,22 +504,69 @@ SolidReport measure(const Solid& solid) {
     return report;
 }
 
-TriangleMesh tessellate(const Solid& solid, const TessellationParams& params) {
+namespace {
+
+// A copy of the body with its triangles. The kernel stores them inside the shape, so the body
+// other threads may be reading stays untouched.
+TopoDS_Shape meshedCopy(const Solid& solid, const TessellationParams& params) {
     if (!isPositiveFinite(params.chordTolerance) || !isPositiveFinite(params.angleTolerance)) {
         throw GeometryError(GeometryErrorCode::invalidInput,
                             "tessellation: tolerances must be positive numbers");
     }
-    const TopoDS_Shape& original = shapeOf(solid);
+    TopoDS_Shape shape = BRepBuilderAPI_Copy(shapeOf(solid), /*copyGeom=*/false).Shape();
+    BRepMesh_IncrementalMesh mesher(shape, params.chordTolerance, /*isRelative=*/false,
+                                    params.angleTolerance, /*isInParallel=*/true);
+    if (!mesher.IsDone()) {
+        throw GeometryError(GeometryErrorCode::kernelFailure, "tessellation failed");
+    }
+    return shape;
+}
+
+} // namespace
+
+TriangleSoup triangles(const Solid& solid, const TessellationParams& params) {
+    TriangleSoup soup;
+    try {
+        const TopoDS_Shape shape = meshedCopy(solid, params);
+        ShapeMap faces;
+        TopExp::MapShapes(shape, TopAbs_FACE, faces);
+        for (int i = 1; i <= faces.Extent(); ++i) {
+            const TopoDS_Face face = TopoDS::Face(faces(i));
+            TopLoc_Location location;
+            const occ::handle<Poly_Triangulation>& mesh = BRep_Tool::Triangulation(face, location);
+            if (mesh.IsNull() || mesh->NbTriangles() == 0) {
+                throw GeometryError(GeometryErrorCode::kernelFailure,
+                                    "a face could not be tessellated");
+            }
+            const gp_Trsf transform = location.Transformation();
+            const auto base = static_cast<std::uint32_t>(soup.positions.size());
+            for (int n = 1; n <= mesh->NbNodes(); ++n) {
+                const gp_Pnt point = mesh->Node(n).Transformed(transform);
+                soup.positions.push_back({point.X(), point.Y(), point.Z()});
+            }
+            for (int t = 1; t <= mesh->NbTriangles(); ++t) {
+                int a = 0;
+                int b = 0;
+                int c = 0;
+                mesh->Triangle(t).Get(a, b, c);
+                if (face.Orientation() == TopAbs_REVERSED) {
+                    std::swap(b, c); // keep counter-clockwise seen from outside
+                }
+                for (const int node : {a, b, c}) {
+                    soup.indices.push_back(base + static_cast<std::uint32_t>(node - 1));
+                }
+            }
+        }
+    } catch (const Standard_Failure&) {
+        throw GeometryError(GeometryErrorCode::kernelFailure, "tessellation: the kernel failed");
+    }
+    return soup;
+}
+
+TriangleMesh tessellate(const Solid& solid, const TessellationParams& params) {
     TriangleMesh mesh;
     try {
-        // The kernel stores the triangles inside the shape. Work on a copy so that the body
-        // other threads may be reading stays untouched.
-        const TopoDS_Shape shape = BRepBuilderAPI_Copy(original, /*copyGeom=*/false).Shape();
-        BRepMesh_IncrementalMesh mesher(shape, params.chordTolerance, /*isRelative=*/false,
-                                        params.angleTolerance, /*isInParallel=*/true);
-        if (!mesher.IsDone()) {
-            throw GeometryError(GeometryErrorCode::kernelFailure, "tessellation failed");
-        }
+        const TopoDS_Shape shape = meshedCopy(solid, params);
 
         ShapeMap faces;
         TopExp::MapShapes(shape, TopAbs_FACE, faces);

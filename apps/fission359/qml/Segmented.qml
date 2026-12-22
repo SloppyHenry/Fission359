@@ -36,6 +36,7 @@ Rectangle {
                 id: segment
 
                 required property var modelData
+                objectName: "segment_" + modelData.value // for the window tests
                 readonly property bool selected: root.current === modelData.value
 
                 implicitHeight: 30

@@ -7,7 +7,7 @@
 ---
 
 ### AP-4.1 Freie Körper als vollwertige Körper
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
+**Status:** teilweise (a, b1, b2, b3 gebaut; offen: c1–c3, d) · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
 **Bauanleitung:** [anleitungen/AP-4.1.md](anleitungen/AP-4.1.md)
 
 **Umfang:**
@@ -18,7 +18,7 @@
 
 **Akzeptanzkriterien:**
 - [ ] 20 reale STL-Dateien (inkl. kaputter) werden importiert, repariert oder verständlich abgelehnt
-- [ ] Boolean aus präzisem und freiem Körper funktioniert und ist im Rezept änderbar
+- [x] Boolean aus präzisem und freiem Körper funktioniert und ist im Rezept änderbar (Teil b2)
 
 ---
 
@@ -85,7 +85,7 @@
 ---
 
 ### AP-4.6 Relief und Lithophanie
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (Teile a und b gebaut; offen: c Vorschau „gegen Licht“, d Relief auf Flächen) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.6.md](anleitungen/AP-4.6.md)
 
 **Umfang:**

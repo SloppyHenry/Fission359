@@ -90,7 +90,7 @@
 ---
 
 ### AP-5.7 Versionsverlauf („Zeitreise“) und Varianten
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (Teil a Versionsverlauf gebaut, Teil b Varianten offen) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-5.7.md](anleitungen/AP-5.7.md)
 
 **Umfang:**
@@ -98,7 +98,9 @@
 - Varianten: gleiche Datei, unterschiedliche Maß-Sätze (z. B. „Klein“, „Groß“), umschaltbar
 
 **Akzeptanzkriterien:**
-- [ ] Eine Version von vor 10 Speichervorgängen lässt sich wiederherstellen
+- [x] Eine Version von vor 10 Speichervorgängen lässt sich wiederherstellen (Teil a)
+
+**Vermerk Teil a (2026-12-22):** Speichern behält den vorigen Stand in der Datei, Datei ▸ Versionen… zeigt die Liste mit Wiederherstellen, Kopie und Entfernen. Festlegungen und Dateiaufbau: Bauanleitung und [Architektur §7](../03-architektur.md#7-dateiformat-fission). Offen: Teil b (Varianten).
 
 ---
 

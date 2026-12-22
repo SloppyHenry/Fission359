@@ -6,11 +6,29 @@
 Beim Speichern entstehen automatisch Versionen (Größe begrenzt), mit Vorschaubildern; „Diese Version wiederherstellen“ oder „Als Kopie öffnen“.
 **Varianten**: eine Datei, mehrere Maß-Sätze („Klein“, „Groß“), umschaltbar. Eine Version von vor 10 Speichervorgängen lässt sich wiederherstellen.
 
+## Teilpakete
+| Teil | Inhalt | Stand |
+|---|---|---|
+| a | Versionsverlauf (Schritte 1 und 2) | gebaut, Festlegungen unten |
+| b | Varianten (Schritt 3) | offen |
+
 ## Voraussetzungen
 AP-1.10 (Dateiformat), AP-2.9 (benannte Maße – Varianten sind Maß-Sätze).
 
 ## Vorher lesen
 `docs/03-architektur.md` §3.5 (Undo-Stapel nicht in der Datei; Versionsverlauf übernimmt das), §7; AP-1.10-Anleitung.
+
+## Festlegungen (Teil a)
+- Ablage in der Datei: `versions/<n>/` mit `document.json`, `preview.png` (höchstens 320 px) und `info.json` (Zeit, Programmversion, Anzahl Schritte und Körper,
+  Prüfsummen, benötigte Dateien). Dateien, die nur noch Versionen brauchen, liegen einmal je Inhalt unter `versions/assets/<sha256>`, nicht in `assets/`: So
+  sieht das Projekt sie nicht, und eine beschädigte Datei einer Version macht das Projekt nicht „beschädigt“.
+- Eine Version ist der Stand, der überschrieben wird. Sie entsteht nur, wenn sich der Inhalt unterscheidet (verglichen im aktuellen Format), nie bei Autosave.
+- Höchstens 50 Versionen oder 20 MB (unkomprimiert gerechnet), älteste zuerst weg. Nummern bleiben stabil.
+- „Speichern unter“ beginnt ohne Verlauf; der Verlauf bleibt in der alten Datei. Eine ersetzte fremde Datei wird keine Version.
+- Einstellung „Versionen in der Datei behalten“ aus: Das nächste Speichern entfernt den Verlauf. „Alle Versionen entfernen“ fragt in der Karte nach.
+- Wiederherstellen ist ein Undo-Schritt (`restoreVersion`) samt Farbpalette; „Als Kopie öffnen“ ergibt ein ungespeichertes Projekt in eigenem Tab.
+- `document.json`, Manifest und `formatVersion` bleiben unverändert. Ältere Programme übergehen `versions/`, schreiben den Ordner beim Speichern aber nicht mit.
+  Ist ein Eintrag einer Version als ZIP-Eintrag defekt, lehnt ein älteres Programm die ganze Datei ab; das aktuelle öffnet sie.
 
 ## Haltepunkte
 1. **Wo liegen Versionen?** Empfehlung: **in der Datei** unter `versions/<n>/document.json` + `preview.png` (nur `document.json` ist klein; keine Caches),

@@ -466,6 +466,34 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "put:cylinder;selectall;menu:merge;recipe:box,cylinder,combine")
   set_tests_properties(app_combine_menu PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.1b2/b3: a free-form body from a project file. Each test works on a copy of its own:
+  # the program saves an opened project into its file when it quits.
+  # A tool that needs exact edges says why it cannot (after merging: before which step it could), and
+  # a hole cuts the body live.
+  add_test(NAME app_free_body
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "open:${CMAKE_BINARY_DIR}/app_free_body.fission;recipe:importMesh,cylinder;clickitem:bodyRow_0;menu:shell;expecthint:Hollowing out needs exact faces;clickitem:context_round;expecthint:Rounding needs exact edges;recipe:importMesh,cylinder;selectall;menu:merge;recipe:importMesh,cylinder,combine;menu:drillHole;expecthint:As hole;menu:round;expecthint:step 3;menu:undo;recipe:importMesh,cylinder;clickitem:bodyRow_1;menu:hole;recipe:importMesh,cylinder,combine;clickitem:bodyRow_2")
+  # It is moved by its handles, and back with undo.
+  add_test(NAME app_free_body_move
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body-move.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "open:${CMAKE_BINARY_DIR}/app_free_body_move.fission;clickitem:bodyRow_0;gizmo:x,12,0,8;expectundo:moveBody;menu:undo;near:x,-10")
+  # It is turned and made larger by its handles.
+  add_test(NAME app_free_body_turn_size
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body-turn-size.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "open:${CMAKE_BINARY_DIR}/app_free_body_turn_size.fission;clickitem:bodyRow_0;tool:rotate;ring:z,45,12;tool:size;corner:1,40,30,8;least:scale,1.05;near:rotZ,45")
+  foreach(_test IN ITEMS app_free_body app_free_body_move app_free_body_turn_size)
+    add_test(NAME ${_test}_file
+      COMMAND ${CMAKE_COMMAND} -E copy
+              "${CMAKE_SOURCE_DIR}/tests/fixtures/files/v8/free_body.fission"
+              "${CMAKE_BINARY_DIR}/${_test}.fission")
+    set_tests_properties(${_test}_file PROPERTIES FIXTURES_SETUP ${_test}_file)
+    set_tests_properties(${_test} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE
+      FIXTURES_REQUIRED ${_test}_file)
+  endforeach()
   # AP-2.1b: the command search finds the sketch ("zeichnen", "2D", "outline"), "Sketch" waits for
   # the click on a plane, a click on the ground makes a sketch step that is the active one, "Done"
   # takes an empty sketch away again (one undo step), and Esc does the same.
@@ -874,12 +902,38 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} ${_fission_gui_runner})
   set_tests_properties(app_files_end_to_end PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # AP-5.7a: versions kept by saving, restored, opened as a copy and removed through the card.
+  add_test(NAME app_versions
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_versions.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_versions PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"
             ${_fission_app_exe} ${_fission_gui_runner})
   set_tests_properties(app_flow_a_keychain PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # AP-4.6: a picture is brought in, "Lithophane" and "Curved" are chosen in the card, and the new
+  # body has the thicknesses of a lithophane. Its width is pulled at the handle, then it becomes a
+  # dome in the right column (with a radius that works), with more contrast; undo takes back one
+  # change at a time (the arrow key changed the slider only, it did not move the body as well).
+  # The points are set 1 mm apart, which keeps the test quick on a slow machine.
+  add_test(NAME app_lithophane_from_picture
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-lithophane.png" --language en --size 1280x800
+            --camera=20,15,260
+            --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_lithophane;clickitem:segment_curved;clickitem:pictureImport;wait:1500;expect:width,100;near:minThickness,0.8;near:maxThickness,3.2;near:pointSpacing,0.2;set:pointSpacing,1;near:pointSpacing,1;grab:width,-30,0,6;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41;clickitem:slider_contrast;key:Right;near:contrast,1.2;menu:undo;near:contrast,1.1;menu:undo;near:contrast,1;menu:undo;near:radius,40;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41")
+  set_tests_properties(app_lithophane_from_picture PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and the card with a relief chosen, before anything is imported (German, for its picture).
+  add_test(NAME app_relief_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-relief-card.png" --language de --size 1280x800
+            --camera=20,35,200
+            --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;wait:500;recipe:box")
+  set_tests_properties(app_relief_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   add_test(NAME app_start_time
     COMMAND ${_fission_gui_runner} ${Python3_EXECUTABLE}
             "${CMAKE_SOURCE_DIR}/scripts/tools/check_startup.py" ${_fission_app_exe})
