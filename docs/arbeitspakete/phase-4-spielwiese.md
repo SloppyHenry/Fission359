@@ -23,10 +23,11 @@
 ---
 
 ### AP-4.2 Weich verschmelzen („Knete“)
-**Status:** offen · **Größe:** XL · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (S0, a1 und a2 gebaut, noch nicht zusammengeführt; b und c offen) · **Größe:** XL · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.2.md](anleitungen/AP-4.2.md)
 
 > Beginnt mit einem Spike: SDF aus Netzen per eigenem BVH + Winding Number **vs.** OpenVDB. Entscheidung per ADR.
+> Entschieden: eigener Weg, [ADR-0016](../adr/0016-distanzfelder.md).
 
 **Umfang:**
 - Smooth Union, Smooth Subtract, Smooth Intersect mit Regler „Weichheit“ (mm)
