@@ -59,6 +59,7 @@ set(_core_tests
   io/test_formats.cpp
   io/test_svg_import.cpp
   io/test_dxf_import.cpp
+  io/test_trace.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
@@ -126,6 +127,7 @@ set(_app_tests
   ui/test_sketch_mode.cpp
   ui/test_sketch_tools.cpp
   ui/test_sketch_measures_ui.cpp
+  ui/test_sketch_kaleidoscope_ui.cpp
   ui/test_sketch_takeover.cpp
   ui/test_sketch_regions_ui.cpp
   ui/test_placement.cpp

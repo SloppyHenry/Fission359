@@ -11,6 +11,8 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QImage>
+#include <QPainter>
 #include <QTemporaryDir>
 #include <QUrl>
 #include <QVariantMap>
@@ -333,4 +335,59 @@ TEST_CASE("import: a DXF becomes a sketch at the chosen width, in one step", "[i
     REQUIRE(session.model.undo());
     CHECK(session.steps() == 0);
     CHECK(session.model.document().assets().empty());
+}
+
+TEST_CASE("import: a picture is traced into outlines, in one step", "[import-ui][trace]") {
+    application();
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("dot.png"));
+    {
+        QImage picture(240, 240, QImage::Format_RGB32);
+        picture.fill(Qt::white);
+        QPainter painter(&picture);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setBrush(Qt::black);
+        painter.setPen(Qt::NoPen);
+        painter.drawEllipse(QPointF(120, 120), 70, 70);
+        painter.end();
+        REQUIRE(picture.save(path));
+    }
+    Session session;
+    int otsu = 0;
+    QObject::connect(&session.importer, &ImportController::imageReady, &session.importer,
+                     [&](const QString&, int, int, int threshold, bool) { otsu = threshold; });
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    CHECK(otsu > 1);
+    CHECK(otsu < 255);
+    const QVariantMap live = session.importer.traceOutline(otsu, false, false);
+    CHECK(live.value(QStringLiteral("ok")).toBool());
+    CHECK(live.value(QStringLiteral("count")).toInt() == 1);
+    CHECK(session.steps() == 0); // the live outline changes nothing
+
+    REQUIRE(session.importer.importImage(80.0, otsu, false, false));
+    REQUIRE(session.steps() == 1);
+    const auto& circle = session.model.document().features().front().sketch->elements.front();
+    CHECK(circle.kind == fission::core::SketchElementKind::circle);
+    CHECK(std::hypot(circle.points[1].u - circle.points[0].u,
+                     circle.points[1].v - circle.points[0].v) == Approx(40.0).margin(0.5));
+    REQUIRE(session.model.undo());
+    CHECK(session.steps() == 0);
+    CHECK(session.model.document().assets().empty());
+}
+
+TEST_CASE("import: a blank picture traces to nothing and changes nothing", "[import-ui][trace]") {
+    application();
+    QTemporaryDir folder;
+    const QString path = folder.filePath(QStringLiteral("blank.png"));
+    {
+        QImage picture(100, 100, QImage::Format_RGB32);
+        picture.fill(Qt::white);
+        REQUIRE(picture.save(path));
+    }
+    Session session;
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    CHECK_FALSE(session.importer.importImage(50.0, -1, false, false));
+    CHECK(session.code == QStringLiteral("nothingTraced"));
+    CHECK(session.steps() == 0);
 }

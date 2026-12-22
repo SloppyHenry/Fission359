@@ -13,6 +13,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "fission/core/kaleidoscope.h"
 #include "fission/core/selection.h"
 #include "fission/render/scene_renderer.h"
 #include "fission/ui/document_model.h"
@@ -396,6 +397,10 @@ void SketchController::beginOn(const QString& stepId) {
 }
 
 void SketchController::leave(bool removeIfEmpty) {
+    if (m_kaleido) {
+        m_kaleido.reset();
+        emit kaleidoscopeChanged();
+    }
     const QString leftStep = m_step;
     const bool wasSketching = m_mode == Mode::sketching;
     m_mode = Mode::idle;
@@ -571,6 +576,16 @@ void SketchController::onModelChanged() {
     const bool changed = ready != m_planeReady;
     m_planeReady = ready;
     m_elements = m_model->sketchElements(m_step);
+    {
+        const auto mode = m_model->sketchKaleidoscope(m_step);
+        if (mode != m_kaleido) {
+            m_kaleido = mode;
+            if (mode) {
+                m_kaleidoLast = *mode;
+            }
+            emit kaleidoscopeChanged();
+        }
+    }
     if (result) {
         m_movable = result->movable; // AP-2.2c1: what can still move is drawn in the free colour
         m_dof = result->dof;
@@ -831,6 +846,29 @@ void SketchController::refresh() {
         graphics.hiddenAlpha = 0.5F;
         drawRegions(graphics, 0.03);
 
+        if (m_kaleido) {
+            // the borders of the segments (dashed) and the derived copies, pale (AP-4.9b)
+            const core::SketchKaleidoscope& mode = *m_kaleido;
+            const double steps = mode.mirror ? 2.0 * mode.n : static_cast<double>(mode.n);
+            const double width = 2.0 * std::numbers::pi / steps;
+            const double reach = std::max(halfU, halfV) * 1.5;
+            const double dash = kDashPixels / std::max(ppm, 1e-6);
+            for (int i = 0; i < static_cast<int>(steps); ++i) {
+                const double angle = i * width;
+                dashed(graphics, m_plane, mode.centre,
+                       {mode.centre.u + reach * std::cos(angle),
+                        mode.centre.v + reach * std::sin(angle)},
+                       dash, kGuideWidth, m_guideColour);
+            }
+            core::SketchData shown;
+            shown.elements = m_elements;
+            shown.kaleidoscope = mode;
+            QColor pale = m_elementColour;
+            pale.setAlphaF(0.4);
+            for (const core::SketchElement& copy : core::kaleidoscopeCopies(shown)) {
+                drawElement(graphics, m_plane, copy, ppm, pale, kElementWidth, nullptr);
+            }
+        }
         for (const core::SketchElement& element : m_elements) {
             // a chosen element is drawn like the hovered and picked ones (AP-2.2b); one that can
             // still move is drawn in the free colour (AP-2.2c1)
@@ -2018,7 +2056,13 @@ void SketchController::acceptTyped() {
 }
 
 void SketchController::applyStep(const interaction::SketchToolStep& step) {
-    for (const interaction::SketchBatch& batch : step.done) {
+    for (const interaction::SketchBatch& original : step.done) {
+        // Kaleidoscope (AP-4.9b): what is drawn outside the first segment is turned back into it
+        interaction::SketchBatch batch = original;
+        if (foldIntoSegment(batch) && !m_foldNoticed) {
+            m_foldNoticed = true;
+            emit notice(QStringLiteral("kaleidoFolded"));
+        }
         // the recipe names what was drawn: a lone arc is an arc, also when a line tool drew it
         const bool loneArc =
             batch.size() == 1 && batch.front().kind == core::SketchElementKind::arc;
@@ -2304,6 +2348,64 @@ bool SketchController::releaseLinks() {
         updateDraft();
     }
     return done;
+}
+
+bool SketchController::foldIntoSegment(interaction::SketchBatch& batch) const {
+    if (!m_kaleido) {
+        return false;
+    }
+    bool moved = false;
+    for (core::SketchElement& element : batch) {
+        if (element.link) {
+            continue;
+        }
+        for (core::SketchPoint& point : element.points) {
+            const core::SketchPoint folded = core::kaleidoscopeFold(*m_kaleido, point);
+            if (std::hypot(folded.u - point.u, folded.v - point.v) > 1e-9) {
+                point = folded;
+                moved = true;
+            }
+        }
+    }
+    return moved;
+}
+
+bool SketchController::setKaleidoscope(int n, bool mirror) {
+    if (m_mode != Mode::sketching || m_model == nullptr) {
+        return false;
+    }
+    if (n < core::kaleidoscopeMinN || n > core::kaleidoscopeMaxN) {
+        emit notice(QStringLiteral("kaleidoBadN"));
+        return false;
+    }
+    core::SketchKaleidoscope mode = m_kaleido.value_or(m_kaleidoLast);
+    mode.n = n;
+    mode.mirror = mirror;
+    const bool done = m_model->setSketchKaleidoscope(m_step, mode);
+    refresh();
+    return done;
+}
+
+void SketchController::toggleKaleidoscope() {
+    if (m_mode != Mode::sketching || m_model == nullptr) {
+        return;
+    }
+    if (m_kaleido) {
+        m_model->setSketchKaleidoscope(m_step, std::nullopt);
+    } else {
+        m_model->setSketchKaleidoscope(m_step, m_kaleidoLast);
+    }
+    refresh();
+}
+
+void SketchController::chooseKaleidoscopeWay(int way) {
+    static constexpr std::array<int, 6> counts{3, 4, 5, 6, 8, 12};
+    const core::SketchKaleidoscope now = m_kaleido.value_or(m_kaleidoLast);
+    if (way >= 0 && way < static_cast<int>(counts.size())) {
+        setKaleidoscope(counts[static_cast<std::size_t>(way)], now.mirror);
+    } else if (way == static_cast<int>(counts.size())) {
+        setKaleidoscope(now.n, !now.mirror);
+    }
 }
 
 void SketchController::say(const QString& code, double number) {

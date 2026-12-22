@@ -43,6 +43,14 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 - Dieselbe Import-Karte, derselbe Undo-Schritt, die Quelle liegt als Asset. Binär-DXF wird nicht gelesen (gilt als unlesbar).
 - Offen: Gewichte (NURBS) und Blöcke/Einfügungen, ELLIPSE.
 
+## Abschlussvermerk Teil c (2026-12-04)
+- `io::traceImage` (`src/io/src/trace.cpp`, eigene Umsetzung, ohne Qt, keine neue Abhängigkeit): Hintergrundausgleich (Papier = lokales Helligkeitsmaximum, geglättet; nur auf Wunsch, die Karte schlägt ihn bei ungleichem Licht vor), Otsu oder Schwelle vom Regler, Flecken und Löcher unter 1,5 ‱ der Bildfläche (mindestens 8 px) entfernen, **Marching Squares auf den Grauwerten** (Teilpixel-genau, Sattel nach Mittelwert), Douglas-Peucker (0,7 px), Anpassung je Kontur: Kreis (alle Punkte auf einem Kreis, Abweichung ≤ 1,2 % des Radius), sonst an Ecken (Knick > 40°) geteilt in Linien und Splines, ohne Ecken ein geschlossener Spline.
+- Bilder lädt `ImportController` mit `QImage` (PNG, JPG, BMP, GIF, TIFF; durchsichtig = weißer Grund), verkleinert auf höchstens 800 px für die Live-Kontur; die Bilddatei liegt als Asset im Projekt. Kein stb nötig.
+- Karte `ImageImportCard.qml`: Vorschau der Kontur live, Regler „Schwelle“ (Start: Otsu), „Helle Linien auf dunklem Grund“, „Hintergrund ausgleichen“, Breite als Zahlenfeld; Import ist **ein** Undo-Schritt.
+- **Qualität gegen bekannte Flächen** (Test `[quality]`, zehn Zeichnungen 400 × 400, Vorgabe ≤ 2 %): Kreis −0,34 %, Ellipse −0,51 %, Quadrat −0,83 %, schiefes Rechteck −0,55 %, Stern −0,06 %, Herz −0,41 %, Ring −0,39 %, Buchstabe L −1,65 %, zwei Punkte mit Balken −0,93 %, Halbmond −0,50 %; höchstens 80 Stützpunkte je Bild.
+- **Vergleich mit potrace: nicht gemacht.** potrace ist auf dem Rechner nicht installiert und wurde nicht ohne Erlaubnis geholt. Offline nachzuholen: dieselben zehn Zeichnungen als PBM schreiben, `potrace -b svg -t 2 -a 1.0 --flat`, Fläche der Pfade und Zahl der Stützpunkte messen; Festlegung 1 verlangt Flächenabweichung ≤ 2 % und höchstens das 1,5-fache an Stützpunkten. Bis dahin gilt die eigene Umsetzung (Empfehlung der Anleitung).
+- Grenzen: Der Hintergrundausgleich löscht einen sehr großen schwarzen Fleck (breiter als ein Zwanzigstel des Bildes), wenn er an ein Schattenmuster grenzt; dann ausschalten. Keine Farbbilder in Ebenen zerlegen (Nicht tun). „Neu nachzeichnen“ aus dem Asset und die Einstellung „Flecken“ als Regler sind offen.
+
 ## Haltepunkte
 1. **potrace** (GPL-2.0-or-later, kompatibel) einbinden **oder** eigene Umsetzung (Schwelle, Marching Squares, Kurvenglättung)? Phasendatei verlangt
    Entscheidung nach Qualitätsvergleich: beides an 10 Testbildern vergleichen (Bilder + Ergebnisse in den PR), dann ADR. Empfehlung vorab: eigene

@@ -34,6 +34,14 @@ AP-2.8-Anleitung (`circularPattern`, `mirror`); AP-2.1/2.2 (Skizzen-Datenmodell)
 - Festlegung: das Segment ist 360°/n (gespiegelt 180°/n) breit und beginnt an der u-Achse der Skizze.
 - Offen: Teile b bis e (Skizzen-Modus, Bereiche, Körperschritt, Leistung/Fenster-Test).
 
+## Abschlussvermerk Teil b (2026-12-04)
+- Skizzen-Modus: Schalter „Kaleidoskop“ im Werkzeugkasten der Skizze (Taste Q, Pfeil: 3/4/5/6/8/12 Segmente und „Gespiegelt“; Standard 6). Ein- und Ausschalten und jede Änderung ist ein Undo-Schritt (`setSketchKaleidoscope`, Rezeptsatz vorhanden).
+- Segment-Grenzen gestrichelt, die abgeleiteten Kopien blass, live aus `kaleidoscopeCopies` bei jedem Neuzeichnen. Kopien sind nicht greifbar und nie gespeichert, darum nimmt Undo einer Zeichnung alle mit.
+- Zeichnen außerhalb des ersten Segments: jeder Punkt eines neuen Elements wird mit `kaleidoscopeFold` zurückgedreht, Hinweis `kaleidoFolded` einmal je Sitzung. Elemente, die einer Körperkante folgen, bleiben unberührt.
+- Regel 10: Name, Tooltip-Karte, Hinweiszeile, Synonyme (kaleidoskop, mandala, symmetrie, schneeflocke, radial) in `SketchToolCatalog.qml`; Texte deutsch und englisch.
+- Festlegung: n lässt sich in Teil b nur über die Voreinstellungen wählen, `setKaleidoscope(n, mirror)` nimmt 2 bis 32 (Zahlenfeld folgt mit Teil e). Der Mittelpunkt bleibt der Ursprung (Verschieben offen).
+- Offen: Bereiche über Segmentgrenzen (c), Körperschritt (d), Leistung, Fenster-Test, freie Zahl für n, Mittelpunkt verschieben (e).
+
 ## Haltepunkte
 1. **Umsetzung in Skizzen:** Empfehlung: Kaleidoskop ist eine **Eigenschaft der Skizze** (Werte `kaleidoN`, Wort `kaleidoMirror`, Mittelpunkt);
    gezeichnet wird im Segment, die Kopien sind abgeleitete Kurven (nicht editierbar, aber Teil der Bereichserkennung). Bei Körpern: ein Schritt

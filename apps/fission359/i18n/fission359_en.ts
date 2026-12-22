@@ -352,6 +352,10 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
+        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
+    </message>
+    <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
         <translation>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</translation>
     </message>
@@ -446,10 +450,6 @@
     <message>
         <source>Import…</source>
         <translation>Import…</translation>
-    </message>
-    <message>
-        <source>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, or an SVG or DXF drawing as a sketch.</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -1647,6 +1647,56 @@
     </message>
 </context>
 <context>
+    <name>ImageImportCard</name>
+    <message>
+        <source>Trace a picture</source>
+        <translation>Trace a picture</translation>
+    </message>
+    <message>
+        <source>Outline preview</source>
+        <translation>Outline preview</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) found.</source>
+        <translation>
+            <numerusform>%n outline found.</numerusform>
+            <numerusform>%n outlines found.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No outline found. Move the threshold.</source>
+        <translation>No outline found. Move the threshold.</translation>
+    </message>
+    <message>
+        <source>Threshold</source>
+        <translation>Threshold</translation>
+    </message>
+    <message>
+        <source>Light lines on dark</source>
+        <translation>Light lines on dark</translation>
+    </message>
+    <message>
+        <source>Even out the background</source>
+        <translation>Even out the background</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</source>
+        <translation>Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>LeftPanel</name>
     <message>
         <source>Bodies</source>
@@ -2405,10 +2455,6 @@
         <translation>Import</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</source>
-        <translation>STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)</translation>
-    </message>
-    <message>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -2707,10 +2753,6 @@
         <translation>Shift switches catching and automatic rules off, %1 draws a helper line.</translation>
     </message>
     <message>
-        <source>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</source>
-        <translation>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</translation>
-    </message>
-    <message>
         <source>Open a sketch first (the tool “Sketch”).</source>
         <translation>Open a sketch first (the tool “Sketch”).</translation>
     </message>
@@ -2840,6 +2882,10 @@
             <numerusform>%n closed area. One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</numerusform>
             <numerusform>%n closed areas. One is chosen: Enter or “Pull” makes a body of it, “Spin” turns it, “Along Path” sweeps it along another sketch, “Blend Between” joins it with areas of other sketches, Esc or a click beside lets go.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</source>
+        <translation>Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.</translation>
     </message>
     <message>
         <source>Start with a shape first.</source>
@@ -2980,6 +3026,10 @@
     <message>
         <source>%1 is not installed. You can get it at %2. Or save the file with Export.</source>
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
+    </message>
+    <message>
+        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -3324,6 +3374,18 @@
     <message>
         <source>Sketch measure changed to %1</source>
         <translation>Sketch measure changed to %1</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope switched off</source>
+        <translation>Kaleidoscope switched off</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope: %1 segments, mirrored</source>
+        <translation>Kaleidoscope: %1 segments, mirrored</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope: %1 segments</source>
+        <translation>Kaleidoscope: %1 segments</translation>
     </message>
     <message>
         <source>Rule or measure removed from the sketch</source>
@@ -3877,20 +3939,12 @@
         <translation>This formula cannot be calculated.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files.</translation>
-    </message>
-    <message>
         <source>The file could not be read. Is it still there?</source>
         <translation>The file could not be read. Is it still there?</translation>
     </message>
     <message>
         <source>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</source>
         <translation>This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.</translation>
-    </message>
-    <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file that is not damaged?</translation>
     </message>
     <message numerus="yes">
         <source>%n body(ies) had small flaws in the file and was repaired.</source>
@@ -4074,6 +4128,14 @@
         <translation>That could not be worked out. Nothing was changed.</translation>
     </message>
     <message>
+        <source>That point was outside the first segment, so it was turned back into it. Draw inside the first segment: the others follow.</source>
+        <translation>That point was outside the first segment, so it was turned back into it. Draw inside the first segment: the others follow.</translation>
+    </message>
+    <message>
+        <source>A kaleidoscope has 2 to 32 segments.</source>
+        <translation>A kaleidoscope has 2 to 32 segments.</translation>
+    </message>
+    <message>
         <source>Curves cannot be offset yet. Lines, arcs and circles can.</source>
         <translation>Curves cannot be offset yet. Lines, arcs and circles can.</translation>
     </message>
@@ -4148,6 +4210,18 @@
     <message>
         <source>That divides by zero.</source>
         <translation>That divides by zero.</translation>
+    </message>
+    <message>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</translation>
+    </message>
+    <message>
+        <source>No outline was found in the picture. Try another threshold.</source>
+        <translation>No outline was found in the picture. Try another threshold.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -6509,6 +6583,46 @@
     <message>
         <source>Click where the point goes.</source>
         <translation>Click where the point goes.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</source>
+        <translation>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</source>
+        <translation>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</translation>
+    </message>
+    <message>
+        <source>3 segments</source>
+        <translation>3 segments</translation>
+    </message>
+    <message>
+        <source>4 segments</source>
+        <translation>4 segments</translation>
+    </message>
+    <message>
+        <source>5 segments</source>
+        <translation>5 segments</translation>
+    </message>
+    <message>
+        <source>6 segments</source>
+        <translation>6 segments</translation>
+    </message>
+    <message>
+        <source>8 segments</source>
+        <translation>8 segments</translation>
+    </message>
+    <message>
+        <source>12 segments</source>
+        <translation>12 segments</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Mirrored</translation>
     </message>
     <message>
         <source>Helper line</source>

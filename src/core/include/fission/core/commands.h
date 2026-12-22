@@ -115,6 +115,13 @@ std::unique_ptr<Command> makeSetSketchConstruction(FeatureId step, std::string e
 std::unique_ptr<Command> makeSetSketchLink(FeatureId step, std::string element,
                                            std::optional<SketchLink> link);
 
+/// Turns the kaleidoscope mode of a sketch on, off (`mode` empty) or changes it (AP-4.9b): one
+/// undo step; the derived copies need nothing else. Refused when the setting is not usable.
+/// Unchanged when it is the same. Description key `setSketchKaleidoscope`, values `type`,
+/// `number`, `n`, `mirror` ("true"/"false"; `n` is "0" when it is off).
+std::unique_ptr<Command> makeSetSketchKaleidoscope(FeatureId step,
+                                                   std::optional<SketchKaleidoscope> mode);
+
 /// Adds a rule to the sketch of a step and solves the sketch again (AP-2.2b). The solver must
 /// outlive the command (only a pointer to it is stored). Refused when the kind word is unknown
 /// or a reference does not exist. Description key `addSketchRule`, values `type`, `number`,

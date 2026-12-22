@@ -349,7 +349,7 @@ Window {
         if (measureKind !== "") {
             return qsTr("Type a number to set the %1").arg(measureKindWord(measureKind)) + areas + freedom + helper
         }
-        return qsTr("Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.") + areas + freedom + helper
+        return qsTr("Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.") + areas + freedom + helper
     }
 
     // ---- undo and redo ---------------------------------------------------------------------
@@ -586,6 +586,8 @@ Window {
         if (id.startsWith("sketchtool.")) { // a drawing tool of the sketch mode (AP-2.1c1)
             if (id === "sketchtool.helper") {
                 Sketch.toggleHelperLine()
+            } else if (id === "sketchtool.kaleidoscope") {
+                Sketch.toggleKaleidoscope()
             } else {
                 Sketch.chooseTool(id.substring(11), -1)
             }
@@ -1359,6 +1361,7 @@ Window {
     // Take over edge U (AP-2.1f): plain U is unused elsewhere (checked: no other single-key shortcut).
     Shortcut { sequence: "U"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.takeover") }
     Shortcut { sequence: "P"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.point") }
+    Shortcut { sequence: "Q"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.kaleidoscope") }
     Shortcut { sequence: "X"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.helper") }
     Shortcut { sequence: "Ctrl+A"; enabled: !root.isMac; onActivated: root.run("selectall") }
     Shortcut { sequence: "Ctrl+C"; enabled: !root.isMac && Selection.count > 0 && !root.typing; onActivated: root.run("copy") }
@@ -1665,7 +1668,7 @@ Window {
 
     function askImport() {
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
             importDialog.open()
         }
@@ -1748,12 +1751,12 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP, IGES, SVG and DXF files (*.step *.stp *.iges *.igs *.svg *.dxf)")]
+        nameFilters: [qsTr("STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP, IGES, SVG or DXF file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
@@ -1990,8 +1993,32 @@ Window {
         }
     }
 
+    ImageImportCard {
+        id: imageImportCard
+
+        visible: false
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        onCloseRequested: {
+            visible = false
+            Importer.cancelSvg()
+        }
+        onImportRequested: (widthMm, threshold, lightInk, evenOut) => {
+            visible = false
+            Importer.importImage(widthMm, threshold, lightInk, evenOut)
+        }
+    }
+
     Connections {
         target: Importer
+
+        function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight)
+            imageImportCard.visible = true
+        }
 
         function onSvgReady(fileName, widthMm, heightMm) {
             svgImportCard.open(fileName, widthMm, heightMm)
@@ -2387,12 +2414,18 @@ Window {
             EdgeGripLayer {
                 anchors.fill: parent
                 viewport: viewport
+                handleLayer: handleLayer
                 hover: Selection.hover
                 active: Selection.filter === "edge" && !busyForGrip
                 onRequested: (bodyId, number, bevel) => {
                     const made = DocumentModel.blendEdges(bodyId, [number], bevel ? "chamfer" : "fillet")
                     if (made !== "") {
                         Selection.chooseBodies([made])
+                        if (DocumentModel.currentStep < 0) {
+                            // The choice did not show the step (it follows the body only once
+                            // the body is known to the result): show it here.
+                            DocumentModel.selectStep(DocumentModel.stepOfBody(made))
+                        }
                         root.tool = "size"
                         showHint(bevel ? qsTr("Bevelled. Drag the grip or type a distance.")
                                        : qsTr("Rounded. Drag the grip or type a radius."))
@@ -2538,6 +2571,11 @@ Window {
                 sketchTool: Sketch.tool
                 sketchVariant: Sketch.toolVariant
                 sketchHelper: Sketch.helperLine
+                sketchKaleidoscope: Sketch.kaleidoscopeOn
+                sketchKaleidoN: Sketch.kaleidoN
+                sketchKaleidoMirror: Sketch.kaleidoMirror
+                onSketchKaleidoscopeToggled: Sketch.toggleKaleidoscope()
+                onSketchKaleidoscopeWayChosen: way => Sketch.chooseKaleidoscopeWay(way)
                 onSketchDoneRequested: Sketch.finish()
                 onPullRequested: root.run("sketchpull")
                 onSpinRequested: root.run("sketchspin")
@@ -2980,6 +3018,9 @@ Window {
         case "addSketchRule": return qsTr("Rule added to the sketch")
         case "addSketchMeasure": return qsTr("Measure %1 added to the sketch").arg(step.value)
         case "setSketchMeasure": return qsTr("Sketch measure changed to %1").arg(step.value)
+        case "setSketchKaleidoscope": return Number(step.n) === 0 ? qsTr("Kaleidoscope switched off")
+            : step.mirror === "true" ? qsTr("Kaleidoscope: %1 segments, mirrored").arg(step.n)
+                                      : qsTr("Kaleidoscope: %1 segments").arg(step.n)
         case "removeSketchConstraint": return qsTr("Rule or measure removed from the sketch")
         case "setLabel": return qsTr("Step renamed")
         case "setRollback": return step.count === "" ? qsTr("Time marker put back to now") : qsTr("Time marker moved")
