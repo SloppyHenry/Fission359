@@ -14,6 +14,9 @@ Item {
     property string typeName: ""
     property string subtitle: ""
     property bool renamable: true
+    /// The body is a mesh: a badge says so, with an explanation when it is pointed at (UX §6).
+    property bool freeForm: false
+    property string freeFormTip: ""
     signal renamed(string name)
 
     width: parent ? parent.width : 300
@@ -58,7 +61,8 @@ Item {
                 id: nameInput
 
                 objectName: "bodyName"
-                width: Math.min(implicitWidth, parent.width - badge.width - 8)
+                width: Math.min(implicitWidth, parent.width - (badge.visible ? badge.width + 8 : 0)
+                                - (freeBadge.visible ? freeBadge.width + 8 : 0))
                 clip: true
                 readOnly: !root.renamable
                 selectByMouse: true
@@ -126,6 +130,42 @@ Item {
                     text: root.typeName
                     color: Theme.fg3
                     font.pixelSize: Theme.fontSizeSmall
+                }
+            }
+
+            Rectangle {
+                id: freeBadge
+
+                objectName: "freeFormBadge"
+                anchors.left: badge.visible ? badge.right : nameInput.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: nameInput.verticalCenter
+                visible: root.freeForm
+                width: freeText.implicitWidth + 12
+                height: 18
+                radius: 9
+                color: Theme.accentSoft
+                Accessible.role: Accessible.StaticText
+                Accessible.name: freeText.text
+                Accessible.description: root.freeFormTip
+
+                Txt {
+                    id: freeText
+
+                    anchors.centerIn: parent
+                    text: qsTr("free-form")
+                    color: Theme.accentText
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+
+                HoverHandler {
+                    id: freeHover
+                }
+
+                TooltipCard {
+                    visible: freeHover.hovered
+                    title: freeText.text
+                    sentence: root.freeFormTip
                 }
             }
         }

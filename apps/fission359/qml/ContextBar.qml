@@ -21,6 +21,8 @@ Item {
     property bool allHoles: false
     // The one chosen body has vertical edges: "Round vertical edges" is offered.
     property bool verticalEdges: false
+    // function (id) -> why this action cannot work on what is chosen ("" when it can).
+    property var reasonFor: id => ""
     // Colour of the chosen bodies ("#rrggbb"; empty if they differ).
     property string bodyColor: ""
     // True while a handle is pulled, a number is typed or a shape is put down.
@@ -39,6 +41,8 @@ Item {
                 { id: "duplicate", text: qsTr("Duplicate"), icon: "pattern" },
                 { id: "dropToBed", text: qsTr("To the bed"), icon: "ground" }
             ].concat(verticalEdges ? [{ id: "roundVertical", text: qsTr("Round vertical edges"), icon: "round" }] : [])
+             // A free-form body has no edges to choose: rounding is there, greyed, and says why.
+             .concat(reasonFor("round") !== "" ? [{ id: "round", text: qsTr("Round"), icon: "round" }] : [])
         case "edge":
             return [
                 { id: "round", text: qsTr("Round"), icon: "round" },
@@ -140,6 +144,7 @@ Item {
                     small: true
                     text: modelData.text
                     iconName: modelData.icon
+                    blockedReason: root.reasonFor(modelData.id)
                     onClicked: {
                         if (modelData.id === "color") {
                             colorPopup.open()

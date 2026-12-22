@@ -205,6 +205,15 @@ QVariantMap MeasureController::bodyFacts(const QString& bodyId) const {
     if (bodies.empty() || bodies.front().stale) {
         return facts;
     }
+    if (const auto free = m_model->freeBodyReport(bodyId)) {
+        facts[QStringLiteral("valid")] = free->manifold;
+        facts[QStringLiteral("volume")] = free->volume;
+        facts[QStringLiteral("area")] = free->area;
+        facts[QStringLiteral("sizeX")] = free->boxMax.x - free->boxMin.x;
+        facts[QStringLiteral("sizeY")] = free->boxMax.y - free->boxMin.y;
+        facts[QStringLiteral("sizeZ")] = free->boxMax.z - free->boxMin.z;
+        return facts;
+    }
     try {
         const geo::SolidReport report = m_kernel->measure(bodies.front().solid);
         facts[QStringLiteral("valid")] = report.valid;

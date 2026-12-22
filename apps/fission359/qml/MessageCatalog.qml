@@ -434,6 +434,41 @@ QtObject {
         }
     }
 
+    /// What the badge "free-form" means (AP-4.1, UX §6).
+    readonly property string freeFormTip: qsTr("This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.")
+
+    /// Why a tool that needs exact edges or faces cannot work on a free-form body, and what to do
+    /// instead; empty for a tool that can. `since`: the recipe number of the step before which the
+    /// body was exact (0: never, it came from a file).
+    function freeFormReason(tool, since) {
+        let what = ""
+        switch (tool) {
+        case "round":
+        case "roundVertical": what = qsTr("Rounding needs exact edges."); break
+        case "bevel": what = qsTr("Bevelling needs exact edges."); break
+        case "pushFace": what = qsTr("Pulling a face needs exact faces."); break
+        case "tiltFace": what = qsTr("Tilting a face needs exact faces."); break
+        case "removeFaces": what = qsTr("Removing a face needs exact faces."); break
+        case "offsetFaces": what = qsTr("Offsetting faces needs exact faces."); break
+        case "fit": what = qsTr("A fit needs exact faces."); break
+        case "shell": what = qsTr("Hollowing out needs exact faces."); break
+        case "draft": what = qsTr("A draft needs exact faces."); break
+        case "drillHole": what = qsTr("Drilling needs an exact face."); break
+        case "cutThread": what = qsTr("A thread needs an exact round face."); break
+        case "split":
+        case "splitForPrint": what = qsTr("Splitting needs exact faces."); break
+        case "patternLinear":
+        case "patternCircular": what = qsTr("A pattern needs an exact body."); break
+        case "mirror": what = qsTr("Mirroring needs an exact body."); break
+        default: return ""
+        }
+        what += " " + qsTr("This body is free-form.")
+        if (tool === "drillHole") {
+            return what + " " + qsTr("Tip: put a cylinder there and choose “As hole”.")
+        }
+        return since > 0 ? what + " " + qsTr("Tip: do it before the bodies are combined (step %1).").arg(since) : what
+    }
+
     /// The sentence for a problem of a step: what happened, and what to do.
     function text(problem, step) {
         if (!problem) {

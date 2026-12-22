@@ -150,9 +150,9 @@ TEST_CASE("a step that needs exact faces refuses a free-form body", "[features][
     World world;
     REQUIRE(world.importCube(10.0));
     Document document = world.history.document();
-    FeatureDraft place = defaultDraft(*world.registry.find("place"));
-    place.inputs = {document.bodies().at(0).id};
-    REQUIRE(document.addFeature(std::move(place)));
+    FeatureDraft hollow = defaultDraft(*world.registry.find("shell"));
+    hollow.inputs = {document.bodies().at(0).id};
+    REQUIRE(document.addFeature(std::move(hollow)));
     const RecomputeResult result = world.calculate(document, world.meshKernel.get());
     REQUIRE(result.features.size() == 2);
     CHECK(result.features.at(0).status == FeatureStatus::ok);

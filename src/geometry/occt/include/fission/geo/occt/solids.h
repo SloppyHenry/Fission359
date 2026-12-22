@@ -122,4 +122,7 @@ BodySignatures signatures(const Solid& solid);
 /// Tessellation for display. Throws GeometryError if the kernel cannot mesh the body.
 TriangleMesh tessellate(const Solid& solid, const TessellationParams& params = {});
 
+/// The triangles alone, in full precision (see `GeometryKernel::triangles`).
+TriangleSoup triangles(const Solid& solid, const TessellationParams& params = {});
+
 } // namespace fission::geo::occt
