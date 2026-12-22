@@ -79,6 +79,7 @@ endif()
 option(FISSION_BUILD_SPIKES "Build the spike prototypes in spikes/" OFF)
 if(FISSION_BUILD_SPIKES)
   add_subdirectory(spikes/viewport)
+  add_subdirectory(spikes/smooth-combine)
 endif()
 
 if(FISSION_BUILD_TESTS)

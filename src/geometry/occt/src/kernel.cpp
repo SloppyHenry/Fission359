@@ -72,6 +72,17 @@ public:
     RoundFace roundFace(const Solid& solid, std::uint32_t faceId) const override {
         return roundFaceOf(solid, faceId);
     }
+    AreaLoops faceLoops(const Solid& solid, std::uint32_t faceId, const SketchFrame& frame,
+                        double deflection) const override {
+        return faceLoopsOf(solid, faceId, frame, deflection);
+    }
+    NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const override {
+        return perforateNamed(solid, spec);
+    }
+    NamedSolid knurl(const NamedSolid& solid, std::uint32_t faceId,
+                     const KnurlSpec& spec) const override {
+        return knurlNamed(solid, faceId, spec);
+    }
     NamedSolid makeThreadTool(const ThreadToolSpec& spec) const override {
         return makeThreadToolNamed(spec);
     }

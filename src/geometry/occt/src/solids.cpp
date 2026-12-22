@@ -4,9 +4,12 @@
 #include "fission/geo/occt/solids.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -30,6 +33,7 @@
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
+#include <ElSLib.hxx>
 #include <GCPnts_AbscissaPoint.hxx>
 #include <GCPnts_TangentialDeflection.hxx>
 #include <GProp_GProps.hxx>
@@ -57,6 +61,8 @@
 #include <gp_Pnt.hxx>
 #include <gp_Trsf.hxx>
 #include <gp_Vec.hxx>
+#include <gp_XY.hxx>
+#include <gp_XYZ.hxx>
 
 namespace fission::geo::occt {
 
@@ -522,6 +528,207 @@ TopoDS_Shape meshedCopy(const Solid& solid, const TessellationParams& params) {
     return shape;
 }
 
+// A place near a surface and the place on it right below.
+struct Foot {
+    gp_Pnt point;
+    gp_XY uv;
+    double away = 0.0;
+};
+
+// The point of the surface under p, which lies close to it near the parameters `uv`.
+Foot footOn(const BRepAdaptor_Surface& surface, const gp_XYZ& at, gp_XY uv) {
+    const gp_Pnt p(at);
+    double u = uv.X();
+    double v = uv.Y();
+    const auto done = [&](const gp_Pnt& foot) { return Foot{foot, {u, v}, foot.Distance(p)}; };
+    // For the plain round shapes there are formulas.
+    switch (surface.GetType()) {
+    case GeomAbs_Cylinder:
+        ElSLib::Parameters(surface.Cylinder(), p, u, v);
+        return done(ElSLib::Value(u, v, surface.Cylinder()));
+    case GeomAbs_Cone:
+        ElSLib::Parameters(surface.Cone(), p, u, v);
+        return done(ElSLib::Value(u, v, surface.Cone()));
+    case GeomAbs_Sphere:
+        ElSLib::Parameters(surface.Sphere(), p, u, v);
+        return done(ElSLib::Value(u, v, surface.Sphere()));
+    case GeomAbs_Torus:
+        ElSLib::Parameters(surface.Torus(), p, u, v);
+        return done(ElSLib::Value(u, v, surface.Torus()));
+    default:
+        break;
+    }
+    Foot best = done(surface.Value(u, v));
+    for (int step = 0; step < 4; ++step) {
+        gp_Pnt here;
+        gp_Vec alongU;
+        gp_Vec alongV;
+        surface.D1(u, v, here, alongU, alongV);
+        const gp_Vec way(here, p);
+        const double uu = alongU.Dot(alongU);
+        const double uv2 = alongU.Dot(alongV);
+        const double vv = alongV.Dot(alongV);
+        const double det = uu * vv - uv2 * uv2;
+        if (!(det > 1e-12 * uu * vv)) {
+            break; // a pole: there is no way to go along the surface
+        }
+        const double a = way.Dot(alongU);
+        const double b = way.Dot(alongV);
+        u = std::clamp(u + (a * vv - b * uv2) / det, surface.FirstUParameter(),
+                       surface.LastUParameter());
+        v = std::clamp(v + (b * uu - a * uv2) / det, surface.FirstVParameter(),
+                       surface.LastVParameter());
+        const Foot next = done(surface.Value(u, v));
+        if (next.away >= best.away) {
+            break;
+        }
+        best = next;
+    }
+    return best;
+}
+
+// The triangles of one face.
+struct FaceMesh {
+    std::vector<gp_XYZ> points;
+    std::vector<gp_XY> uvs; // places on the surface; empty when the kernel gave none
+    std::vector<std::array<int, 3>> triangles;
+};
+
+// Divides triangles until none of them is further than `tolerance` from the surface, also in its
+// middle. The kernel looks at the sides along the lines of the surface only: on a ball the slanting
+// sides lie twice as deep. Sides at the border of the face stay as they are, because the next face
+// has the same ones; the kernel made them from the curve of the edge with the same tolerance.
+void keepClose(const TopoDS_Face& face, double tolerance, FaceMesh& mesh) {
+    const BRepAdaptor_Surface surface(face, /*Restriction=*/false);
+    if (surface.GetType() == GeomAbs_Plane || mesh.uvs.empty()) {
+        return;
+    }
+    struct Side {
+        int users = 0;
+        int middle = -1; // the point it is divided at
+    };
+    const auto key = [](int a, int b) {
+        return static_cast<std::uint64_t>(std::min(a, b)) << 32U |
+               static_cast<std::uint64_t>(std::max(a, b));
+    };
+    const auto foot = [&](std::initializer_list<int> corners) {
+        gp_XYZ p(0.0, 0.0, 0.0);
+        gp_XY uv(0.0, 0.0);
+        for (const int n : corners) {
+            p += mesh.points[static_cast<std::size_t>(n)];
+            uv += mesh.uvs[static_cast<std::size_t>(n)];
+        }
+        const auto count = static_cast<double>(corners.size());
+        return footOn(surface, p / count, uv / count);
+    };
+    for (int round = 0; round < 10; ++round) {
+        std::unordered_map<std::uint64_t, Side> sides;
+        sides.reserve(mesh.triangles.size() * 2);
+        for (const std::array<int, 3>& t : mesh.triangles) {
+            for (std::size_t k = 0; k < 3; ++k) {
+                ++sides[key(t[k], t[(k + 1) % 3])].users;
+            }
+        }
+        bool any = false;
+        const auto divide = [&](Side& side, const Foot& at) {
+            side.middle = static_cast<int>(mesh.points.size());
+            mesh.points.push_back(at.point.XYZ());
+            mesh.uvs.push_back(at.uv);
+            any = true;
+        };
+        for (const std::array<int, 3>& t : mesh.triangles) {
+            for (std::size_t k = 0; k < 3; ++k) {
+                const int a = t[k];
+                const int b = t[(k + 1) % 3];
+                Side& side = sides[key(a, b)];
+                if (side.users == 2 && side.middle < 0 && a < b) {
+                    if (const Foot at = foot({a, b}); at.away > tolerance) {
+                        divide(side, at);
+                    }
+                }
+            }
+        }
+        for (const std::array<int, 3>& t : mesh.triangles) {
+            Side* longest = nullptr;
+            std::array<int, 2> ends{};
+            double length = 0.0;
+            bool divided = false;
+            for (std::size_t k = 0; k < 3; ++k) {
+                const int a = t[k];
+                const int b = t[(k + 1) % 3];
+                Side& side = sides[key(a, b)];
+                divided = divided || side.middle >= 0;
+                const double far = (mesh.points[static_cast<std::size_t>(a)] -
+                                    mesh.points[static_cast<std::size_t>(b)])
+                                       .SquareModulus();
+                if (side.users == 2 && far > length) {
+                    longest = &side;
+                    ends = {a, b};
+                    length = far;
+                }
+            }
+            // The deepest place is not always the middle: also look half way to each corner.
+            if (!divided && longest != nullptr &&
+                (foot({t[0], t[1], t[2]}).away > tolerance ||
+                 foot({t[0], t[0], t[1], t[2]}).away > tolerance ||
+                 foot({t[0], t[1], t[1], t[2]}).away > tolerance ||
+                 foot({t[0], t[1], t[2], t[2]}).away > tolerance)) {
+                divide(*longest, foot({ends[0], ends[1]}));
+            }
+        }
+        if (!any) {
+            return;
+        }
+        std::vector<std::array<int, 3>> next;
+        next.reserve(mesh.triangles.size() * 2);
+        for (const std::array<int, 3>& t : mesh.triangles) {
+            std::array<int, 3> m{};
+            int count = 0;
+            for (std::size_t k = 0; k < 3; ++k) {
+                m[k] = sides[key(t[k], t[(k + 1) % 3])].middle;
+                count += m[k] >= 0 ? 1 : 0;
+            }
+            if (count == 0) {
+                next.push_back(t);
+                continue;
+            }
+            if (count == 3) {
+                next.insert(next.end(), {{t[0], m[0], m[2]},
+                                         {m[0], t[1], m[1]},
+                                         {m[2], m[1], t[2]},
+                                         {m[0], m[1], m[2]}});
+                continue;
+            }
+            // Turned so that side 0 is divided and side 2 is not.
+            std::size_t first = 0;
+            while (m[first] < 0 || m[(first + 2) % 3] >= 0) {
+                ++first;
+            }
+            const int a = t[first];
+            const int b = t[(first + 1) % 3];
+            const int c = t[(first + 2) % 3];
+            const int ab = m[first];
+            const int bc = m[(first + 1) % 3];
+            if (bc < 0) {
+                next.insert(next.end(), {{a, ab, c}, {ab, b, c}});
+                continue;
+            }
+            next.push_back({ab, b, bc});
+            const auto far = [&](int p, int q) {
+                return (mesh.points[static_cast<std::size_t>(p)] -
+                        mesh.points[static_cast<std::size_t>(q)])
+                    .SquareModulus();
+            };
+            if (far(a, bc) <= far(ab, c)) {
+                next.insert(next.end(), {{a, ab, bc}, {a, bc, c}});
+            } else {
+                next.insert(next.end(), {{a, ab, c}, {ab, bc, c}});
+            }
+        }
+        mesh.triangles = std::move(next);
+    }
+}
+
 } // namespace
 
 TriangleSoup triangles(const Solid& solid, const TessellationParams& params) {
@@ -539,21 +746,29 @@ TriangleSoup triangles(const Solid& solid, const TessellationParams& params) {
                                     "a face could not be tessellated");
             }
             const gp_Trsf transform = location.Transformation();
-            const auto base = static_cast<std::uint32_t>(soup.positions.size());
+            FaceMesh made;
             for (int n = 1; n <= mesh->NbNodes(); ++n) {
-                const gp_Pnt point = mesh->Node(n).Transformed(transform);
-                soup.positions.push_back({point.X(), point.Y(), point.Z()});
+                made.points.push_back(mesh->Node(n).Transformed(transform).XYZ());
+                if (mesh->HasUVNodes()) {
+                    made.uvs.push_back(mesh->UVNode(n).XY());
+                }
             }
             for (int t = 1; t <= mesh->NbTriangles(); ++t) {
-                int a = 0;
-                int b = 0;
-                int c = 0;
-                mesh->Triangle(t).Get(a, b, c);
+                std::array<int, 3> n{};
+                mesh->Triangle(t).Get(n[0], n[1], n[2]);
                 if (face.Orientation() == TopAbs_REVERSED) {
-                    std::swap(b, c); // keep counter-clockwise seen from outside
+                    std::swap(n[1], n[2]); // keep counter-clockwise seen from outside
                 }
-                for (const int node : {a, b, c}) {
-                    soup.indices.push_back(base + static_cast<std::uint32_t>(node - 1));
+                made.triangles.push_back({n[0] - 1, n[1] - 1, n[2] - 1});
+            }
+            keepClose(face, params.chordTolerance, made);
+            const auto base = static_cast<std::uint32_t>(soup.positions.size());
+            for (const gp_XYZ& p : made.points) {
+                soup.positions.push_back({p.X(), p.Y(), p.Z()});
+            }
+            for (const std::array<int, 3>& t : made.triangles) {
+                for (const int n : t) {
+                    soup.indices.push_back(base + static_cast<std::uint32_t>(n));
                 }
             }
         }

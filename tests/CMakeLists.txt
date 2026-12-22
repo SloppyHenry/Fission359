@@ -378,6 +378,47 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "selectall;menu:patternLinear;recipe:box,pattern;expectundo:pattern;menu:undo;recipe:box;selectall;menu:patternCircular;recipe:box,pattern;expectundo:pattern")
   set_tests_properties(app_pattern PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.7: the gallery "Decorate": a pattern waits for its face, the dice, bars too thin are put
+  # right with one click in the recipe.
+  add_test(NAME app_hole_pattern
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-hole-pattern.png" --language de --size 1280x800
+            --camera=20,55,190 --simulate "search:waben,menu.perforate;search:knurl,menu.knurl;menu:selectnone;flyout:decorate;clickitem:decor_voronoi;clickmm:3,3,20;recipe:box,perforate;expectundo:perforateFace;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_honeycomb;tool:size;grab:cellSize,8,16;least:cellSize,9;expectundo:setValue;recipe:box,perforate")
+  set_tests_properties(app_hole_pattern PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # The menu "Body" with real clicks in a small window: into a submenu, down to its last entry.
+  add_test(NAME app_body_menu
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-body-menu.png" --language de --size 1000x700
+            --camera=35,35,200 --simulate "clickitem:menubar_3;expectbelow:menuentry_hole,menuentry_dropToBed,menuentry_seatOnFace,menuentry_combine,menuentry_modify,menuentry_repeat,menuentry_deform,menuentry_helpers;clickitem:menuentry_helpers;clickitem:menuentry_helperPoint;recipe:box,helperPoint;menu:undo;selectall;clickitem:menubar_3;clickitem:menuentry_dropToBed;clickitem:menubar_3;clickitem:menuentry_modify")
+  # ... and a submenu longer than the window scrolls. The entries for exact bodies say why they
+  # are greyed on a free-form one.
+  add_test(NAME app_body_menu_small
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-body-menu-small.png" --language de --size 640x480
+            --camera=35,35,200 --simulate "selectall;menu:deform.twist;recipe:box,deform;clickitem:menubar_3;clickitem:menuentry_modify;clickitem:menuentry_shell;expecthint:frei geformt;clickitem:menubar_3;clickitem:menuentry_modify;clickitem:menuentry_fitTest;wait:800;clickitem:menubar_3;clickitem:menuentry_modify")
+  set_tests_properties(app_body_menu app_body_menu_small PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # A greyed tile of the gallery says why: nothing is chosen, then a free-form body.
+  add_test(NAME app_decorate_reasons
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-decorate-reasons.png" --language de --size 1000x700
+            --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decorate_deform.twist;expecthint:Wähle zuerst;recipe:box;selectall;clickitem:decorate_deform.twist;recipe:box,deform;expectflyout:;flyout:decorate;clickitem:decor_circles;expecthint:frei geformt;recipe:box,deform")
+  set_tests_properties(app_decorate_reasons PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  add_test(NAME app_decorate_gallery
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-decorate-gallery.png" --language de --size 1280x800
+            --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decor_diamonds")
+  set_tests_properties(app_decorate_gallery PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
+  add_test(NAME app_grip_grooves
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-grip-grooves.png" --language en --size 1280x800
+            --camera=20,30,110 --simulate "selectall;menu:delete;put:cylinder;wait:300;menu:selectnone;clickmm:0,-10,10;flyout:decorate;clickitem:decor_knurlDiamond;recipe:cylinder,knurl;expectundo:knurlFace;near:depth,0.6")
+  set_tests_properties(app_grip_grooves PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.9: the kaleidoscope for bodies: one step, one undo step, the grip changes the number.
   add_test(NAME app_kaleidoscope
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

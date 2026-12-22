@@ -73,8 +73,10 @@ Rectangle {
                 id: menuButton
 
                 required property var modelData
+                required property int index
                 property bool open: popup.visible
 
+                objectName: "menubar_" + index
                 implicitHeight: 28
                 implicitWidth: label.implicitWidth + Theme.space4
                 hoverEnabled: true

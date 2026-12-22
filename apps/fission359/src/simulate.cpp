@@ -1147,6 +1147,39 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             continue;
         }
+        if (kind == QLatin1String("expectbelow")) {
+            // expectbelow:menuentry_a,menuentry_b,... - the items of the interface with these
+            // object names are seen, each one below the one before it.
+            const QStringList names = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 400;
+            scheduleAction(delay, viewport, [window, names] {
+                const std::function<QQuickItem*(QQuickItem*, const QString&)> find =
+                    [&find](QQuickItem* item, const QString& name) -> QQuickItem* {
+                    if (item->objectName() == name && item->isVisible()) {
+                        return item;
+                    }
+                    for (QQuickItem* child : item->childItems()) {
+                        if (QQuickItem* found = find(child, name)) {
+                            return found;
+                        }
+                    }
+                    return nullptr;
+                };
+                double above = -1.0;
+                for (const QString& name : names) {
+                    const QQuickItem* item = find(window->contentItem(), name.trimmed());
+                    const double y = item != nullptr ? item->mapToScene(QPointF(0, 0)).y() : -1.0;
+                    if (y <= above) {
+                        qWarning().noquote()
+                            << QStringLiteral("item %1 is missing or not below the one before it")
+                                   .arg(name);
+                        g_simulationFailure = 10;
+                    }
+                    above = y;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem")) {
             // clickitem:menu_rename - a click on the item of the interface with that object name
             // (rightclickitem: the right button): real mouse events through the window.
