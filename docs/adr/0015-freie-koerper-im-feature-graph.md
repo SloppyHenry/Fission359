@@ -35,3 +35,14 @@ präzise Körper (`geo::Solid`, B-Rep, ADR-0008).
 ## Folgen
 - Teil a liefert nur die GAL-Schnittstelle und die Manifold-Umsetzung mit Tests; Core, Dateiformat und UI folgen in b–d.
 - Freie Körper sind nie exakter als ihr Netz; Umwandlung Netz → exakte Flächen ist ausdrücklich nicht vorgesehen.
+
+## Umsetzung Teil b1 (2026-12-04)
+- Statt eines `std::variant` tragen `FeatureOutput`, `BodyResult` und der Neuberechnungs-Speicher neben `solid` ein Feld `mesh`
+  (`geo::MeshBody`); genau eines von beiden ist gefüllt, `isFree()` sagt welches. Das ist gleichwertig, ändert aber keine der gut
+  200 Stellen, die `solid` lesen; sie sehen bei freien Körpern ein leeres `Solid` (der OCCT-Kern lehnt das mit einem Fehler ab).
+- Schritt-Typen sagen mit `acceptsFreeBodies()` (Standard: nein), ob sie freie Eingänge verstehen. Sonst setzt die
+  Neuberechnung den Fehler `inputFreeForm` (Meldung im Katalog), nie ein leeres `Solid` in den Kern.
+- Freie Ergebnisse haben keine Flächennamen und keine Namensprüfung; der Netz-Kern liefert nur geschlossene Netze.
+- Die Anzeige tesselliert freie Körper über `MeshKernel::tessellate`, ohne Fangpunkte und ohne feinere Stufen.
+- Dateiformat 7: Netze liegen als Datei `*.fmesh` in `assets/` (eigenes verlustfreies Binärformat, `geo::encodeMeshFile`, Doubles in mm);
+  der Schritt `importMesh` nennt sie im Wort `asset`. Die Importer (STL/OBJ/3MF, Teil c) wandeln in dieses Format um.

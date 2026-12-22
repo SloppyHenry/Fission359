@@ -549,6 +549,16 @@ TEST_CASE("a file of format 5 opens in format 6 without a printer", "[serialize]
     CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
 }
 
+TEST_CASE("a file of format 7 opens in format 8 unchanged", "[serialize]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    json["formatVersion"] = 7;
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->features().size() == everythingDocument().features().size());
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+}
+
 TEST_CASE("a printer id of the wrong type is refused", "[serialize][printer]") {
     Json json = Json::parse(toJson(everythingDocument()));
     json["settings"]["printerId"] = 7;
@@ -598,8 +608,8 @@ TEST_CASE("a sketch without the mode has no field, and a file of format 6 opens 
     REQUIRE(loaded.document);
     CHECK(loaded.problems.empty());
     CHECK_FALSE(sketchStep(*loaded.document).sketch->kaleidoscope.has_value());
-    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == 7);
-    CHECK(currentFormatVersion == 7);
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+    CHECK(currentFormatVersion == 8);
 }
 
 TEST_CASE("a damaged kaleidoscope field is refused", "[serialize][kaleidoscope]") {

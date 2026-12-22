@@ -34,6 +34,7 @@ QtObject {
         "parameterOutOfRange": { actions: ["editValue", "hideStep"] },
         "inputMissing": { actions: ["hideStep"] },
         "inputFailed": { actions: ["hideStep"] },
+        "inputFreeForm": { actions: ["hideStep"] },
         "namingContractViolated": { actions: ["hideStep"] },
         "kernelRejected": { actions: ["editValue", "hideStep"] },
         "kernelResultInvalid": { actions: ["editValue", "hideStep"] },
@@ -421,6 +422,7 @@ QtObject {
         case "kernelResultInvalid": return qsTr("The result is not clean.")
         case "combineEmpty": return qsTr("Nothing is left.")
         case "combineNoOverlap": return qsTr("The cutter misses the body.")
+        case "inputFreeForm": return qsTr("This body is free-form.")
         case "inputFailed":
         case "inputMissing": return qsTr("An earlier step has a problem.")
         case "textGlyphsMissing":
@@ -634,6 +636,8 @@ QtObject {
             return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?")
         case "importFileEmpty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
+        case "inputFreeForm":
+            return qsTr("This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.")
         case "inputFailed":
         case "inputMissing":
             return qsTr("An earlier step has a problem.")

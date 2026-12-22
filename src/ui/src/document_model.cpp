@@ -127,6 +127,8 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "inputMissing";
     case core::FeatureIssueCode::inputFailed:
         return "inputFailed";
+    case core::FeatureIssueCode::inputFreeForm:
+        return "inputFreeForm";
     case core::FeatureIssueCode::namingContractViolated:
         return "namingContractViolated";
     case core::FeatureIssueCode::kernelRejected:
@@ -223,13 +225,17 @@ bool namesNeutralFace(const core::Feature& step) {
 } // namespace
 
 DocumentModel::DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel, QObject* parent,
-                             std::shared_ptr<const geo::SketchSolver> sketchSolver)
-    : DocumentModel(std::move(kernel), {}, parent, std::move(sketchSolver)) {}
+                             std::shared_ptr<const geo::SketchSolver> sketchSolver,
+                             std::shared_ptr<const geo::MeshKernel> meshKernel)
+    : DocumentModel(std::move(kernel), {}, parent, std::move(sketchSolver), std::move(meshKernel)) {
+}
 
 DocumentModel::DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel,
                              std::vector<std::unique_ptr<const core::FeatureType>> extraTypes,
-                             QObject* parent, std::shared_ptr<const geo::SketchSolver> sketchSolver)
-    : QObject(parent), m_kernel(std::move(kernel)), m_sketchSolver(std::move(sketchSolver)) {
+                             QObject* parent, std::shared_ptr<const geo::SketchSolver> sketchSolver,
+                             std::shared_ptr<const geo::MeshKernel> meshKernel)
+    : QObject(parent), m_kernel(std::move(kernel)), m_sketchSolver(std::move(sketchSolver)),
+      m_meshKernel(std::move(meshKernel)) {
     features::registerBuiltinFeatures(m_registry);
     for (auto& type : extraTypes) {
         m_registry.add(std::move(type));
@@ -250,7 +256,7 @@ DocumentModel::DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel,
     connect(&m_liveCutTimer, &QTimer::timeout, this, [this] { liveCuts(); });
     m_engine = std::make_unique<core::RecomputeEngine>(
         m_registry, *m_kernel, [this](const core::RecomputeEvent& event) { onEngineEvent(event); },
-        m_sketchSolver.get());
+        m_sketchSolver.get(), m_meshKernel.get());
     // Reading the computer's fonts takes a moment: not on the interface thread (rule 9).
     m_detailPool.start([this, kernel = m_kernel] {
         QStringList families;
@@ -514,7 +520,8 @@ void DocumentModel::startDetailJob() {
     std::vector<Work> work;
     for (const core::Body& body : m_history.document().bodies()) {
         const auto made = m_result->bodies.find(body.id);
-        if (body.visible && made != m_result->bodies.end()) {
+        // A free-form body has one mesh only: its basic mesh is final, nothing to refine.
+        if (body.visible && made != m_result->bodies.end() && !made->second.isFree()) {
             work.push_back({meshKey(made->second), made->second.solid});
         }
     }
@@ -816,6 +823,22 @@ void DocumentModel::onEngineEvent(const core::RecomputeEvent& event) {
             if (m_meshes.contains(key)) {
                 continue;
             }
+        }
+        if (body.isFree()) {
+            // A free-form body (a mesh): shown as it is, no exact points to catch on.
+            if (m_meshKernel == nullptr) {
+                qWarning() << "a free-form body cannot be shown: no mesh kernel";
+                continue;
+            }
+            try {
+                auto mesh =
+                    std::make_shared<const geo::TriangleMesh>(m_meshKernel->tessellate(body.mesh));
+                const std::lock_guard lock(m_meshMutex);
+                m_meshes.emplace(key, std::move(mesh));
+            } catch (const geo::GeometryError& error) {
+                qWarning() << "a free-form body could not be shown:" << error.what();
+            }
+            continue;
         }
         try {
             // The basic mesh; a big body gets a coarser one (render::kRelativeChord).
