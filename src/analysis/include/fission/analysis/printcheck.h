@@ -26,6 +26,7 @@ struct PrintLimits {
     /// Only what depends on where the whole model stands: floating, bed size, below the bed.
     /// For a mesh made of all bodies together (they may overlap and lean on each other).
     bool placementOnly = false;
+    double weldMm = 1e-4; ///< corners closer than this are one
 };
 
 enum class FindingCode {

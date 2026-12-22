@@ -13,6 +13,8 @@ Float {
     signal closeRequested
 
     readonly property var current: PrintOrientation.current
+    /// The chosen face belongs to a free-form body: it is no exact face with one direction.
+    readonly property bool faceFreeForm: Selection.singleFaceChosen && DocumentModel.isFreeForm(Selection.items[0].body)
 
     function reasonText(code, s) {
         const n = (v, d) => Numbers.format(v, d)
@@ -134,7 +136,9 @@ Float {
 
         Txt {
             width: parent.width
-            text: PrintOrientation.hasLoad
+            text: root.faceFreeForm
+                ? qsTr("A load needs an exact face. This body is free-form, so the suggestions go without one.")
+                : PrintOrientation.hasLoad
                 ? qsTr("A load is set: the layers should run along it.")
                 : qsTr("Does something hang on this body? Choose that face and press the button: the layers should then run along the load.")
             color: Theme.fg3
@@ -149,7 +153,7 @@ Float {
             Btn {
                 objectName: "orientationSetLoad"
                 text: qsTr("A load hangs on this face")
-                enabled: Selection.singleFaceChosen
+                enabled: Selection.singleFaceChosen && !root.faceFreeForm
                 onClicked: PrintOrientation.setLoadFromFace(Selection.items[0].body, Selection.items[0].number)
             }
 

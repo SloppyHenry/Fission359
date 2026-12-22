@@ -28,6 +28,7 @@
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
 #include "fission/geo/sketch_solver.h"
 #include "fission/render/scene.h"
@@ -170,7 +171,17 @@ public:
         geo::Solid solid;
         bool stale = false; ///< its step has an error: the geometry shown is an old one
         /// Faces with a colour of their own: face number -> colour (AP-3.4a).
-        std::map<std::uint32_t, core::Color> faceColors;
+        std::map<std::uint32_t, core::Color> faceColors{};
+        geo::MeshBody mesh{}; ///< Instead of `solid` for a free-form body (AP-4.1d).
+        std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
+
+        bool isFree() const noexcept { return !mesh.empty(); }
+        /// The triangles of the body: an exact one as fine as `params` says, a free-form one as it
+        /// is. Throws `GeometryError`. May run on any thread.
+        geo::TriangleMesh triangles(const geo::GeometryKernel& kernel,
+                                    const geo::TessellationParams& params) const;
+        /// The exact box round the body. Throws `GeometryError`.
+        geo::Bounds bounds(const geo::GeometryKernel& kernel) const;
     };
     /// The bodies to export, in the order of the list of bodies; `onlyIds` empty = all of them.
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
@@ -496,6 +507,8 @@ public:
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
     std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
+    /// True for a free-form body: it has no exact faces, edges and corners (AP-4.1).
+    Q_INVOKABLE bool isFreeForm(const QString& bodyId) const;
     /// The box round the bodies `bodyIds` together: { valid, min: [x, y, z], max: [x, y, z] } (mm).
     /// Not valid when none of them is calculated. For things that float beside a body.
     Q_INVOKABLE QVariantMap boundsOfBodies(const QStringList& bodyIds) const;

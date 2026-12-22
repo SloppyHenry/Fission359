@@ -1643,7 +1643,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     ok = !id.isEmpty() && files->restoreRescued(id);
                 } else if (kind == QLatin1String("expectmodified")) { // expectmodified:1
                     ok = files->modified() == (argument.toInt() != 0);
-                } else if (kind == QLatin1String("export")) { // export:/path/file.3mf (or .stl)
+                } else if (kind == QLatin1String(
+                                       "export")) { // export:/path/file.3mf (or .stl, .obj, .step)
                     model->waitForCalculation();
                     QString code = QStringLiteral("none");
                     QEventLoop wait;
@@ -1653,8 +1654,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                                          wait.quit();
                                      });
                     QTimer::singleShot(30000, &wait, &QEventLoop::quit);
-                    const bool stl = argument.endsWith(QLatin1String(".stl"));
-                    exporter->start(stl ? QStringLiteral("stl") : QStringLiteral("3mf"),
+                    exporter->start(argument.section(QLatin1Char('.'), -1),
                                     QStringLiteral("normal"), {}, QUrl::fromLocalFile(argument),
                                     {});
                     wait.exec();
@@ -1680,6 +1680,30 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                                                 .arg(wanted)
                                                 .arg(files->versions().size());
                     g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("samevolume")) {
+            // samevolume:0,2,0.5 - these two free-form bodies (numbers of the list) are closed and
+            // have the same volume, up to so many mm³; samevolume:0,=8000,0.5 - body 0 has 8000
+            // mm³.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 600;
+            checkAfter(delay, viewport, model, [model, spec] {
+                const auto volumeOf = [model](const QString& which) {
+                    if (which.startsWith(QLatin1Char('='))) {
+                        return which.mid(1).toDouble();
+                    }
+                    const auto report = model->freeBodyReport(model->bodyIdAt(which.toInt()));
+                    return report && report->manifold ? report->volume : -1.0;
+                };
+                const double a = volumeOf(spec.value(0));
+                const double b = volumeOf(spec.value(1));
+                qInfo().noquote() << QStringLiteral("volumes %1 and %2 mm³").arg(a).arg(b);
+                if (a <= 0.0 || b <= 0.0 || std::abs(a - b) > spec.value(2).toDouble()) {
+                    qWarning().noquote() << QStringLiteral("the volumes are not the same");
+                    g_simulationFailure = 5;
                 }
             });
             continue;

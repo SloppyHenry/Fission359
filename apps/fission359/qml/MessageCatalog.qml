@@ -73,6 +73,8 @@ QtObject {
         "nothing": { card: false, buttons: [] },
         "needsHelp": { card: true, buttons: ["ok"] },
         "notFlat": { card: false, buttons: [] },
+        "freeForm": { card: false, buttons: [] },
+        "onlyFreeForm": { card: true, buttons: ["ok"] },
         "cannotWrite": { card: true, buttons: ["ok"] }
     })
 
@@ -344,6 +346,10 @@ QtObject {
             return qsTr("A body has a problem in its recipe, so it is not exported: the file would not show what you see. Fix the steps marked with a warning first.")
         case "notFlat":
             return qsTr("This face is curved, so it has no flat outline. Choose a flat face.")
+        case "freeForm":
+            return qsTr("An outline needs an exact flat face. This body is free-form.")
+        case "onlyFreeForm":
+            return qsTr("STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.")
         case "cannotWrite":
         default:
             return qsTr("The file could not be written. Is the folder writable and the disk not full?")

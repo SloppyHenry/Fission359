@@ -175,14 +175,7 @@ void PrintCheckController::run() {
     if (m_model == nullptr || m_kernel == nullptr) {
         return;
     }
-    struct Body {
-        std::string id;
-        geo::Solid solid;
-    };
-    std::vector<Body> bodies;
-    for (const DocumentModel::ExportBody& body : m_model->exportBodies({})) {
-        bodies.push_back({body.id.value, body.solid});
-    }
+    std::vector<DocumentModel::ExportBody> bodies = m_model->exportBodies({});
     if (bodies.empty()) {
         m_cancel.request_stop();
         ++m_generation;
@@ -239,16 +232,21 @@ void PrintCheckController::run() {
             result->rows.push_back(std::move(row));
         };
         bool cancelled = false;
-        for (const Body& body : bodies) {
+        for (const DocumentModel::ExportBody& body : bodies) {
             if (token.stop_requested()) {
                 cancelled = true;
                 break;
             }
             try {
-                geo::TriangleMesh mesh = kernel->tessellate(body.solid, tess);
+                geo::TriangleMesh mesh = body.triangles(*kernel, tess);
                 // Each body alone: they may overlap and lean on each other on purpose.
                 analysis::PrintLimits alone = limits;
                 alone.placementOnly = false;
+                if (body.isFree()) {
+                    // Its points are merged already: only the same place counts as one, or fine
+                    // triangles would look like gaps.
+                    alone.weldMm = 1e-6;
+                }
                 const auto report = analysis::checkPrintability(mesh, alone, token);
                 if (!report) {
                     cancelled = true;
@@ -261,7 +259,7 @@ void PrintCheckController::run() {
                         f.code == analysis::FindingCode::belowBed) {
                         continue;
                     }
-                    add(f, body.id);
+                    add(f, body.id.value);
                     if (f.severity == analysis::Severity::error) {
                         traffic = analysis::Traffic::red;
                     } else if (f.severity == analysis::Severity::warning &&
@@ -276,7 +274,7 @@ void PrintCheckController::run() {
                     all.indices.push_back(base + i);
                 }
             } catch (const std::exception& error) {
-                qWarning("print check: body %s skipped: %s", body.id.c_str(), error.what());
+                qWarning("print check: body %s skipped: %s", body.id.value.c_str(), error.what());
             }
         }
         if (!cancelled) {

@@ -7,6 +7,7 @@
 #include <string>
 
 #include <manifold/manifold.h>
+#include <manifold/polygon.h>
 
 namespace fission::geo::mesh {
 
@@ -157,6 +158,48 @@ public:
             }
             out.indices.insert(out.indices.end(), {base, base + 1, base + 2});
             out.faceIds.push_back(1);
+        }
+        return out;
+    }
+
+    SectionMesh section(const MeshBody& body, const Point3d& planePoint,
+                        const Point3d& planeNormal) const override {
+        const double length = std::hypot(planeNormal.x, planeNormal.y, planeNormal.z);
+        if (!finite(planePoint) || !finite(planeNormal) || length < 1e-12) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "no plane");
+        }
+        // Axes u and v in the plane, n on it; the body is turned so that the plane lies flat.
+        const Point3d n{planeNormal.x / length, planeNormal.y / length, planeNormal.z / length};
+        const Point3d far = std::abs(n.x) < 0.9 ? Point3d{1.0, 0.0, 0.0} : Point3d{0.0, 1.0, 0.0};
+        Point3d u{far.y * n.z - far.z * n.y, far.z * n.x - far.x * n.z, far.x * n.y - far.y * n.x};
+        const double across = std::hypot(u.x, u.y, u.z);
+        u = {u.x / across, u.y / across, u.z / across};
+        const Point3d v{n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x};
+        const manifold::mat3x4 flat({u.x, v.x, n.x}, {u.y, v.y, n.y}, {u.z, v.z, n.z},
+                                    {0.0, 0.0, 0.0});
+        const double height = planePoint.x * n.x + planePoint.y * n.y + planePoint.z * n.z;
+        const manifold::Manifold turned = manifoldOf(body).Transform(flat);
+        const auto box = turned.BoundingBox();
+        SectionMesh out;
+        constexpr double touching = 1e-7; // mm: the plane lies on an outer face
+        if (height <= box.min.z + touching || height >= box.max.z - touching) {
+            return out;
+        }
+        const manifold::Polygons outlines = turned.Slice(height);
+        for (const manifold::SimplePolygon& outline : outlines) {
+            for (std::size_t i = 0; i < outline.size(); ++i) {
+                const auto& p = outline[i];
+                const auto& q = outline[(i + 1) % outline.size()];
+                out.area += 0.5 * (p.x * q.y - q.x * p.y); // holes run the other way round
+                out.positions.push_back({p.x * u.x + p.y * v.x + height * n.x,
+                                         p.x * u.y + p.y * v.y + height * n.y,
+                                         p.x * u.z + p.y * v.z + height * n.z});
+            }
+        }
+        for (const auto& triangle : manifold::Triangulate(outlines)) {
+            for (const int corner : {triangle.x, triangle.y, triangle.z}) {
+                out.indices.push_back(static_cast<std::uint32_t>(corner));
+            }
         }
         return out;
     }

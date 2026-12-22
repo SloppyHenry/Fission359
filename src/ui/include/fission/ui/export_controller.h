@@ -60,6 +60,9 @@ public:
 
     /// How many bodies an export of these would hold (all of them when `onlyIds` is empty).
     Q_INVOKABLE int exportableCount(const QStringList& onlyIds) const;
+    /// The free-form bodies among them, in the order of the list: STEP cannot hold them, so an
+    /// export as STEP leaves them out and the page says so before (AP-4.1d).
+    Q_INVOKABLE QStringList freeFormIds(const QStringList& onlyIds) const;
     /// Lays the bodies of the next mesh export out on plates of this size (AP-3.7, see
     /// `io::arrangeOnPlates`); 0 for either size switches it off. Reset after each `start`.
     Q_INVOKABLE void setPlateBed(double bedX, double bedY);
@@ -71,14 +74,15 @@ public:
     /// (`chordMm`, `angleDegrees`); `colorChanges` (3MF only):
     /// [{ height (mm), color ("#rrggbb") }] changes of filament at heights (AP-3.4d); `names`: body
     /// id to the name the person sees (used for the objects of a 3MF). False when it did not start;
-    /// `finished` then says why ("nothing", "needsHelp").
+    /// `finished` then says why ("nothing", "needsHelp", "onlyFreeForm").
     Q_INVOKABLE bool start(const QString& format, const QString& quality,
                            const QStringList& onlyIds, const QUrl& url, const QVariantMap& names,
                            double chordMm = 0.01, double angleDegrees = 5.0,
                            const QVariantList& colorChanges = {});
     /// Writes the outline of one flat face of a body as a drawing for a laser cutter: `format`
     /// "svg" | "dxf", `bodyId` and `faceNumber` as in the choice (`Selection.items`). False when
-    /// it did not start; `finished` then says why ("nothing", "needsHelp", "notFlat").
+    /// it did not start; `finished` then says why ("nothing", "needsHelp", "notFlat",
+    /// "freeForm").
     Q_INVOKABLE bool startOutline(const QString& format, const QString& bodyId, int faceNumber,
                                   const QUrl& url);
     Q_INVOKABLE void cancel();
@@ -89,7 +93,8 @@ signals:
     void estimatingChanged();
     void estimateChanged();
     /// `code`: "" (done) | "cancelled" | "nothing" (no body to export) | "needsHelp" (a body has a
-    /// problem in its recipe) | "notFlat" (the chosen face is not flat) | "cannotWrite".
+    /// problem in its recipe) | "notFlat" (the chosen face is not flat) | "freeForm" (an
+    /// outline of a free-form body) | "onlyFreeForm" (STEP without an exact body) | "cannotWrite".
     void finished(const QString& code, const QString& path, int bodies);
 
 private:

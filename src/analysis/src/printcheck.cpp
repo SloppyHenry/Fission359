@@ -36,8 +36,7 @@ double length(const Vec& a) {
     return std::sqrt(dot(a, a));
 }
 
-constexpr double kBedEps = 0.05;   // mm: "on the bed"
-constexpr double kWeldGrid = 1e-4; // mm: vertices closer than this are one
+constexpr double kBedEps = 0.05; // mm: "on the bed"
 constexpr std::size_t kMaxMarked = 2000;
 
 struct Tri {
@@ -424,9 +423,10 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
                 return static_cast<std::size_t>(k.x * 73856093 ^ k.y * 19349663 ^ k.z * 83492791);
             }
         };
-        // Cells of 2 * kWeldGrid; a point near a cell border also looks into the next cell, so
+        // Cells of 2 * weldMm; a point near a cell border also looks into the next cell, so
         // that two points a hair apart always meet whichever side of the border they fall on.
-        constexpr double cell = 2 * kWeldGrid;
+        const double weldMm = std::max(limits.weldMm, 1e-6);
+        const double cell = 2 * weldMm;
         std::unordered_map<Key, std::uint32_t, KeyHash> ids;
         ids.reserve(mesh.positions.size());
         std::vector<Vec> reps;
@@ -438,8 +438,8 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
                 const double q = p[k] / cell;
                 c[k] = static_cast<std::int64_t>(std::floor(q));
                 const double f = q - static_cast<double>(c[k]);
-                side[k] = f < 0.5 ? (f * cell < kWeldGrid ? -1 : 0)
-                                  : ((1 - f) * cell < kWeldGrid ? 1 : 0);
+                side[k] =
+                    f < 0.5 ? (f * cell < weldMm ? -1 : 0) : ((1 - f) * cell < weldMm ? 1 : 0);
             }
             bool found = false;
             for (int dx = 0; dx <= (side[0] != 0) && !found; ++dx)
@@ -447,7 +447,7 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
                     for (int dz = 0; dz <= (side[2] != 0) && !found; ++dz) {
                         const Key k{c[0] + dx * side[0], c[1] + dy * side[1], c[2] + dz * side[2]};
                         const auto it = ids.find(k);
-                        if (it != ids.end() && length(sub(reps[it->second], p)) <= kWeldGrid) {
+                        if (it != ids.end() && length(sub(reps[it->second], p)) <= weldMm) {
                             weld[i] = it->second;
                             found = true;
                         }

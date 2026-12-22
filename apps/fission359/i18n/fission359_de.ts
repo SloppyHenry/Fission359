@@ -1653,6 +1653,26 @@
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>Ein Umriss braucht eine exakte ebene Fläche. Dieser Körper ist frei geformt.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 und %2 weitere</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. All bodies here are free-form: %1.</source>
+        <translation>STEP nimmt nur exakte Formen auf. Alle Körper hier sind frei geformt: %1.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. These free-form bodies will be missing: %1.</source>
+        <translation>STEP nimmt nur exakte Formen auf. Diese frei geformten Körper werden fehlen: %1.</translation>
+    </message>
+    <message>
+        <source>Export all as 3MF…</source>
+        <translation>Alle als 3MF exportieren…</translation>
+    </message>
 </context>
 <context>
     <name>FileNotices</name>
@@ -4253,6 +4273,10 @@
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
+    <message>
+        <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
+        <translation>Dieser Körper ist frei geformt: Er hat keine exakten Flächen, Kanten oder Ecken zum Messen. Größe, Volumen und Gewicht stehen rechts im Panel.</translation>
+    </message>
 </context>
 <context>
     <name>MeasuresPanel</name>
@@ -5475,6 +5499,14 @@
         <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
         <translation>So weit gebogen würde sich die Innenseite überschlagen. Hier gehen höchstens %1°; ein längeres Biegestück erlaubt mehr.</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>Ein Umriss braucht eine exakte ebene Fläche. Dieser Körper ist frei geformt.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
+        <translation>STEP nimmt nur exakte Formen auf, und alle Körper hier sind frei geformt. Exportiere sie stattdessen als 3MF.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5544,6 +5576,10 @@
     <message>
         <source>Close</source>
         <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
+        <translation>Eine Last braucht eine exakte Fläche. Dieser Körper ist frei geformt, darum kommen die Vorschläge ohne Last aus.</translation>
     </message>
 </context>
 <context>
