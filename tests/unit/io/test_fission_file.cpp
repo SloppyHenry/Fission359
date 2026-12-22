@@ -413,8 +413,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
-    // heightmap (AP-4.6), deform (AP-4.3), starGenerator (AP-4.8)
-    const std::size_t newer = 16;
+    // heightmap (AP-4.6), deform (AP-4.3), starGenerator, gear (AP-4.8)
+    const std::size_t newer = 17;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -600,7 +600,8 @@ TEST_CASE("the version 11 fixture file with filaments still opens", "[fission-fi
 TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixtures]") {
     World world;
     fs::create_directories(fixtureFolder("v11"));
-    for (const auto& [type, name, value] : {std::tuple{"starGenerator", "points", "6"}}) {
+    for (const auto& [type, name, value] :
+         {std::tuple{"starGenerator", "points", "6"}, {"gear", "teeth", "24"}}) {
         const fs::path target = fixtureFolder("v11") / (std::string(type) + ".fission");
         if (fs::exists(target)) {
             continue;
@@ -618,7 +619,8 @@ TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixt
 TEST_CASE("the version 11 fixture files with generators still open", "[fission-file][generator]") {
     World world;
     // With the sizes they had when they were written.
-    for (const auto& [type, across, height] : {std::tuple{"starGenerator", 70.0, 6.0}}) {
+    for (const auto& [type, across, height] :
+         {std::tuple{"starGenerator", 70.0, 6.0}, {"gear", 26.0, 6.0}}) {
         CAPTURE(type);
         OpenResult opened = open(fixtureFolder("v11") / (std::string(type) + ".fission"));
         REQUIRE(opened.document);

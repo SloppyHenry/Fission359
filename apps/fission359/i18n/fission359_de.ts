@@ -1902,6 +1902,14 @@
         <source>Gear</source>
         <translation>Zahnrad</translation>
     </message>
+    <message>
+        <source>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</source>
+        <translation>Ein echtes Zahnrad mit Evolventen-Zähnen: Räder mit gleichem Modul laufen ineinander. Zähne, Modul, Bohrung und Nabe einstellen.</translation>
+    </message>
+    <message>
+        <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
+        <translation>Zwei Räder passen, wenn ihre Achsen je einen halben Teilkreis voneinander entfernt sind. Wie groß der Teilkreis ist, steht im Rezept.</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4404,6 +4412,26 @@
         <translation>Rundung der Spitzen</translation>
     </message>
     <message>
+        <source>Module</source>
+        <translation>Modul</translation>
+    </message>
+    <message>
+        <source>Teeth</source>
+        <translation>Zähne</translation>
+    </message>
+    <message>
+        <source>Bore diameter</source>
+        <translation>Bohrung-Ø</translation>
+    </message>
+    <message>
+        <source>Height of the hub</source>
+        <translation>Höhe der Nabe</translation>
+    </message>
+    <message>
+        <source>Hub diameter</source>
+        <translation>Naben-Ø</translation>
+    </message>
+    <message>
         <source>Dice thrown for %1</source>
         <translation>%1 gewürfelt</translation>
     </message>
@@ -5704,6 +5732,10 @@
         <translation>So weit gebogen würde sich die Innenseite überschlagen. Hier gehen höchstens %1°; ein längeres Biegestück erlaubt mehr.</translation>
     </message>
     <message>
+        <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
+        <translation>Zahnräder gibt es in den Modulen 0,5; 0,75; 1; 1,25; 1,5; 2; 2,5 und 3. Zwei Räder brauchen dasselbe.</translation>
+    </message>
+    <message>
         <source>“%1” is a whole number from %2 to %3 here.</source>
         <translation>„%1“ ist hier eine ganze Zahl von %2 bis %3.</translation>
     </message>
@@ -6415,6 +6447,10 @@
     <message>
         <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
         <translation>Zierstern mit %1 Zacken, Ø %2 mm, Höhe %3 mm</translation>
+    </message>
+    <message>
+        <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
+        <translation>Zahnrad mit %1 Zähnen, Modul %2, Teilkreis %3 mm</translation>
     </message>
 </context>
 <context>

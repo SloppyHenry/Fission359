@@ -3267,6 +3267,11 @@ Window {
         case "innerDiameter": return qsTr("Inner diameter")
         case "tapered": return qsTr("Pointed ridges")
         case "tipRadius": return qsTr("Rounding of the tips")
+        case "module": return qsTr("Module")
+        case "teeth": return qsTr("Teeth")
+        case "bore": return qsTr("Bore diameter")
+        case "hubHeight": return qsTr("Height of the hub")
+        case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
         case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
@@ -3476,6 +3481,7 @@ Window {
         case "place": return "move"
         case "text": return "text"
         case "starGenerator": return "star"
+        case "gear": return "gear"
         case "heightmap": return "sparkle"
         case "deform": return "twist"
         default: return "cube"

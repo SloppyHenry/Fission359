@@ -614,6 +614,9 @@ QtObject {
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }
             if (problem.numbers && problem.numbers.lowest !== undefined) { // a generator (AP-4.8)
+                if (problem.field === "module") {
+                    return qsTr("Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.")
+                }
                 const low = problem.numbers.lowest
                 const high = problem.numbers.highest
                 if (problem.numbers.whole !== undefined) {

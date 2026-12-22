@@ -1902,6 +1902,14 @@
         <source>Gear</source>
         <translation>Gear</translation>
     </message>
+    <message>
+        <source>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</source>
+        <translation>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</translation>
+    </message>
+    <message>
+        <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
+        <translation>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4404,6 +4412,26 @@
         <translation>Rounding of the tips</translation>
     </message>
     <message>
+        <source>Module</source>
+        <translation>Module</translation>
+    </message>
+    <message>
+        <source>Teeth</source>
+        <translation>Teeth</translation>
+    </message>
+    <message>
+        <source>Bore diameter</source>
+        <translation>Bore diameter</translation>
+    </message>
+    <message>
+        <source>Height of the hub</source>
+        <translation>Height of the hub</translation>
+    </message>
+    <message>
+        <source>Hub diameter</source>
+        <translation>Hub diameter</translation>
+    </message>
+    <message>
         <source>Dice thrown for %1</source>
         <translation>Dice thrown for %1</translation>
     </message>
@@ -5704,6 +5732,10 @@
         <translation>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</translation>
     </message>
     <message>
+        <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
+        <translation>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</translation>
+    </message>
+    <message>
         <source>“%1” is a whole number from %2 to %3 here.</source>
         <translation>“%1” is a whole number from %2 to %3 here.</translation>
     </message>
@@ -6415,6 +6447,10 @@
     <message>
         <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
         <translation>Ornament star with %1 points, %2 mm across, height %3 mm</translation>
+    </message>
+    <message>
+        <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
+        <translation>Gear with %1 teeth, module %2, pitch circle %3 mm</translation>
     </message>
 </context>
 <context>

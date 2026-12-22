@@ -13,7 +13,12 @@ QtObject {
           tip: qsTr("A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat."),
           hint: qsTr("Try the tiles, the sliders or “Surprise me” in the panel."),
           synonyms: { de: ["stern", "zierstern", "weihnachtsstern", "weihnachten", "zacken", "deko", "christbaum", "generator"],
-                      en: ["star", "ornament star", "christmas star", "christmas", "points", "decoration", "tree", "generator"] } }
+                      en: ["star", "ornament star", "christmas star", "christmas", "points", "decoration", "tree", "generator"] } },
+        { type: "gear", name: qsTr("Gear"), icon: "gear",
+          tip: qsTr("A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub."),
+          hint: qsTr("Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is."),
+          synonyms: { de: ["zahnrad", "ritzel", "getriebe", "evolvente", "modul", "zähne", "stirnrad", "generator"],
+                      en: ["gear", "cog", "cogwheel", "pinion", "transmission", "involute", "module", "teeth", "generator"] } }
     ]
 
     function find(type) {

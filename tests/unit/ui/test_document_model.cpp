@@ -1398,3 +1398,35 @@ TEST_CASE("surprise me is one step in the history and undo brings the old values
     CHECK(valuesOf(*f.model) == before);
     CHECK(f.model->nextUndo()["key"].toString() == "addFeature");
 }
+
+TEST_CASE("a tile of the gallery is one step in the history", "[ui][document-model][generator]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("gear", false) == 1);
+    f.model->waitForCalculation();
+    const auto before = valuesOf(*f.model);
+    CHECK_FALSE(f.model->canScale()); // a larger gear would no longer fit the others
+    CHECK_FALSE(f.model->applyGeneratorVariant(1, 6));
+    REQUIRE(f.model->applyGeneratorVariant(1, 1));
+    f.model->waitForCalculation();
+    CHECK(valuesOf(*f.model).at("teeth") == 12.0);
+    CHECK(valuesOf(*f.model).at("module") == 2.0);
+    CHECK(f.step(1)["state"].toString() == "ok");
+    CHECK(f.model->nextUndo()["key"].toString() == "generatorVariant");
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(valuesOf(*f.model) == before);
+}
+
+TEST_CASE("a value out of the limits of a generator goes back to the largest with one click",
+          "[ui][document-model][generator]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("gear", false) == 1);
+    f.model->waitForCalculation();
+    REQUIRE(f.model->setStepValue(1, "bore", "60"));
+    f.model->waitForCalculation();
+    CHECK(f.step(1)["state"].toString() != "ok");
+    REQUIRE(f.model->useMaximum(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1)["state"].toString() == "ok");
+    CHECK(valuesOf(*f.model).at("bore") == Approx(15.5)); // the foot of the teeth less 1 mm
+}

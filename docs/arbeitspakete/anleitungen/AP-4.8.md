@@ -1,6 +1,6 @@
 # AP-4.8 Generatoren („Zauberformen“)
 
-**Größe:** L · **Phasendatei:** AP-4.8 · **Stand 2026-12-22:** Teile a und b gebaut, c–i offen
+**Größe:** L · **Phasendatei:** AP-4.8 · **Stand 2026-12-22:** Teile a–c gebaut, d–i offen
 
 ## Ziel
 Ein Generator ist ein parametrisches Feature mit Konfigurator-Panel und Live-Vorschau-Galerie, das in Sekunden etwas Schönes und Druckbares macht:
@@ -38,7 +38,7 @@ Ein Teil-PR je Generator nach dem gemeinsamen Gerüst; AP-4.8 beginnt erst, wenn
 4. Würfeln wählt nur innerhalb der Grenzen und ist ein Command (Undo bringt die alten Werte zurück).
 5. Print-in-Place (Kette): Abstand zwischen Gliedern ≥ Spiel des Profils (Standard 0,2 mm); der Druckcheck-Fund „Kante-an-Kante“ ist hier erlaubt.
 
-## Stand nach a und b (2026-12-22)
+## Stand nach a–c (2026-12-22)
 **Einen Generator hinzufügen:** Klasse von `core::GeneratorType` (`src/core/include/fission/core/generator.h`) in `src/features/src/`, in `builtin.cpp`
 anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: damit steht er in der Palette „Deko“ und in der Befehlssuche); Namen der Werte in
 `valueLabel` und Symbol in `recipeIcon` (`Main.qml`); Satz in `RecipeSentences.qml`; Farbe in `shape_previews.cpp`; Test
@@ -51,6 +51,8 @@ anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: d
    sonst nicht mehr passen. Der Property-Test (`RandomRange::full`) nutzt den ganzen Bereich.
 8. **Stern:** eigener Typ `starGenerator`, in der Oberfläche „Zierstern“, damit er neben der Grundform „Stern“ erkennbar ist. Der Außen-Ø wird über die gerundeten
    Spitzen genau eingehalten. Grate schärfer als ein rechter Winkel und Kerben ohne Fleisch sind durch die Grenzen ausgeschlossen.
+9. **Zahnrad:** Typ `gear`. Das Spiel gilt je Zahnpaar, jedes Rad gibt die Hälfte. Zahnfuß ist die Bahn der Zahnstangen-Ecke (echter Unterschnitt bei wenigen
+   Zähnen). Die Nabe begrenzt die Bohrung (0,8 mm Wand). Zahnspitzen schmaler als 0,45 mm werden gekürzt (vor allem bei Modul 0,5). Das Rad passt auf ein 250-mm-Bett: bei Modul 3 höchstens 81 Zähne.
 
 ## Haltepunkte
 1. **Generator = ein Feature-Typ je Generator** (Empfehlung), mit Grenzen je Wert (min/max) im Typ; Galerie zeigt 6 Varianten (Seed/Werte variiert).

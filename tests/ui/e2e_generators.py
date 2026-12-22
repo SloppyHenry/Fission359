@@ -82,4 +82,21 @@ with tempfile.TemporaryDirectory() as data:
     check(all(slid[name] == thrown[name] for name in ("outerDiameter", "height", "tapered", "x", "y")),
           "undo did not bring the values back: %s, before %s" % (slid, thrown))
 
+    # The gear through the command search, with a hub; its palette group; the words of both.
+    run(data, "window-generator-gear.png",
+        "search:zahnrad,generator.gear;search:cogwheel,generator.gear;search:zierstern,generator.starGenerator;"
+        "search:stern,shape.star;search:überrasch mich,menu.surprise;"
+        "runcommand:generator.gear;recipe:box,gear;clickitem:generatorVariant_2;wait:1500;save:%s" % model,
+        language="de", size="1280x1100")
+    gear = step_of(model, "gear")
+    check(float(gear["teeth"]) == 24 and float(gear["module"]) == 1.5 and float(gear["hubHeight"]) == 6,
+          "the tile gave %s" % gear)
+    run(data, "window-generator-flyout.png", "flyout:decorate", model, language="de")
+    # A value out of its limits: help in plain words, with the largest that works.
+    run(data, "window-generator-help.png",
+        "step:1;focus:bore;key:Ctrl+A;typetext:60;clickitem:problemBadge;wait:800", model, language="de")
+    run(data, "window-generator-helped.png",
+        "step:1;focus:bore;key:Ctrl+A;typetext:60;clickitem:problemBadge;clickitem:problemAction_useMaximum;"
+        "near:bore,14.4", model, language="de")
+
 print("OK")

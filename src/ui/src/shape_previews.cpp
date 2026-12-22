@@ -40,6 +40,7 @@ QColor colorOf(const QString& type) {
         {QStringLiteral("star"), {242, 183, 56}},
         {QStringLiteral("text"), {214, 66, 56}},
         {QStringLiteral("starGenerator"), {242, 183, 56}},
+        {QStringLiteral("gear"), {150, 156, 166}},
     };
     const auto found = colors.find(type.left(type.indexOf(QLatin1Char('@'))));
     return found != colors.end() ? found->second : QColor(150, 156, 166);
