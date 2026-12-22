@@ -293,6 +293,8 @@ NamedSolid makeNamedPrimitive(const PrimitiveSpec& spec, Point3d base, const Fon
                     return makeProfileBody(shape, base);
                 } else if constexpr (std::is_same_v<Shape, VesselSpec>) {
                     return makeVessel(shape, base);
+                } else if constexpr (std::is_same_v<Shape, TurnedSpec>) {
+                    return makeTurnedBody(shape, base);
                 } else {
                     return makeStar(shape, base);
                 }

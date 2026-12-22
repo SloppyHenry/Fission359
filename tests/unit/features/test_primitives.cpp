@@ -109,17 +109,18 @@ std::uint32_t faceOf(const FeatureOutput& output, const std::string& role) {
 
 TEST_CASE("the built-in feature types are registered", "[features]") {
     Setup setup;
-    CHECK(
-        setup.registry.ids() ==
-        std::vector<std::string>{
-            "box",         "boxWithLid",  "chamfer",       "combine",     "cone",       "cylinder",
-            "deform",      "draft",       "extrude",       "fillet",      "fit",        "gear",
-            "heightmap",   "helperAxis",  "helperPlane",   "helperPoint", "hemisphere", "hole",
-            "import",      "importMesh",  "kaleidoscope",  "knurl",       "loft",       "mirror",
-            "offsetFaces", "pattern",     "perforate",     "place",       "prism",      "pushFace",
-            "pyramid",     "removeFaces", "revolve",       "shell",       "sketch",     "sphere",
-            "split",       "star",        "starGenerator", "stretch",     "sweep",      "text",
-            "thread",      "tiltFace",    "torus",         "tube",        "vase",       "wedge"});
+    CHECK(setup.registry.ids() ==
+          std::vector<std::string>{
+              "bauble",      "box",          "boxWithLid",  "chamfer",   "combine",
+              "cone",        "cylinder",     "deform",      "draft",     "extrude",
+              "fillet",      "fit",          "gear",        "heightmap", "helperAxis",
+              "helperPlane", "helperPoint",  "hemisphere",  "hole",      "import",
+              "importMesh",  "kaleidoscope", "knurl",       "loft",      "mirror",
+              "offsetFaces", "pattern",      "perforate",   "place",     "prism",
+              "pushFace",    "pyramid",      "removeFaces", "revolve",   "shell",
+              "sketch",      "sphere",       "split",       "star",      "starGenerator",
+              "stretch",     "sweep",        "text",        "thread",    "tiltFace",
+              "torus",       "tube",         "vase",        "wedge"});
 }
 
 TEST_CASE("box: size, place, faces and their names", "[features]") {

@@ -122,8 +122,10 @@ with tempfile.TemporaryDirectory() as data:
 
     vase = alone("vase", "window-generator-vase.png", "clickitem:generatorVariant_2;expectundo:generatorVariant;")
     check(vase["corners"] == 12 and vase["twist"] == 45, "the tile gave %s" % vase)
+    bauble = alone("bauble", "window-generator-bauble.png", "clickitem:generatorVariant_2;", bodies=2)
+    check(bauble["rings"] == 3, "the tile gave %s" % bauble)
     run(data, "window-generator-words.png",
         "search:schiebedeckel,generator.boxWithLid;search:blumenvase,generator.vase;"
-        "", language="de")
+        "search:christbaumkugel,generator.bauble", language="de")
 
 print("OK")

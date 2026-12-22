@@ -3388,6 +3388,8 @@ Window {
         case "corners": return qsTr("Corners (0 = round)")
         case "fluting": return qsTr("Fluting (%)")
         case "hollow": return qsTr("Hollow")
+        case "rings": return qsTr("Rings")
+        case "holeDiameter": return qsTr("Hole for the thread")
         case "hubHeight": return qsTr("Height of the hub")
         case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
@@ -3604,6 +3606,7 @@ Window {
         case "gear": return "gear"
         case "boxWithLid": return "boxlid"
         case "vase": return "vase"
+        case "bauble": return "bauble"
         case "perforate":
         case "knurl":
         case "heightmap": return "sparkle"

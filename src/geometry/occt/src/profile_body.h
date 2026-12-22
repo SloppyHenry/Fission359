@@ -25,5 +25,6 @@ NamedSolid closedBody(FaceRoles roles, const char* what);
 
 NamedSolid makeProfileBody(const ProfileSpec& spec, const Point3d& base);
 NamedSolid makeVessel(const VesselSpec& spec, const Point3d& base);
+NamedSolid makeTurnedBody(const TurnedSpec& spec, const Point3d& base);
 
 } // namespace fission::geo::occt

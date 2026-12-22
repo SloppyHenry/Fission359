@@ -61,6 +61,7 @@ anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: d
    vorn offen, dort eckige Ecken.
 12. **Vase:** Typ `vase`, vier Breiten (Fuß, Bauch bei 40 %, Hals bei 78 %, Rand der Höhe) mit weichem Verlauf ohne Überschwingen. Eine Breite darf sich nur so weit von der
    vorigen entfernen, dass keine flachen Dächer entstehen; Drehung höchstens so, dass Kanten 45° neigen. „Hohl“ aus = voller Körper für den Vasenmodus des Slicers.
+13. **Christbaumkugel:** Typ `bauble`, immer zwei Hälften mit der offenen Seite nach unten; Steckrand 2 mm hoch, halbe Wandstärke, Spiel „einrasten“.
 
 ## Haltepunkte
 1. **Generator = ein Feature-Typ je Generator** (Empfehlung), mit Grenzen je Wert (min/max) im Typ; Galerie zeigt 6 Varianten (Seed/Werte variiert).

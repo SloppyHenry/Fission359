@@ -28,7 +28,12 @@ QtObject {
           tip: qsTr("A vase with a smooth profile: choose the widths, make it round or angular, and twist it."),
           hint: qsTr("Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer."),
           synonyms: { de: ["vase", "gefäß", "blumenvase", "topf", "becher", "vasenmodus", "blumen", "generator"],
-                      en: ["vase", "vessel", "pot", "cup", "flowers", "vase mode", "spiral", "generator"] } }
+                      en: ["vase", "vessel", "pot", "cup", "flowers", "vase mode", "spiral", "generator"] } },
+        { type: "bauble", name: qsTr("Bauble"), icon: "bauble",
+          tip: qsTr("A hollow ball for the tree in two halves that are plugged together, with a hole for the thread."),
+          hint: qsTr("Print both halves as they lie, then plug or glue them together."),
+          synonyms: { de: ["christbaumkugel", "weihnachtskugel", "kugel", "baumschmuck", "weihnachten", "christbaumschmuck", "generator"],
+                      en: ["bauble", "christmas ball", "ornament", "ball", "tree", "christmas", "generator"] } }
     ]
 
     function find(type) {

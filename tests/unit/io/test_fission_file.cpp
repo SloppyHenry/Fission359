@@ -415,8 +415,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate and knurl (AP-4.7), deform (AP-4.3),
-    // starGenerator, gear, boxWithLid, vase (AP-4.8)
-    const std::size_t newer = 21;
+    // starGenerator, gear, boxWithLid, vase, bauble (AP-4.8)
+    const std::size_t newer = 22;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -605,7 +605,8 @@ TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixt
     for (const auto& [type, name, value] : {std::tuple{"starGenerator", "points", "6"},
                                             {"gear", "teeth", "24"},
                                             {"boxWithLid", "sliding", "1"},
-                                            {"vase", "corners", "6"}}) {
+                                            {"vase", "corners", "6"},
+                                            {"bauble", "rings", "2"}}) {
         const fs::path target = fixtureFolder("v11") / (std::string(type) + ".fission");
         if (fs::exists(target)) {
             continue;
@@ -626,7 +627,8 @@ TEST_CASE("the version 11 fixture files with generators still open", "[fission-f
     for (const auto& [type, across, height] : {std::tuple{"starGenerator", 70.0, 6.0},
                                                {"gear", 26.0, 6.0},
                                                {"boxWithLid", 50.0, 35.0},
-                                               {"vase", 80.0 * std::sqrt(0.75), 120.0}}) {
+                                               {"vase", 80.0 * std::sqrt(0.75), 120.0},
+                                               {"bauble", 60.0, 30.0 + 1.0 + 3.0 + 1.8}}) {
         CAPTURE(type);
         OpenResult opened = open(fixtureFolder("v11") / (std::string(type) + ".fission"));
         REQUIRE(opened.document);

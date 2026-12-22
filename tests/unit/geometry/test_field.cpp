@@ -121,6 +121,7 @@ TEST_CASE("field: the formula of every shape is the body of the exact kernel",
     CHECK(primitiveField(TextSpec{}, base) == nullptr);
     CHECK(primitiveField(ProfileSpec{}, base) == nullptr);
     CHECK(primitiveField(VesselSpec{}, base) == nullptr);
+    CHECK(primitiveField(TurnedSpec{}, base) == nullptr);
 }
 
 TEST_CASE("field: a field never changes faster than the way gone", "[geometry][field]") {

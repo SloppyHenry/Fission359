@@ -171,8 +171,15 @@ struct VesselSpec {
     std::vector<Level> inside;    ///< from the floor up to the top; empty = whole
 };
 
+/// An outline turned about the vertical axis (AP-4.8, bauble). In `outline` x is the distance from
+/// the axis and y the height; it is closed, and pieces that lie on the axis make no face.
+/// Faces: the name of every other piece.
+struct TurnedSpec {
+    std::vector<ProfileEdge> outline;
+};
+
 using PrimitiveSpec =
     std::variant<SphereSpec, HemisphereSpec, ConeSpec, TorusSpec, TubeSpec, PrismSpec, PyramidSpec,
-                 WedgeSpec, StarSpec, TextSpec, ProfileSpec, VesselSpec>;
+                 WedgeSpec, StarSpec, TextSpec, ProfileSpec, VesselSpec, TurnedSpec>;
 
 } // namespace fission::geo

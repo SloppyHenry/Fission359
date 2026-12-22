@@ -78,6 +78,9 @@ QtObject {
                                     : qsTr("Round vase, height %1 mm, %2 mm wide").arg(len(v[0])).arg(len(v[1]))
             return v[3] >= 0.5 ? shape : qsTr("%1, for the vase mode").arg(shape)
         }
+        if (step.type === "bauble" && v.length === 2) {
+            return qsTr("Bauble %1 mm across, wall %2 mm, in two halves").arg(len(v[0])).arg(len(v[1]))
+        }
         if (step.type === "text" && v.length === 2) {
             const style = step.texts.style
             return style !== undefined && style !== "regular"

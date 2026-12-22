@@ -1979,6 +1979,18 @@
         <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
     </message>
     <message>
+        <source>Bauble</source>
+        <translation>Christbaumkugel</translation>
+    </message>
+    <message>
+        <source>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</source>
+        <translation>Eine hohle Kugel für den Baum in zwei Hälften zum Zusammenstecken, mit einem Loch für den Faden.</translation>
+    </message>
+    <message>
+        <source>Print both halves as they lie, then plug or glue them together.</source>
+        <translation>Druck beide Hälften so, wie sie liegen, und steck oder kleb sie dann zusammen.</translation>
+    </message>
+    <message>
         <source>Snowflake</source>
         <translation>Schneeflocke</translation>
     </message>
@@ -4608,6 +4620,14 @@
         <source>Hollow</source>
         <translation>Hohl</translation>
     </message>
+    <message>
+        <source>Rings</source>
+        <translation>Ringe</translation>
+    </message>
+    <message>
+        <source>Hole for the thread</source>
+        <translation>Loch für den Faden</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6764,6 +6784,10 @@
     <message>
         <source>%1, for the vase mode</source>
         <translation>%1, für den Vasenmodus</translation>
+    </message>
+    <message>
+        <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
+        <translation>Christbaumkugel %1 mm, Wand %2 mm, in zwei Hälften</translation>
     </message>
 </context>
 <context>

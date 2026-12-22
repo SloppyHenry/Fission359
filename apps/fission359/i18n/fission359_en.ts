@@ -1979,6 +1979,18 @@
         <translation>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</translation>
     </message>
     <message>
+        <source>Bauble</source>
+        <translation>Bauble</translation>
+    </message>
+    <message>
+        <source>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</source>
+        <translation>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</translation>
+    </message>
+    <message>
+        <source>Print both halves as they lie, then plug or glue them together.</source>
+        <translation>Print both halves as they lie, then plug or glue them together.</translation>
+    </message>
+    <message>
         <source>Snowflake</source>
         <translation>Snowflake</translation>
     </message>
@@ -4608,6 +4620,14 @@
         <source>Hollow</source>
         <translation>Hollow</translation>
     </message>
+    <message>
+        <source>Rings</source>
+        <translation>Rings</translation>
+    </message>
+    <message>
+        <source>Hole for the thread</source>
+        <translation>Hole for the thread</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6764,6 +6784,10 @@
     <message>
         <source>%1, for the vase mode</source>
         <translation>%1, for the vase mode</translation>
+    </message>
+    <message>
+        <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
+        <translation>Bauble %1 mm across, wall %2 mm, in two halves</translation>
     </message>
 </context>
 <context>

@@ -241,6 +241,10 @@ FieldPtr shapeField(const VesselSpec& /*spec*/, const Point3d& /*base*/) {
     return nullptr;
 }
 
+FieldPtr shapeField(const TurnedSpec& /*spec*/, const Point3d& /*base*/) {
+    return nullptr;
+}
+
 // --- changing and combining ----------------------------------------------------------------------
 
 class MovedField final : public Field {
