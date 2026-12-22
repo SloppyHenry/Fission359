@@ -90,6 +90,12 @@ Float {
     onOnlyChosenChanged: refreshEstimate()
     onChosenIdsChanged: refreshEstimate()
 
+    // A value changed while the page is open: the shape, and with it the file, is another one.
+    Connections {
+        target: DocumentModel
+        function onElementsChanged() { root.refreshEstimate() }
+    }
+
     width: 340
     height: content.implicitHeight + 32
     Accessible.name: qsTr("Export")

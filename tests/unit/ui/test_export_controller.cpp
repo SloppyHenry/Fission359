@@ -184,6 +184,35 @@ TEST_CASE("estimate: triangles grow with quality, STL size is exact, same values
     CHECK(session.exporter.estimatedBytes() < 0);
 }
 
+TEST_CASE("estimate: a body with another shape is counted again", "[export][export-ui]") {
+    application();
+    Session session;
+    const auto run = [&] {
+        session.exporter.estimate(QStringLiteral("stl"), QStringLiteral("normal"), 0.01, 5.0, {});
+        QElapsedTimer clock;
+        clock.start();
+        while (session.exporter.estimating() && clock.elapsed() < 20000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        return session.exporter.estimatedTriangles();
+    };
+    REQUIRE(session.model.addShape(QStringLiteral("cylinder"), false) == 1);
+    session.model.setStepValue(1, QStringLiteral("radius"), QStringLiteral("2"));
+    session.model.waitForCalculation();
+    const double small = run();
+    CHECK(small > 0);
+    // Same bodies, same settings: nothing to count again.
+    session.exporter.estimate(QStringLiteral("stl"), QStringLiteral("normal"), 0.01, 5.0, {});
+    CHECK_FALSE(session.exporter.estimating());
+
+    // The same body, but larger: a round shape needs more triangles.
+    session.model.setStepValue(1, QStringLiteral("radius"), QStringLiteral("60"));
+    session.model.waitForCalculation();
+    const double large = run();
+    CHECK(large > small);
+    CHECK(session.exporter.estimatedBytes() == 84.0 + 50.0 * large);
+}
+
 TEST_CASE("a colour change at a height goes into the 3MF", "[export][ui][colour]") {
     application();
     Session session;

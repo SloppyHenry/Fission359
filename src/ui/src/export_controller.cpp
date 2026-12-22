@@ -96,13 +96,25 @@ void ExportController::estimate(const QString& format, const QString& quality, d
     for (const DocumentModel::ExportBody& body : bodies) {
         key += QLatin1Char('|') + QString::fromStdString(body.id.value);
     }
-    if (key == m_estimateKey && !m_estimating) {
+    // The same body can have another shape by now: the shapes themselves are compared too.
+    std::vector<std::pair<geo::Solid, geo::MeshBody>> shapes;
+    shapes.reserve(bodies.size());
+    for (const DocumentModel::ExportBody& body : bodies) {
+        shapes.emplace_back(body.solid, body.mesh);
+    }
+    const bool sameShapes = std::equal(shapes.begin(), shapes.end(), m_estimatedShapes.begin(),
+                                       m_estimatedShapes.end(), [](const auto& a, const auto& b) {
+                                           return a.first.data() == b.first.data() &&
+                                                  a.second.data() == b.second.data();
+                                       });
+    if (key == m_estimateKey && sameShapes && !m_estimating) {
         return;
     }
     const int run = m_estimateRun->fetch_add(1) + 1; // a newer call stops the older one
     if (bodies.empty() ||
         std::any_of(bodies.begin(), bodies.end(), [](const auto& body) { return body.stale; })) {
         m_estimateKey.clear();
+        m_estimatedShapes.clear();
         setEstimate(-1.0, -1.0, false);
         if (m_estimating) {
             m_estimating = false;
@@ -114,8 +126,8 @@ void ExportController::estimate(const QString& format, const QString& quality, d
         m_estimating = true;
         emit estimatingChanged();
     }
-    m_estimatePool.start([this, bodies = std::move(bodies), params, format, key, run,
-                          counter = m_estimateRun, kernel = m_kernel] {
+    m_estimatePool.start([this, bodies = std::move(bodies), shapes = std::move(shapes), params,
+                          format, key, run, counter = m_estimateRun, kernel = m_kernel] {
         std::uint64_t triangles = 0;
         for (const DocumentModel::ExportBody& body : bodies) {
             if (counter->load() != run) {
@@ -145,11 +157,12 @@ void ExportController::estimate(const QString& format, const QString& quality, d
                                         : io::estimate3mfSize(triangles);
         QMetaObject::invokeMethod(
             this,
-            [this, run, key, triangles, bytes, exact] {
+            [this, run, key, shapes, triangles, bytes, exact] {
                 if (m_estimateRun->load() != run) {
                     return;
                 }
                 m_estimateKey = key;
+                m_estimatedShapes = shapes;
                 m_estimating = false;
                 emit estimatingChanged();
                 setEstimate(static_cast<double>(triangles), static_cast<double>(bytes), exact);
