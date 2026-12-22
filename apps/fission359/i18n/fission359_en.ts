@@ -1123,6 +1123,18 @@
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versions…</translation>
+    </message>
+    <message>
+        <source>Shows the earlier states of this project that saving has kept, with a picture and the time.</source>
+        <translation>Shows the earlier states of this project that saving has kept, with a picture and the time.</translation>
+    </message>
+    <message>
+        <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
+        <translation>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3639,6 +3651,14 @@
         <source>Show the right column (%1)</source>
         <translation>Show the right column (%1)</translation>
     </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versions…</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored</source>
+        <translation>Version from %1 restored</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4634,6 +4654,14 @@
     <message>
         <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
         <translation>An area with a hole cannot be swept yet. Choose an area without a hole.</translation>
+    </message>
+    <message>
+        <source>This version is damaged and cannot be opened. Your project is unchanged.</source>
+        <translation>This version is damaged and cannot be opened. Your project is unchanged.</translation>
+    </message>
+    <message>
+        <source>The versions could not be removed. Is the folder writable and the disk not full?</source>
+        <translation>The versions could not be removed. Is the folder writable and the disk not full?</translation>
     </message>
 </context>
 <context>
@@ -6118,6 +6146,18 @@
         <source>Back to the defaults</source>
         <translation>Back to the defaults</translation>
     </message>
+    <message>
+        <source>Keep versions in the file</source>
+        <translation>Keep versions in the file</translation>
+    </message>
+    <message>
+        <source>Every save keeps the state before it. You find them under File ▸ Versions…</source>
+        <translation>Every save keeps the state before it. You find them under File ▸ Versions…</translation>
+    </message>
+    <message>
+        <source>The next save of a project removes its earlier versions from the file.</source>
+        <translation>The next save of a project removes its earlier versions from the file.</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -7076,6 +7116,102 @@
     <message>
         <source>That is not a number or formula.</source>
         <translation>That is not a number or formula.</translation>
+    </message>
+</context>
+<context>
+    <name>VersionsCard</name>
+    <message>
+        <source>an unknown time</source>
+        <translation>an unknown time</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versions</translation>
+    </message>
+    <message>
+        <source>Save the project first. From then on every save keeps the state before it.</source>
+        <translation>Save the project first. From then on every save keeps the state before it.</translation>
+    </message>
+    <message>
+        <source>No earlier versions yet. Every save with changes keeps the state before it.</source>
+        <translation>No earlier versions yet. Every save with changes keeps the state before it.</translation>
+    </message>
+    <message>
+        <source>Every save with changes keeps the state before it: up to 50 versions or 20 MB, then the oldest go.</source>
+        <translation>Every save with changes keeps the state before it: up to 50 versions or 20 MB, then the oldest go.</translation>
+    </message>
+    <message>
+        <source>Keeping versions is switched off in the settings. The next save removes the versions from the file.</source>
+        <translation>Keeping versions is switched off in the settings. The next save removes the versions from the file.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n version(s) are damaged and cannot be restored. The project itself is fine.</source>
+        <translation>
+            <numerusform>%n version is damaged and cannot be restored. The project itself is fine.</numerusform>
+            <numerusform>%n versions are damaged and cannot be restored. The project itself is fine.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Version from %1</source>
+        <translation>Version from %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n step(s)</source>
+        <translation>
+            <numerusform>%n step</numerusform>
+            <numerusform>%n steps</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies)</source>
+        <translation>
+            <numerusform>%n body</numerusform>
+            <numerusform>%n bodies</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restore</translation>
+    </message>
+    <message>
+        <source>Restore the version from %1</source>
+        <translation>Restore the version from %1</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored. Undo brings your last state back.</source>
+        <translation>Version from %1 restored. Undo brings your last state back.</translation>
+    </message>
+    <message>
+        <source>Open as copy</source>
+        <translation>Open as copy</translation>
+    </message>
+    <message>
+        <source>Open the version from %1 as a copy</source>
+        <translation>Open the version from %1 as a copy</translation>
+    </message>
+    <message>
+        <source>Remove all versions from the file? This cannot be undone. The project stays as it is.</source>
+        <translation>Remove all versions from the file? This cannot be undone. The project stays as it is.</translation>
+    </message>
+    <message>
+        <source>Remove all</source>
+        <translation>Remove all</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>Keep them</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Save…</translation>
+    </message>
+    <message>
+        <source>Remove all versions…</source>
+        <translation>Remove all versions…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>

@@ -117,6 +117,7 @@ Window {
             { separator: true },
             { id: "save", text: qsTr("Save"), shortcut: primaryKey + "S", nativeShortcut: "Ctrl+S", enabled: Files.modified || Files.fileName === "" },
             { id: "saveas", text: qsTr("Save as…"), shortcut: isMac ? "⇧⌘S" : qsTr("Ctrl+Shift+S"), nativeShortcut: "Ctrl+Shift+S" },
+            { id: "versions", text: qsTr("Versions…"), checked: root.versionsOpen },
             { separator: true },
             { id: "import", text: qsTr("Import…") },
             { id: "export", text: qsTr("Export…"), shortcut: primaryKey + "E", nativeShortcut: "Ctrl+E" },
@@ -363,6 +364,7 @@ Window {
     readonly property bool redoAvailable: DocumentModel.canRedo && !textHasHistory
     property bool historyOpen: false
     property bool exportOpen: false
+    property bool versionsOpen: false
     property bool measuresOpen: false      // the named measures under the recipe (⌘M)
     property bool settingsOpen: false
     property bool startOpen: AppOptions.startPage
@@ -616,7 +618,8 @@ Window {
             break
         case "saveas": shell.askSaveAs(); break
         case "import": shell.askImport(); break
-        case "export": exportOpen = !exportOpen; break
+        case "export": exportOpen = !exportOpen; versionsOpen = false; break
+        case "versions": versionsOpen = !versionsOpen; exportOpen = false; break
         case "measures":
             if (root.leftWidth <= 0) {
                 root.focusMode = false
@@ -2020,6 +2023,21 @@ Window {
         }
     }
 
+    VersionsCard {
+        id: versionsCard
+
+        visible: root.versionsOpen
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        maxHeight: statusBar.y - y - 10
+        z: 19
+        onCloseRequested: root.versionsOpen = false
+        onHintRequested: text => root.showHint(text)
+        onSaveRequested: root.run("save")
+    }
+
     ExportCard {
         id: exportCard
 
@@ -2941,6 +2959,7 @@ Window {
                 ? qsTr("%1 changed to %2").arg(valueLabel(step.field)).arg(step.value)
                 : qsTr("%1 changed").arg(valueLabel(step.field))
         case "setText": return qsTr("Text of %1 changed").arg(body)
+        case "restoreVersion": return qsTr("Version from %1 restored").arg(versionsCard.timeText(new Date(step.saved)))
         case "cutTargets": return qsTr("What %1 cuts out changed").arg(body)
         case "holeBody": return qsTr("%1 made a hole").arg(body)
         case "moveBody": return qsTr("%1 moved").arg(body)
