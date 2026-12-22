@@ -349,6 +349,8 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Fit | Passung | Fit | Wie zwei Teile zusammensitzen: locker, Steckpassung, Presspassung, Drehpassung (AP-3.3) |
 | Emboss / Deboss | Prägen / Gravieren | Emboss / Engrave | Erhaben / vertieft |
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
+| Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
+| Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |
 | – | Motiv | Motif | 2D-Bild zum Prägen, Gravieren oder Durchbrechen |
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |
