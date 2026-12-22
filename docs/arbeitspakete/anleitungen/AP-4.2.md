@@ -18,7 +18,7 @@ oder OpenVDB, Entscheidung im Spike), §8.
 | Teil | Inhalt | Größe |
 |---|---|---|
 | **S0** | Spike und ADR (kein Produktionscode): Messung A gegen B, Bericht `docs/spikes/weich-verschmelzen.md` | M |
-| **a1** | `geo::Field` aus Grundformen (analytisch) + smoothUnion/Subtract/Intersect, Offset, Netz-Extraktion (Manifold `LevelSet`); Golden gegen analytische Werte | M |
+| **a1** | `geo::Field` aus Grundformen (analytisch) + smoothUnion/Subtract/Intersect, Offset, eigene Netz-Extraktion (ADR-0016); Golden gegen analytische Werte | M |
 | **a2** | Feld aus Netz (BVH + Winding Number), Auflösungsformel, parallel und abbrechbar | L |
 | **b** | Feature `smoothCombine`, Vorschau grob / Ergebnis fein, Regler, Regel 10, Rezeptsatz | M |
 | **c** | Qualität: Property-Test (50 Zufallskombinationen wasserdicht), Zeit-Test Ablauf C, Druckcheck-Anbindung | S |
@@ -27,7 +27,8 @@ oder OpenVDB, Entscheidung im Spike), §8.
 1. **Entscheidung des Maintainers entfällt** (autonomer Ausbau): Die Orchestrierung entscheidet nach dem Spike per ADR. Vorab-Empfehlung **A (eigener BVH + Winding Number, analytische Felder
    für Grundformen)**; B (OpenVDB) nur, wenn A das Zeitbudget (Ablauf C < 2 s, Release, M1) trotz Parallelisierung verfehlt **und** die Paketgröße des Browsers (ADR-0014) es zulässt;
    die Browser-Version muss A auf jeden Fall tragen (kein TBB-Zwang).
-2. **Auflösung:** Zellgröße `h = max(Größe/256, min(Weichheit/3, Düse/2))`, Vorschau mit `4·h`, der Regler „Feinheit“ multipliziert `h` (0,5–2). Gitter nur im Hüllquader plus `2·Weichheit`.
+2. **Auflösung:** Zellgröße `h = max(Größe/256, min(Weichheit/3, Düse/2))`, Vorschau mit `4·h`, der Regler „Feinheit“ multipliziert `h` (0,5–2). Gitter nur im Hüllquader plus `2·Weichheit`
+   (gebaut: Hüllquader einschließlich Übergang plus 1,5 Zellen, siehe ADR-0016).
 3. **Glättung:** polynomielle Glättung (quadratisch) mit Radius = Weichheit in mm; Weichheit 0 ist erlaubt und wirkt wie der harte Boolean.
 4. Vorschau-Rückmeldung ist Pflicht (Regel 9): während des Ziehens grobe Vorschau mit Aufschrift „Vorschau“, fein im Hintergrund, ein neuer Zug bricht den alten ab.
 5. Ergebnis ist `MeshBody` (AP-4.1), Badge „frei geformt“; Namen der Eingänge gehen verloren (Bereiche nur nach Herkunft).
@@ -35,8 +36,8 @@ oder OpenVDB, Entscheidung im Spike), §8.
 ## Spike (zuerst, eigener PR, kein Produktionscode)
 Ziel: belastbare Entscheidung per ADR. Vergleich zweier Wege, Signierte Distanzfelder (SDF) aus Netzen zu berechnen:
 - **A: eigener BVH + Generalized Winding Number** (Vorzeichen innen/außen robust auch bei leicht kaputten Netzen) + Abtastung auf Gitter, Netz über
-  Manifold `LevelSet` (oder Dual Contouring).
-- **B: OpenVDB** (MPL-2.0; Lizenz GPL-3-kompatibel, aber großes Paket mit TBB/Boost-Abhängigkeiten – Paketgröße und Bauzeit messen).
+  Manifold `LevelSet` (oder Dual Contouring). Ergebnis: `LevelSet` ist zu langsam, gebaut ist eine eigene Extraktion (ADR-0016).
+- **B: OpenVDB** (Apache-2.0 seit Version 12; Lizenz GPL-3-kompatibel, aber großes Paket mit TBB/Boost-Abhängigkeiten – Paketgröße und Bauzeit messen).
 Messen (Kugel + Stern Ablauf C, Figur aus 6 Teilen, 1 Mio. Dreiecke Eingang): Zeit je Auflösung, Speicher, Qualität (Abweichung vom analytischen SDF
 bei Grundformen), Robustheit bei kaputtem Netz, Paketgröße. Bericht in `docs/spikes/weich-verschmelzen.md`, ADR mit Empfehlung, **Entscheidung durch den
 Maintainer** abwarten. Analytische SDFs für Grundformen (Kugel, Quader mit Rundung, Zylinder, Torus …) direkt aus den Werten berechnen (exakt und
@@ -46,6 +47,20 @@ schnell) statt aus dem Netz – im Spike zeigen, wie viel das bringt.
 `geo::Field` (implizite Form) in `src/geometry/mesh`: aus Netz (nach Spike), aus Grundform (analytisch), Operationen smoothUnion/Subtract/Intersect
 (polynomielle Glättung mit Radius k in mm), Offset („Aufblasen/Schrumpfen“), Glätten. Zu Netz: Auflösung = min(k/3, Düse/2, Größe/256)… Formel im
 ADR festlegen; Gitter nur im Hüllquader + Rand. Parallel, abbrechbar.
+
+## Stand nach a1 und a2 (2026-12-22)
+- `geo/field.h`: Felder aus Grundformen (Formeln, außer Text) und Netzen, weich vereinen/abziehen/überlappen, Offset, `fieldCell` (Auflösung), `sampleField` und
+  `fieldSurface` (parallel, abbrechbar). `MeshKernel::fromField` macht daraus einen geprüften `MeshBody`.
+- „Glätten“ ist nicht gebaut (weder im Feld noch als Werkzeug).
+
+**Für Teil b zu beachten:**
+- `FieldBody::coarser` heißt: Es wurde gröber gerechnet als gewünscht. Dann einen Hinweis zeigen wie beim Relief.
+- **Löcher an dünnen Stellen (vor der Freigabe zu lösen):** Ist eine Stelle dünner als eine Zelle, kann das Netz dort kleine Löcher haben. Bei Kugel + Stern
+  traf das 4 von 12 Zellgrößen um die Normalqualität (Spitzen des Sterns, siehe Spike-Bericht). Der folgende Vorschlag behebt auch das außerhalb des Übergangs.
+- **Scharfe Kanten** werden auch außerhalb des Übergangs um bis zu eine Zelle gebrochen, das kann sichtbar sein. Vorschlag: nur den Übergangsbereich aus dem
+  Feld nehmen und den Rest aus den Ursprungsnetzen. Dazu das Ergebnis dort, wo nur ein Eingang näher als „Weichheit“ liegt, durch dessen Netz ersetzen und die
+  Naht mit Manifold schließen.
+- Das Netz ist dichter als nötig. Vereinfachen auf 0,002 mm verkleinerte es im Spike auf etwa ein Fünftel.
 
 ## Teil 4.2b – Feature
 `smoothCombine`: Eingänge Körper, Wort `mode`, Werte `softness` (mm), `fineness` (▸ Mehr, Faktor). Vorschau beim Ziehen am Regler mit grober Auflösung

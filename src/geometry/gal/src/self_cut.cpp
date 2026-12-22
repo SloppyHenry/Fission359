@@ -75,7 +75,7 @@ bool cut(const TriangleSoup& soup, std::uint32_t s, std::uint32_t t) {
 } // namespace
 
 bool cutsItself(const TriangleSoup& soup, const TriangleSoup* before, const StopAsked& stop) {
-    const detail::TriangleTree tree(soup);
+    const TriangleTree tree(soup);
     for (std::uint32_t place = 0; place < tree.size(); ++place) {
         if (place % 4096 == 0 && stop && stop()) {
             return false;

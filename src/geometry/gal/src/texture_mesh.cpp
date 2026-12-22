@@ -182,7 +182,7 @@ public:
 private:
     const TriangleSoup& soup_;
     const std::vector<std::uint8_t>& onFace_;
-    detail::TriangleTree tree_;
+    TriangleTree tree_;
 };
 
 } // namespace
