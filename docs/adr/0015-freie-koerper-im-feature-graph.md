@@ -57,3 +57,20 @@ präzise Körper (`geo::Solid`, B-Rep, ADR-0008).
 - Die Schritt-Nummer in der Begründung ausgegrauter Werkzeuge ist der erste Schritt, der einen präzisen Körper mit einem freien
   vereint hat. Kam der Körper aus einer Datei, entfällt der Tipp.
 - „Bereiche“ (Dreiecksgruppen mit Herkunft) sind noch nicht gebaut; das Anzeigenetz hat weiter eine Fläche.
+
+## Umsetzung Teile c1 bis c3 (2026-12-22)
+- Gespeichert wird das **reparierte** Netz, nicht die Datei: ein Projekt rechnet immer mit denselben Dreiecken, auch wenn die
+  Reparatur später besser wird.
+- Reparatur in der GAL ohne Kernel (`healMesh`): fast gleiche Punkte an offenen Rändern verbinden (bis 1/100000 der Größe), doppelte
+  Dreiecke entfernen, Dreiecke nach außen drehen (Hohlräume bleiben Hohlräume), Lücken bis 64 Kanten mit kleinster Fläche schließen.
+  Danach prüft der Netz-Kern. Teile, die ineinander stecken, werden mit ihm zu einer Haut vereinigt; sonst zählte das Volumen doppelt.
+- Abgelehnt wird mit Anzahl: zu große Lücken (`open`) oder Kanten ohne klares Innen und Außen (`tangled`).
+- **Löcher in großen Netzen:** `reconcileCuts` rechnet im UI-Thread und berechnete dabei jeden Schnitt mit. Bei 498.000 Dreiecken stand
+  die Oberfläche beim Ziehen bis zu 390 ms still. Die Umwandlung präziser Körper in Netze war daran mit 3 ms kaum beteiligt; sie zwischenzuspeichern
+  hätte nichts geändert. Jetzt lässt `reconcileCuts` die Schnitte freier Körper am Ende des Rezepts aus und prüft ein Loch gegen den
+  Körper vor seinen Schnitten; eingelesene Netze übernimmt es aus der Neuberechnung (`RecomputeCache::learn`). Danach höchstens 47 ms.
+  Das Ergebnis selbst rechnet weiter der Hintergrund-Thread, bei dieser Größe folgt es dem Ziehen mit Verzögerung.
+- Der Speicher der Neuberechnung ist zusätzlich auf 8 Millionen Dreiecke begrenzt, sonst bliebe jede Zwischenstellung eines Lochs im
+  Speicher. Eingebettete Dateien zählen mit ihrem Inhalt, nicht nur mit dem Namen: Nach einem Rückgängig kann derselbe Name eine andere
+  Datei sein.
+- 3MF liest lib3mf (schon Abhängigkeit des Exports); das Inhaltsverzeichnis des ZIP wird vorher auf Größe geprüft.

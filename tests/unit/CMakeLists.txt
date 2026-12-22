@@ -65,6 +65,7 @@ set(_core_tests
   io/test_dxf_import.cpp
   io/test_trace.cpp
   io/test_mesh_import.cpp
+  io/test_stl_catalogue.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp

@@ -472,6 +472,20 @@ if(_fission_run_window_tests)
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE
       FIXTURES_REQUIRED ${_test}_file)
   endforeach()
+  # AP-4.1c: an STL with flaws comes in repaired, with a card that says so; one that cannot be
+  # repaired changes nothing. A tiny model is made larger with one click on the card.
+  add_test(NAME app_import_mesh_repaired
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-import-mesh.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/18_cube_with_fin.stl,meshTangled;clickitem:notice_cancel;recipe:box;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/13_gear_with_gaps.stl;recipe:box,importMesh;expectundo:importFile")
+  file(WRITE "${CMAKE_BINARY_DIR}/tiny_model.obj"
+    "v 0 0 0\nv 0.8 0 0\nv 0 0.8 0\nv 0 0 0.8\nf 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n")
+  add_test(NAME app_import_mesh_inches
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-import-inches.png" --language de --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_BINARY_DIR}/tiny_model.obj;recipe:box,importMesh;clickitem:notice_inches;expectundo:importUnit;menu:undo;expectundo:importFile")
+  set_tests_properties(app_import_mesh_repaired app_import_mesh_inches PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-2.1b: the command search finds the sketch ("zeichnen", "2D", "outline"), "Sketch" waits for
   # the click on a plane, a click on the ground makes a sketch step that is the active one, "Done"
   # takes an empty sketch away again (one undo step), and Esc does the same.
