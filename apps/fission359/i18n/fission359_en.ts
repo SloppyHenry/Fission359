@@ -1887,6 +1887,18 @@
 <context>
     <name>GeneratorCatalog</name>
     <message>
+        <source>Ornament star</source>
+        <translation>Ornament star</translation>
+    </message>
+    <message>
+        <source>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</source>
+        <translation>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</translation>
+    </message>
+    <message>
+        <source>Try the tiles, the sliders or “Surprise me” in the panel.</source>
+        <translation>Try the tiles, the sliders or “Surprise me” in the panel.</translation>
+    </message>
+    <message>
         <source>Gear</source>
         <translation>Gear</translation>
     </message>
@@ -4376,6 +4388,22 @@
         <translation>Choose a star, a gear or another generator first.</translation>
     </message>
     <message>
+        <source>Outer diameter</source>
+        <translation>Outer diameter</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Inner diameter</translation>
+    </message>
+    <message>
+        <source>Pointed ridges</source>
+        <translation>Pointed ridges</translation>
+    </message>
+    <message>
+        <source>Rounding of the tips</source>
+        <translation>Rounding of the tips</translation>
+    </message>
+    <message>
         <source>Dice thrown for %1</source>
         <translation>Dice thrown for %1</translation>
     </message>
@@ -6383,6 +6411,10 @@
     <message>
         <source>Twisted by %1°</source>
         <translation>Twisted by %1°</translation>
+    </message>
+    <message>
+        <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
+        <translation>Ornament star with %1 points, %2 mm across, height %3 mm</translation>
     </message>
 </context>
 <context>

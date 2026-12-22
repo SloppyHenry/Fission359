@@ -8,7 +8,13 @@ import QtQuick
 QtObject {
     id: root
 
-    readonly property var generators: []
+    readonly property var generators: [
+        { type: "starGenerator", name: qsTr("Ornament star"), icon: "star",
+          tip: qsTr("A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat."),
+          hint: qsTr("Try the tiles, the sliders or “Surprise me” in the panel."),
+          synonyms: { de: ["stern", "zierstern", "weihnachtsstern", "weihnachten", "zacken", "deko", "christbaum", "generator"],
+                      en: ["star", "ornament star", "christmas star", "christmas", "points", "decoration", "tree", "generator"] } }
+    ]
 
     function find(type) {
         return root.generators.find(g => g.type === type) ?? null

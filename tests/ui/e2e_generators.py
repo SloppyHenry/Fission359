@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: Fission359 contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""End-to-end test of the generators through the real program (AP-4.8).
+
+Usage: e2e_generators.py <fission359> <picture folder> [runner...]
+
+First part: step 1 of flow C (docs/02-ux-konzept.md §15), the Christmas star.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+APP, PICTURES = sys.argv[1], sys.argv[2]
+RUNNER = sys.argv[3:]
+
+
+def fail(message):
+    print("FAILED:", message)
+    sys.exit(1)
+
+
+def check(condition, message):
+    if not condition:
+        fail(message)
+
+
+def run(data, picture, actions, *extra, language="en", size="1280x800"):
+    env = dict(os.environ, FISSION_DATA_DIR=data, FISSION_PARK_WINDOW="1")
+    command = RUNNER + [APP, *extra, "--smoke-test", os.path.join(PICTURES, picture), "--language", language,
+                        "--size", size, "--simulate", actions]
+    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=300)
+    if result.returncode != 0:
+        fail("exit code %s for %r\n%s%s" % (result.returncode, actions, result.stdout, result.stderr))
+    for line in (result.stdout + result.stderr).splitlines():
+        if any(name in line for name in ("GeneratorPanel.qml", "GeneratorCatalog.qml", "DecorateFlyout.qml",
+                                         "GeneratorTiles.qml",
+                                         "RightPanel.qml", "ViewOverlay.qml", "Binding loop")):
+            fail(line)
+
+
+def step_of(path, kind):
+    with zipfile.ZipFile(path) as archive:
+        document = json.loads(archive.read("document.json"))
+    steps = [step for step in document["features"] if step["type"] == kind]
+    check(len(steps) == 1, "%d steps of the type %s" % (len(steps), kind))
+    return {name: value["expression"] if isinstance(value, dict) else value
+            for name, value in steps[0]["params"].items()}
+
+
+with tempfile.TemporaryDirectory() as data:
+    model = os.path.join(data, "model.fission")
+
+    # Flow C, step 1: Deko > Generatoren > Stern, 8 points, 70, 35, 6, pointed ridges.
+    # First other values from the gallery, so that every one of the five is really set by hand.
+    run(data, "window-generator-star.png",
+        "flyout:decorate;clickitem:generator_starGenerator;recipe:box,starGenerator;expectundo:addFeature;"
+        "clickitem:generatorVariant_2;expectundo:generatorVariant;"
+        "focus:points;key:Ctrl+A;typetext:8;focus:outerDiameter;key:Ctrl+A;typetext:70;"
+        "focus:innerDiameter;key:Ctrl+A;typetext:35;focus:height;key:Ctrl+A;typetext:6;"
+        "clickitem:switch_tapered;wait:1500;save:%s" % model, language="de", size="1280x1100")
+    star = step_of(model, "starGenerator")
+    wanted = {"points": 8, "outerDiameter": 70, "innerDiameter": 35, "height": 6, "tapered": 1}
+    found = {name: float(star[name]) for name in wanted}
+    check(found == wanted, "the star of flow C has %s" % found)
+
+    # The dice: one step, undo brings the values back. A pulled slider is one step as well.
+    run(data, "window-generator-surprise.png",
+        "step:1;clickitem:generatorSurprise;expectundo:surprise;save:%s" % model, model)
+    thrown = step_of(model, "starGenerator")
+    check(thrown != star, "the dice changed nothing")
+    check(thrown["x"] == star["x"] and thrown["y"] == star["y"], "the dice moved the star")
+    run(data, "window-generator-undo.png",
+        "step:1;runcommand:menu.surprise;expectundo:surprise;menu:undo;dragitem:slider_points,60;"
+        "expectundo:setValue;save:%s" % model, model)
+    slid = step_of(model, "starGenerator")
+    check(float(slid["points"]) > 13, "the slider left %s points" % slid["points"])
+    check(all(slid[name] == thrown[name] for name in ("outerDiameter", "height", "tapered", "x", "y")),
+          "undo did not bring the values back: %s, before %s" % (slid, thrown))
+
+print("OK")

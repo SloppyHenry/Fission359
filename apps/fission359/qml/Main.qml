@@ -3263,6 +3263,10 @@ Window {
         case "clearance": return qsTr("Play")
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
+        case "outerDiameter": return qsTr("Outer diameter")
+        case "innerDiameter": return qsTr("Inner diameter")
+        case "tapered": return qsTr("Pointed ridges")
+        case "tipRadius": return qsTr("Rounding of the tips")
         case "size": return qsTr("Letter size")
         case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
@@ -3471,6 +3475,7 @@ Window {
         case "draft": return "cube"
         case "place": return "move"
         case "text": return "text"
+        case "starGenerator": return "star"
         case "heightmap": return "sparkle"
         case "deform": return "twist"
         default: return "cube"

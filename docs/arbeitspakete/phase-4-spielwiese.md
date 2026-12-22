@@ -118,7 +118,7 @@
 ---
 
 ### AP-4.8 Generatoren („Zauberformen“)
-**Status:** in Arbeit (Teil a Gerüst 2026-12-22; b–i offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9
+**Status:** in Arbeit (Teile a Gerüst, b Stern 2026-12-22; c–i offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9
 **Bauanleitung:** [anleitungen/AP-4.8.md](anleitungen/AP-4.8.md)
 
 **Umfang:**

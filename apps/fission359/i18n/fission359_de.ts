@@ -1887,6 +1887,18 @@
 <context>
     <name>GeneratorCatalog</name>
     <message>
+        <source>Ornament star</source>
+        <translation>Zierstern</translation>
+    </message>
+    <message>
+        <source>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</source>
+        <translation>Ein Stern für Baum oder Fenster: Zahl der Zacken und Größen wählen, mit zulaufenden Spitzen oder flach.</translation>
+    </message>
+    <message>
+        <source>Try the tiles, the sliders or “Surprise me” in the panel.</source>
+        <translation>Probiere rechts die Kacheln, die Regler oder „Überrasch mich“.</translation>
+    </message>
+    <message>
         <source>Gear</source>
         <translation>Zahnrad</translation>
     </message>
@@ -4376,6 +4388,22 @@
         <translation>Wähle zuerst einen Zierstern, ein Zahnrad oder einen anderen Generator.</translation>
     </message>
     <message>
+        <source>Outer diameter</source>
+        <translation>Außen-Ø</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Innen-Ø</translation>
+    </message>
+    <message>
+        <source>Pointed ridges</source>
+        <translation>Spitzen zulaufend</translation>
+    </message>
+    <message>
+        <source>Rounding of the tips</source>
+        <translation>Rundung der Spitzen</translation>
+    </message>
+    <message>
         <source>Dice thrown for %1</source>
         <translation>%1 gewürfelt</translation>
     </message>
@@ -6383,6 +6411,10 @@
     <message>
         <source>Twisted by %1°</source>
         <translation>Um %1° verdreht</translation>
+    </message>
+    <message>
+        <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
+        <translation>Zierstern mit %1 Zacken, Ø %2 mm, Höhe %3 mm</translation>
     </message>
 </context>
 <context>

@@ -112,7 +112,8 @@ set(_core_tests
   analysis/test_printcheck_catalog.cpp
   analysis/test_orientation.cpp
   core/test_generator.cpp
-  features/generator_checks.cpp)
+  features/generator_checks.cpp
+  features/test_star_generator.cpp)
 
 set(_app_tests
   services/test_settings.cpp
