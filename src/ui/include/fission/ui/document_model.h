@@ -72,6 +72,8 @@ class DocumentModel : public QObject {
     /// The time marker "now": how many steps of the recipe count, -1 when all of them do. The
     /// steps behind it are not calculated, what they make is not shown.
     Q_PROPERTY(int marker READ marker NOTIFY recipeChanged)
+    /// There is a lithophane: the view can be held "against the light" (AP-4.6c).
+    Q_PROPERTY(bool hasLithophane READ hasLithophane NOTIFY recipeChanged)
     /// The colours on offer for bodies: [{ key, nameKey, color, custom }] (`nameKey`: the plain
     /// word for the colour now). The filament colours of the program, as adjusted for this project,
     /// then the person's own colours. A setting of the project for this session, not a step of the
@@ -189,6 +191,7 @@ public:
     /// now. Faces that cannot be found any more are left out (rule 6).
     std::map<std::uint32_t, core::Color> faceColorsByNumber(const core::Body& body) const;
 
+    bool hasLithophane() const;
     QVariantList measures() const { return m_measureList; }
     QVariantList variants() const { return m_variantList; }
     /// Adds a variant with the values of now and switches to it. The first time the state so far

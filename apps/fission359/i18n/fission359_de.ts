@@ -1299,6 +1299,18 @@
         <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
         <translation>Die Drehung beginnt bei deinem jetzigen Blickwinkel. Sie entsteht im Hintergrund und lässt sich abbrechen.</translation>
     </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
+    </message>
+    <message>
+        <source>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</source>
+        <translation>Schau von vorn auf das Bild. Ist es zu dunkel, mach die größte Dicke kleiner.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -4341,6 +4353,14 @@
     <message>
         <source>Deforming changed</source>
         <translation>Verformung geändert</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Make a lithophane from a picture first.</source>
+        <translation>Mach zuerst eine Lithophanie aus einem Bild.</translation>
     </message>
 </context>
 <context>
@@ -8640,6 +8660,14 @@
     <message>
         <source>Spin</source>
         <translation>Drehen</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
     </message>
 </context>
 <context>

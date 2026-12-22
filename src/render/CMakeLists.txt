@@ -25,6 +25,7 @@ qt_add_shaders(fission_render "fission_render_shaders"
     src/shaders/fullscreen.vert
     src/shaders/ssao.frag
     src/shaders/normal.frag
+    src/shaders/exit.frag
     src/shaders/aoblur.frag
     src/shaders/pick.vert
     src/shaders/pickcorner.vert

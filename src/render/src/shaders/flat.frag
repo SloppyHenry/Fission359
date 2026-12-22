@@ -23,6 +23,8 @@ layout(std140, binding = 0) uniform Params {
     vec4 bodyOverride;
     vec4 view;
     vec4 clip; // see body.vert
+    vec4 glow;       // held against the light, see body.frag
+    vec4 look;       // xyz: the way the camera looks
 } u;
 
 void main() {

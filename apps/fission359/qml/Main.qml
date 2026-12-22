@@ -58,6 +58,8 @@ Window {
     readonly property bool sidebarsShown: !focusMode && !veryNarrow
     // Column widths (pflege P24): dragged widths come from the settings (0 = standard width) and
     // never take more than a third of the window, so the 3D view stays usable.
+    // Lithophanes are shown with light behind them (AP-4.6c); a matter of the view only.
+    property bool heldAgainstLight: false
     readonly property bool rightOpen: Preferences.rightPanelOpen
     readonly property int stripWidth: 28
     function columnWidth(chosen, standard, low) {
@@ -158,6 +160,7 @@ Window {
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
             { id: "softshadows", text: qsTr("Soft shadows"), checked: viewport.ambientOcclusion },
+            { id: "againstlight", text: qsTr("Against the light"), checked: viewport.againstLight, enabled: DocumentModel.hasLithophane },
             { id: "snapgrid", text: qsTr("Grid while dragging"), checked: viewport.snapGridShown },
             { id: "rightpanel", text: qsTr("Show right column"), shortcut: isMac ? "⌥⌘P" : qsTr("Ctrl+Alt+P"), checked: root.rightOpen },
             { id: "focus", text: qsTr("Focus"), shortcut: isMac ? "⇧F" : qsTr("Shift+F"), checked: root.focusMode },
@@ -491,6 +494,9 @@ Window {
         case "variants":
             if (DocumentModel.variants.length < 2) { return qsTr("Add a variant first (+ Variant in the table of named measures).") }
             break
+        case "lithophane":
+            if (!DocumentModel.hasLithophane) { return qsTr("Make a lithophane from a picture first.") }
+            break
         case "faces":
             if (!facesChosen) { return qsTr("Choose one or more faces first.") }
             break
@@ -758,6 +764,9 @@ Window {
         case "softshadows":
             viewport.ambientOcclusion = !viewport.ambientOcclusion
             Preferences.softShadows = viewport.ambientOcclusion
+            break
+        case "againstlight":
+            root.heldAgainstLight = !root.heldAgainstLight
             break
         case "snapgrid":
             viewport.snapGridShown = !viewport.snapGridShown
@@ -2542,6 +2551,7 @@ Window {
                 bedVisible: root.bedVisible
                 orthographic: root.orthographic
                 displayMode: root.display
+                againstLight: root.heldAgainstLight && DocumentModel.hasLithophane
                 viewCenter: Theme.view
                 viewEdge: Theme.view2
                 bedColor: Theme.bed
@@ -2833,6 +2843,9 @@ Window {
                 anchors.fill: parent
                 orthographic: root.orthographic
                 display: root.display
+                lithophane: DocumentModel.hasLithophane
+                againstLight: viewport.againstLight
+                onAgainstLightToggled: root.run("againstlight")
                 tool: root.tool
                 focusMode: root.focusMode
                 mouseStyle: root.mouseStyle

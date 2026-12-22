@@ -308,6 +308,37 @@ std::string combineMode(const core::Feature* step) {
     return mode != step->texts.end() ? mode->second : std::string();
 }
 
+bool isLithophaneStep(const core::Feature& step) {
+    const auto use = step.texts.find("use");
+    return step.type == "heightmap" && !step.suppressed && use != step.texts.end() &&
+           use->second == "lithophane";
+}
+
+// True for a lithophane and for what later steps made of one (a hole in it, a frame merged on).
+bool comesFromLithophane(const core::Document& document, const core::Body& body) {
+    std::set<std::string> seen;
+    std::vector<core::BodyId> open{body.id};
+    while (!open.empty()) {
+        const core::BodyId id = open.back();
+        open.pop_back();
+        const core::Body* known = document.findBody(id);
+        const core::Feature* step =
+            known != nullptr ? document.findFeature(known->createdBy) : nullptr;
+        if (step == nullptr || !seen.insert(id.value).second) {
+            continue;
+        }
+        if (isLithophaneStep(*step)) {
+            return true;
+        }
+        const bool cuts = combineMode(step) == "subtract"; // what is cut out leaves nothing
+        const std::size_t count =
+            cuts ? std::min<std::size_t>(1, step->inputs.size()) : step->inputs.size();
+        open.insert(open.end(), step->inputs.begin(),
+                    step->inputs.begin() + static_cast<std::ptrdiff_t>(count));
+    }
+    return false;
+}
+
 // The recipe number (1-based) of the first step that made `body` free-form by combining an exact
 // body into it: before that step tools that need exact edges still work. 0 when there is none (the
 // body came from a mesh file). A shape that is only cut out is no body to work on.
@@ -1086,6 +1117,11 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
     }
 }
 
+bool DocumentModel::hasLithophane() const {
+    const auto& steps = m_history.document().features();
+    return std::any_of(steps.begin(), steps.end(), isLithophaneStep);
+}
+
 void DocumentModel::rebuildScene() {
     auto scene = std::make_shared<render::RenderScene>();
     if (m_result) {
@@ -1128,6 +1164,8 @@ void DocumentModel::rebuildScene() {
                 drawn.material = filament->material;
             }
             drawn.tool = body.hole || part.toolGhost;
+            drawn.lithophane =
+                made->second.isFree() && comesFromLithophane(m_history.document(), body);
             if (body.hole || part.toolGhost) {
                 drawn.color.setAlpha(kHoleAlpha); // a ghost: it is a tool, not a part
             } else if (!m_activeSketch.empty()) {

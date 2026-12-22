@@ -59,6 +59,8 @@ class Viewport3D : public QQuickRhiItem {
     /// cannot keep 60 frames per second with it (then `ambientOcclusionTurnedOff` is emitted).
     Q_PROPERTY(bool ambientOcclusion READ ambientOcclusion WRITE setAmbientOcclusion NOTIFY
                    ambientOcclusionChanged)
+    /// Lithophanes are shown as if light came through them from behind (AP-4.6c). Only the view.
+    Q_PROPERTY(bool againstLight READ againstLight WRITE setAgainstLight NOTIFY againstLightChanged)
     /// "fission", "fusion", "tinkercad", "blender" or "sketchup": which gestures move the view.
     Q_PROPERTY(QString mouseStyle READ mouseStyle WRITE setMouseStyle NOTIFY mouseStyleChanged)
     Q_PROPERTY(double cameraYaw READ cameraYaw NOTIFY cameraChanged)
@@ -107,6 +109,8 @@ public:
     void setOrthographic(bool orthographic);
     bool ambientOcclusion() const { return m_ambientOcclusion; }
     void setAmbientOcclusion(bool on);
+    bool againstLight() const { return m_againstLight; }
+    void setAgainstLight(bool on);
     /// Frame times since `startFrameStatistics` (developer option --benchmark).
     struct FrameStatistics {
         int frames = 0;
@@ -337,6 +341,7 @@ public:
         float snapGridStep = 0.0F; ///< 0: not shown
         render::DisplayMode displayMode = render::DisplayMode::colors;
         bool ambientOcclusion = true;
+        bool againstLight = false;
         std::optional<render::ClipPlane> clip;
         std::shared_ptr<const render::CapSet> caps;
         quint64 sceneVersion = 0;
@@ -365,6 +370,7 @@ signals:
     void orthographicChanged();
     void mouseStyleChanged();
     void ambientOcclusionChanged();
+    void againstLightChanged();
     /// The soft shadows were switched off because the frames took too long.
     void ambientOcclusionTurnedOff(double averageMilliseconds);
     /// The view needs finer (or may use coarser) tessellation at the current zoom.
@@ -471,6 +477,7 @@ private:
     std::vector<double> m_gpuTimes;
     std::vector<double> m_cpuTimes;
     bool m_ambientOcclusion = true;
+    bool m_againstLight = false;
     int m_detailLevel = 0;
     render::MouseStyle m_mouseStyle = render::MouseStyle::fission;
     QString m_displayMode{QStringLiteral("color")};

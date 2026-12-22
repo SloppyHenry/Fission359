@@ -1299,6 +1299,18 @@
         <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
         <translation>The turn starts from where you look now. It is made in the background and can be cancelled.</translation>
     </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Against the light</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</translation>
+    </message>
+    <message>
+        <source>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</source>
+        <translation>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -4341,6 +4353,14 @@
     <message>
         <source>Deforming changed</source>
         <translation>Deforming changed</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Against the light</translation>
+    </message>
+    <message>
+        <source>Make a lithophane from a picture first.</source>
+        <translation>Make a lithophane from a picture first.</translation>
     </message>
 </context>
 <context>
@@ -8640,6 +8660,14 @@
     <message>
         <source>Spin</source>
         <translation>Spin</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Against the light</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</translation>
     </message>
 </context>
 <context>
