@@ -27,6 +27,8 @@ class DocumentModel;
 class ImportController : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool importing READ importing NOTIFY importingChanged)
+    /// The picture that was read last (`imageReady`), to show it.
+    Q_PROPERTY(QUrl pictureUrl READ pictureUrl NOTIFY pictureUrlChanged)
 
 public:
     ImportController(DocumentModel* model, std::shared_ptr<const geo::GeometryKernel> kernel,
@@ -34,6 +36,7 @@ public:
     ~ImportController() override;
 
     bool importing() const noexcept { return m_importing; }
+    QUrl pictureUrl() const { return m_pictureUrl; }
 
     /// True for a file name this controller reads (STEP, IGES, SVG and DXF, by the ending).
     Q_INVOKABLE bool canImport(const QUrl& url) const;
@@ -53,6 +56,11 @@ public:
     /// millimetre) as ONE step of the history; the picture file is kept as an asset.
     Q_INVOKABLE QVariantMap traceOutline(int threshold, bool lightInk, bool evenOut);
     Q_INVOKABLE bool importImage(double widthMm, int threshold, bool lightInk, bool evenOut);
+    /// The picture read by `importFrom` as a relief or a lithophane (AP-4.6), see
+    /// `DocumentModel::addPictureRelief`. The picture is prepared in a background thread (turned
+    /// upright, made smaller when it is far finer than a printer can show); `finished` then
+    /// carries { relief: true, body }.
+    Q_INVOKABLE bool importRelief(const QString& use, const QString& shape, double size);
     /// Drops a prepared SVG, DXF or picture without importing it.
     Q_INVOKABLE void cancelSvg();
     /// "It was inches": reads the embedded file again with all lengths ×25.4.
@@ -60,6 +68,7 @@ public:
 
 signals:
     void importingChanged();
+    void pictureUrlChanged();
     /// An SVG file was read: its name and the size it asks for (mm).
     void svgReady(const QString& fileName, double widthMm, double heightMm);
     /// A picture was read: its name, size in pixels, the threshold Otsu picked and whether its
@@ -81,6 +90,7 @@ private:
     io::GrayImage m_grayEvened;  ///< The same with the background evened out (made on demand).
     bool m_drawingIsDxf = false; ///< The prepared drawing is a DXF (else an SVG).
     QString m_svgName;
+    QUrl m_pictureUrl;
     std::vector<std::uint8_t> m_svgBytes;
 };
 

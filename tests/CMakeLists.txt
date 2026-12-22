@@ -858,6 +858,26 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} ${_fission_gui_runner})
   set_tests_properties(app_flow_a_keychain PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # AP-4.6: a picture is brought in, "Lithophane" and "Curved" are chosen in the card, and the new
+  # body has the thicknesses of a lithophane. Its width is pulled at the handle, then it becomes a
+  # dome in the right column (with a radius that works), with more contrast; undo takes back one
+  # change at a time (the arrow key changed the slider only, it did not move the body as well).
+  # The points are set 1 mm apart, which keeps the test quick on a slow machine.
+  add_test(NAME app_lithophane_from_picture
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-lithophane.png" --language en --size 1280x800
+            --camera=20,15,260
+            --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_lithophane;clickitem:segment_curved;clickitem:pictureImport;wait:1500;expect:width,100;near:minThickness,0.8;near:maxThickness,3.2;near:pointSpacing,0.2;set:pointSpacing,1;near:pointSpacing,1;grab:width,-30,0,6;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41;clickitem:slider_contrast;key:Right;near:contrast,1.2;menu:undo;near:contrast,1.1;menu:undo;near:contrast,1;menu:undo;near:radius,40;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41")
+  set_tests_properties(app_lithophane_from_picture PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and the card with a relief chosen, before anything is imported (German, for its picture).
+  add_test(NAME app_relief_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-relief-card.png" --language de --size 1280x800
+            --camera=20,35,200
+            --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;wait:500;recipe:box")
+  set_tests_properties(app_relief_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   add_test(NAME app_start_time
     COMMAND ${_fission_gui_runner} ${Python3_EXECUTABLE}
             "${CMAKE_SOURCE_DIR}/scripts/tools/check_startup.py" ${_fission_app_exe})

@@ -1123,6 +1123,30 @@
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
+    <message>
+        <source>Relief from picture…</source>
+        <translation>Relief from picture…</translation>
+    </message>
+    <message>
+        <source>Turns a picture into a body: bright places stand out, dark ones lie low. Flat, curved, as a cylinder or as a dome.</source>
+        <translation>Turns a picture into a body: bright places stand out, dark ones lie low. Flat, curved, as a cylinder or as a dome.</translation>
+    </message>
+    <message>
+        <source>Choose a picture, then its width and shape. Thickness, contrast and frame can be changed afterwards in the right column.</source>
+        <translation>Choose a picture, then its width and shape. Thickness, contrast and frame can be changed afterwards in the right column.</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophane from picture…</translation>
+    </message>
+    <message>
+        <source>Turns a photo into a thin plate or lampshade that shows the picture when light shines through it.</source>
+        <translation>Turns a photo into a thin plate or lampshade that shows the picture when light shines through it.</translation>
+    </message>
+    <message>
+        <source>Choose a photo, then its width and shape. Print it upright in white, with fine layers.</source>
+        <translation>Choose a photo, then its width and shape. Print it upright in white, with fine layers.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1637,10 +1661,6 @@
 <context>
     <name>ImageImportCard</name>
     <message>
-        <source>Trace a picture</source>
-        <translation>Trace a picture</translation>
-    </message>
-    <message>
         <source>Outline preview</source>
         <translation>Outline preview</translation>
     </message>
@@ -1682,6 +1702,62 @@
     <message>
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Import a picture</source>
+        <translation>Import a picture</translation>
+    </message>
+    <message>
+        <source>What the picture becomes</source>
+        <translation>What the picture becomes</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Outline</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Lithophane</source>
+        <translation>Lithophane</translation>
+    </message>
+    <message>
+        <source>The picture</source>
+        <translation>The picture</translation>
+    </message>
+    <message>
+        <source>Shape of the relief</source>
+        <translation>Shape of the relief</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Flat</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Curved</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Dome</translation>
+    </message>
+    <message>
+        <source>Diameter inside</source>
+        <translation>Diameter inside</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.</source>
+        <translation>Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.</translation>
+    </message>
+    <message>
+        <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
+        <translation>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</translation>
     </message>
 </context>
 <context>
@@ -3639,6 +3715,54 @@
         <source>Show the right column (%1)</source>
         <translation>Show the right column (%1)</translation>
     </message>
+    <message>
+        <source>Relief from picture…</source>
+        <translation>Relief from picture…</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophane from picture…</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Choose a picture</translation>
+    </message>
+    <message>
+        <source>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Thinnest</source>
+        <translation>Thinnest</translation>
+    </message>
+    <message>
+        <source>Thickest</source>
+        <translation>Thickest</translation>
+    </message>
+    <message>
+        <source>Frame width</source>
+        <translation>Frame width</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Contrast</translation>
+    </message>
+    <message>
+        <source>Middle tones</source>
+        <translation>Middle tones</translation>
+    </message>
+    <message>
+        <source>Point spacing</source>
+        <translation>Point spacing</translation>
+    </message>
+    <message>
+        <source>Relief changed</source>
+        <translation>Relief changed</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4635,6 +4759,30 @@
         <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
         <translation>An area with a hole cannot be swept yet. Choose an area without a hole.</translation>
     </message>
+    <message>
+        <source>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</translation>
+    </message>
+    <message>
+        <source>The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.</source>
+        <translation>The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.</translation>
+    </message>
+    <message>
+        <source>“Thinnest” cannot be negative.</source>
+        <translation>“Thinnest” cannot be negative.</translation>
+    </message>
+    <message>
+        <source>“Thickest” must be bigger than zero and at least as much as “Thinnest”.</source>
+        <translation>“Thickest” must be bigger than zero and at least as much as “Thinnest”.</translation>
+    </message>
+    <message>
+        <source>The frame leaves no room for the picture. Make it narrower, or 0 for no frame.</source>
+        <translation>The frame leaves no room for the picture. Make it narrower, or 0 for no frame.</translation>
+    </message>
+    <message>
+        <source>Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.</source>
+        <translation>Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5275,6 +5423,22 @@
     <message>
         <source>Swept an area along a path into a body</source>
         <translation>Swept an area along a path into a body</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, radius %2 mm</source>
+        <translation>Lithophane from “%1”, radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, radius %2 mm</source>
+        <translation>Relief from “%1”, radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, %2 mm wide</source>
+        <translation>Lithophane from “%1”, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, %2 mm wide</source>
+        <translation>Relief from “%1”, %2 mm wide</translation>
     </message>
 </context>
 <context>
@@ -5922,6 +6086,30 @@
     <message>
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Flat</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Curved</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Dome</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Dark is thick</source>
+        <translation>Dark is thick</translation>
     </message>
 </context>
 <context>
