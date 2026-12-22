@@ -174,6 +174,9 @@ public:
     };
     /// The bodies to export, in the order of the list of bodies; `onlyIds` empty = all of them.
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
+    /// The colours of the faces of `body` that have one of their own, by the number the face has
+    /// now. Faces that cannot be found any more are left out (rule 6).
+    std::map<std::uint32_t, core::Color> faceColorsByNumber(const core::Body& body) const;
 
     QVariantList measures() const { return m_measureList; }
     QVariantList variants() const { return m_variantList; }
@@ -401,15 +404,26 @@ public:
     /// The colour of a face of its own as "#rrggbb"; "" when it has the colour of the body.
     Q_INVOKABLE QString faceColorOf(const QString& bodyId, int faceNumber) const;
     /// Changes the colour of the palette entry `index` ("#rrggbb"). False for a bad index or
-    /// colour.
+    /// colour, or when another entry has this colour: bodies find their filament by its colour, so
+    /// there is one filament per colour.
     Q_INVOKABLE bool setPaletteColor(int index, const QString& color);
-    /// Adds an own colour to the palette; its position, or -1 for a bad colour.
+    /// Adds an own colour to the palette; its position, or -1 for a bad colour. A colour that is
+    /// there already is not added twice: the position of the entry that has it.
     Q_INVOKABLE int addPaletteColor(const QString& color);
     /// Takes an own colour out of the palette. Filament colours stay (False for those).
     Q_INVOKABLE bool removePaletteColor(int index);
-    /// Puts a filament colour back to its default. False for an own colour or one that is
-    /// unchanged.
+    /// Puts a filament back to its default colour, name and material. False for an own colour or
+    /// one that is unchanged.
     Q_INVOKABLE bool resetPaletteColor(int index);
+    /// Names the filament of the palette entry `index` ("Red PLA"); blank takes the name off.
+    /// Like the colours of the palette no step of the history, but saved with the project.
+    Q_INVOKABLE bool setFilamentName(int index, const QString& name);
+    /// What the filament is made of ("plaMatte", "silk", "petg", "clear", "marble", "wood"). It
+    /// decides how everything printed with it looks in the view (AP-5.5). False for an unknown
+    /// word or when nothing changes.
+    Q_INVOKABLE bool setFilamentMaterial(int index, const QString& material);
+    /// The position of the filament of exactly this colour, -1 if there is none.
+    Q_INVOKABLE int filamentIndexOf(const QString& color) const;
     // --- the recipe as the person edits it (AP-1.9) ---
     /// What deleting the step at `index` would do: { steps: [positions], dependents: [positions] }.
     /// `dependents` are steps that use a body the deleted steps make; they would "need help".
@@ -1226,7 +1240,11 @@ private:
         QString key; ///< "black" … for the filament colours, "custom" for the person's own
         QColor color;
         bool custom = false;
+        QString name{}; ///< given by the person; empty: called after colour and material
+        core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
     };
+    /// The filament of exactly this colour (the first one), or null.
+    const PaletteEntry* filamentOf(const QColor& color) const;
     std::vector<PaletteEntry> m_palette;
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;

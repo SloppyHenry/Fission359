@@ -6,6 +6,7 @@ layout(location = 0) in vec3 vNormal;
 layout(location = 1) in vec4 vColor;
 layout(location = 2) in vec3 vWorld;
 layout(location = 3) in vec4 vLight;
+layout(location = 4) in vec4 vPattern; // xyz: place on the body in mm, w: number of the material
 
 layout(location = 0) out vec4 fragColor;
 
@@ -73,6 +74,51 @@ float lightAmount(vec3 normal) {
     return lit / 9.0;
 }
 
+// --- filaments (AP-5.5). The numbers are those of materialNumber() in scene_renderer.cpp:
+// 0 matte PLA, 1 silk, 2 PETG, 3 clear, 4 marble, 5 wood, 6 clear on a solid body.
+
+// Smooth noise from 0 to 1 without sin(): the same on every graphics card.
+float hash(vec3 p) {
+    p = fract(p * 0.3183099 + vec3(0.1, 0.17, 0.13));
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(cell), hash(cell + vec3(1, 0, 0)), f.x),
+                   mix(hash(cell + vec3(0, 1, 0)), hash(cell + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(hash(cell + vec3(0, 0, 1)), hash(cell + vec3(1, 0, 1)), f.x),
+                   mix(hash(cell + vec3(0, 1, 1)), hash(cell + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+float cloud(vec3 p) {
+    return 0.5 * noise(p) + 0.27 * noise(p * 2.1 + 5.3) + 0.15 * noise(p * 4.3 + 11.7)
+         + 0.08 * noise(p * 8.7 + 23.1);
+}
+
+vec3 marble(vec3 base, vec3 p) {
+    float bend = cloud(p * 0.09);
+    float vein = abs(fract(p.x * 0.028 + p.y * 0.017 + p.z * 0.035 + 1.6 * bend) * 2.0 - 1.0);
+    float strength = (1.0 - smoothstep(0.0, 0.22, vein)) * (0.45 + 0.55 * cloud(p * 0.21 + 3.0));
+    strength += 0.18 * smoothstep(0.45, 0.75, cloud(p * 0.16 + 9.0));
+    // Dark veins on a light stone, light ones on a dark stone.
+    float light = dot(base, vec3(0.3, 0.59, 0.11));
+    vec3 other = light > 0.4 ? base * 0.42 : mix(base, vec3(1.0), 0.5);
+    return mix(base, other, clamp(strength, 0.0, 0.85));
+}
+
+vec3 wood(vec3 base, vec3 p) {
+    // Year rings round an axis beside the body, a little oval and uneven, and fine fibres.
+    vec2 fromHeart = (p.xy + vec2(9.0, 14.0)) * vec2(1.0, 0.45);
+    float ring = fract(0.33 * (length(fromHeart) + 3.0 * cloud(vec3(p.xy * 0.06, p.z * 0.02))));
+    float late = smoothstep(0.35, 0.9, ring) * (1.0 - smoothstep(0.93, 1.0, ring));
+    float fibre = noise(vec3(p.xy * 3.5, p.z * 0.25));
+    return base * (1.0 - 0.33 * late) * (0.9 + 0.16 * fibre);
+}
+
 void main() {
     if (dot(u.clip.xyz, vWorld) > u.clip.w) {
         discard;
@@ -88,10 +134,37 @@ void main() {
     float fill = max(dot(n, viewDir), 0.0);
     float ambient = 0.46 + 0.14 * n.z;
     vec3 base = u.bodyOverride.a > 0.5 ? u.bodyOverride.rgb : vColor.rgb;
-    float open = openness();
+    // One neutral colour for all bodies also means no materials.
+    int material = u.bodyOverride.a > 0.5 ? 0 : int(vPattern.w + 0.5);
+    if (material == 4) {
+        base = marble(base, vPattern.xyz);
+    } else if (material == 5) {
+        base = wood(base, vPattern.xyz);
+    }
+    float open = material == 3 ? 1.0 : openness(); // the corners behind it are not its own
     vec3 c = base * (ambient * open + 0.5 * diffuse * mix(1.0, open, 0.5) + 0.1 * fill * open);
     if (seenFromBehind && dot(u.clip.xyz, u.clip.xyz) > 0.0) {
         c *= 0.8; // the inside of a cut body, seen through the cut, a little darker
     }
-    fragColor = vec4(c, vColor.a);
+    float alpha = vColor.a;
+    if (material == 1 || material == 2 || material == 3 || material == 6) {
+        // Shiny filaments: the light and the bright room mirrored in the surface.
+        vec3 halfway = normalize(u.lightDir.xyz + viewDir);
+        float mirror = max(dot(n, halfway), 0.0) * step(0.0, dot(n, u.lightDir.xyz));
+        float edge = pow(1.0 - fill, 3.0);
+        float room = smoothstep(0.35, 1.0, reflect(-viewDir, n).z);
+        if (material == 1) { // silk: a wide sheen in its own colour
+            vec3 sheen = mix(base, vec3(1.0), 0.45);
+            c = c * 0.88 + sheen * (0.6 * pow(mirror, 12.0) * lit + 0.26 * room + 0.2 * edge);
+        } else { // PETG and clear: a small hard highlight
+            float spot = 0.75 * pow(mirror, 90.0) * lit;
+            float gloss = 0.1 * room + 0.12 * edge;
+            c += vec3(spot + gloss);
+            if (material == 3) {
+                alpha = clamp(0.34 + 0.45 * edge + spot, 0.0, 0.95);
+            }
+        }
+        c = min(c, vec3(1.0));
+    }
+    fragColor = vec4(c, alpha);
 }

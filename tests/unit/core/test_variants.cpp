@@ -204,7 +204,7 @@ TEST_CASE("variants: round trip through the file", "[variants][serialize]") {
 }
 
 TEST_CASE("variants: a file of format 9 has none", "[variants][serialize]") {
-    CHECK(currentFormatVersion == 10);
+    CHECK(currentFormatVersion >= 10);
     Document document(4);
     document.addParameter({"Breite", "30", QuantityKind::length, ""});
     Json json = Json::parse(toJson(document));

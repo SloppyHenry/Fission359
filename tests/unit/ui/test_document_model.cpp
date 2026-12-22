@@ -1006,6 +1006,9 @@ TEST_CASE("colouring one face is one undoable step that the export carries",
     CHECK(f.model->faceColorOf(body, 2).isEmpty()); // the other faces keep the colour of the body
     CHECK(f.model->scene()->bodies[0].meshVersion == versionBefore); // a colour is no geometry
     CHECK_FALSE(f.model->setFaceColor(body, 1, "#d93f36"));          // nothing changes
+    // The 3D view gets it at once, by the number the face has in the mesh.
+    REQUIRE(f.model->scene()->bodies[0].faceColors.size() == 1);
+    CHECK(f.model->scene()->bodies[0].faceColors.at(1) == QColor("#d93f36"));
 
     // The export hands the colour on, by the number of the face.
     const auto exportedColors = [&] {
@@ -1022,6 +1025,7 @@ TEST_CASE("colouring one face is one undoable step that the export carries",
 
     REQUIRE(f.model->undo());
     CHECK(f.model->faceColorOf(body, 1).isEmpty());
+    CHECK(f.model->scene()->bodies[0].faceColors.empty());
     CHECK(exportedColors().empty());
     REQUIRE(f.model->redo());
     REQUIRE(f.model->setFaceColor(body, 1, "")); // takes the colour off again
@@ -1079,6 +1083,40 @@ TEST_CASE("the palette can be adjusted and extended per project", "[ui][document
           start.at(0).toMap()["color"].toString());
     // ... and nothing of this is a step of the history
     CHECK_FALSE((f.model->canUndo() && f.model->nextUndo()["key"].toString() == "colorBody"));
+}
+
+TEST_CASE("filaments have a name and a material, and one colour is one filament",
+          "[ui][document-model][filament]") {
+    Fixture f;
+    const auto entry = [&](int index) { return f.model->palette().at(index).toMap(); };
+    CHECK(entry(3)["material"].toString() == "plaMatte");
+    CHECK(entry(3)["name"].toString().isEmpty());
+    CHECK(f.model->documentForSaving().settings().palette.empty()); // nothing adjusted
+
+    REQUIRE(f.model->setFilamentName(3, "  Rot   PLA "));
+    CHECK(entry(3)["name"].toString() == "Rot PLA");
+    CHECK_FALSE(f.model->setFilamentName(3, "Rot PLA"));
+    CHECK_FALSE(f.model->setFilamentName(99, "x"));
+    REQUIRE(f.model->setFilamentMaterial(3, "silk"));
+    CHECK_FALSE(f.model->setFilamentMaterial(3, "silk"));
+    CHECK_FALSE(f.model->setFilamentMaterial(3, "gold"));
+    CHECK(f.model->hasUnsavedChanges());
+    const auto saved = f.model->documentForSaving().settings().palette;
+    REQUIRE(saved.size() == 10);
+    CHECK(saved[3].name == "Rot PLA");
+    CHECK(saved[3].material == fission::core::FilamentMaterial::silk);
+
+    // Bodies find their filament by its colour, so a colour is there only once.
+    const QString blue = entry(4)["color"].toString();
+    CHECK_FALSE(f.model->setPaletteColor(3, blue));
+    CHECK(f.model->addPaletteColor(blue) == 4);
+    CHECK(f.model->palette().size() == 10);
+    CHECK(f.model->filamentIndexOf(blue) == 4);
+    CHECK(f.model->filamentIndexOf("#010203") == -1);
+    CHECK(f.model->filamentIndexOf("") == -1);
+
+    REQUIRE(f.model->resetPaletteColor(3)); // back to standard: all of it
+    CHECK(f.model->documentForSaving().settings().palette.empty());
 }
 
 TEST_CASE("deleting a step is one undo step and brings back the same step",

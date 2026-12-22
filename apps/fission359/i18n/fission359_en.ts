@@ -131,62 +131,6 @@
 <context>
     <name>ColorField</name>
     <message>
-        <source>Black</source>
-        <translation>Black</translation>
-    </message>
-    <message>
-        <source>White</source>
-        <translation>White</translation>
-    </message>
-    <message>
-        <source>Grey</source>
-        <translation>Grey</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>Red</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>Blue</translation>
-    </message>
-    <message>
-        <source>Green</source>
-        <translation>Green</translation>
-    </message>
-    <message>
-        <source>Yellow</source>
-        <translation>Yellow</translation>
-    </message>
-    <message>
-        <source>Orange</source>
-        <translation>Orange</translation>
-    </message>
-    <message>
-        <source>Silver</source>
-        <translation>Silver</translation>
-    </message>
-    <message>
-        <source>Natural</source>
-        <translation>Natural</translation>
-    </message>
-    <message>
-        <source>Turquoise</source>
-        <translation>Turquoise</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>Violet</translation>
-    </message>
-    <message>
-        <source>Pink</source>
-        <translation>Pink</translation>
-    </message>
-    <message>
-        <source>Brown</source>
-        <translation>Brown</translation>
-    </message>
-    <message>
         <source>Double-click to adjust</source>
         <translation>Double-click to adjust</translation>
     </message>
@@ -207,20 +151,44 @@
         <translation>Brightness</translation>
     </message>
     <message>
-        <source>Keep this colour</source>
-        <translation>Keep this colour</translation>
-    </message>
-    <message>
-        <source>Add this colour</source>
-        <translation>Add this colour</translation>
-    </message>
-    <message>
         <source>Back to standard</source>
         <translation>Back to standard</translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Filament: %1</source>
+        <translation>Filament: %1</translation>
+    </message>
+    <message>
+        <source>Filament…</source>
+        <translation>Filament…</translation>
+    </message>
+    <message>
+        <source>Name of the filament</source>
+        <translation>Name of the filament</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>Another filament has exactly this colour. Change the tone a little.</source>
+        <translation>Another filament has exactly this colour. Change the tone a little.</translation>
+    </message>
+    <message>
+        <source>Bodies that have the old colour keep it. Choose the new colour for them again.</source>
+        <translation>Bodies that have the old colour keep it. Choose the new colour for them again.</translation>
+    </message>
+    <message>
+        <source>Keep this filament</source>
+        <translation>Keep this filament</translation>
+    </message>
+    <message>
+        <source>Add this filament</source>
+        <translation>Add this filament</translation>
     </message>
 </context>
 <context>
@@ -1307,6 +1275,30 @@
         <source>Undo switches back. All variants are in the table of named measures.</source>
         <translation>Undo switches back. All variants are in the table of named measures.</translation>
     </message>
+    <message>
+        <source>Share a picture…</source>
+        <translation>Share a picture…</translation>
+    </message>
+    <message>
+        <source>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</source>
+        <translation>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>Turn the view until it looks right, then choose the size and save.</source>
+        <translation>Turn the view until it looks right, then choose the size and save.</translation>
+    </message>
+    <message>
+        <source>Share a turntable…</source>
+        <translation>Share a turntable…</translation>
+    </message>
+    <message>
+        <source>Saves a short animated GIF in which the visible bodies turn once.</source>
+        <translation>Saves a short animated GIF in which the visible bodies turn once.</translation>
+    </message>
+    <message>
+        <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
+        <translation>The turn starts from where you look now. It is made in the background and can be cancelled.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1652,6 +1644,113 @@
     <message>
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>FilamentWords</name>
+    <message>
+        <source>Black</source>
+        <translation>Black</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>White</translation>
+    </message>
+    <message>
+        <source>Grey</source>
+        <translation>Grey</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Red</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blue</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Green</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Yellow</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Silver</source>
+        <translation>Silver</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
+        <source>Turquoise</source>
+        <translation>Turquoise</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Pink</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>Brown</translation>
+    </message>
+    <message>
+        <source>Silk</source>
+        <translation>Silk</translation>
+    </message>
+    <message>
+        <source>PETG</source>
+        <translation>PETG</translation>
+    </message>
+    <message>
+        <source>Clear PLA</source>
+        <translation>Clear PLA</translation>
+    </message>
+    <message>
+        <source>Marble PLA</source>
+        <translation>Marble PLA</translation>
+    </message>
+    <message>
+        <source>Wood PLA</source>
+        <translation>Wood PLA</translation>
+    </message>
+    <message>
+        <source>Matte PLA</source>
+        <translation>Matte PLA</translation>
+    </message>
+    <message>
+        <source>%1 Silk</source>
+        <translation>%1 Silk</translation>
+    </message>
+    <message>
+        <source>%1 PETG</source>
+        <translation>%1 PETG</translation>
+    </message>
+    <message>
+        <source>%1 clear PLA</source>
+        <translation>%1 clear PLA</translation>
+    </message>
+    <message>
+        <source>%1 marble PLA</source>
+        <translation>%1 marble PLA</translation>
+    </message>
+    <message>
+        <source>%1 wood PLA</source>
+        <translation>%1 wood PLA</translation>
+    </message>
+    <message>
+        <source>%1 PLA</source>
+        <translation>%1 PLA</translation>
     </message>
 </context>
 <context>
@@ -4006,6 +4105,46 @@
     <message>
         <source>Size (times)</source>
         <translation>Size (times)</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
+    <message>
+        <source>Picture…</source>
+        <translation>Picture…</translation>
+    </message>
+    <message>
+        <source>Turntable…</source>
+        <translation>Turntable…</translation>
+    </message>
+    <message>
+        <source>GIF animations (*.gif)</source>
+        <translation>GIF animations (*.gif)</translation>
+    </message>
+    <message>
+        <source>Turntable saved: %1 × %2 pixels, %3 MB.</source>
+        <translation>Turntable saved: %1 × %2 pixels, %3 MB.</translation>
+    </message>
+    <message>
+        <source>Picture saved: %1 × %2 pixels.</source>
+        <translation>Picture saved: %1 × %2 pixels.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing was saved.</source>
+        <translation>Cancelled. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>There is no visible body to show. Make one visible first.</source>
+        <translation>There is no visible body to show. Make one visible first.</translation>
+    </message>
+    <message>
+        <source>The graphics card has not enough memory for this. Choose the smaller size.</source>
+        <translation>The graphics card has not enough memory for this. Choose the smaller size.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. Choose another folder.</source>
+        <translation>The file could not be saved. Choose another folder.</translation>
     </message>
     <message>
         <source>Deform</source>
@@ -7175,6 +7314,89 @@
     <message>
         <source>As hole</source>
         <translation>As hole</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>ShareCard</name>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
+    <message>
+        <source>What to share</source>
+        <translation>What to share</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Turntable</source>
+        <translation>Turntable</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>A PNG picture of the visible bodies from where you look, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</source>
+        <translation>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>2× the view</source>
+        <translation>2× the view</translation>
+    </message>
+    <message>
+        <source>4× the view</source>
+        <translation>4× the view</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Light grey</source>
+        <translation>Light grey</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Making the picture…</translation>
+    </message>
+    <message>
+        <source>Making the turntable…</source>
+        <translation>Making the turntable…</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Progress</translation>
+    </message>
+    <message>
+        <source>Save picture…</source>
+        <translation>Save picture…</translation>
+    </message>
+    <message>
+        <source>Save turntable…</source>
+        <translation>Save turntable…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
     <message>
         <source>Close</source>

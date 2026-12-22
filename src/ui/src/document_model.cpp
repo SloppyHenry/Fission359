@@ -663,20 +663,28 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result == m_result->bodies.end()) {
             continue; // no geometry (its step failed from the start)
         }
-        ExportBody item{body.id, body.color, result->second.solid, result->second.stale, {}};
-        if (m_elementNames) {
-            const auto names = m_elementNames->find(body.id);
-            if (names != m_elementNames->end()) {
-                for (const core::FaceColor& painted : body.faceColors) {
-                    if (const auto number = names->second.findFace(painted.face)) {
-                        item.faceColors[*number] = painted.color;
-                    }
-                }
-            }
-        }
-        found.push_back(std::move(item));
+        found.push_back({body.id, body.color, result->second.solid, result->second.stale,
+                         faceColorsByNumber(body)});
     }
     return found;
+}
+
+std::map<std::uint32_t, core::Color>
+DocumentModel::faceColorsByNumber(const core::Body& body) const {
+    std::map<std::uint32_t, core::Color> colors;
+    if (body.faceColors.empty() || !m_elementNames) {
+        return colors;
+    }
+    const auto names = m_elementNames->find(body.id);
+    if (names == m_elementNames->end()) {
+        return colors;
+    }
+    for (const core::FaceColor& painted : body.faceColors) {
+        if (const auto number = names->second.findFace(painted.face)) {
+            colors[*number] = painted.color;
+        }
+    }
+    return colors;
 }
 
 struct DocumentModel::DocumentSlot::Impl {
@@ -743,7 +751,9 @@ core::Document DocumentModel::documentForSaving() const {
     const auto defaults = filamentPalette();
     bool builtIn = m_palette.size() == static_cast<std::size_t>(defaults.size());
     for (std::size_t i = 0; builtIn && i < m_palette.size(); ++i) {
-        builtIn = !m_palette[i].custom && m_palette[i].key == defaults[static_cast<int>(i)].first &&
+        builtIn = !m_palette[i].custom && m_palette[i].name.isEmpty() &&
+                  m_palette[i].material == core::FilamentMaterial::plaMatte &&
+                  m_palette[i].key == defaults[static_cast<int>(i)].first &&
                   m_palette[i].color == defaults[static_cast<int>(i)].second;
     }
     if (!builtIn) {
@@ -752,7 +762,9 @@ core::Document DocumentModel::documentForSaving() const {
                                         {static_cast<std::uint8_t>(entry.color.red()),
                                          static_cast<std::uint8_t>(entry.color.green()),
                                          static_cast<std::uint8_t>(entry.color.blue())},
-                                        entry.custom});
+                                        entry.custom,
+                                        entry.name.toStdString(),
+                                        entry.material});
         }
     }
     // Only the id of the printer goes into the file, never its values (AP-3.1).
@@ -797,7 +809,7 @@ void DocumentModel::loadPalette() {
         for (const core::PaletteEntry& entry : m_history.document().settings().palette) {
             m_palette.push_back({toQString(entry.key),
                                  QColor(entry.color.red, entry.color.green, entry.color.blue),
-                                 entry.custom});
+                                 entry.custom, toQString(entry.name), entry.material});
         }
     }
 }
@@ -1078,6 +1090,17 @@ void DocumentModel::rebuildScene() {
                 drawn.meshVersion = key * 16;
             }
             drawn.color = QColor(body.color.red, body.color.green, body.color.blue);
+            for (const auto& [face, color] : faceColorsByNumber(body)) {
+                drawn.faceColors[face] = QColor(color.red, color.green, color.blue);
+                const PaletteEntry* filament = filamentOf(drawn.faceColors[face]);
+                if (filament != nullptr && filament->material != core::FilamentMaterial::plaMatte) {
+                    drawn.faceMaterials[face] = filament->material;
+                }
+            }
+            if (const PaletteEntry* filament = filamentOf(drawn.color)) {
+                drawn.material = filament->material;
+            }
+            drawn.tool = body.hole || part.toolGhost;
             if (body.hole || part.toolGhost) {
                 drawn.color.setAlpha(kHoleAlpha); // a ghost: it is a tool, not a part
             } else if (!m_activeSketch.empty()) {
@@ -1095,6 +1118,7 @@ void DocumentModel::rebuildScene() {
             failed.mesh = state.failedPreview;
             failed.meshVersion = reinterpret_cast<std::uintptr_t>(state.failedPreview.get());
             failed.color = QColor(226, 85, 85, kHoleAlpha);
+            failed.tool = true;
             scene->bodies.push_back(std::move(failed));
         }
     }
@@ -2044,6 +2068,7 @@ bool DocumentModel::setBodyName(int index, const QString& name) {
 void DocumentModel::paletteEdited() {
     m_paletteDirty = true;
     ++m_paletteStamp;
+    rebuildScene(); // bodies look like the filament of their colour (AP-5.5)
 }
 
 QVariantList DocumentModel::palette() const {
@@ -2057,10 +2082,13 @@ QVariantList DocumentModel::palette() const {
                 word = key;
             }
         }
-        list.push_back(QVariantMap{{QStringLiteral("key"), entry.key},
-                                   {QStringLiteral("nameKey"), word},
-                                   {QStringLiteral("color"), entry.color.name()},
-                                   {QStringLiteral("custom"), entry.custom}});
+        list.push_back(QVariantMap{
+            {QStringLiteral("key"), entry.key},
+            {QStringLiteral("nameKey"), word},
+            {QStringLiteral("color"), entry.color.name()},
+            {QStringLiteral("custom"), entry.custom},
+            {QStringLiteral("name"), entry.name},
+            {QStringLiteral("material"), QString::fromLatin1(core::materialKey(entry.material))}});
     }
     return list;
 }
@@ -2068,7 +2096,8 @@ QVariantList DocumentModel::palette() const {
 bool DocumentModel::setPaletteColor(int index, const QString& color) {
     const QColor chosen(color);
     if (!chosen.isValid() || index < 0 || index >= static_cast<int>(m_palette.size()) ||
-        m_palette[static_cast<std::size_t>(index)].color == chosen) {
+        m_palette[static_cast<std::size_t>(index)].color == chosen ||
+        filamentOf(chosen) != nullptr) {
         return false;
     }
     m_palette[static_cast<std::size_t>(index)].color = chosen;
@@ -2081,6 +2110,9 @@ int DocumentModel::addPaletteColor(const QString& color) {
     const QColor chosen(color);
     if (!chosen.isValid()) {
         return -1;
+    }
+    if (const int known = filamentIndexOf(color); known >= 0) {
+        return known;
     }
     m_palette.push_back({QStringLiteral("custom"), chosen, true});
     paletteEdited();
@@ -2106,14 +2138,54 @@ bool DocumentModel::resetPaletteColor(int index) {
     }
     PaletteEntry& entry = m_palette[static_cast<std::size_t>(index)];
     for (const auto& [key, color] : filamentPalette()) {
-        if (key == entry.key && entry.color != color) {
+        if (key == entry.key && (entry.color != color || !entry.name.isEmpty() ||
+                                 entry.material != core::FilamentMaterial::plaMatte)) {
             entry.color = color;
+            entry.name.clear();
+            entry.material = core::FilamentMaterial::plaMatte;
             paletteEdited();
             emit paletteChanged();
             return true;
         }
     }
     return false;
+}
+
+const DocumentModel::PaletteEntry* DocumentModel::filamentOf(const QColor& color) const {
+    const auto found = std::find_if(m_palette.begin(), m_palette.end(), [&](const auto& entry) {
+        return entry.color.rgb() == color.rgb();
+    });
+    return found == m_palette.end() ? nullptr : &*found;
+}
+
+int DocumentModel::filamentIndexOf(const QString& color) const {
+    const QColor wanted(color);
+    const PaletteEntry* found = wanted.isValid() ? filamentOf(wanted) : nullptr;
+    return found == nullptr ? -1 : static_cast<int>(found - m_palette.data());
+}
+
+bool DocumentModel::setFilamentName(int index, const QString& name) {
+    const QString wanted = name.simplified();
+    if (index < 0 || index >= static_cast<int>(m_palette.size()) ||
+        m_palette[static_cast<std::size_t>(index)].name == wanted) {
+        return false;
+    }
+    m_palette[static_cast<std::size_t>(index)].name = wanted;
+    paletteEdited();
+    emit paletteChanged();
+    return true;
+}
+
+bool DocumentModel::setFilamentMaterial(int index, const QString& material) {
+    const auto wanted = core::materialFromKey(material.toStdString());
+    if (!wanted || index < 0 || index >= static_cast<int>(m_palette.size()) ||
+        m_palette[static_cast<std::size_t>(index)].material == *wanted) {
+        return false;
+    }
+    m_palette[static_cast<std::size_t>(index)].material = *wanted;
+    paletteEdited();
+    emit paletteChanged();
+    return true;
 }
 
 bool DocumentModel::setBodiesColor(const QVariantList& indexes, const QString& color) {

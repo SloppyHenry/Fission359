@@ -67,7 +67,7 @@
 ---
 
 ### AP-5.5 Materialien, Darstellung und Teilen
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-1.3
+**Status:** gebaut (2026-12-22), Abnahme offen · **Größe:** S · **Abhängigkeiten:** AP-1.3
 **Bauanleitung:** [anleitungen/AP-5.5.md](anleitungen/AP-5.5.md)
 
 **Umfang:**

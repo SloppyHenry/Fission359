@@ -123,6 +123,10 @@ Window {
             { id: "relief", text: qsTr("Relief from picture…") },
             { id: "lithophane", text: qsTr("Lithophane from picture…") },
             { id: "export", text: qsTr("Export…"), shortcut: primaryKey + "E", nativeShortcut: "Ctrl+E" },
+            { id: "share", text: qsTr("Share"), enabled: DocumentModel.bodies.length > 0, submenu: [
+                { id: "shareimage", text: qsTr("Picture…") },
+                { id: "shareturntable", text: qsTr("Turntable…") }
+            ] },
             { separator: true },
             { id: "close", text: qsTr("Close"), shortcut: primaryKey + "W", nativeShortcut: "Ctrl+W" },
             { id: "quit", text: qsTr("Quit Fission359"), shortcut: primaryKey + "Q", nativeShortcut: "Ctrl+Q", role: "quit" }
@@ -382,6 +386,7 @@ Window {
     property bool historyOpen: false
     property bool exportOpen: false
     property bool versionsOpen: false
+    property bool shareOpen: false
     property bool measuresOpen: false      // the named measures under the recipe (⌘M)
     property bool settingsOpen: false
     property bool startOpen: AppOptions.startPage
@@ -670,8 +675,17 @@ Window {
         case "import": shell.askImport(); break
         case "relief":
         case "lithophane": shell.askPicture(id); break
-        case "export": exportOpen = !exportOpen; versionsOpen = false; break
-        case "versions": versionsOpen = !versionsOpen; exportOpen = false; break
+        case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
+        case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
+        case "shareimage":
+        case "shareturntable":
+            if (!Share.busy) {
+                shareCard.kind = id === "shareimage" ? "image" : "turntable"
+            }
+            shareOpen = true
+            exportOpen = false
+            versionsOpen = false
+            break
         case "measures":
             if (root.leftWidth <= 0) {
                 root.focusMode = false
@@ -1944,6 +1958,61 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
+    FilamentWords {
+        id: filamentWords
+    }
+
+    // Pictures and the turntable for sharing (AP-5.5).
+    FileDialog {
+        id: shareDialog
+
+        title: qsTr("Share")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: shareCard.kind === "image" ? "png" : "gif"
+        nameFilters: shareCard.kind === "image" ? [qsTr("PNG pictures (*.png)")] : [qsTr("GIF animations (*.gif)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        onAccepted: shell.shareTo(selectedFile)
+    }
+
+    function askShare() {
+        if (Platform.browser) {
+            const name = Files.fileName !== "" ? Files.fileName.replace(/\.[^.]*$/, "") : "Fission359"
+            shell.shareTo(BrowserFiles.scratchFile(name + (shareCard.kind === "image" ? ".png" : ".gif")))
+        } else {
+            shareDialog.open()
+        }
+    }
+
+    function shareTo(file) {
+        if (shareCard.kind === "image") {
+            Share.savePicture(file, shareCard.factor, shareCard.transparent)
+        } else {
+            Share.saveTurntable(file)
+        }
+    }
+
+    Connections {
+        target: Share
+
+        function onFinished(code, path, width, height, bytes) {
+            switch (code) {
+            case "":
+                if (Platform.browser) {
+                    BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
+                }
+                root.shareOpen = false
+                root.showHint(path.toLowerCase().endsWith(".gif")
+                              ? qsTr("Turntable saved: %1 × %2 pixels, %3 MB.").arg(width).arg(height).arg(Numbers.format(bytes / 1000000, 1))
+                              : qsTr("Picture saved: %1 × %2 pixels.").arg(width).arg(height))
+                break
+            case "cancelled": root.showHint(qsTr("Cancelled. Nothing was saved.")); break
+            case "nothing": root.showHint(qsTr("There is no visible body to show. Make one visible first.")); break
+            case "cannotDraw": root.showHint(qsTr("The graphics card has not enough memory for this. Choose the smaller size.")); break
+            default: root.showHint(qsTr("The file could not be saved. Choose another folder."))
+            }
+        }
+    }
+
     // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
     function exportImage(file) {
         const text = file.toString()
@@ -1993,6 +2062,7 @@ Window {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
         Exporter.setFilaments(DocumentModel.printerColours)
+        Exporter.setFilamentNames(filamentWords.exportNames())
         Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
@@ -2182,6 +2252,21 @@ Window {
         onCloseRequested: root.versionsOpen = false
         onHintRequested: text => root.showHint(text)
         onSaveRequested: root.run("save")
+    }
+
+    ShareCard {
+        id: shareCard
+
+        visible: root.shareOpen
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        viewWidth: viewport.width
+        viewHeight: viewport.height
+        onCloseRequested: root.shareOpen = false
+        onSaveRequested: shell.askShare()
     }
 
     ExportCard {

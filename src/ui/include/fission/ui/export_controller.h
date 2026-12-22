@@ -66,6 +66,9 @@ public:
     /// How many filaments the printer has (AP-3.4b): with more than one, the 3MF file carries no
     /// more filaments than that (further colours go to the nearest one). 1 = no limit.
     Q_INVOKABLE void setFilaments(int count);
+    /// What the person sees as the names of the filaments ([{ color, name }], AP-3.4); a 3MF file
+    /// carries them. Without this the names typed for them are used. Reset after each `start`.
+    Q_INVOKABLE void setFilamentNames(const QVariantList& names);
     /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step"; `quality` (not used by "step"):
     /// "coarse" | "normal" | "fine" | "custom"
     /// (`chordMm`, `angleDegrees`); `colorChanges` (3MF only):
@@ -101,6 +104,7 @@ private:
     QThreadPool m_pool;
     double m_plateX = 0.0;
     int m_filaments = 1;
+    QVariantList m_filamentNames;
     double m_plateY = 0.0;
     std::shared_ptr<std::atomic<bool>> m_cancel = std::make_shared<std::atomic<bool>>(false);
     bool m_exporting = false;

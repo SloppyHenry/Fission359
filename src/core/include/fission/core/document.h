@@ -145,12 +145,23 @@ struct Body {
     bool operator==(const Body&) const = default;
 };
 
+/// What the filament of a palette entry is made of (AP-5.5). It decides how bodies and faces of
+/// that colour look in the view, and is told to the slicer; the shape never depends on it.
+enum class FilamentMaterial { plaMatte, silk, petg, clear, marble, wood };
+
+/// The word of a material in the file and between the layers: "plaMatte", "silk", ...
+const char* materialKey(FilamentMaterial material) noexcept;
+/// The material of a word; nothing for an unknown one.
+std::optional<FilamentMaterial> materialFromKey(std::string_view key) noexcept;
+
 /// One swatch of the project's colour palette that differs from the built-in filament colours,
 /// or an own colour the person added. An empty list means "the built-in palette, unchanged".
 struct PaletteEntry {
     std::string key; ///< "black" ... for a filament colour, "custom" for an own one.
     Color color;
     bool custom = false;
+    std::string name{}; ///< What the person calls the filament ("Red PLA"); empty = not named.
+    FilamentMaterial material = FilamentMaterial::plaMatte;
 
     bool operator==(const PaletteEntry&) const = default;
 };

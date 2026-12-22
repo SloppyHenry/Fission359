@@ -270,16 +270,38 @@ std::string xmlEscaped(const std::string& text) {
 
 } // namespace
 
+namespace {
+
+// The filament of the project with exactly this colour, or null.
+const FilamentSlot* knownFilament(const std::vector<FilamentSlot>& known,
+                                  const core::Color& color) {
+    const auto found = std::find_if(known.begin(), known.end(),
+                                    [&](const FilamentSlot& slot) { return slot.color == color; });
+    return found == known.end() ? nullptr : &*found;
+}
+
+} // namespace
+
+const char* plasticOf(core::FilamentMaterial material) noexcept {
+    return material == core::FilamentMaterial::petg ? "PETG" : "PLA";
+}
+
 std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies,
-                                          std::size_t maxSlots) {
+                                          std::size_t maxSlots,
+                                          const std::vector<FilamentSlot>& known) {
     std::vector<FilamentSlot> palette;
     const auto add = [&](const core::Color& color) {
-        const bool known = std::any_of(palette.begin(), palette.end(), [&](const FilamentSlot& s) {
+        const bool listed = std::any_of(palette.begin(), palette.end(), [&](const FilamentSlot& s) {
             return s.color.red == color.red && s.color.green == color.green &&
                    s.color.blue == color.blue;
         });
-        if (!known && (maxSlots == 0 || palette.size() < maxSlots)) {
-            palette.push_back({"Filament " + std::to_string(palette.size() + 1), color});
+        if (!listed && (maxSlots == 0 || palette.size() < maxSlots)) {
+            FilamentSlot slot{"Filament " + std::to_string(palette.size() + 1), color};
+            if (const FilamentSlot* named = knownFilament(known, color)) {
+                slot.name = named->name.empty() ? slot.name : named->name;
+                slot.type = named->type;
+            }
+            palette.push_back(std::move(slot));
         }
     };
     for (const MeshForExport& body : bodies) {
@@ -338,7 +360,17 @@ std::string slicerProjectSettings(const std::vector<FilamentSlot>& palette) {
     for (std::size_t i = 0; i < palette.size(); ++i) {
         out += (i == 0 ? "\"" : ", \"") + hexColor(palette[i].color) + "\"";
     }
-    return out + "]\n}\n";
+    out += "]";
+    // A list with gaps would shift the plastics to other filaments: all or none.
+    if (!palette.empty() && std::none_of(palette.begin(), palette.end(),
+                                         [](const auto& slot) { return slot.type.empty(); })) {
+        out += ",\n  \"filament_type\": [";
+        for (std::size_t i = 0; i < palette.size(); ++i) {
+            out += (i == 0 ? "\"" : ", \"") + palette[i].type + "\"";
+        }
+        out += "]";
+    }
+    return out + "\n}\n";
 }
 
 std::string prusaColorChanges(const std::vector<ColorChange>& changes,
@@ -353,7 +385,8 @@ std::string prusaColorChanges(const std::vector<ColorChange>& changes,
 }
 
 bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path,
-               const std::vector<ColorChange>& colorChanges, std::size_t maxFilaments) {
+               const std::vector<ColorChange>& colorChanges, std::size_t maxFilaments,
+               const std::vector<FilamentSlot>& known) {
     try {
         const auto wrapper = Lib3MF::CWrapper::loadLibrary();
         auto model = wrapper->CreateModel();
@@ -380,8 +413,13 @@ bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::
             auto object = model->AddMeshObject();
             object->SetName(body.name);
             object->SetGeometry(vertices, triangles);
+            const auto materialName = [&known](const core::Color& color,
+                                               const std::string& otherwise) {
+                const FilamentSlot* named = knownFilament(known, color);
+                return named != nullptr && !named->name.empty() ? named->name : otherwise;
+            };
             const auto property = materials->AddMaterial(
-                body.name,
+                materialName(body.color, body.name),
                 wrapper->RGBAToColor(body.color.red, body.color.green, body.color.blue, 255));
             object->SetObjectLevelProperty(materials->GetUniqueResourceID(), property);
             // Faces with a colour of their own: a base material per colour, set on their triangles.
@@ -393,19 +431,20 @@ bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::
                 }
                 const core::Color& color = painted->second;
                 const auto key = std::make_tuple(int(color.red), int(color.green), int(color.blue));
-                auto known = faceMaterials.find(key);
-                if (known == faceMaterials.end()) {
-                    known = faceMaterials
-                                .emplace(key, materials->AddMaterial(
-                                                  body.name + " " + hexColor(color),
-                                                  wrapper->RGBAToColor(color.red, color.green,
-                                                                       color.blue, 255)))
-                                .first;
+                auto made = faceMaterials.find(key);
+                if (made == faceMaterials.end()) {
+                    made = faceMaterials
+                               .emplace(key,
+                                        materials->AddMaterial(
+                                            materialName(color, body.name + " " + hexColor(color)),
+                                            wrapper->RGBAToColor(color.red, color.green, color.blue,
+                                                                 255)))
+                               .first;
                 }
                 Lib3MF::sTriangleProperties properties{};
                 properties.m_ResourceID = materials->GetUniqueResourceID();
                 properties.m_PropertyIDs[0] = properties.m_PropertyIDs[1] =
-                    properties.m_PropertyIDs[2] = known->second;
+                    properties.m_PropertyIDs[2] = made->second;
                 object->SetTriangleProperties(static_cast<Lib3MF_uint32>(t), properties);
             }
             model->AddBuildItem(object.get(), identity);
@@ -414,7 +453,7 @@ bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::
 
         // The extras for slicers: which filament each object uses (Bambu Studio, OrcaSlicer) and
         // the colour changes at heights (PrusaSlicer). Only when there is something to say.
-        const std::vector<FilamentSlot> palette = filamentPalette(bodies, maxFilaments);
+        const std::vector<FilamentSlot> palette = filamentPalette(bodies, maxFilaments, known);
         const auto attach = [&](const std::string& part, const std::string& text) {
             const auto attachment = model->AddAttachment(
                 part, "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");

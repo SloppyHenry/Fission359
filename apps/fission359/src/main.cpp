@@ -83,6 +83,7 @@
 #include "fission/ui/section_controller.h"
 #include "fission/ui/selection_controller.h"
 #include "fission/ui/shape_previews.h"
+#include "fission/ui/share_controller.h"
 #include "fission/ui/sketch_controller.h"
 #include "fission/ui/slicer_controller.h"
 #include "fission/ui/snap_session.h"
@@ -685,6 +686,8 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "SectionView", &section);
     fission::ui::OrientationController orientation(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "PrintOrientation", &orientation);
+    fission::ui::ShareController share;
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Share", &share);
     fission::ui::PrintCheckController printCheck(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "PrintCheck", &printCheck);
     fission::ui::SketchController sketch(&documentModel, &selection);
@@ -791,6 +794,7 @@ int main(int argc, char* argv[]) {
         distances.attach(viewport);
         measure.attach(viewport);
         section.attach(viewport);
+        share.attach(viewport);
         printCheck.attach(viewport);
         orientation.attach(viewport);
         sketch.attach(viewport);
@@ -896,7 +900,7 @@ int main(int argc, char* argv[]) {
         auto grab = [window, viewport, placementController, &documentModel, handleController,
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
-                     exporterPointer, importerPointer, preferencesPointer, path, simulate,
+                     exporterPointer, &share, importerPointer, preferencesPointer, path, simulate,
                      started] {
             if (*started) {
                 return; // the first frame can be reported more than once
@@ -919,7 +923,8 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, importerPointer, preferencesPointer, simulate, shoot);
+                            exporterPointer, &share, importerPointer, preferencesPointer, simulate,
+                            shoot);
             } else {
                 shoot();
             }

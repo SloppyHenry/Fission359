@@ -5,11 +5,13 @@
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec4 color;
+layout(location = 3) in vec4 pattern; // xyz: place on the body, w: number of the material
 
 layout(location = 0) out vec3 vNormal;
 layout(location = 1) out vec4 vColor;
 layout(location = 2) out vec3 vWorld;
 layout(location = 3) out vec4 vLight;
+layout(location = 4) out vec4 vPattern;
 
 layout(std140, binding = 0) uniform Params {
     mat4 mvp;
@@ -37,6 +39,7 @@ out gl_PerVertex {
 void main() {
     vNormal = normal;
     vColor = color;
+    vPattern = pattern;
     vWorld = position;
     vLight = u.lightVp * vec4(position, 1.0);
     gl_Position = u.mvp * vec4(position, 1.0);

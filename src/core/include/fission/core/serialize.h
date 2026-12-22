@@ -22,7 +22,9 @@ namespace fission::core {
 /// Version 7 (AP-4.9a): a sketch may carry `kaleidoscope`: {n, mirror, centre}.
 /// Version 8 (AP-4.1b1): the step type `importMesh` (free-form bodies, mesh files in `assets/`).
 /// Version 9 (AP-3.4b): a body may carry `faceColors`: [{face, color}], sorted by face name.
-inline constexpr int currentFormatVersion = 10;
+/// Version 10 (AP-5.7b): `variants` and `activeVariant`, sets of values for the measures.
+/// Version 11 (AP-5.5): every entry of `settings.palette` has a `name` and a `material`.
+inline constexpr int currentFormatVersion = 11;
 
 /// What went wrong or looked odd while reading. Codes only: the interface turns them into
 /// sentences (rule 5), nothing is built as text here.
