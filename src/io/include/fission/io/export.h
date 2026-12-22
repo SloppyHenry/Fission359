@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,9 @@ struct MeshForExport {
     std::string name;
     core::Color color;
     geo::TriangleMesh mesh;
+    /// Faces that have a colour of their own (AP-3.4a): number of the face in the mesh
+    /// (`mesh.faceIds`) -> colour. Only 3MF takes them; STL has no colours, OBJ keeps one per body.
+    std::map<std::uint32_t, core::Color> faceColors{};
 };
 
 /// Lays the bodies out for printing (AP-3.7): each one is moved so that its lowest point lies on
@@ -62,12 +66,21 @@ struct ColorChange {
 };
 
 /// The filaments a set of bodies needs: every different colour is one filament, in the order the
-/// colours first appear (AP-3.4b). Names are "Filament 1", "Filament 2", …
+/// colours first appear: the colour of a body, then the colours of its faces (AP-3.4b). Names are
+/// "Filament 1", "Filament 2", …
+/// `maxSlots` > 0 (the number of colours of the printer, e.g. 4 with an AMS) limits the palette:
+/// the first `maxSlots` colours are filaments, every further colour is printed with the filament
+/// whose colour is nearest (`slotOf`). 0 = no limit.
 struct FilamentSlot {
     std::string name;
     core::Color color;
 };
-std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies);
+std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies,
+                                          std::size_t maxSlots = 0);
+
+/// The filament (counted from 1) that prints `color`: the one of exactly that colour, else the
+/// nearest one by the distance of the red, green and blue values. 1 for an empty palette.
+int slotOf(const std::vector<FilamentSlot>& palette, const core::Color& color);
 
 /// "#RRGGBB" in capitals.
 std::string hexColor(const core::Color& color);
@@ -75,7 +88,8 @@ std::string hexColor(const core::Color& color);
 /// The text of `Metadata/model_settings.config` (Bambu Studio and OrcaSlicer): the filament of
 /// every object, by the number of the object in the 3MF. `objectIds` follow `bodies`.
 std::string slicerObjectSettings(const std::vector<MeshForExport>& bodies,
-                                 const std::vector<std::uint32_t>& objectIds);
+                                 const std::vector<std::uint32_t>& objectIds,
+                                 std::size_t maxSlots = 0);
 
 /// The text of `Metadata/project_settings.config` (a JSON object holding only the filament
 /// colours, so the slicer knows how many filaments there are).
@@ -91,8 +105,13 @@ std::string prusaColorChanges(const std::vector<ColorChange>& changes,
 /// the file also carries the filament of each object and the filament colours (Bambu Studio,
 /// OrcaSlicer), and `colorChanges` the changes at heights (PrusaSlicer). Written atomically.
 /// False when it could not be written.
+///
+/// A face with a colour of its own (`MeshForExport::faceColors`) is written as the property of its
+/// triangles (a base material per colour), so a slicer that reads them paints those faces; one
+/// that does not shows the whole object in the colour of the body. `maxFilaments` limits the
+/// filaments as `filamentPalette` does.
 bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path,
-               const std::vector<ColorChange>& colorChanges = {});
+               const std::vector<ColorChange>& colorChanges = {}, std::size_t maxFilaments = 0);
 
 /// Writes a Wavefront OBJ file (and the colours as `<name>.mtl` next to it): one object per
 /// body with its name, in millimetres, shared corners merged, counter-clockwise triangles seen
