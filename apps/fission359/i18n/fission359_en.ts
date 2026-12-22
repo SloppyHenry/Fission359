@@ -1335,6 +1335,18 @@
         <source>Again and again until you like it; undo goes back.</source>
         <translation>Again and again until you like it; undo goes back.</translation>
     </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Surface structure</translation>
+    </message>
+    <message>
+        <source>Presses wood grain, leather, hammered dents or ripples into a flat or round face. It only goes inwards. The body becomes free-form.</source>
+        <translation>Presses wood grain, leather, hammered dents or ripples into a flat or round face. It only goes inwards. The body becomes free-form.</translation>
+    </message>
+    <message>
+        <source>Choose one flat or round face, then the structure, its depth and its size in the panel.</source>
+        <translation>Choose one flat or round face, then the structure, its depth and its size in the panel.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -4485,10 +4497,6 @@
         <translation>Helpers</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face. “Generators” put something finished on the bed.</source>
-        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face. “Generators” put something finished on the bed.</translation>
-    </message>
-    <message>
         <source>Works at once on the chosen body.</source>
         <translation>Works at once on the chosen body.</translation>
     </message>
@@ -4547,6 +4555,42 @@
     <message>
         <source>Puts something finished on the bed; you set the values in the panel.</source>
         <translation>Puts something finished on the bed; you set the values in the panel.</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Surface structure</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. On this one it would be distorted.</source>
+        <translation>A structure needs a flat or an evenly round face. On this one it would be distorted.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or round face of a body that is not part of another body yet.</source>
+        <translation>A structure needs a flat or round face of a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.</source>
+        <translation>Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.</translation>
+    </message>
+    <message>
+        <source>Size of the structure</source>
+        <translation>Size of the structure</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>Direction</translation>
+    </message>
+    <message>
+        <source>Surface structure added</source>
+        <translation>Surface structure added</translation>
+    </message>
+    <message>
+        <source>Structure</source>
+        <translation>Structure</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
     </message>
 </context>
 <context>
@@ -5944,6 +5988,58 @@
         <source>“%1” lies between %2 and %3 mm here.</source>
         <translation>“%1” lies between %2 and %3 mm here.</translation>
     </message>
+    <message>
+        <source>Set the size to %1 mm</source>
+        <translation>Set the size to %1 mm</translation>
+    </message>
+    <message>
+        <source>Set the point spacing to %1 mm</source>
+        <translation>Set the point spacing to %1 mm</translation>
+    </message>
+    <message>
+        <source>The structure is too deep.</source>
+        <translation>The structure is too deep.</translation>
+    </message>
+    <message>
+        <source>The structure is too fine.</source>
+        <translation>The structure is too fine.</translation>
+    </message>
+    <message>
+        <source>Too many points.</source>
+        <translation>Too many points.</translation>
+    </message>
+    <message>
+        <source>This face cannot take a structure.</source>
+        <translation>This face cannot take a structure.</translation>
+    </message>
+    <message>
+        <source>A structure needs an exact face.</source>
+        <translation>A structure needs an exact face.</translation>
+    </message>
+    <message>
+        <source>The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.</source>
+        <translation>The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.</translation>
+    </message>
+    <message>
+        <source>The wall behind this face is too thin for a structure. Choose another face.</source>
+        <translation>The wall behind this face is too thin for a structure. Choose another face.</translation>
+    </message>
+    <message>
+        <source>The points lie too far apart for so fine a structure. It needs at least %1 mm.</source>
+        <translation>The points lie too far apart for so fine a structure. It needs at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.</source>
+        <translation>The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.</translation>
+    </message>
+    <message>
+        <source>Use an angle from -360 to 360 degrees.</source>
+        <translation>Use an angle from -360 to 360 degrees.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. Choose such a face again.</source>
+        <translation>A structure needs a flat or an evenly round face. Choose such a face again.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -6684,6 +6780,26 @@
     <message>
         <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
         <translation>Gear with %1 teeth, module %2, pitch circle %3 mm</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leather</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammered</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Ripples</translation>
+    </message>
+    <message>
+        <source>Structure “%1”, %2 mm deep, size %3 mm</source>
+        <translation>Structure “%1”, %2 mm deep, size %3 mm</translation>
     </message>
 </context>
 <context>
@@ -7443,6 +7559,14 @@
     <message>
         <source>Suggestions</source>
         <translation>Suggestions</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Surface structure</translation>
+    </message>
+    <message>
+        <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
+        <translation>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</translation>
     </message>
 </context>
 <context>
@@ -9008,8 +9132,8 @@
         <translation>Spin</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, or start with a star or a gear (generators).</source>
-        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves, or start with a star or a gear (generators).</translation>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
     </message>
 </context>
 <context>
@@ -9074,8 +9198,8 @@
         <translation>Two sets of grooves that cross and leave small diamonds: the best grip.</translation>
     </message>
     <message>
-        <source>Patterns and grooves</source>
-        <translation>Patterns and grooves</translation>
+        <source>Patterns, grooves, structures</source>
+        <translation>Patterns, grooves, structures</translation>
     </message>
     <message>
         <source>Click a tile, then the face – or the other way round.</source>
@@ -9084,6 +9208,38 @@
     <message>
         <source>Now click the face in the view.</source>
         <translation>Now click the face in the view.</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leather</translation>
+    </message>
+    <message>
+        <source>Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammered</translation>
+    </message>
+    <message>
+        <source>Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Ripples</translation>
+    </message>
+    <message>
+        <source>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
     </message>
 </context>
 </TS>

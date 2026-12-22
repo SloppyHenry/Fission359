@@ -177,6 +177,10 @@ public:
     TriangleSoup triangles(const Solid& solid, const TessellationParams& params) const override {
         return occt::triangles(solid, params);
     }
+    TriangleSoup faceTriangles(const Solid& solid, const TessellationParams& params,
+                               std::vector<std::uint32_t>& faces) const override {
+        return occt::triangles(solid, params, &faces);
+    }
 
     BodySignatures signatures(const Solid& solid) const override { return occt::signatures(solid); }
 

@@ -71,6 +71,8 @@ AbstractButton {
             text: tile.text
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: Theme.fontSizeSmallPlus
+            fontSizeMode: Text.HorizontalFit // a long name gets a little smaller
+            minimumPixelSize: Theme.fontSizeSmall
             color: tile.enabled ? Theme.fg : Theme.fg3
         }
     }

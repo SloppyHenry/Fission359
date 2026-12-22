@@ -44,5 +44,8 @@ in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).
 `v11/filaments.fission` is the first file whose palette entries have a name and a material (AP-5.5):
 "Rot PLA" (matte), "Silber Silk" (silk) and an unnamed wood filament, with one box.
 
+`v11/texture.fission` is the first file with a surface structure (AP-4.7d): leather, 0.5 mm deep, size 3 mm,
+random number 42, on top of a box. Its volume is checked: the height functions must not change.
+
 `v11/starGenerator.fission` (6 points) and `v11/gear.fission` (24 teeth, module 1) are the first
 files with a step of a generator (AP-4.8); all other values are the defaults.

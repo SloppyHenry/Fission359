@@ -135,6 +135,8 @@ BodySignatures signatures(const Solid& solid);
 TriangleMesh tessellate(const Solid& solid, const TessellationParams& params = {});
 
 /// The triangles alone, in full precision (see `GeometryKernel::triangles`).
-TriangleSoup triangles(const Solid& solid, const TessellationParams& params = {});
+/// `faceIds`, when asked for, gets the 1-based face number of every triangle.
+TriangleSoup triangles(const Solid& solid, const TessellationParams& params = {},
+                       std::vector<std::uint32_t>* faceIds = nullptr);
 
 } // namespace fission::geo::occt

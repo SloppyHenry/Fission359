@@ -118,8 +118,8 @@ TEST_CASE("the built-in feature types are registered", "[features]") {
             "importMesh",  "kaleidoscope",  "knurl",       "loft",       "mirror",   "offsetFaces",
             "pattern",     "perforate",     "place",       "prism",      "pushFace", "pyramid",
             "removeFaces", "revolve",       "shell",       "sketch",     "sphere",   "split",
-            "star",        "starGenerator", "stretch",     "sweep",      "text",     "thread",
-            "tiltFace",    "torus",         "tube",        "wedge"});
+            "star",        "starGenerator", "stretch",     "sweep",      "text",     "texture",
+            "thread",      "tiltFace",      "torus",       "tube",       "wedge"});
 }
 
 TEST_CASE("box: size, place, faces and their names", "[features]") {

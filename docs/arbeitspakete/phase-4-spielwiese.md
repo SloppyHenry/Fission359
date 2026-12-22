@@ -105,7 +105,7 @@
 ---
 
 ### AP-4.7 Muster und Oberflächenstrukturen
-**Status:** in Arbeit (Teile a bis c erledigt 2026-12-22; d und e offen) · **Größe:** L · **Abhängigkeiten:** AP-4.1, AP-2.8
+**Status:** in Arbeit (Teile a bis d erledigt 2026-12-22; e offen) · **Größe:** L · **Abhängigkeiten:** AP-4.1, AP-2.8
 **Bauanleitung:** [anleitungen/AP-4.7.md](anleitungen/AP-4.7.md)
 
 **Umfang:**

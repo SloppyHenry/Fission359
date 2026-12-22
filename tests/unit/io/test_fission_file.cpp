@@ -6,6 +6,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -24,6 +25,7 @@
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/io/fission_file.h"
 
@@ -363,7 +365,7 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
             type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
             type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
             type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl" ||
-            type == "deform") {
+            type == "deform" || type == "texture") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -414,9 +416,9 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
-    // heightmap (AP-4.6), perforate and knurl (AP-4.7), deform (AP-4.3),
+    // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
     // starGenerator, gear (AP-4.8)
-    const std::size_t newer = 19;
+    const std::size_t newer = 20;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -595,6 +597,68 @@ TEST_CASE("the version 11 fixture file with filaments still opens", "[fission-fi
     CHECK(palette[2].name.empty());
     CHECK(palette[2].material == FilamentMaterial::wood);
     CHECK(opened.document->features().size() == 1);
+}
+
+// The first file with a surface structure (AP-4.7d): its height functions must never change.
+// Written once, never changed.
+TEST_CASE("write the version 11 fixture file with a surface structure", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "texture.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture texture v11";
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    const BodyId body = document.findFeature(*document.addFeature(std::move(box)))->outputs.front();
+    RecomputeCache cache;
+    const auto made = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(made.has_value());
+    const BodyResult& solid = made->bodies.at(body);
+    const BodyLooks looks = describeBody(solid.faces, world.kernel->signatures(solid.solid));
+    const auto top = std::find_if(looks.faces.begin(), looks.faces.end(),
+                                  [](const NamedLook& f) { return f.name.ends_with("/box/top"); });
+    REQUIRE(top != looks.faces.end());
+    FeatureDraft draft = defaultDraft(*world.registry.find("texture"));
+    draft.inputs = {body};
+    draft.refs["face"] = {
+        *makeRef(looks, ElementKind::face, top->id,
+                 placementOf(document, world.registry, made->features, top->name))};
+    draft.texts["textureStyle"] = "leather";
+    draft.params.at("depth").expression = "0,5 mm";
+    draft.params.at("structureSize").expression = "3";
+    draft.params.at("direction").expression = "15";
+    draft.params.at("seed").expression = "42";
+    document.addFeature(std::move(draft));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with a surface structure still opens and looks the same",
+          "[fission-file][texture]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v11") / "texture.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "texture");
+    CHECK(step.texts.at("textureStyle") == "leather");
+    CHECK(step.params.at("depth").expression == "0,5 mm");
+    CHECK(step.params.at("structureSize").expression == "3");
+    CHECK(step.params.at("direction").expression == "15");
+    CHECK(step.params.at("seed").expression == "42");
+    CHECK(step.refs.at("face").size() == 1);
+    const auto meshes = fission::geo::mesh::makeMeshKernel();
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache, {},
+                                  nullptr, meshes.get());
+    REQUIRE(result.has_value());
+    REQUIRE(result->state(step.id)->status == FeatureStatus::ok);
+    const auto report = meshes->report(result->bodies.at(step.outputs.front()).mesh);
+    CHECK(report.manifold);
+    CHECK(report.volume == Approx(7936.9932).epsilon(2e-5));
 }
 
 // The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never

@@ -103,7 +103,7 @@ Jede Änderung zeigt sofort das Ergebnis. Bei teuren Operationen erscheint zuers
 | **Prüfen** | Messen, Schnitt, Druckcheck, Gewicht und Material |
 | **Export** | Speichern als 3MF/STL/STEP, Im Slicer öffnen, Bild teilen |
 
-**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Löchermuster, Griffrillen und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
+**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Löchermuster, Griffrillen, Oberflächenstruktur und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
 
 **Bausteine** (parametrische Fertigteile wie Box mit Deckel, Scharnier, Schnappverschluss, Aufhänger-Öse, Zahnrad, Schraubenloch) öffnen sich über eine eigene Bibliothek-Seitenleiste, ebenso die **Motiv-Bibliothek** (2D-Motive für Karten, Reliefs, Schilder).
 
@@ -356,6 +356,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
 | Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |
 | Perforation | Löchermuster | Hole pattern | Viele gleichmäßige Löcher in einer ebenen Fläche: Zellen, Waben, Kreise oder Rauten (AP-4.7) |
+| Displacement / Texture | Oberflächenstruktur | Surface structure | Holz, Leder, Hammerschlag oder kleine Wellen, in eine Fläche gedrückt; der Körper wird frei geformt (AP-4.7) |
 | Web | Steg | Bar | Das Material zwischen zwei Löchern eines Löchermusters |
 | Knurling | Griffrillen (Rändel) | Grip grooves | Rillen rund um einen Zapfen oder Knopf, gerade oder gekreuzt (AP-4.7) |
 | Deform | Verformen | Deform | Einen Körper als Ganzes verdrehen, biegen, verjüngen …; das Ergebnis ist eine freie Form |
