@@ -37,6 +37,7 @@ AP-2.8 (Muster), AP-4.6 (Höhenfeld-Technik), `docs/02-ux-konzept.md` §3 (Deko)
 - **c Schritt `knurl`** („Griffrillen“, Wort `knurlStyle` gerade/diamant): 90-Grad-Rillen auf der vollen Außenseite eines Zylinders, 3 bis 500, höchstens 0,3 × Radius und 0,4 × Rillenabstand tief. Diamant: gerade Zahl von Reihen, darum rund 30° zur Achse statt genau; von Kreuzung zu Kreuzung ist die Rille gerade.
 - **Tempo:** Der allgemeine Schnitt des Kernels brauchte 7,7 s (202 Zellen) und 60 s (36 × 36 Rillen). Beide Schritte setzen die Flächen im Normalfall direkt zusammen (`shell_edit.h`): 1,9 s und 0,5 s, jedes Ergebnis wird geprüft. Berührt eine Öffnung etwas anderes oder ist die runde Fläche unterbrochen (Querbohrung), schneidet der Kernel.
 - Dateiformat unverändert. Freie Körper: ausgegraut mit Begründung.
+- **Deko-Leiste** (gemeinsam mit AP-4.3, `DecorateFlyout.qml`): Gruppen von Kacheln unter Überschriften. Eine weitere Gruppe ist ein Eintrag in `decorateGroups` (`Main.qml`) und ein Fall in `onDecorateRequested`. Ausgegraute Kacheln nennen den Grund in der Karte und beim Klick in der Hinweiszeile.
 - Offen: Teile d (Strukturen) und e (Gitter). Gekreuzte Rillen auf einer unterbrochenen runden Fläche rechnen im Hintergrund weiter bis zu einer Minute (abbrechbar).
 
 ## Haltepunkte

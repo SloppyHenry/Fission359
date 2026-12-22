@@ -266,7 +266,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
-            : root.flyout === "decorate" ? qsTr("Click a pattern and then a flat face, or grooves and then the round side of a pin or knob.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -1342,6 +1342,22 @@ Window {
 
     // What the gallery "Decorate" cuts into the next face that is clicked (AP-4.7), "" for nothing.
     property string decorWaiting: ""
+
+    DecorCatalog {
+        id: decorCatalog
+    }
+
+    // The groups of the gallery "Decorate", worked out while it is open. A new group of tools is
+    // one more entry here (and a way to run it at `onDecorateRequested`).
+    readonly property var decorateGroups: flyout !== "decorate" ? [] : [
+        { id: "deform", heading: qsTr("Deform"), note: qsTr("Works at once on the chosen body."),
+          tiles: commandCatalog.menuCommands
+              // Distort asks first (it makes round things oval): it is in the menu only.
+              .filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
+                           icon: c.icon, reason: root.commandReason(c) })) },
+        decorCatalog.galleryGroup(step => root.freeFormReason(step))
+    ]
 
     onFlyoutChanged: {
         if (flyout !== "decorate") {
@@ -2910,11 +2926,10 @@ Window {
                 onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
-                decorWaiting: root.decorWaiting
-                decorReason: root.flyout === "decorate" ? root.freeFormReason("perforate") : ""
-                onDecorRequested: id => root.decorate(id)
-                decorateCommands: commandCatalog.menuCommands.filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
-                onDecorateRequested: id => root.run(id)
+                decorateGroups: root.decorateGroups
+                decorateWaiting: root.decorWaiting
+                onDecorateRequested: (group, id) => group === "face" ? root.decorate(id) : root.run(id)
+                onReasonRequested: reason => root.showHint(reason)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
                 sketchTools: sketchToolCatalog

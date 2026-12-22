@@ -2,46 +2,116 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Basic
 import Fission359.Ui
 
-// The tools of the group "Decorate", next to its button in the palette (AP-4.3): the ways to deform
-// the chosen body. Names and tooltips come from the list of commands.
+// The gallery of the group "Decorate", next to its button in the palette: groups of tiles, each
+// under a heading with a line that says how its tiles work (AP-4.3 deform, AP-4.7 patterns). It
+// knows nothing about the tools themselves; another group is one more entry of `groups`.
 Float {
     id: root
 
-    /// Entries of `CommandCatalog` with an `icon`.
-    property var commands: []
-    /// How many bodies are chosen.
-    property int chosen: 0
-    signal commandChosen(string id)
+    /// [{ id, heading, note, waitingNote, reason, tiles: [{ id, objectName, name, tip, icon | path,
+    /// lines, span, reason }] }]. `reason`: why a tile (or the whole group) cannot work now, or "".
+    property var groups: []
+    /// The tile that waits for a face to be clicked, or "".
+    property string waiting: ""
+    /// The room there is; a longer gallery scrolls.
+    property real maximumHeight: 600
+    signal tileChosen(string group, string id)
+    /// A greyed tile was clicked: say why it cannot work.
+    signal reasonRequested(string reason)
 
-    width: grid.implicitWidth + 16
-    height: grid.implicitHeight + 16
+    readonly property int tileWidth: 84
+    readonly property int gap: 6
+
+    width: 4 * tileWidth + 3 * gap + 24
+    height: Math.min(content.implicitHeight + 20, maximumHeight)
     z: 5
 
-    Grid {
-        id: grid
+    Flickable {
+        id: list
 
-        x: 8
-        y: 8
-        columns: 4
-        spacing: 4
+        anchors.fill: parent
+        anchors.topMargin: 10
+        anchors.bottomMargin: 10
+        contentHeight: content.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: interactive
 
-        Repeater {
-            model: root.commands
+        ScrollBar.vertical: ScrollBar {
+            policy: list.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+        }
 
-            delegate: ToolButton3D {
-                required property var modelData
+        Column {
+            id: content
 
-                objectName: "decorate_" + modelData.run.id
-                width: 96
-                text: modelData.name
-                iconName: modelData.icon
-                enabled: root.chosen === 1
-                opacity: enabled ? 1.0 : 0.45
-                tipTitle: modelData.name
-                tipText: enabled ? modelData.tip : qsTr("Choose one body first.")
-                onClicked: root.commandChosen(modelData.run.id)
+            x: 12
+            width: root.width - 24
+            spacing: 12
+
+            Repeater {
+                model: root.groups
+
+                delegate: Column {
+                    id: group
+
+                    required property var modelData
+                    readonly property bool waits: root.waiting !== ""
+                        && modelData.tiles.some(tile => tile.id === root.waiting)
+
+                    width: content.width
+                    spacing: 6
+
+                    Column {
+                        width: parent.width
+                        spacing: 1
+
+                        Txt {
+                            text: group.modelData.heading
+                            color: Theme.fg
+                            font.weight: Font.DemiBold
+                        }
+
+                        Txt {
+                            objectName: "decorateNote_" + group.modelData.id
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            font.pixelSize: Theme.fontSizeSmallPlus
+                            color: group.waits ? Theme.accentText : Theme.fg2
+                            text: group.modelData.reason ? group.modelData.reason
+                                : group.waits ? group.modelData.waitingNote : group.modelData.note
+                        }
+                    }
+
+                    Flow {
+                        width: parent.width
+                        spacing: root.gap
+
+                        Repeater {
+                            model: group.modelData.tiles
+
+                            delegate: DecorTile {
+                                required property var modelData
+                                readonly property int span: modelData.span || 1
+
+                                objectName: modelData.objectName
+                                width: span * root.tileWidth + (span - 1) * root.gap
+                                text: modelData.name
+                                tipText: modelData.tip
+                                iconName: modelData.icon || ""
+                                path: modelData.path || ""
+                                lines: modelData.lines === true
+                                reason: modelData.reason || ""
+                                checked: root.waiting === modelData.id
+                                onClicked: reason !== "" ? root.reasonRequested(reason)
+                                                         : root.tileChosen(group.modelData.id, modelData.id)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -56,19 +56,19 @@ Item {
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
     signal combineRequested(string way)
-    /// The commands of the group "Decorate" (AP-4.3).
-    property var decorateCommands: []
-    signal decorateRequested(string id)
+    /// The groups of tiles in the gallery "Decorate" (see `DecorateFlyout`), the tile that waits
+    /// for a face, and what was chosen.
+    property var decorateGroups: []
+    property string decorateWaiting: ""
+    signal decorateRequested(string group, string id)
+    /// A greyed tile was clicked: this is why it cannot work.
+    signal reasonRequested(string reason)
     signal filterRequested(string filter)
     signal orthographicToggled
     signal displayRequested(string mode)
     signal toolRequested(string tool)
     signal groupRequested(string group)
     signal viewRequested(string view)
-    /// The gallery of "Decorate": what waits for a face, why it cannot work, and what was chosen.
-    property string decorWaiting: ""
-    property string decorReason: ""
-    signal decorRequested(string id)
     signal directionRequested(real x, real y, real z)
     signal focusToggled
     signal navigationHint(string hint)
@@ -86,7 +86,7 @@ Item {
                             : Qt.rect(0, 0, 0, 0),
         Qt.rect(cubeColumn.x, cubeColumn.y, cubeColumn.width, cubeColumn.height),
         Qt.rect(navBar.x, navBar.y, navBar.width, navBar.height),
-        decorFlyout.visible ? Qt.rect(decorFlyout.x, decorFlyout.y, decorFlyout.width, decorFlyout.height)
+        decorateFlyout.visible ? Qt.rect(decorateFlyout.x, decorateFlyout.y, decorateFlyout.width, decorateFlyout.height)
                             : Qt.rect(0, 0, 0, 0),
         sketchBar.visible ? Qt.rect(sketchBar.x, sketchBar.y, sketchBar.width, sketchBar.height)
                           : Qt.rect(0, 0, 0, 0),
@@ -475,7 +475,7 @@ Item {
                         { id: "repeat", text: qsTr("Repeat"), icon: "pattern",
                           tip: qsTr("Arrange something several times or mirror it.") },
                         { id: "decorate", text: qsTr("Decorate"), icon: "sparkle",
-                          tip: qsTr("Hole patterns for flat faces and grip grooves for knobs.") },
+                          tip: qsTr("Twist, bend or deform a body, cut hole patterns and grip grooves.") },
                         { id: "check", text: qsTr("Check"), icon: "check",
                           tip: qsTr("Measure, section, print check, weight.") }
                     ]
@@ -526,20 +526,22 @@ Item {
         onWayChosen: way => root.combineRequested(way)
     }
 
-    // --- the ways to deform, next to the button "Decorate" (AP-4.3) ---------------------------------
+    // --- the gallery of "Decorate", next to its button in the palette (AP-4.3, AP-4.7) --------------
     DecorateFlyout {
         id: decorateFlyout
 
         visible: root.flyout === "decorate"
-        commands: root.decorateCommands
-        chosen: root.chosenCount
+        groups: root.decorateGroups
+        waiting: root.decorateWaiting
+        maximumHeight: root.height - 72
         x: palette.x + palette.width + 10
         y: {
             const button = groupRepeater.itemAt(5)
             const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
             return Math.max(60, Math.min(wanted, root.height - height - 12))
         }
-        onCommandChosen: id => root.decorateRequested(id)
+        onTileChosen: (group, id) => root.decorateRequested(group, id)
+        onReasonRequested: reason => root.reasonRequested(reason)
     }
 
     // --- the drawing tools of "Sketch", next to its button in the palette (AP-2.1c1) -----------------
@@ -568,22 +570,6 @@ Item {
             const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
             return Math.max(60, Math.min(wanted, root.height - height - 12))
         }
-    }
-
-    // --- the gallery of "Decorate", next to its button in the palette (AP-4.7) ----------------------
-    DecorFlyout {
-        id: decorFlyout
-
-        visible: root.flyout === "decorate"
-        waiting: root.decorWaiting
-        reason: root.decorReason
-        x: palette.x + palette.width + 10
-        y: {
-            const button = groupRepeater.itemAt(5)
-            const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
-            return Math.max(60, Math.min(wanted, root.height - height - 12))
-        }
-        onDecorChosen: id => root.decorRequested(id)
     }
 
     // --- the tools of "Check", next to their button in the palette ---------------------------------

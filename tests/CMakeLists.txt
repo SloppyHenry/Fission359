@@ -386,6 +386,13 @@ if(_fission_run_window_tests)
             --camera=20,55,190 --simulate "search:waben,menu.perforate;search:knurl,menu.knurl;menu:selectnone;flyout:decorate;clickitem:decor_voronoi;clickmm:3,3,20;recipe:box,perforate;expectundo:perforateFace;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_honeycomb;tool:size;grab:cellSize,8,16;least:cellSize,9;expectundo:setValue;recipe:box,perforate")
   set_tests_properties(app_hole_pattern PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # A greyed tile of the gallery says why: nothing is chosen, then a free-form body.
+  add_test(NAME app_decorate_reasons
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-decorate-reasons.png" --language de --size 1000x700
+            --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decorate_deform.twist;expecthint:Wähle zuerst;recipe:box;selectall;clickitem:decorate_deform.twist;recipe:box,deform;expectflyout:;flyout:decorate;clickitem:decor_circles;expecthint:frei geformt;recipe:box,deform")
+  set_tests_properties(app_decorate_reasons PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   add_test(NAME app_decorate_gallery
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-decorate-gallery.png" --language de --size 1280x800

@@ -6,30 +6,48 @@ import QtQuick.Controls.Basic
 import QtQuick.Shapes
 import Fission359.Ui
 
-// A tile of a gallery: a picture of the pattern above its name.
+// A tile of a gallery: a picture (a pattern, or an icon of the program) above its name.
 AbstractButton {
     id: tile
 
     property string path
+    /// Instead of `path`: the name of an icon.
+    property string iconName: ""
     /// The picture is drawn with lines (grooves) instead of filled (holes).
     property bool lines: false
     property string tipText: ""
+    /// Why it cannot work now: the tile is greyed but can be pointed at (a switched off one hears
+    /// no pointer), and its card says this sentence.
+    property string reason: ""
 
     implicitWidth: 84
     implicitHeight: 70
     hoverEnabled: true
+    opacity: reason === "" ? 1.0 : 0.45
     Accessible.name: text
+    Accessible.description: reason
 
     TooltipCard {
-        visible: tile.hovered && !tile.pressed && tile.tipText !== ""
+        visible: tile.hovered && !tile.pressed && sentence !== ""
         x: 0
         y: tile.height + 6
         title: tile.text
-        sentence: tile.tipText
+        sentence: tile.reason !== "" ? tile.reason : tile.tipText
     }
 
     contentItem: Item {
+        Icon {
+            visible: tile.iconName !== ""
+            x: (parent.width - width) / 2
+            y: 6
+            size: 28
+            strokeWidth: 1.5
+            name: tile.iconName
+            color: Theme.fg2
+        }
+
         Shape {
+            visible: tile.path !== ""
             x: (parent.width - width) / 2
             y: 1
             width: 64
@@ -59,7 +77,7 @@ AbstractButton {
 
     background: Rectangle {
         radius: Theme.radius
-        color: tile.checked ? Theme.accentSoft : tile.hovered ? Theme.field2 : Theme.field
+        color: tile.checked ? Theme.accentSoft : tile.hovered && tile.reason === "" ? Theme.field2 : Theme.field
         border.width: 1
         border.color: tile.checked ? Theme.accentLine : Theme.line2
 

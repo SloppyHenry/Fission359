@@ -4207,10 +4207,6 @@
         <translation>Distort…</translation>
     </message>
     <message>
-        <source>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</source>
-        <translation>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</translation>
-    </message>
-    <message>
         <source>This body cannot be deformed: it may already be part of another body.</source>
         <translation>This body cannot be deformed: it may already be part of another body.</translation>
     </message>
@@ -4355,10 +4351,6 @@
         <translation>Grip grooves</translation>
     </message>
     <message>
-        <source>Click a pattern and then a flat face, or grooves and then the round side of a pin or knob.</source>
-        <translation>Click a pattern and then a flat face, or grooves and then the round side of a pin or knob.</translation>
-    </message>
-    <message>
         <source>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</source>
         <translation>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</translation>
     </message>
@@ -4397,6 +4389,26 @@
     <message>
         <source>Grip grooves cut</source>
         <translation>Grip grooves cut</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Modify</translation>
+    </message>
+    <message>
+        <source>Repeat</source>
+        <translation>Repeat</translation>
+    </message>
+    <message>
+        <source>Helpers</source>
+        <translation>Helpers</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</translation>
+    </message>
+    <message>
+        <source>Works at once on the chosen body.</source>
+        <translation>Works at once on the chosen body.</translation>
     </message>
 </context>
 <context>
@@ -8754,10 +8766,6 @@
         <translation>Decorate</translation>
     </message>
     <message>
-        <source>Emboss, engrave, twist, generators.</source>
-        <translation>Emboss, engrave, twist, generators.</translation>
-    </message>
-    <message>
         <source>Check</source>
         <translation>Check</translation>
     </message>
@@ -8822,8 +8830,8 @@
         <translation>Spin</translation>
     </message>
     <message>
-        <source>Hole patterns for flat faces and grip grooves for knobs.</source>
-        <translation>Hole patterns for flat faces and grip grooves for knobs.</translation>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves.</source>
+        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves.</translation>
     </message>
 </context>
 <context>
@@ -8835,13 +8843,6 @@
     <message>
         <source>Fit test pins</source>
         <translation>Fit test pins</translation>
-    </message>
-</context>
-<context>
-    <name>DecorateFlyout</name>
-    <message>
-        <source>Choose one body first.</source>
-        <translation>Choose one body first.</translation>
     </message>
 </context>
 <context>
@@ -8894,24 +8895,17 @@
         <source>Two sets of grooves that cross and leave small diamonds: the best grip.</source>
         <translation>Two sets of grooves that cross and leave small diamonds: the best grip.</translation>
     </message>
-</context>
-<context>
-    <name>DecorFlyout</name>
     <message>
-        <source>Hole pattern for a flat face</source>
-        <translation>Hole pattern for a flat face</translation>
+        <source>Patterns and grooves</source>
+        <translation>Patterns and grooves</translation>
     </message>
     <message>
-        <source>Grip for a pin or a knob</source>
-        <translation>Grip for a pin or a knob</translation>
+        <source>Click a tile, then the face – or the other way round.</source>
+        <translation>Click a tile, then the face – or the other way round.</translation>
     </message>
     <message>
         <source>Now click the face in the view.</source>
         <translation>Now click the face in the view.</translation>
-    </message>
-    <message>
-        <source>Choose a pattern, then click the face – or the other way round.</source>
-        <translation>Choose a pattern, then click the face – or the other way round.</translation>
     </message>
 </context>
 </TS>

@@ -4207,10 +4207,6 @@
         <translation>Verzerren…</translation>
     </message>
     <message>
-        <source>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</source>
-        <translation>Deko: Wähle einen Körper, dann verdrehe, biege oder verjünge ihn, oder gib ihm Wellen, Buckel oder flache Facetten.</translation>
-    </message>
-    <message>
         <source>This body cannot be deformed: it may already be part of another body.</source>
         <translation>Dieser Körper lässt sich nicht verformen: Vielleicht gehört er schon zu einem anderen Körper.</translation>
     </message>
@@ -4355,10 +4351,6 @@
         <translation>Griffrillen</translation>
     </message>
     <message>
-        <source>Click a pattern and then a flat face, or grooves and then the round side of a pin or knob.</source>
-        <translation>Klicke ein Muster und dann eine ebene Fläche an, oder Rillen und dann die runde Seite eines Zapfens oder Knopfs.</translation>
-    </message>
-    <message>
         <source>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</source>
         <translation>Griffrillen brauchen die ganze Außenseite eines Zapfens oder Knopfs, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
     </message>
@@ -4397,6 +4389,26 @@
     <message>
         <source>Grip grooves cut</source>
         <translation>Griffrillen geschnitten</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>Repeat</source>
+        <translation>Muster</translation>
+    </message>
+    <message>
+        <source>Helpers</source>
+        <translation>Hilfen</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster und Rillen klicke erst die Kachel an, dann die Fläche.</translation>
+    </message>
+    <message>
+        <source>Works at once on the chosen body.</source>
+        <translation>Wirkt sofort auf den gewählten Körper.</translation>
     </message>
 </context>
 <context>
@@ -8754,10 +8766,6 @@
         <translation>Deko</translation>
     </message>
     <message>
-        <source>Emboss, engrave, twist, generators.</source>
-        <translation>Prägen, Gravieren, Verdrehen, Generatoren.</translation>
-    </message>
-    <message>
         <source>Check</source>
         <translation>Prüfen</translation>
     </message>
@@ -8822,8 +8830,8 @@
         <translation>Drehen</translation>
     </message>
     <message>
-        <source>Hole patterns for flat faces and grip grooves for knobs.</source>
-        <translation>Löchermuster für ebene Flächen und Griffrillen für Knöpfe.</translation>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves.</source>
+        <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden.</translation>
     </message>
 </context>
 <context>
@@ -8835,13 +8843,6 @@
     <message>
         <source>Fit test pins</source>
         <translation>Passungs-Teststifte</translation>
-    </message>
-</context>
-<context>
-    <name>DecorateFlyout</name>
-    <message>
-        <source>Choose one body first.</source>
-        <translation>Wähle zuerst einen Körper.</translation>
     </message>
 </context>
 <context>
@@ -8894,24 +8895,17 @@
         <source>Two sets of grooves that cross and leave small diamonds: the best grip.</source>
         <translation>Zwei Scharen von Rillen, die sich kreuzen und kleine Rauten stehen lassen: der beste Griff.</translation>
     </message>
-</context>
-<context>
-    <name>DecorFlyout</name>
     <message>
-        <source>Hole pattern for a flat face</source>
-        <translation>Löchermuster für eine ebene Fläche</translation>
+        <source>Patterns and grooves</source>
+        <translation>Muster und Rillen</translation>
     </message>
     <message>
-        <source>Grip for a pin or a knob</source>
-        <translation>Griff für einen Zapfen oder Knopf</translation>
+        <source>Click a tile, then the face – or the other way round.</source>
+        <translation>Klicke eine Kachel an, dann die Fläche – oder umgekehrt.</translation>
     </message>
     <message>
         <source>Now click the face in the view.</source>
         <translation>Klicke jetzt die Fläche in der Ansicht an.</translation>
-    </message>
-    <message>
-        <source>Choose a pattern, then click the face – or the other way round.</source>
-        <translation>Wähle ein Muster und klicke dann die Fläche an – oder umgekehrt.</translation>
     </message>
 </context>
 </TS>

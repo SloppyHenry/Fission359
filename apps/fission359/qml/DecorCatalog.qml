@@ -29,6 +29,19 @@ QtObject {
     ]
     readonly property var all: patterns.concat(grooves)
 
+    /// The group of the gallery "Decorate" with all of them. `reasonOf(step)`: why the step cannot
+    /// work on the chosen body, or "".
+    function galleryGroup(reasonOf) {
+        const tiles = all.map(entry => ({
+            id: entry.id, objectName: "decor_" + entry.id, name: entry.name, tip: entry.tip,
+            path: picture(entry, 1), lines: entry.step === "knurl", span: entry.step === "knurl" ? 2 : 1,
+            reason: reasonOf(entry.step)
+        }))
+        return { id: "face", heading: qsTr("Patterns and grooves"),
+                 note: qsTr("Click a tile, then the face – or the other way round."),
+                 waitingNote: qsTr("Now click the face in the view."), tiles: tiles }
+    }
+
     function picture(entry, seed) {
         if (entry.step === "perforate") {
             return DocumentModel.openingsPreview(entry.word, seed, 64, 40)
