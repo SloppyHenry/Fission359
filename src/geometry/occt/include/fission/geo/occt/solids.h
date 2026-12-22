@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -54,6 +55,17 @@ NamedSolid transformNamed(const NamedSolid& solid, const Transform3& transform);
 /// Combines bodies (see `GeometryKernel::boolean`). Throws GeometryError.
 NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
                         const std::vector<NamedSolid>& tools, double fuzzy = 0.0);
+
+/// `booleanNamed` with `subtract` for many tools that do not touch each other: faces are not
+/// joined afterwards (nothing could be), and `stop` is asked now and then (true: gives up).
+NamedSolid subtractMany(const NamedSolid& target, const std::vector<NamedSolid>& tools,
+                        const std::function<bool()>& stop);
+
+/// See `GeometryKernel::faceLoops`, `perforate` and `knurl`. Throw GeometryError.
+AreaLoops faceLoopsOf(const Solid& solid, std::uint32_t faceId, const SketchFrame& frame,
+                      double deflection);
+NamedSolid perforateNamed(const NamedSolid& solid, const PerforateSpec& spec);
+NamedSolid knurlNamed(const NamedSolid& solid, std::uint32_t faceId, const KnurlSpec& spec);
 
 /// Rounds or bevels edges (see `GeometryKernel::blendEdges`). Throws GeometryError.
 NamedSolid blendEdgesNamed(const NamedSolid& solid, const std::vector<BlendEdge>& edges,

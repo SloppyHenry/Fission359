@@ -184,6 +184,16 @@ QtObject {
             const size = step.texts && step.texts.threadSize ? step.texts.threadSize : "M8"
             return qsTr("Thread %1, %2 mm play for printing").arg(size).arg(len(v[0]))
         }
+        if (step.type === "perforate" && v.length === 2) {
+            const words = { voronoi: qsTr("Cells"), honeycomb: qsTr("Honeycomb"), circles: qsTr("Circles"), diamonds: qsTr("Diamonds") }
+            const word = step.texts && step.texts.pattern ? step.texts.pattern : "voronoi"
+            return qsTr("Hole pattern “%1”, %2 mm, bars %3 mm").arg(words[word] || word).arg(len(v[0])).arg(len(v[1]))
+        }
+        if (step.type === "knurl" && v.length === 2) {
+            return step.texts && step.texts.knurlStyle === "diamond"
+                ? qsTr("Crossed grip grooves, %1 each way, %2 mm deep").arg(n(v[0])).arg(len(v[1]))
+                : qsTr("%1 grip grooves, %2 mm deep").arg(n(v[0])).arg(len(v[1]))
+        }
         if (step.type === "tiltFace" && v.length === 1) {
             return qsTr("Face tilted by %1°").arg(n(v[0]))
         }
@@ -277,7 +287,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "deform", "revolve", "sweep", "loft"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

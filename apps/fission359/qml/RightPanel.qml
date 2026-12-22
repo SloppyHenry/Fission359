@@ -119,6 +119,17 @@ Rectangle {
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
     readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
     readonly property bool isThread: threadSizeText !== undefined
+    // Hole pattern and grip grooves (AP-4.7): chosen in a gallery, like in the group "Decorate".
+    signal seedRolled
+    readonly property var holePatternText: stepTexts.find(t => t.name === "pattern")
+    readonly property bool isHolePattern: holePatternText !== undefined
+    readonly property var cutThroughText: stepTexts.find(t => t.name === "cutThrough")
+    readonly property var knurlText: stepTexts.find(t => t.name === "knurlStyle")
+    readonly property bool isKnurl: knurlText !== undefined
+    readonly property int patternSeed: {
+        const entry = stepValues.find(v => v.name === "seed")
+        return entry ? Math.max(0, Math.round(entry.value)) : 1
+    }
     // A relief from a picture (AP-4.6): shape and "dark is thick" are chosen here, contrast and the
     // middle tones have a slider next to their number.
     signal reliefWordChosen(string name, string value)
@@ -1053,6 +1064,64 @@ Rectangle {
                     text: root.helperKind === "axis" ? qsTr("Show the axis in the view") : root.helperKind === "point" ? qsTr("Show the point in the view") : qsTr("Show the plane in the view")
                     checked: root.shownText !== undefined && root.shownText.value === "yes"
                     onToggled: root.textCommitted("shown", checked ? "yes" : "no")
+                }
+            }
+
+            Section {
+                visible: root.showsStep && (root.isHolePattern || root.isKnurl)
+                heading: root.isKnurl ? qsTr("Grip grooves") : qsTr("Hole pattern")
+
+                DecorCatalog {
+                    id: decorCatalog
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.isHolePattern ? decorCatalog.patterns : root.isKnurl ? decorCatalog.grooves : []
+
+                        delegate: DecorTile {
+                            required property var modelData
+
+                            objectName: "decorWay_" + modelData.word
+                            width: Math.floor((parent.width - 6) / 2)
+                            text: modelData.name
+                            tipText: modelData.tip
+                            path: decorCatalog.picture(modelData, root.patternSeed)
+                            lines: root.isKnurl
+                            checked: modelData.word === (root.isKnurl ? root.knurlText.value
+                                                       : root.isHolePattern ? root.holePatternText.value : "")
+                            onClicked: root.textCommitted(root.isKnurl ? "knurlStyle" : "pattern", modelData.word)
+                        }
+                    }
+                }
+
+                Btn {
+                    objectName: "rollSeed"
+                    visible: root.isHolePattern && root.holePatternText.value === "voronoi"
+                    iconName: "dice"
+                    text: qsTr("Arrange anew")
+                    onClicked: root.seedRolled()
+                }
+
+                Segmented {
+                    objectName: "cutThrough"
+                    visible: root.isHolePattern
+                    accessibleName: qsTr("How deep")
+                    current: root.cutThroughText !== undefined ? root.cutThroughText.value : "wall"
+                    model: [{ value: "wall", text: qsTr("Through the wall") }, { value: "depth", text: qsTr("To a depth") }]
+                    onActivated: value => root.textCommitted("cutThrough", value)
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    color: Theme.fg2
+                    text: root.isKnurl ? qsTr("The grooves run from one end of the round face to the other. At most a third of the radius deep.")
+                                       : qsTr("The bars between the holes and the border never get thinner than your printer can print.")
                 }
             }
 
