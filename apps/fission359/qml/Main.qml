@@ -186,37 +186,42 @@ Window {
             { id: "dropToBed", text: qsTr("Drop to bed"), shortcut: "D", enabled: Selection.count > 0 },
             { id: "seatOnFace", text: qsTr("Lay on face"), enabled: Selection.count > 0 },
             { separator: true },
-            { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
-            { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
-            { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
-            { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
-            { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 },
-            { separator: true },
-            { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
-            { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
-            { id: "roundVertical", text: qsTr("Round vertical edges"), enabled: root.contextKind === "body" && root.chosenBodyHasVerticalEdges },
-            { id: "pushFace", text: qsTr("Pull face"), enabled: Selection.singleFaceChosen },
-            { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
-            { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
-            { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
-            { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
-            { id: "fitTest", text: qsTr("Test the fit…"), enabled: true },
-            { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
-            { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
-            { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
-            { id: "helperPoint", text: qsTr("Helper point"), enabled: true },
-            { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
-            { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
-            { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 },
-            { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
-            { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
-            { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
-            { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
-            { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
-            { separator: true },
-            { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
-            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
-            { id: "deform", text: qsTr("Deform"), enabled: root.chosenBodies.length === 1, submenu: [
+            { id: "combine", text: qsTr("Combine"), submenu: [
+                { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
+                { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
+                { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
+                { separator: true },
+                { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
+                { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 }
+            ] },
+            { id: "modify", text: qsTr("Modify"), submenu: [
+                { id: "pushFace", text: qsTr("Pull face"), enabled: Selection.singleFaceChosen },
+                { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
+                { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+                { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
+                { separator: true },
+                { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
+                { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
+                { id: "roundVertical", text: qsTr("Round vertical edges"), enabled: root.contextKind === "body" && root.chosenBodyHasVerticalEdges },
+                { separator: true },
+                { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
+                { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+                { separator: true },
+                { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
+                { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
+                { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
+                { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
+                { separator: true },
+                { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
+                { id: "fitTest", text: qsTr("Test the fit…"), enabled: true }
+            ] },
+            { id: "repeat", text: qsTr("Repeat"), submenu: [
+                { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
+                { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
+                { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
+                { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 }
+            ] },
+            { id: "deform", text: qsTr("Deform"), submenu: [
                 { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
@@ -225,6 +230,12 @@ Window {
                 { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
+            ] },
+            { id: "helpers", text: qsTr("Helpers"), submenu: [
+                { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
+                { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
+                { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
+                { id: "helperPoint", text: qsTr("Helper point"), enabled: true }
             ] }
         ].map(entry => root.withFreeFormReason(entry)) },
         { title: qsTr("Window"), items: [
@@ -454,7 +465,11 @@ Window {
     }
 
     // A menu entry, greyed with the reason when its tool cannot work on the chosen body.
+    // A submenu always opens; its own entries are the ones that are greyed.
     function withFreeFormReason(entry) {
+        if (entry.submenu !== undefined) {
+            return Object.assign({}, entry, { submenu: entry.submenu.map(sub => withFreeFormReason(sub)) })
+        }
         const reason = entry.id !== undefined ? freeFormReason(entry.id) : ""
         return reason === "" ? entry : Object.assign({}, entry, { enabled: false, reason: reason })
     }
