@@ -515,6 +515,20 @@ if(_fission_run_window_tests)
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE
       FIXTURES_REQUIRED ${_test}_file)
   endforeach()
+  # AP-4.1c: an STL with flaws comes in repaired, with a card that says so; one that cannot be
+  # repaired changes nothing. A tiny model is made larger with one click on the card.
+  add_test(NAME app_import_mesh_repaired
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-import-mesh.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/18_cube_with_fin.stl,meshTangled;clickitem:notice_cancel;recipe:box;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/13_gear_with_gaps.stl;recipe:box,importMesh;expectundo:importFile")
+  file(WRITE "${CMAKE_BINARY_DIR}/tiny_model.obj"
+    "v 0 0 0\nv 0.8 0 0\nv 0 0.8 0\nv 0 0 0.8\nf 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n")
+  add_test(NAME app_import_mesh_inches
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-import-inches.png" --language de --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_BINARY_DIR}/tiny_model.obj;recipe:box,importMesh;clickitem:notice_inches;expectundo:importUnit;menu:undo;expectundo:importFile")
+  set_tests_properties(app_import_mesh_repaired app_import_mesh_inches PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # AP-2.1b: the command search finds the sketch ("zeichnen", "2D", "outline"), "Sketch" waits for
   # the click on a plane, a click on the ground makes a sketch step that is the active one, "Done"
   # takes an empty sketch away again (one undo step), and Esc does the same.
@@ -929,6 +943,18 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_versions PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
+  # AP-5.7b: variants added, named, switched, undone and saved through the table of measures.
+  add_test(NAME app_variants
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_variants.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_variants PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
+  # AP-3.4/AP-5.5: a coloured face and the materials in the view, pictures and the turntable.
+  add_test(NAME app_share
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_share.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_share PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 900 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"
@@ -954,6 +980,38 @@ if(_fission_run_window_tests)
             --camera=20,35,200
             --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;wait:500;recipe:box")
   set_tests_properties(app_relief_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.3: a twisted vase from a polygon prism in three clicks at most: the prism is chosen, then
+  # "Decorate" and "Twist". The ring turns it further, and one undo takes back one change.
+  add_test(NAME app_twisted_vase
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-twisted-vase.png" --language de --size 1280x800
+            --camera=20,35,260
+            --simulate "put:prism;clickitem:group_decorate;expectflyout:decorate;clickitem:decorate_deform.twist;recipe:box,prism,deform;expect:twist,90;expectflyout:;wait:1500;grab:twist,-60,0,6;least:twist,95;menu:undo;expect:twist,90;menu:undo;recipe:box,prism;menu:redo;recipe:box,prism,deform")
+  set_tests_properties(app_twisted_vase PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and the numbers of a bend with its axis in the right column (English, for its picture).
+  add_test(NAME app_deform_bend
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-deform-bend.png" --language en --size 1280x800
+            --camera=20,35,260
+            --simulate "selectall;menu:deform.bend;recipe:box,deform;expect:bend,45;clickitem:segment_x;wait:500;set:bend,60;expect:bend,60")
+  set_tests_properties(app_deform_bend PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # Ablauf D step 7 (rule 11): "Distort" on a body with a hole asks first, and nothing has changed
+  # until it is confirmed; "Stretch instead" changes nothing either and offers the faces to pull.
+  add_test(NAME app_flow_d_distort
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-flow-d-distort.png" --language en --size 1280x800
+            --camera=0,90,260 --simulate "hover:10,10;hover:10,10;drophole:cylinder,366,341;recipe:box,cylinder,combine;step:2;menu:deform.distort;wait:300;recipe:box,cylinder,combine;clickitem:notice_stretch;expecthint:Click a face and pull it;recipe:box,cylinder,combine;menu:deform.distort;wait:300;recipe:box,cylinder,combine;clickitem:notice_distort;recipe:box,cylinder,combine,deform;expect:stretchX,100;menu:undo;recipe:box,cylinder,combine")
+  set_tests_properties(app_flow_d_distort PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... the card itself, in German, for its picture.
+  add_test(NAME app_distort_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-distort-card.png" --language de --size 1280x800
+            --camera=20,35,200 --simulate "selectall;menu:deform.distort;wait:300;recipe:box")
+  set_tests_properties(app_distort_card PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   add_test(NAME app_start_time
     COMMAND ${_fission_gui_runner} ${Python3_EXECUTABLE}

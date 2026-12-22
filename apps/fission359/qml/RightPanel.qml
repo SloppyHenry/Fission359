@@ -115,7 +115,7 @@ Rectangle {
     readonly property bool wallFacesOn: stepValues.some(v => v.name === "wallThickness" && v.group === "size")
     property bool facesChosenForWall: false
     // A drilled hole (AP-2.7c): the screw it is for, and what the hole is to take.
-    readonly property bool isDrill: stepTexts.some(t => t.name === "kind")
+    readonly property bool isDrill: !isDeform && stepTexts.some(t => t.name === "kind")
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
     readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
     readonly property bool isThread: threadSizeText !== undefined
@@ -142,6 +142,14 @@ Rectangle {
         { word: "cylinder", label: qsTr("Cylinder") },
         { word: "sphere", label: qsTr("Dome") }
     ]
+    // A deform step (AP-4.3): its axis (see DocumentModel.deformAxes) and, for a twist, whether the
+    // angle is the whole one or for each millimetre.
+    signal deformWordChosen(string name, string value)
+    property var deformAxes: []
+    property string deformAxis: ""
+    readonly property var twistByText: stepTexts.find(t => t.name === "twistBy")
+    readonly property bool isDeform: twistByText !== undefined
+    readonly property bool isTwist: isDeform && stepTexts.some(t => t.name === "kind" && t.value === "twist")
     // A fit step (AP-3.3): the kind of fit is chosen with buttons.
     readonly property var fitKindText: stepTexts.find(t => t.name === "fitKind")
     readonly property bool isFit: fitKindText !== undefined
@@ -217,7 +225,7 @@ Rectangle {
     property bool pickingNeutral: false
     signal neutralPickRequested()
     signal neutralReset()
-    readonly property bool isRevolve: stepTexts.some(t => t.name === "axis")
+    readonly property bool isRevolve: !isDeform && stepTexts.some(t => t.name === "axis")
     readonly property string revolveAxis: stepTexts.find(t => t.name === "axis")?.value ?? "auto"
     function revolveAxisLabel(entry) {
         if (entry.kind === "main") {
@@ -815,6 +823,57 @@ Rectangle {
                     text: qsTr("Mirrored")
                     checked: root.mirroredText !== undefined && root.mirroredText.value === "yes"
                     onToggled: root.textCommitted("mirrored", checked ? "yes" : "no")
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isDeform && (root.deformAxis !== "" || root.reliefHint !== "")
+                heading: qsTr("Deform")
+
+                Txt {
+                    objectName: "deformHint"
+                    visible: text !== ""
+                    width: parent.width
+                    text: root.isDeform ? root.reliefHint : ""
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Txt {
+                    visible: root.deformAxis !== ""
+                    text: qsTr("Along the axis")
+                    color: Theme.fg2
+                }
+
+                Segmented {
+                    objectName: "deformAxisMain"
+                    visible: root.deformAxis !== ""
+                    accessibleName: qsTr("Along the axis")
+                    current: root.deformAxis
+                    model: root.deformAxes.filter(e => e.kind === "main").map(e => ({ value: e.value, text: e.name }))
+                    onActivated: value => root.deformWordChosen("axis", value)
+                }
+
+                Segmented {
+                    // The straight lines of the sketches (the first six; the chosen one always).
+                    objectName: "deformAxisLines"
+                    visible: model.length > 0
+                    accessibleName: qsTr("A line of a sketch")
+                    current: root.deformAxis
+                    model: root.deformAxes.filter(e => e.kind === "line")
+                                .filter((e, i) => i < 6 || e.value === root.deformAxis)
+                                .map(e => ({ value: e.value, text: qsTr("Line %1").arg(e.name) }))
+                    onActivated: value => root.deformWordChosen("axis", value)
+                }
+
+                Segmented {
+                    objectName: "twistBy"
+                    visible: root.isTwist
+                    accessibleName: qsTr("How the angle is meant")
+                    current: root.isTwist ? root.twistByText.value : "total"
+                    model: [{ value: "total", text: qsTr("Whole angle") }, { value: "perLength", text: qsTr("For each mm") }]
+                    onActivated: value => root.deformWordChosen("twistBy", value)
                 }
             }
 

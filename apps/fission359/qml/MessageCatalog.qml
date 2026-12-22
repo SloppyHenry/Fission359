@@ -127,6 +127,9 @@ QtObject {
     function buttonLabel(id) {
         switch (id) {
         case "inches": return qsTr("It was inches")
+        case "metres": return qsTr("It was metres")
+        case "smaller": return qsTr("Make it 1000 times smaller")
+        case "keep": return qsTr("Keep it")
         case "openanyway": return qsTr("Open anyway")
         case "cancel": return qsTr("Cancel")
         case "saveas": return qsTr("Save as…")
@@ -205,34 +208,51 @@ QtObject {
         "cannotRead": { card: false, buttons: [] },
         "unreadable": { card: false, buttons: [] },
         "empty": { card: false, buttons: [] },
-        "nothingTraced": { card: false, buttons: [] }
+        "nothingTraced": { card: false, buttons: [] },
+        "meshOpen": { card: true, buttons: ["ok"] },
+        "meshTangled": { card: true, buttons: ["ok"] },
+        "meshTooLarge": { card: true, buttons: ["ok"] },
+        "cancelled": { card: false, buttons: [] }
     })
 
     /// { card, text, buttons } for an import that did not work (not for the code "").
-    function importNotice(code) {
+    /// `count`: how many places the problem has, for the codes that say it.
+    function importNotice(code, count) {
         const known = importEntries[code] !== undefined
-        return { card: false, text: importText(known ? code : "unreadable"), buttons: [] }
+        const entry = importEntries[known ? code : "unreadable"]
+        return { card: entry.card, text: importText(known ? code : "unreadable", count || 0), buttons: buttonsOf(entry) }
     }
 
-    function importText(code) {
+    function importText(code, count) {
         switch (code) {
         case "unsupported":
-            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).")
+            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).")
         case "cannotRead":
             return qsTr("The file could not be read. Is it still there?")
         case "nothingTraced":
             return qsTr("No outline was found in the picture. Try another threshold.")
         case "empty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
+        case "meshOpen":
+            return qsTr("The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.", "", count)
+        case "meshTangled":
+            return qsTr("At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.", "", count)
+        case "meshTooLarge":
+            return qsTr("This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.")
+        case "cancelled":
+            return qsTr("Import cancelled. Nothing was changed.")
         case "unreadable":
         default:
-            return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?")
+            return qsTr("This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.")
         }
     }
 
     /// { card, text, buttons } for a good import that has something to say (a repair, parts
     /// left out, an assembly, an unknown unit); `card` is false when it has nothing to say.
     function importedNotice(notes) {
+        if (notes.mesh) {
+            return importedMeshNotice(notes)
+        }
         const lines = []
         if (notes.repaired > 0) {
             lines.push(qsTr("%n body(ies) had small flaws in the file and was repaired.", "", notes.repaired))
@@ -255,6 +275,55 @@ QtObject {
             buttons: notes.unitAssumed
                 ? [{ id: "inches", text: buttonLabel("inches"), primary: true }, { id: "cancel", text: buttonLabel("ok") }]
                 : [{ id: "cancel", text: buttonLabel("ok"), primary: true }]
+        }
+    }
+
+    /// The same for a mesh file: its size may show that the file meant another unit.
+    function importedMeshNotice(notes) {
+        const lines = []
+        const fixes = []
+        if (notes.closedGaps > 0) {
+            fixes.push(qsTr("%n small gap(s) closed", "", notes.closedGaps))
+        }
+        if (notes.turned > 0) {
+            fixes.push(qsTr("%n triangle(s) turned the right way round", "", notes.turned))
+        }
+        if (notes.removed > 0) {
+            fixes.push(qsTr("%n superfluous triangle(s) removed", "", notes.removed))
+        }
+        if (notes.joinedPoints > 0) {
+            fixes.push(qsTr("%n loose point(s) joined", "", notes.joinedPoints))
+        }
+        if (notes.merged > 0) {
+            fixes.push(qsTr("parts that ran through each other made into one in %n body(ies)", "", notes.merged))
+        }
+        if (fixes.length > 0) {
+            lines.push(qsTr("The file had flaws and was repaired: %1.").arg(fixes.join(", ")))
+        }
+        if (notes.leftOut > 0) {
+            lines.push(qsTr("%n body(ies) could not be repaired and was left out.", "", notes.leftOut))
+        }
+        if (notes.skipped > 0) {
+            lines.push(qsTr("%n thing(s) in the file are no solid bodies and were left out.", "", notes.skipped))
+        }
+        if (notes.colorsReduced) {
+            lines.push(qsTr("A body here has one colour: the most used one of the file was taken."))
+        }
+        let buttons = ["ok"]
+        if (notes.suspect !== "") {
+            const size = qsTr("%1 × %2 × %3 mm").arg(mm(notes.sizeX)).arg(mm(notes.sizeY)).arg(mm(notes.sizeZ))
+            if (notes.suspect === "tiny") {
+                lines.push(qsTr("This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.").arg(size))
+                buttons = ["inches", "metres", "keep"]
+            } else {
+                lines.push(qsTr("This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.").arg(size))
+                buttons = ["smaller", "keep"]
+            }
+        }
+        return {
+            card: lines.length > 0,
+            text: lines.join(" "),
+            buttons: buttons.map((id, i) => ({ id: id === "keep" || id === "ok" ? "cancel" : id, text: buttonLabel(id), primary: i === 0 }))
         }
     }
 
@@ -353,6 +422,12 @@ QtObject {
 
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.code === "detailReduced" && hint.numbers.facets !== undefined) {
+            return qsTr("This body needs at least %1 facets: every hole and every separate part takes some.").arg(hint.numbers.facets)
+        }
+        if (hint && hint.code === "detailReduced" && hint.type === "deform") {
+            return qsTr("This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
+        }
         if (hint && hint.code === "detailReduced") {
             return qsTr("This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
         }
@@ -576,6 +651,10 @@ QtObject {
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
             }
+            if (step && step.type === "deform" && problem.numbers && problem.numbers.highest !== undefined) {
+                return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
+                    .arg(problem.numbers.lowest).arg(problem.numbers.highest)
+            }
             if (step && step.type === "heightmap") {
                 switch (problem.field) {
                 case "radius":
@@ -664,6 +743,14 @@ QtObject {
             }
             if (problem.field === "loftTooFew" || problem.field === "sections") {
                 return qsTr("A blend needs at least two areas. Switch on another one.")
+            }
+            switch (step && step.type === "deform" ? problem.field : "") {
+            case "axisMissing": return qsTr("The line this works along was removed from the sketch. Choose another line or an axis.")
+            case "selfCut": return qsTr("With this value the surface would run through itself. Use a smaller one.")
+            case "facetsSelfCut": return qsTr("With so few facets the surface would run through itself. Use more facets.")
+            case "wavesTooHigh": return qsTr("The waves are higher than the body is thick. Make them lower.")
+            case "twistTooFar": return qsTr("That is more than ten turns. Use fewer degrees for each mm.")
+            case "bendTooFar": return qsTr("Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.").arg(problem.numbers.largestAngle)
             }
             if (problem.field === "axisMissing") {
                 return qsTr("The line this turn is about was removed from the sketch. Choose another line or an axis.")

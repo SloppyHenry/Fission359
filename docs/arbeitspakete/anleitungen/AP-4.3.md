@@ -27,6 +27,14 @@ AP-4.1 (Ergebnis ist frei).
 4. Low-Poly: Quadric-Vereinfachung, Ziel „Facetten“ = Zahl ebener Dreiecksgruppen; Wert 4–500.
 5. Eingang präziser Körper: Export-Qualität-Netz (0,01 mm), Ergebnis immer neuer freier Körper; kein Verformen an Ort und Stelle.
 
+## Festlegungen aus dem Bau (2026-12-22)
+1. **Verfeinerung:** Eine Kante länger als `L` wird nur geteilt, wenn sie von ihrem verformten Verlauf sichtbar abweicht. Ebene Stellen, die eben bleiben, behalten große Dreiecke; das Ergebnis ist gleich glatt und viel kleiner.
+2. **Ort im Code:** Verformer, Verfeinerung und Low-Poly liegen in `src/geometry/gal` (`geo/deform.h`, `geo/refine.h`, `geo/low_poly.h`), weil sie nur Dreiecke kennen und `src/features` den Kern allein über diese Schicht anspricht.
+3. **Selbstdurchdringung:** Jedes Ergebnis wird darauf geprüft; ein Treffer ist ein Fehler mit Meldung, nie ein stilles Ergebnis. Biegen nennt den größten möglichen Winkel.
+4. **Grenzen:** Verdrehen bis 3600° in jede Richtung. Braucht ein Körper mehr Facetten als verlangt (Löcher, getrennte Teile), entsteht der gröbste mögliche mit Hinweis.
+5. **Verzerren** beginnt bei 100 %: Auch die Bestätigung ändert die Form noch nicht, erst ein Griff oder eine Zahl.
+6. **Ring:** Ein Winkelgriff kann ein ganzer Ring sein (`turns`), über mehrere Umdrehungen; er rastet alle 15° ein.
+
 ## Haltepunkte
 1. **„Verzerren“** (ungleichmäßiges Skalieren, UX §7.2 / Ablauf D Schritt 7) hier als Verformer mit Warnung „Rundungen und Löcher werden dabei oval.
    Möchtest du stattdessen strecken?“ – bestätigen, dass es hierher gehört (wenn nicht schon in AP-2.4 gebaut).

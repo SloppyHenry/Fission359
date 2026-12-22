@@ -1,0 +1,117 @@
+{
+  "01_cube.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 8000.0
+  },
+  "02_ball.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 14036.52880046609
+  },
+  "03_ring.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 9741.581813792112
+  },
+  "04_gear.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 8132.676746269918
+  },
+  "05_pipe_text.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 6007.083550760023
+  },
+  "06_vase.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 20507.652158033306
+  },
+  "07_twisted_column.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 20464.447004358914
+  },
+  "08_knot.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 1166.4987445964034
+  },
+  "09_spring.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 1378.7675112034995
+  },
+  "10_hollow_cube.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 6272.0
+  },
+  "11_two_solids_text.stl": {
+    "result": "imported",
+    "bodies": 2,
+    "volume": 20700.0
+  },
+  "12_relief.stl": {
+    "result": "imported",
+    "bodies": 1,
+    "volume": 14323.964583594352
+  },
+  "13_gear_with_gaps.stl": {
+    "result": "repaired",
+    "bodies": 1,
+    "volume": 8132.676746269918,
+    "repairs": {
+      "closedGaps": 2
+    }
+  },
+  "14_ball_turned_triangles.stl": {
+    "result": "repaired",
+    "bodies": 1,
+    "volume": 14036.52880046609,
+    "repairs": {
+      "turned": 315
+    }
+  },
+  "15_ring_doubled_triangles.stl": {
+    "result": "repaired",
+    "bodies": 1,
+    "volume": 9741.581813792112,
+    "repairs": {
+      "removed": 308
+    }
+  },
+  "16_crossing_bars.stl": {
+    "result": "repaired",
+    "bodies": 1,
+    "volume": 5800.0,
+    "repairs": {
+      "merged": 1
+    }
+  },
+  "17_cube_loose_points.stl": {
+    "result": "repaired",
+    "bodies": 1,
+    "volume": 8000.0,
+    "repairs": {
+      "joinedPoints": 2
+    }
+  },
+  "18_cube_with_fin.stl": {
+    "result": "refused",
+    "code": "tangled",
+    "count": 1
+  },
+  "19_open_tube.stl": {
+    "result": "refused",
+    "code": "open",
+    "count": 2
+  },
+  "20_cut_off.stl": {
+    "result": "refused",
+    "code": "unreadable",
+    "count": 0
+  }
+}

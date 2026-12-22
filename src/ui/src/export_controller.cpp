@@ -155,6 +155,10 @@ void ExportController::setFilaments(int count) {
     m_filaments = count;
 }
 
+void ExportController::setFilamentNames(const QVariantList& names) {
+    m_filamentNames = names;
+}
+
 void ExportController::setPlateBed(double bedX, double bedY) {
     m_plateX = bedX;
     m_plateY = bedY;
@@ -222,8 +226,30 @@ bool ExportController::start(const QString& format, const QString& quality,
     // A printer with several colours (an AMS: 4) has that many filaments; one with a single
     // nozzle has no limit (the colours are then changed by hand, or at heights).
     const std::size_t maxFilaments = m_filaments > 1 ? static_cast<std::size_t>(m_filaments) : 0;
-    m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), params, changes,
-                  kind, path, cancel = m_cancel, kernel = m_kernel, plateX, plateY, maxFilaments] {
+    std::vector<io::FilamentSlot> known;
+    for (const QVariant& entry : m_model->palette()) {
+        const QVariantMap map = entry.toMap();
+        const QColor color(map.value(QStringLiteral("color")).toString());
+        QString name = map.value(QStringLiteral("name")).toString();
+        for (const QVariant& shown : std::as_const(m_filamentNames)) {
+            const QVariantMap pair = shown.toMap();
+            if (QColor(pair.value(QStringLiteral("color")).toString()) == color) {
+                name = pair.value(QStringLiteral("name")).toString();
+                break;
+            }
+        }
+        const auto material =
+            core::materialFromKey(map.value(QStringLiteral("material")).toString().toStdString());
+        known.push_back(
+            {name.toStdString(),
+             {static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()),
+              static_cast<std::uint8_t>(color.blue())},
+             io::plasticOf(material.value_or(core::FilamentMaterial::plaMatte))});
+    }
+    m_filamentNames.clear();
+    m_pool.start([this, bodies = std::move(bodies), known = std::move(known),
+                  labels = std::move(labels), params, changes, kind, path, cancel = m_cancel,
+                  kernel = m_kernel, plateX, plateY, maxFilaments] {
         const auto finish = [this, path](const QString& code, int count) {
             QMetaObject::invokeMethod(
                 this,
@@ -291,7 +317,7 @@ bool ExportController::start(const QString& format, const QString& quality,
         const bool ok = kind == QLatin1String("stl") ? io::exportStl(meshes, target)
                         : kind == QLatin1String("obj")
                             ? io::exportObj(meshes, target)
-                            : io::export3mf(meshes, target, changes, maxFilaments);
+                            : io::export3mf(meshes, target, changes, maxFilaments, known);
         finish(ok ? QString() : QStringLiteral("cannotWrite"),
                ok ? static_cast<int>(meshes.size()) : 0);
     });

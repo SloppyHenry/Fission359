@@ -14,11 +14,14 @@ namespace {
 
 class Data final : public MeshBodyData {
 public:
-    explicit Data(manifold::Manifold body) : body_(std::move(body)) {}
+    explicit Data(manifold::Manifold body)
+        : body_(std::move(body)), triangles_(static_cast<std::size_t>(body_.NumTri())) {}
     const manifold::Manifold& body() const { return body_; }
+    std::size_t triangleCount() const noexcept override { return triangles_; }
 
 private:
     manifold::Manifold body_;
+    std::size_t triangles_;
 };
 
 const manifold::Manifold& manifoldOf(const MeshBody& body) {

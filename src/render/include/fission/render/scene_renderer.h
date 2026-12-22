@@ -140,6 +140,10 @@ public:
         HandleGraphics handles;
         /// Fine lines on the bed at this distance (mm): the grid a dragged body snaps to. 0: none.
         float snapGridStep = 0.0F;
+        /// Leaves out the background: what no body covers is transparent (pictures for sharing).
+        bool transparentBackground = false;
+        /// The axes and the rim of the plate; the view shows them even when the bed is hidden.
+        bool axesVisible = true;
     };
 
     /// Creates buffers and loads the shaders. Needs a current RHI.
@@ -236,6 +240,9 @@ private:
     struct GpuBody {
         std::uint64_t meshVersion = 0;
         QColor color;
+        std::map<std::uint32_t, QColor> faceColors;
+        core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
+        std::map<std::uint32_t, core::FilamentMaterial> faceMaterials;
         std::unique_ptr<QRhiBuffer> vertices;
         std::unique_ptr<QRhiBuffer> indices;
         std::unique_ptr<QRhiBuffer> lines;
@@ -258,9 +265,22 @@ private:
             std::uint32_t triangleCount = 0;
         };
         std::vector<FaceRun> faceRuns;
+        /// Stretches of the index buffer of a body of clear filament: what is drawn solid (faces
+        /// painted with another filament) and what light goes through. Empty for all others.
+        struct IndexRun {
+            std::uint32_t first = 0;
+            std::uint32_t count = 0;
+        };
+        std::vector<IndexRun> solidRuns;
+        std::vector<IndexRun> clearRuns;
     };
     /// A body drawn see-through (a hole): its colour is not opaque.
     static bool isGhost(const GpuBody& body) { return body.color.alpha() < 255; }
+    /// A body of clear filament (AP-5.5).
+    static bool isClear(const GpuBody& body) { return !body.clearRuns.empty(); }
+    /// Draws the solid stretches of a body, the clear ones, or all of it (`whole`).
+    enum class Part { whole, solid, clear };
+    static void drawBody(QRhiCommandBuffer* cb, const GpuBody& body, Part part);
 
     QRhi* m_rhi;
     std::map<std::string, GpuBody> m_gpuBodies;

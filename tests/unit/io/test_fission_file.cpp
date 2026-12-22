@@ -361,7 +361,8 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
         if (type == "helperPlane" || type == "helperAxis" || type == "helperPoint" ||
             type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
             type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
-            type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl") {
+            type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl" ||
+            type == "deform") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -412,8 +413,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
-    // heightmap (AP-4.6), perforate and knurl (AP-4.7)
-    const std::size_t newer = 16;
+    // heightmap (AP-4.6), perforate and knurl (AP-4.7), deform (AP-4.3)
+    const std::size_t newer = 17;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -509,6 +510,89 @@ TEST_CASE("the version 4 fixture file with an extrude still opens and calculates
     REQUIRE(result->bodies.size() == 1);
     CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
           Approx(60000.0).epsilon(1e-9));
+}
+
+// The first file with variants (format 10, AP-5.7b). Written once, never changed.
+TEST_CASE("write the version 10 fixture file with variants", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v10") / "variants.fission";
+    fs::create_directories(fixtureFolder("v10"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture variants v10";
+    document.addParameter({"Breite", "30", QuantityKind::length, ""});
+    document.addParameter({"Halb", "Breite / 2", QuantityKind::length, ""});
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "Breite";
+    box.params.at("depth").expression = "Halb";
+    box.params.at("height").expression = "10";
+    document.addFeature(std::move(box));
+    REQUIRE(document.addVariant("Groß", "Klein"));
+    document.setParameterExpression("Breite", "80");
+    document.setParameterExpression("Halb", "Breite / 4");
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 10 fixture file with variants still opens and calculates",
+          "[fission-file][variants]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v10") / "variants.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 10);
+    REQUIRE(opened.document->variants().size() == 2);
+    CHECK(opened.document->variants()[1].name == "Groß");
+    CHECK(opened.document->activeVariant() == 1);
+    const auto volume = [&] {
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        return world.kernel->measure(result->bodies.begin()->second.solid).volume;
+    };
+    CHECK(volume() == Approx(80.0 * 20.0 * 10.0).epsilon(1e-9));
+    REQUIRE(opened.document->activateVariant(0));
+    CHECK(volume() == Approx(30.0 * 15.0 * 10.0).epsilon(1e-9));
+}
+
+// The first file with named filaments and materials (format 11, AP-5.5). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture file with filaments", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "filaments.fission";
+    fs::create_directories(fixtureFolder("v11"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture filaments v11";
+    document.addFeature(defaultDraft(*world.registry.find("box")));
+    DocumentSettings settings = document.settings();
+    settings.palette = {{"red", {217, 63, 54}, false, "Rot PLA", FilamentMaterial::plaMatte},
+                        {"custom", {10, 20, 30}, true, "Silber Silk", FilamentMaterial::silk},
+                        {"custom", {40, 50, 60}, true, "", FilamentMaterial::wood}};
+    document.setSettings(settings);
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with filaments still opens", "[fission-file][filament]") {
+    OpenResult opened = open(fixtureFolder("v11") / "filaments.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const auto& palette = opened.document->settings().palette;
+    REQUIRE(palette.size() == 3);
+    CHECK(palette[0].name == "Rot PLA");
+    CHECK(palette[1].material == FilamentMaterial::silk);
+    CHECK(palette[2].name.empty());
+    CHECK(palette[2].material == FilamentMaterial::wood);
+    CHECK(opened.document->features().size() == 1);
 }
 
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written

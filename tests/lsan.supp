@@ -7,3 +7,9 @@ leak:libfontconfig
 # anywhere never opens a wrong document"). Not ours: our own hash use (io/src/fission_file.cpp)
 # creates and deletes its state in one function.
 leak:mz_crypt_sha_create
+
+# lib3mf (libzip underneath): refusing a damaged 3MF package loses the 88-byte source object that
+# lib3mf creates for libzip before it opens the package (unit tests "damaged 3MF files are refused"
+# and "random bytes and flipped bytes never crash"). Not ours: `readThreeMf` in
+# io/src/threemf_import.cpp frees what it creates, and checks the package before lib3mf gets it.
+leak:zip_source_function_create

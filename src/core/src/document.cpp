@@ -5,12 +5,40 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <utility>
 
 #include "fission/core/datum_ref.h"
 #include "fission/core/loft_sections.h"
 
 namespace fission::core {
+
+namespace {
+
+constexpr std::pair<FilamentMaterial, const char*> kMaterials[] = {
+    {FilamentMaterial::plaMatte, "plaMatte"}, {FilamentMaterial::silk, "silk"},
+    {FilamentMaterial::petg, "petg"},         {FilamentMaterial::clear, "clear"},
+    {FilamentMaterial::marble, "marble"},     {FilamentMaterial::wood, "wood"}};
+
+} // namespace
+
+const char* materialKey(FilamentMaterial material) noexcept {
+    for (const auto& [known, key] : kMaterials) {
+        if (known == material) {
+            return key;
+        }
+    }
+    return "plaMatte";
+}
+
+std::optional<FilamentMaterial> materialFromKey(std::string_view key) noexcept {
+    for (const auto& [material, known] : kMaterials) {
+        if (key == known) {
+            return material;
+        }
+    }
+    return std::nullopt;
+}
 
 void Document::setSettings(const DocumentSettings& settings) {
     if (settings_ == settings) {
@@ -42,6 +70,8 @@ Document Document::fromParts(DocumentParts parts) {
     document.title = std::move(parts.title);
     document.settings_ = std::move(parts.settings);
     document.parameters_ = std::move(parts.parameters);
+    document.variants_ = std::move(parts.variants);
+    document.activeVariant_ = parts.activeVariant;
     document.features_ = std::move(parts.features);
     document.bodies_ = std::move(parts.bodies);
     document.lastFeatureNumber_ = parts.lastFeatureNumber;
@@ -52,7 +82,8 @@ Document Document::fromParts(DocumentParts parts) {
 
 bool Document::sameContentAs(const Document& other) const {
     return title == other.title && settings_ == other.settings_ &&
-           parameters_ == other.parameters_ && features_ == other.features_ &&
+           parameters_ == other.parameters_ && variants_ == other.variants_ &&
+           activeVariant_ == other.activeVariant_ && features_ == other.features_ &&
            bodies_ == other.bodies_ && lastFeatureNumber_ == other.lastFeatureNumber_ &&
            rollback() == other.rollback() && sameAssets(assets_, other.assets_);
 }
@@ -128,8 +159,7 @@ const Parameter* Document::findParameter(std::string_view name) const {
 }
 
 void Document::addParameter(Parameter parameter) {
-    parameters_.push_back(std::move(parameter));
-    touch();
+    insertParameter(parameters_.size(), std::move(parameter));
 }
 
 bool Document::setParameterExpression(std::string_view name, std::string expression) {
@@ -159,16 +189,8 @@ bool Document::renameParameter(std::string_view name, std::string newName) {
 }
 
 bool Document::removeParameter(std::string_view name) {
-    const std::string key = foldMeasureName(name);
-    const auto found =
-        std::find_if(parameters_.begin(), parameters_.end(),
-                     [&](const Parameter& p) { return foldMeasureName(p.name) == key; });
-    if (found == parameters_.end()) {
-        return false;
-    }
-    parameters_.erase(found);
-    touch();
-    return true;
+    const auto index = indexOfParameter(name);
+    return index && removeParameterAt(*index);
 }
 
 std::optional<std::size_t> Document::indexOfParameter(std::string_view name) const {
@@ -186,6 +208,12 @@ bool Document::removeParameterAt(std::size_t index) {
         return false;
     }
     parameters_.erase(parameters_.begin() + static_cast<std::ptrdiff_t>(index));
+    for (std::size_t i = 0; i < variants_.size(); ++i) {
+        if (i != activeVariant_) {
+            auto& expressions = variants_[i].expressions;
+            expressions.erase(expressions.begin() + static_cast<std::ptrdiff_t>(index));
+        }
+    }
     touch();
     return true;
 }
@@ -199,8 +227,17 @@ bool Document::setParameterNameAt(std::size_t index, std::string newName) {
     return true;
 }
 
-void Document::insertParameter(std::size_t index, Parameter parameter) {
+void Document::insertParameter(std::size_t index, Parameter parameter,
+                               const std::vector<std::string>& inVariants) {
     index = std::min(index, parameters_.size());
+    for (std::size_t i = 0; i < variants_.size(); ++i) {
+        if (i != activeVariant_) {
+            auto& expressions = variants_[i].expressions;
+            expressions.insert(expressions.begin() + static_cast<std::ptrdiff_t>(index),
+                               inVariants.size() == variants_.size() ? inVariants[i]
+                                                                     : parameter.expression);
+        }
+    }
     parameters_.insert(parameters_.begin() + static_cast<std::ptrdiff_t>(index),
                        std::move(parameter));
     touch();
@@ -274,6 +311,13 @@ Document::MeasureUse Document::usesOfParameter(std::string_view name) const {
             use.measures.push_back(i);
         }
     }
+    for (std::size_t i = 0; i < variants_.size(); ++i) {
+        const auto& expressions = variants_[i].expressions;
+        if (std::any_of(expressions.begin(), expressions.end(),
+                        [&](const std::string& formula) { return usesName(formula, folded); })) {
+            use.variants.push_back(i);
+        }
+    }
     return use;
 }
 
@@ -296,6 +340,16 @@ std::vector<Document::FormulaEdit> Document::renameInFormulas(std::string_view o
             parameters_[i].expression = std::move(changed);
         }
     }
+    for (std::size_t v = 0; v < variants_.size(); ++v) {
+        auto& expressions = variants_[v].expressions;
+        for (std::size_t i = 0; i < expressions.size(); ++i) {
+            std::string changed = renameInExpression(expressions[i], oldName, newName);
+            if (changed != expressions[i]) {
+                edits.push_back({true, i, {}, expressions[i], v});
+                expressions[i] = std::move(changed);
+            }
+        }
+    }
     if (!edits.empty()) {
         touch();
     }
@@ -304,7 +358,12 @@ std::vector<Document::FormulaEdit> Document::renameInFormulas(std::string_view o
 
 void Document::restoreFormulas(const std::vector<FormulaEdit>& edits) {
     for (const FormulaEdit& edit : edits) {
-        if (edit.inMeasure) {
+        if (edit.variant) {
+            if (*edit.variant < variants_.size() &&
+                edit.index < variants_[*edit.variant].expressions.size()) {
+                variants_[*edit.variant].expressions[edit.index] = edit.before;
+            }
+        } else if (edit.inMeasure) {
             if (edit.index < parameters_.size()) {
                 parameters_[edit.index].expression = edit.before;
             }
@@ -318,6 +377,144 @@ void Document::restoreFormulas(const std::vector<FormulaEdit>& edits) {
     if (!edits.empty()) {
         touch();
     }
+}
+
+// --- variants -----------------------------------------------------------------------------
+
+namespace {
+
+bool usableVariantName(std::string_view name) {
+    return name.find_first_not_of(" \t\r\n") != std::string_view::npos;
+}
+
+} // namespace
+
+bool variantsFit(const std::vector<Variant>& variants, std::optional<std::size_t> active,
+                 std::size_t measures) {
+    if (variants.empty() || !active) {
+        return variants.empty() && !active;
+    }
+    if (*active >= variants.size()) {
+        return false;
+    }
+    std::set<std::string> names;
+    for (std::size_t i = 0; i < variants.size(); ++i) {
+        if (!usableVariantName(variants[i].name) ||
+            !names.insert(foldMeasureName(variants[i].name)).second ||
+            variants[i].expressions.size() != (i == *active ? 0 : measures)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::optional<std::size_t> Document::indexOfVariant(std::string_view name) const {
+    const std::string key = foldMeasureName(name);
+    for (std::size_t i = 0; i < variants_.size(); ++i) {
+        if (foldMeasureName(variants_[i].name) == key) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+std::vector<MeasureDefinition> Document::measureDefinitions(std::size_t variant) const {
+    std::vector<MeasureDefinition> definitions = measureDefinitions();
+    if (variant < variants_.size() && variant != activeVariant_) {
+        for (std::size_t i = 0; i < definitions.size(); ++i) {
+            definitions[i].expression = variants_[variant].expressions[i];
+        }
+    }
+    return definitions;
+}
+
+std::vector<std::string> Document::variantExpressionsAt(std::size_t parameter) const {
+    std::vector<std::string> found;
+    found.reserve(variants_.size());
+    for (const Variant& variant : variants_) {
+        found.push_back(parameter < variant.expressions.size() ? variant.expressions[parameter]
+                                                               : std::string());
+    }
+    return found;
+}
+
+VariantSet Document::variantSet() const {
+    VariantSet set{variants_, activeVariant_, {}};
+    set.expressions.reserve(parameters_.size());
+    for (const Parameter& parameter : parameters_) {
+        set.expressions.push_back(parameter.expression);
+    }
+    return set;
+}
+
+bool Document::setVariantSet(VariantSet set) {
+    if (set.expressions.size() != parameters_.size() ||
+        !variantsFit(set.variants, set.active, parameters_.size())) {
+        return false;
+    }
+    variants_ = std::move(set.variants);
+    activeVariant_ = set.active;
+    for (std::size_t i = 0; i < parameters_.size(); ++i) {
+        parameters_[i].expression = std::move(set.expressions[i]);
+    }
+    touch();
+    return true;
+}
+
+bool Document::addVariant(std::string name, std::string firstName) {
+    VariantSet set = variantSet();
+    if (set.variants.empty()) {
+        set.variants.push_back({std::move(firstName), {}});
+        set.active = 0;
+    }
+    set.variants[*set.active].expressions = set.expressions;
+    set.variants.push_back({std::move(name), {}});
+    set.active = set.variants.size() - 1;
+    return setVariantSet(std::move(set)); // refuses names that are empty or taken
+}
+
+bool Document::renameVariant(std::size_t index, std::string name) {
+    VariantSet set = variantSet();
+    if (index >= set.variants.size()) {
+        return false;
+    }
+    if (set.variants[index].name == name) {
+        return true;
+    }
+    set.variants[index].name = std::move(name);
+    return setVariantSet(std::move(set));
+}
+
+bool Document::activateVariant(std::size_t index) {
+    VariantSet set = variantSet();
+    if (index >= set.variants.size()) {
+        return false;
+    }
+    if (index == *set.active) {
+        return true;
+    }
+    set.variants[*set.active].expressions = std::move(set.expressions);
+    set.expressions = std::move(set.variants[index].expressions);
+    set.variants[index].expressions.clear();
+    set.active = index;
+    return setVariantSet(std::move(set));
+}
+
+bool Document::removeVariant(std::size_t index) {
+    if (index >= variants_.size()) {
+        return false;
+    }
+    if (index == *activeVariant_ && variants_.size() > 1) {
+        activateVariant(index + 1 < variants_.size() ? index + 1 : index - 1);
+    }
+    VariantSet set = variantSet();
+    set.variants.erase(set.variants.begin() + static_cast<std::ptrdiff_t>(index));
+    if (set.variants.empty()) {
+        set.active.reset();
+    } else if (*set.active > index) {
+        --*set.active;
+    }
+    return setVariantSet(std::move(set));
 }
 
 // --- recipe -------------------------------------------------------------------------------

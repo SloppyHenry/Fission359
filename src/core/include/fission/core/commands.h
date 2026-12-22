@@ -209,4 +209,12 @@ std::unique_ptr<Command> makeSetParameterComment(std::string name, std::string c
 std::unique_ptr<Command> makeSetParameterSlider(std::string name,
                                                 std::optional<SliderRange> slider);
 
+// Variants: sets of values for the named measures (AP-5.7b), see `Document::addVariant` and the
+// functions after it. Each is one step of the history. Description keys `addVariant`,
+// `renameVariant`, `removeVariant`, `activateVariant`; value `name`, for renaming also `value`.
+std::unique_ptr<Command> makeAddVariant(std::string name, std::string firstName = {});
+std::unique_ptr<Command> makeRenameVariant(std::size_t index, std::string name);
+std::unique_ptr<Command> makeRemoveVariant(std::size_t index);
+std::unique_ptr<Command> makeActivateVariant(std::size_t index);
+
 } // namespace fission::core

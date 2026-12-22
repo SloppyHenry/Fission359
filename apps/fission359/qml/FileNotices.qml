@@ -67,9 +67,18 @@ Item {
     Connections {
         target: Importer
 
+        function onImportingChanged() {
+            if (Importer.readingMesh !== "") {
+                readingDelay.restart()
+            } else {
+                readingDelay.stop()
+                readingCard.dismiss()
+            }
+        }
+
         function onFinished(code, fileName, bodies, notes) {
             if (code !== "") {
-                root.showNotice(root.catalog.importNotice(code))
+                root.showNotice(root.catalog.importNotice(code, notes.count))
                 return
             }
             if (notes.sketch) {
@@ -80,11 +89,32 @@ Item {
             }
             const notice = root.catalog.importedNotice(notes)
             if (notice.card) {
-                root.showNotice(notice, notes.asset)
+                root.showNotice(notice, notes.mesh ? notes.assets : notes.asset)
             } else {
                 root.hintRequested(qsTr("%n body(ies) imported.", "", bodies))
             }
         }
+    }
+
+    // Most files are read at once; only a long wait gets a card, with the way out of it.
+    Timer {
+        id: readingDelay
+
+        interval: 500
+        onTriggered: {
+            fileCard.dismiss()
+            readingCard.show(qsTr("Reading and checking “%1” …").arg(Importer.readingMesh),
+                             [{ id: "stop", text: root.catalog.buttonLabel("cancel"), primary: false }])
+        }
+    }
+
+    NoticeCard {
+        id: readingCard
+
+        y: root.cardTop
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 0
+        onChosen: Importer.cancelMesh()
     }
 
     NoticeCard {
@@ -98,8 +128,14 @@ Item {
                 Files.openPath(payload, true)
             } else if (id === "saveas") {
                 root.saveAsRequested()
-            } else if (id === "inches") {
+            } else if (id === "inches" && typeof payload === "string") {
                 Importer.setInches(payload)
+            } else if (id === "inches") { // the bodies of a mesh file, by the names of their meshes
+                Importer.setMeshUnit(payload, "in")
+            } else if (id === "metres") {
+                Importer.setMeshUnit(payload, "m")
+            } else if (id === "smaller") {
+                Importer.setMeshUnit(payload, "um")
             }
         }
     }

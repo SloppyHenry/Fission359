@@ -43,8 +43,9 @@ enum class FeatureIssueCode {
     importFileUnreadable,   ///< The embedded file is not a STEP or IGES file.
     importFileEmpty,        ///< The embedded file holds no usable solid body.
     pictureEmpty,  ///< A picture relief has no thickness anywhere: nothing is left to make.
-    detailReduced, ///< Only a hint: a picture relief is coarser than the printer could print,
-                   ///< because it would need too many triangles; `numbers`: "spacing" (mm).
+    detailReduced, ///< Only a hint: a free-form body is coarser than the printer could print,
+                   ///< because it would need too many triangles; `numbers`: "spacing" (mm). Or a
+                   ///< low-poly body needs more facets than asked for: "facets".
     inputFreeForm, ///< The step needs exact edges and faces, but an input is a free-form (mesh)
                    ///< body.
     referenceNeedsHelp, ///< A face or edge the step points to cannot be found safely again.
@@ -166,6 +167,8 @@ struct FeatureResult {
     std::vector<FeatureOutput> outputs;
     /// Set by a sketch step, which makes no body.
     std::optional<SketchResult> sketch = std::nullopt;
+    /// Something worth knowing that only came out while calculating, like `FeatureType::hint`.
+    std::optional<FeatureIssue> hint = std::nullopt;
 };
 
 class FeatureType;

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QPointF>
 #include <QQuickRhiItem>
 #include <QString>
@@ -17,6 +18,7 @@
 #include <array>
 #include <atomic>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -298,6 +300,32 @@ public:
     /// Asks what can be seen inside a rectangle (item pixels); the answer comes as `regionPicked`.
     void requestRegionPick(const QRectF& area, bool extend);
 
+    // --- pictures for sharing (AP-5.5) ---
+    /// Pictures that are drawn beside the screen, one per frame of the view.
+    struct PictureJob {
+        struct Shot {
+            QMatrix4x4 view;
+            QMatrix4x4 projection;
+        };
+        quint64 id = 0; ///< given by `startPictures`
+        std::shared_ptr<const render::RenderScene> scene;
+        std::vector<Shot> shots;
+        QSize size;
+        std::optional<QColor> background; ///< nothing: transparent
+        std::optional<render::ClipPlane> clip;
+        std::shared_ptr<const render::CapSet> caps;
+        /// Called on the interface thread for each picture, in order. A null picture: the graphics
+        /// card could not draw it, and no more follow.
+        std::function<void(int index, const QImage& picture)> done;
+    };
+    /// Starts drawing; a job that still runs is dropped.
+    void startPictures(PictureJob job);
+    void cancelPictures();
+    /// The visible bodies with the bed (never null).
+    std::shared_ptr<const render::RenderScene> shownScene() const;
+    const std::shared_ptr<const render::CapSet>& caps() const noexcept { return m_caps; }
+    const render::OrbitCamera& camera() const noexcept { return m_camera; }
+
     // --- used by the renderer (render thread while the GUI thread waits in synchronize) ---
     struct Snapshot {
         std::shared_ptr<const render::RenderScene> scene;
@@ -318,11 +346,14 @@ public:
         QColor accent;
         QSizeF itemSize;
         std::optional<PickRequest> pick; ///< to be answered with this frame
+        std::shared_ptr<const PictureJob> pictures;
     };
     /// `pickIdle`: the renderer can take a new pick request.
     Snapshot takeSnapshot(float aspect, bool pickIdle = false);
     /// Called by the renderer (render thread): the answer to a pick request.
     void reportPicked(PickResult result);
+    /// Called by the renderer (render thread): one picture of a job.
+    void reportPicture(quint64 job, int index, QImage picture);
     void reportRendered(const QString& backendName);
 
 signals:
@@ -419,6 +450,8 @@ private:
     QTimer m_pickTimer;
     std::atomic<int> m_picksInFlight{0}; ///< asked of the renderer, answer not yet here
     quint64 m_nextPickId = 1;
+    std::shared_ptr<const PictureJob> m_pictures;
+    quint64 m_nextPictureJob = 1;
     std::optional<QPointF> m_hoverPosition; ///< where the pointer is (no button pressed)
     bool m_hoverSimulated = false;          ///< `hoverAt` put it there, not a real pointer
     bool m_playedInput = false;             ///< a mouse event of --simulate is being delivered

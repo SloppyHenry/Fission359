@@ -1,0 +1,2 @@
+# Small files that every checkout needs: not in Git LFS.
+*.stl -filter -diff -merge -text

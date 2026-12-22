@@ -7,7 +7,7 @@
 ---
 
 ### AP-4.1 Freie Körper als vollwertige Körper
-**Status:** teilweise (a, b1, b2, b3 gebaut; offen: c1–c3, d) · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
+**Status:** teilweise (a, b1–b3, c1–c3 gebaut; offen: d) · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
 **Bauanleitung:** [anleitungen/AP-4.1.md](anleitungen/AP-4.1.md)
 
 **Umfang:**
@@ -17,7 +17,7 @@
 - Typischer Remix-Anwendungsfall: STL von Printables importieren, Loch hinzufügen, Namen gravieren
 
 **Akzeptanzkriterien:**
-- [ ] 20 reale STL-Dateien (inkl. kaputter) werden importiert, repariert oder verständlich abgelehnt
+- [ ] 20 reale STL-Dateien (inkl. kaputter) werden importiert, repariert oder verständlich abgelehnt (Teil c3: Katalog mit 20 selbst berechneten Dateien, davon 8 kaputt, geprüft; echte Modelle aus dem Netz noch nicht)
 - [x] Boolean aus präzisem und freiem Körper funktioniert und ist im Rezept änderbar (Teil b2)
 
 ---
@@ -41,7 +41,7 @@
 ---
 
 ### AP-4.3 Verformen
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (Teile a bis d gebaut, noch nicht zusammengeführt) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.3.md](anleitungen/AP-4.3.md)
 
 **Umfang:**
@@ -51,7 +51,13 @@
 - Typische Nutzung: gedrehte Vase, gebogenes Namensschild
 
 **Akzeptanzkriterien:**
-- [ ] Verdrehte Vase aus Polygon-Prisma in 3 Klicks
+- [x] Verdrehte Vase aus Polygon-Prisma in 3 Klicks
+
+**Vermerk (2026-12-22):**
+- Schritt `deform` mit acht Arten: Verdrehen, Biegen, Verjüngen, Wellen, Aufrauen, Kugelig, Low-Poly, Verzerren. Menü „Körper ▸ Verformen“, Palette „Deko“, Befehlssuche. Eingang präzise oder frei, Ergebnis immer frei.
+- Die Verfeinerung (`geo/refine.h`) ist eigenständig und für AP-4.7d gedacht.
+- Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen aus dem Bau“.
+- Offen: Biegerichtung und Biegestück haben nur Zahlenfelder, keinen eigenen Griff.
 
 ---
 

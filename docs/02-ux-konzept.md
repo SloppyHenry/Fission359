@@ -341,6 +341,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Fully Constrained | steht fest | locked | Die Skizze kann sich nicht mehr bewegen |
 | Timeline | Rezept | Recipe | Alle Schritte nacheinander, jederzeit änderbar |
 | User Parameter | Benanntes Maß | Named Measure | Ein Maß mit Namen, nutzbar in Formeln |
+| Configuration, Design Table | Variante | Variant | Ein Satz von Werten für die benannten Maße, z. B. Klein und Groß |
 | Body | Körper | Body | Ein festes Teil |
 | Construction Plane | Hilfsebene | Helper Plane | Unsichtbare Fläche zum Zeichnen, Teilen und Spiegeln |
 | Neutral Plane | Neutrale Ebene | Neutral Plane | Fläche, an der eine Schräge ihr Maß behält |
@@ -355,6 +356,14 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Perforation | Löchermuster | Hole pattern | Viele gleichmäßige Löcher in einer ebenen Fläche: Zellen, Waben, Kreise oder Rauten (AP-4.7) |
 | Web | Steg | Bar | Das Material zwischen zwei Löchern eines Löchermusters |
 | Knurling | Griffrillen (Rändel) | Grip grooves | Rillen rund um einen Zapfen oder Knopf, gerade oder gekreuzt (AP-4.7) |
+| Deform | Verformen | Deform | Einen Körper als Ganzes verdrehen, biegen, verjüngen …; das Ergebnis ist eine freie Form |
+| Twist | Verdrehen | Twist | Von unten nach oben immer weiter drehen (gedrehte Vase) |
+| Bend | Biegen | Bend | Entlang eines Bogens krümmen (gebogenes Namensschild) |
+| Taper | Verjüngen | Taper | Ein Ende schmaler oder breiter machen |
+| Wave / Noise | Wellen / Aufrauen | Waves / Roughen | Gleichmäßige Wellen bzw. unregelmäßige Buckel auf der Oberfläche |
+| Spherize | Kugelig | Round out | Zu einer Kugel hin aufblasen |
+| Low-poly / Decimate | Low-Poly | Low-poly | Wenige flache Facetten als bewusster Stil |
+| Non-uniform scale | Verzerren | Distort | Je Richtung anders strecken; Rundungen und Löcher werden oval, deshalb mit Rückfrage |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |
 | – | Motiv | Motif | 2D-Bild zum Prägen, Gravieren oder Durchbrechen |
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |
@@ -363,6 +372,9 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | – | Lotse | Guide | Zeigt in Missionen den nächsten Schritt, ein- und ausschaltbar |
 | – | Fokus | Focus | Blendet die Seitenleisten aus, die 3D-Ansicht wird groß |
 | – | Streuen | Scatter | Ein Motiv zufällig über eine Fläche verteilen |
+| Appearance | Material | Material | Woraus ein Filament ist (PLA matt, Silk, PETG …); bestimmt, wie Körper in seiner Farbe aussehen |
+| – | Teilen | Share | Ein Bild oder einen Drehteller der sichtbaren Körper als Datei speichern (nichts wird hochgeladen) |
+| – | Drehteller | Turntable | Kurzes animiertes Bild (GIF), in dem sich die Körper einmal drehen |
 | Undo / Redo | Rückgängig / Wiederholen | Undo / Redo | Letzte Änderung zurücknehmen bzw. wieder herstellen |
 | – | Letzte Aktionen | Recent actions | Was du in dieser Sitzung gemacht hast; ein Klick geht zu diesem Stand zurück (nicht das Rezept, das bleibt in der Datei) |
 

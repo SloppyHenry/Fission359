@@ -16,6 +16,7 @@
 
 #include "fission/interaction/drag.h"
 #include "fission/render/detail.h"
+#include "fission/render/picture_renderer.h"
 #include "fission/render/scene_renderer.h"
 
 #include <QtQml/qqml.h>
@@ -40,6 +41,7 @@ public:
         if (m_rhi != rhi()) {
             m_rhi = rhi();
             m_renderer = std::make_unique<render::SceneRenderer>(m_rhi);
+            m_pictures.reset();
             m_pass = nullptr;
             m_uploadedScene = 0;
             m_uploadedPalette = 0;
@@ -97,6 +99,7 @@ public:
         }
         watchFrameTime(cb);
         startPick(cb);
+        drawPictures(cb);
         if (m_item != nullptr) {
             m_item->reportRendered(QString::fromUtf8(m_rhi->backendName()));
         }
@@ -182,6 +185,52 @@ private:
         }
     }
 
+    // One picture for sharing per frame, so that the view stays alive meanwhile.
+    void drawPictures(QRhiCommandBuffer* cb) {
+        const auto& job = m_snapshot.pictures;
+        if (!job || m_item == nullptr) {
+            if (m_pictures && !m_pictures->busy()) {
+                m_pictures.reset(); // gives the memory back
+            }
+            return;
+        }
+        if (m_pictureJob != job->id) {
+            m_pictureJob = job->id;
+            m_nextShot = 0;
+        }
+        if (!m_pictures) {
+            m_pictures = std::make_unique<render::PictureRenderer>(m_rhi);
+        }
+        if (!m_pictures->busy() && m_nextShot < job->shots.size()) {
+            const Viewport3D::PictureJob::Shot& shot = job->shots[m_nextShot];
+            render::SceneRenderer::Frame frame;
+            frame.view = shot.view;
+            frame.projection = shot.projection;
+            frame.bedVisible = false;
+            frame.axesVisible = false;
+            frame.palette = m_snapshot.palette;
+            frame.transparentBackground = !job->background.has_value();
+            if (job->background) {
+                frame.palette.viewCenter = *job->background;
+                frame.palette.viewEdge = *job->background;
+            }
+            const QPointer<Viewport3D> item = m_item;
+            const int index = static_cast<int>(m_nextShot);
+            const bool started = m_pictures->draw(
+                cb, *job->scene, job->id, job->clip, job->caps, frame,
+                m_pictures->possibleSize(job->size), [item, id = job->id, index](QImage picture) {
+                    if (item) {
+                        item->reportPicture(id, index, std::move(picture));
+                    }
+                });
+            m_nextShot = started ? m_nextShot + 1 : job->shots.size();
+            if (!started) {
+                m_item->reportPicture(job->id, index, {});
+            }
+        }
+        update(); // the next picture, or the answer of the graphics card
+    }
+
     // The graphics card says how long it took for the last finished frame (where it can).
     // 90 frames in a row above the budget mean that the soft shadows cost too much.
     void watchFrameTime(QRhiCommandBuffer* cb) {
@@ -215,6 +264,9 @@ private:
     Viewport3D* m_item = nullptr;
     Viewport3D::Snapshot m_snapshot;
     std::unique_ptr<render::SceneRenderer> m_renderer;
+    std::unique_ptr<render::PictureRenderer> m_pictures;
+    quint64 m_pictureJob = 0;
+    std::size_t m_nextShot = 0;
     QRhiRenderPassDescriptor* m_pass = nullptr;
     int m_samples = 1;
     quint64 m_uploadedScene = 0;
@@ -828,6 +880,38 @@ void Viewport3D::reportPicked(PickResult result) {
         this, [this, result = std::move(result)] { finishPick(result); }, Qt::QueuedConnection);
 }
 
+void Viewport3D::startPictures(PictureJob job) {
+    job.id = m_nextPictureJob++;
+    m_pictures = std::make_shared<const PictureJob>(std::move(job));
+    update();
+}
+
+void Viewport3D::cancelPictures() {
+    m_pictures.reset();
+    update();
+}
+
+std::shared_ptr<const render::RenderScene> Viewport3D::shownScene() const {
+    return m_shown ? m_shown : std::make_shared<const render::RenderScene>();
+}
+
+void Viewport3D::reportPicture(quint64 job, int index, QImage picture) {
+    // Called on the render thread: continue on the interface thread.
+    QMetaObject::invokeMethod(
+        this,
+        [this, job, index, picture = std::move(picture)] {
+            if (!m_pictures || m_pictures->id != job) {
+                return; // cancelled meanwhile
+            }
+            const auto running = m_pictures;
+            if (picture.isNull() || index + 1 >= static_cast<int>(running->shots.size())) {
+                cancelPictures(); // that was the last one
+            }
+            running->done(index, picture);
+        },
+        Qt::QueuedConnection);
+}
+
 void Viewport3D::finishPick(const PickResult& answer) {
     --m_picksInFlight;
     PickResult result = answer;
@@ -1165,6 +1249,7 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
         window() != nullptr ? static_cast<float>(window()->effectiveDevicePixelRatio()) : 1.0F;
     snapshot.accent = m_accent;
     snapshot.itemSize = QSizeF(width(), height());
+    snapshot.pictures = m_pictures;
     if (pickIdle && !m_pickQueue.empty()) {
         snapshot.pick = m_pickQueue.front();
         m_pickQueue.pop_front();

@@ -61,6 +61,10 @@ class DocumentModel : public QObject {
     /// unit ("mm" | "°" | ""), valid, value, error: { code, subject, path }, usedIn: [step index],
     /// usedInNumbers: [step number], usedByMeasures: [name], slider: { min, max, step } }].
     Q_PROPERTY(QVariantList measures READ measures NOTIFY measuresChanged)
+    /// The variants, sets of values for the measures (AP-5.7b): [{ index, name, active,
+    /// problems: [{ measure, code, subject, path }] }]. The problems are worked out for every
+    /// variant, also for those that are not active.
+    Q_PROPERTY(QVariantList variants READ variants NOTIFY variantsChanged)
     /// [{ index, type, number, name, color, visible, hole }]; `name` is empty unless the person
     /// named it. `hole` is true for a body marked "As hole".
     Q_PROPERTY(QVariantList bodies READ bodies NOTIFY bodiesChanged)
@@ -170,8 +174,21 @@ public:
     };
     /// The bodies to export, in the order of the list of bodies; `onlyIds` empty = all of them.
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
+    /// The colours of the faces of `body` that have one of their own, by the number the face has
+    /// now. Faces that cannot be found any more are left out (rule 6).
+    std::map<std::uint32_t, core::Color> faceColorsByNumber(const core::Body& body) const;
 
     QVariantList measures() const { return m_measureList; }
+    QVariantList variants() const { return m_variantList; }
+    /// Adds a variant with the values of now and switches to it. The first time the state so far
+    /// becomes a variant too: both are named `base` and a number. "" when it did not work.
+    Q_INVOKABLE QString addVariant(const QString& base);
+    /// "" when it was renamed, else "invalidName" (empty) or "duplicateName".
+    Q_INVOKABLE QString renameVariant(int index, const QString& name);
+    /// Removing the active one switches to its neighbour; the last one leaves its values.
+    Q_INVOKABLE bool removeVariant(int index);
+    /// Switches to a variant, as one step of the history.
+    Q_INVOKABLE bool activateVariant(int index);
     /// Adds a named measure at the end. "" when it was added, else why not: "invalidName" (letters,
     /// digits and _ only, starting with a letter) or "duplicateName". `kind`: length | angle |
     /// plain.
@@ -180,7 +197,8 @@ public:
     /// A name for a new measure that no measure has yet: `base` made into a valid name, numbered
     /// ("Breite2") when taken.
     Q_INVOKABLE QString suggestMeasureName(const QString& base) const;
-    /// Who uses a measure: { steps: [step index], numbers: [step number], measures: [name] }.
+    /// Who uses a measure: { steps: [step index], numbers: [step number], measures: [name],
+    /// variants: [name of a variant that is not active and uses it in a formula] }.
     Q_INVOKABLE QVariantMap measureUses(const QString& name) const;
     Q_INVOKABLE bool removeMeasure(const QString& name);
     Q_INVOKABLE bool setMeasureExpression(const QString& name, const QString& expression);
@@ -222,6 +240,21 @@ public:
     /// Changes a word of a relief step ("shape", "invert") as one step of the history. A shape
     /// that needs a larger radius for this width gets one.
     Q_INVOKABLE bool setReliefWord(int stepIndex, const QString& name, const QString& value);
+    /// One body of a mesh file that was read (AP-4.1c).
+    struct ImportedMeshInfo {
+        std::string name;
+        std::optional<core::Color> color;
+        std::vector<std::uint8_t> file; ///< As `geo::encodeMeshFile` writes it.
+        geo::Bounds box;                ///< Round the body, in millimetres of the file.
+    };
+    /// Embeds the bodies of a mesh file and adds one free-form step for each, as one step of the
+    /// history. They keep their places to one another; together they stand on the print bed, in its
+    /// middle. Returns the names of the embedded meshes, empty when nothing was added.
+    QStringList addImportedMeshes(const QString& fileName, std::vector<ImportedMeshInfo> bodies);
+    /// Puts right the unit of embedded meshes ("mm", "cm", "in", "m" or "um"), as one step of the
+    /// history: the bodies become larger or smaller about the middle of the bed, with the point
+    /// they turn about; a place that was typed as a formula is kept. False when nothing changed.
+    bool setMeshUnit(const QStringList& assets, const QString& unit);
     /// Puts right the unit of an embedded file (25.4 for "it was inches"): every step that reads
     /// it gets the factor, as one step of the history. False when no step reads that file.
     bool setImportUnitFactor(const QString& asset, double factor);
@@ -371,15 +404,26 @@ public:
     /// The colour of a face of its own as "#rrggbb"; "" when it has the colour of the body.
     Q_INVOKABLE QString faceColorOf(const QString& bodyId, int faceNumber) const;
     /// Changes the colour of the palette entry `index` ("#rrggbb"). False for a bad index or
-    /// colour.
+    /// colour, or when another entry has this colour: bodies find their filament by its colour, so
+    /// there is one filament per colour.
     Q_INVOKABLE bool setPaletteColor(int index, const QString& color);
-    /// Adds an own colour to the palette; its position, or -1 for a bad colour.
+    /// Adds an own colour to the palette; its position, or -1 for a bad colour. A colour that is
+    /// there already is not added twice: the position of the entry that has it.
     Q_INVOKABLE int addPaletteColor(const QString& color);
     /// Takes an own colour out of the palette. Filament colours stay (False for those).
     Q_INVOKABLE bool removePaletteColor(int index);
-    /// Puts a filament colour back to its default. False for an own colour or one that is
-    /// unchanged.
+    /// Puts a filament back to its default colour, name and material. False for an own colour or
+    /// one that is unchanged.
     Q_INVOKABLE bool resetPaletteColor(int index);
+    /// Names the filament of the palette entry `index` ("Red PLA"); blank takes the name off.
+    /// Like the colours of the palette no step of the history, but saved with the project.
+    Q_INVOKABLE bool setFilamentName(int index, const QString& name);
+    /// What the filament is made of ("plaMatte", "silk", "petg", "clear", "marble", "wood"). It
+    /// decides how everything printed with it looks in the view (AP-5.5). False for an unknown
+    /// word or when nothing changes.
+    Q_INVOKABLE bool setFilamentMaterial(int index, const QString& material);
+    /// The position of the filament of exactly this colour, -1 if there is none.
+    Q_INVOKABLE int filamentIndexOf(const QString& color) const;
     // --- the recipe as the person edits it (AP-1.9) ---
     /// What deleting the step at `index` would do: { steps: [positions], dependents: [positions] }.
     /// `dependents` are steps that use a body the deleted steps make; they would "need help".
@@ -759,6 +803,23 @@ public:
     /// body is joined with its own copies. Bodies built later are not part of it. Returns the ids
     /// of the new bodies in the order given, empty when nothing can be done.
     Q_INVOKABLE QStringList addKaleidoscope(const QStringList& bodyIds);
+    /// Deforms the body (AP-4.3), one step of the history: `kind` is "twist" (a quarter turn about
+    /// the upright axis), "bend", "taper", "waves", "bumps", "sphere", "lowPoly" or "distort" (at
+    /// 100 %, so nothing changes yet). The result is a free-form body; the numbers fit the size of
+    /// the body. Returns the id of the new body, empty when nothing can be done.
+    Q_INVOKABLE QString addDeform(const QString& bodyId, const QString& kind);
+    /// The axes the step "deform" at `index` can work along: the main axes and every straight line
+    /// of the sketches before it. Each entry is { value, kind ("main", "line"), name, sketch (the
+    /// number of the sketch step in the recipe) }. Empty for a kind without an axis.
+    Q_INVOKABLE QVariantList deformAxes(int index) const;
+    /// The axis in use, as a value of `deformAxes`; empty when the step has none.
+    Q_INVOKABLE QString deformAxis(int index) const;
+    /// Changes a word of a deform step, one step of the history: "axis" (a value of `deformAxes`)
+    /// or "twistBy" ("total" or "perLength": the number is worked out anew, the shape stays).
+    Q_INVOKABLE bool setDeformWord(int index, const QString& name, const QString& value);
+    /// The axis of the chosen deform step, for drawing it: { valid, ax, ay, az, bx, by, bz } (mm,
+    /// from a to b, a little longer than the body).
+    Q_INVOKABLE QVariantMap deformAxisLine() const;
     /// Sets the way of the row (`circular` false: dirX/Y/Z) or the axis of the circle (dirs
     /// axisDx/Dy/Dz; also of a kaleidoscope) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one
     /// step of the history.
@@ -978,6 +1039,7 @@ public:
 signals:
     void recipeChanged();
     void measuresChanged();
+    void variantsChanged();
     void bodiesChanged();
     void currentStepChanged();
     void stepValuesChanged();
@@ -1016,6 +1078,9 @@ private:
     /// The named measures of the document as the number fields and the sketch formulas see them:
     /// the length measures of the last result, by name.
     core::NamedMeasures namedMeasureValues() const;
+    void rebuildVariants();
+    /// Runs one change of the variants; false when it was refused or something is being dragged.
+    bool changeVariants(std::unique_ptr<core::Command> command);
     int stepIndexOf(const core::FeatureId& id) const;
     /// A step that works on faces of one body (AP-2.4): the faces become references in `slot`,
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
@@ -1047,6 +1112,11 @@ private:
     /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
     /// face, rising the way a growing angle takes the face.
     QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The grips of a deform step (AP-4.3): a ring for a twist, an arc for a bend, arrows else.
+    QVariantList deformHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// Axis, side and reach of the body a deform step works on; nothing when they are not known.
+    struct DeformPlace;
+    std::optional<DeformPlace> deformPlace(const core::Feature& feature, double sideDegrees) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
@@ -1136,6 +1206,7 @@ private:
 
     QVariantList m_recipe;
     QVariantList m_measureList;
+    QVariantList m_variantList;
     QVariantList m_bodies;
     QVariantList m_stepValues;
     QVariantList m_stepTexts;
@@ -1185,7 +1256,11 @@ private:
         QString key; ///< "black" … for the filament colours, "custom" for the person's own
         QColor color;
         bool custom = false;
+        QString name{}; ///< given by the person; empty: called after colour and material
+        core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
     };
+    /// The filament of exactly this colour (the first one), or null.
+    const PaletteEntry* filamentOf(const QColor& color) const;
     std::vector<PaletteEntry> m_palette;
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;

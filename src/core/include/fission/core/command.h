@@ -18,7 +18,8 @@ class Document;
 /// removeMeasure, setMeasure, renameMeasure, group (several changes made as one), moveBody (a body
 /// moved; a transaction of the interface, AP-1.6), addSketchElement, removeSketchElement,
 /// moveSketchPoints, sketchConstructionOn, sketchConstructionOff, trimSketch, extendSketch
-/// (AP-2.1), restoreVersion (AP-5.7a; value saved: the time as ISO 8601).
+/// (AP-2.1), restoreVersion (AP-5.7a; value saved: the time as ISO 8601),
+/// addVariant, renameVariant, removeVariant, activateVariant (AP-5.7b).
 /// Values (all optional, all text): type ("box"), number (feature number), field (value name),
 /// value (new expression), name.
 struct CommandDescription {

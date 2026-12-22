@@ -123,6 +123,10 @@ Window {
             { id: "relief", text: qsTr("Relief from picture…") },
             { id: "lithophane", text: qsTr("Lithophane from picture…") },
             { id: "export", text: qsTr("Export…"), shortcut: primaryKey + "E", nativeShortcut: "Ctrl+E" },
+            { id: "share", text: qsTr("Share"), enabled: DocumentModel.bodies.length > 0, submenu: [
+                { id: "shareimage", text: qsTr("Picture…") },
+                { id: "shareturntable", text: qsTr("Turntable…") }
+            ] },
             { separator: true },
             { id: "close", text: qsTr("Close"), shortcut: primaryKey + "W", nativeShortcut: "Ctrl+W" },
             { id: "quit", text: qsTr("Quit Fission359"), shortcut: primaryKey + "Q", nativeShortcut: "Ctrl+Q", role: "quit" }
@@ -149,6 +153,8 @@ Window {
             { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
             { id: "printorientation", text: qsTr("Print orientation"), checked: PrintOrientation.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
+            { id: "newvariant", text: qsTr("New variant"), enabled: DocumentModel.measures.length > 0 },
+            { id: "nextvariant", text: qsTr("Next variant"), enabled: DocumentModel.variants.length > 1 },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
             { id: "softshadows", text: qsTr("Soft shadows"), checked: viewport.ambientOcclusion },
@@ -209,7 +215,17 @@ Window {
             { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
             { separator: true },
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
-            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
+            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+            { id: "deform", text: qsTr("Deform"), enabled: root.chosenBodies.length === 1, submenu: [
+                { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.waves", text: qsTr("Waves"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.bumps", text: qsTr("Roughen"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
+            ] }
         ].map(entry => root.withFreeFormReason(entry)) },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
@@ -372,6 +388,7 @@ Window {
     property bool historyOpen: false
     property bool exportOpen: false
     property bool versionsOpen: false
+    property bool shareOpen: false
     property bool measuresOpen: false      // the named measures under the recipe (⌘M)
     property bool settingsOpen: false
     property bool startOpen: AppOptions.startPage
@@ -469,6 +486,12 @@ Window {
             break
         case "sketch":
             if (!Sketch.active) { return qsTr("Open a sketch first (the tool “Sketch”).") }
+            break
+        case "measures":
+            if (DocumentModel.measures.length < 1) { return qsTr("Add a named measure first: variants are sets of values for the measures.") }
+            break
+        case "variants":
+            if (DocumentModel.variants.length < 2) { return qsTr("Add a variant first (+ Variant in the table of named measures).") }
             break
         case "faces":
             if (!facesChosen) { return qsTr("Choose one or more faces first.") }
@@ -608,6 +631,7 @@ Window {
     }
 
     function run(id) {
+        distortCard.dismiss() // another command: the question is over
         const freeForm = freeFormReason(id)
         if (freeForm !== "") { // greyed, but it says why
             showHint(freeForm)
@@ -653,14 +677,36 @@ Window {
         case "import": shell.askImport(); break
         case "relief":
         case "lithophane": shell.askPicture(id); break
-        case "export": exportOpen = !exportOpen; versionsOpen = false; break
-        case "versions": versionsOpen = !versionsOpen; exportOpen = false; break
+        case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
+        case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
+        case "shareimage":
+        case "shareturntable":
+            if (!Share.busy) {
+                shareCard.kind = id === "shareimage" ? "image" : "turntable"
+            }
+            shareOpen = true
+            exportOpen = false
+            versionsOpen = false
+            break
         case "measures":
             if (root.leftWidth <= 0) {
                 root.focusMode = false
             }
             root.leftTab = "bodies"
             root.measuresOpen = !root.measuresOpen
+            break
+        case "newvariant":
+        case "nextvariant":
+            if (root.leftWidth <= 0) {
+                root.focusMode = false
+            }
+            root.leftTab = "bodies"
+            root.measuresOpen = true
+            if (id === "nextvariant") {
+                leftPanel.nextVariant()
+            } else {
+                leftPanel.newVariant()
+            }
             break
         case "measure":
             Measure.enabled = !Measure.enabled
@@ -788,6 +834,7 @@ Window {
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
         case "kaleidoscope": kaleidoscopeChosen(); break
+        case "deform.distort": distortCard.ask(); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
@@ -808,6 +855,8 @@ Window {
         default:
             if (id.indexOf("mouse.") === 0) {
                 Preferences.mouseStyle = id.substring(6)
+            } else if (id.indexOf("deform.") === 0) {
+                deformChosen(root.chosenBodies.length === 1 ? root.chosenBodies[0] : "", id.substring(7))
             } else if (id.indexOf("view.") === 0) {
                 viewport.setStandardView(id.substring(5))
             } else {
@@ -1104,6 +1153,23 @@ Window {
         root.flyout = ""
         root.tool = "size" // the arrow for the number is shown by this tool
         showHint(qsTr("Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel."))
+    }
+
+    // Twists, bends ... the body (AP-4.3): a new step with a ring or an arrow, shown with the size
+    // tool. Distorting asks first (`distortCard`).
+    function deformChosen(body, kind) {
+        if (body === "" || DocumentModel.addDeform(body, kind) === "") {
+            showHint(qsTr("This body cannot be deformed: it may already be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the ring or arrow is shown by this tool
+        switch (kind) {
+        case "twist": showHint(qsTr("Twisted. Pull the ring or type an angle; the axis is in the panel.")); break
+        case "bend": showHint(qsTr("Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.")); break
+        case "distort": showHint(qsTr("Pull an arrow or type a percentage: each direction stretches on its own.")); break
+        default: showHint(qsTr("Done. Pull the arrow or type a number; more is in the panel."))
+        }
     }
 
     // The mirror image of the chosen body, kept beside it and just touching (AP-2.8c).
@@ -1796,7 +1862,7 @@ Window {
     function askImport() {
         shell.pictureUse = "outline"
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.stl,.obj,.3mf,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
             importDialog.open()
         }
@@ -1879,7 +1945,7 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
+        nameFilters: [qsTr("STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
@@ -1894,7 +1960,7 @@ Window {
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, STL, OBJ, 3MF, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
@@ -1952,6 +2018,61 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
+    FilamentWords {
+        id: filamentWords
+    }
+
+    // Pictures and the turntable for sharing (AP-5.5).
+    FileDialog {
+        id: shareDialog
+
+        title: qsTr("Share")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: shareCard.kind === "image" ? "png" : "gif"
+        nameFilters: shareCard.kind === "image" ? [qsTr("PNG pictures (*.png)")] : [qsTr("GIF animations (*.gif)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        onAccepted: shell.shareTo(selectedFile)
+    }
+
+    function askShare() {
+        if (Platform.browser) {
+            const name = Files.fileName !== "" ? Files.fileName.replace(/\.[^.]*$/, "") : "Fission359"
+            shell.shareTo(BrowserFiles.scratchFile(name + (shareCard.kind === "image" ? ".png" : ".gif")))
+        } else {
+            shareDialog.open()
+        }
+    }
+
+    function shareTo(file) {
+        if (shareCard.kind === "image") {
+            Share.savePicture(file, shareCard.factor, shareCard.transparent)
+        } else {
+            Share.saveTurntable(file)
+        }
+    }
+
+    Connections {
+        target: Share
+
+        function onFinished(code, path, width, height, bytes) {
+            switch (code) {
+            case "":
+                if (Platform.browser) {
+                    BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
+                }
+                root.shareOpen = false
+                root.showHint(path.toLowerCase().endsWith(".gif")
+                              ? qsTr("Turntable saved: %1 × %2 pixels, %3 MB.").arg(width).arg(height).arg(Numbers.format(bytes / 1000000, 1))
+                              : qsTr("Picture saved: %1 × %2 pixels.").arg(width).arg(height))
+                break
+            case "cancelled": root.showHint(qsTr("Cancelled. Nothing was saved.")); break
+            case "nothing": root.showHint(qsTr("There is no visible body to show. Make one visible first.")); break
+            case "cannotDraw": root.showHint(qsTr("The graphics card has not enough memory for this. Choose the smaller size.")); break
+            default: root.showHint(qsTr("The file could not be saved. Choose another folder."))
+            }
+        }
+    }
+
     // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
     function exportImage(file) {
         const text = file.toString()
@@ -2001,6 +2122,7 @@ Window {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
         Exporter.setFilaments(DocumentModel.printerColours)
+        Exporter.setFilamentNames(filamentWords.exportNames())
         Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
@@ -2192,6 +2314,21 @@ Window {
         onSaveRequested: root.run("save")
     }
 
+    ShareCard {
+        id: shareCard
+
+        visible: root.shareOpen
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        viewWidth: viewport.width
+        viewHeight: viewport.height
+        onCloseRequested: root.shareOpen = false
+        onSaveRequested: shell.askShare()
+    }
+
     ExportCard {
         id: exportCard
 
@@ -2308,6 +2445,38 @@ Window {
     }
 
     // The cards for problems with files, rescued work and failed exports (rule 5).
+    // "Distort" asks before anything happens (rule 11, UX 7.2): roundings and holes become oval.
+    NoticeCard {
+        id: distortCard
+
+        objectName: "distortCard"
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 21
+
+        function ask() {
+            if (root.chosenBodies.length !== 1) {
+                root.showHint(qsTr("Choose one body first."))
+                return
+            }
+            root.flyout = ""
+            show(qsTr("Roundings and holes become oval. Would you rather stretch the body?"),
+                 [{ id: "stretch", text: qsTr("Stretch instead"), primary: true },
+                  { id: "distort", text: qsTr("Distort anyway") }], root.chosenBodies[0])
+        }
+
+        onChosen: (id, body) => {
+            if (id === "distort") {
+                root.deformChosen(body, "distort")
+            } else {
+                Selection.chooseBodies([body])
+                root.tool = "size"
+                root.showHint(qsTr("Click a face and pull it: the body gets longer, roundings and holes keep their shape."))
+            }
+        }
+    }
+
     FileNotices {
         id: fileNotices
 
@@ -2565,6 +2734,13 @@ Window {
             }
 
             // The cutting plane of the chosen split, as a translucent sheet.
+            // The axis of the chosen deform step (AP-4.3).
+            DeformAxisLayer {
+                anchors.fill: parent
+                viewport: viewport
+                line: { DocumentModel.stepHandles; return DocumentModel.deformAxisLine() }
+            }
+
             SplitPlaneLayer {
                 anchors.fill: parent
                 viewport: viewport
@@ -2737,6 +2913,8 @@ Window {
                 decorWaiting: root.decorWaiting
                 decorReason: root.flyout === "decorate" ? root.freeFormReason("perforate") : ""
                 onDecorRequested: id => root.decorate(id)
+                decorateCommands: commandCatalog.menuCommands.filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
+                onDecorateRequested: id => root.run(id)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
                 sketchTools: sketchToolCatalog
@@ -2968,10 +3146,14 @@ Window {
             }
             reliefHint: {
                 const step = root.chosenStepData
-                return step && step.hint ? messageCatalog.stepHint(step.hint) : ""
+                return step && step.hint
+                    ? messageCatalog.stepHint(Object.assign({ type: step.type }, step.hint)) : ""
             }
             onSeedRolled: DocumentModel.rollSeed(DocumentModel.currentStep)
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
+            deformAxes: { DocumentModel.stepTexts; return DocumentModel.deformAxes(DocumentModel.currentStep) }
+            deformAxis: { DocumentModel.stepTexts; return DocumentModel.deformAxis(DocumentModel.currentStep) }
+            onDeformWordChosen: (name, value) => DocumentModel.setDeformWord(DocumentModel.currentStep, name, value)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -3049,6 +3231,7 @@ Window {
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
         if (type === "kaleidoscope") { return qsTr("Kaleidoscope") }
+        if (type === "deform") { return qsTr("Deforming") }
         if (type === "place") { return qsTr("Placing") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "heightmap") { return qsTr("Relief") }
@@ -3072,6 +3255,23 @@ Window {
         case "contrast": return qsTr("Contrast")
         case "gamma": return qsTr("Middle tones")
         case "pointSpacing": return qsTr("Point spacing")
+        case "twist": return qsTr("Angle")
+        case "twistRate": return qsTr("Degrees for each mm")
+        case "bend": return qsTr("Angle")
+        case "bendWay": return qsTr("Bends towards")
+        case "bendFrom": return qsTr("Bends from (%)")
+        case "bendTo": return qsTr("Bends up to (%)")
+        case "taper": return qsTr("Width at the end (%)")
+        case "waveHeight": return qsTr("Height of the waves")
+        case "waveLength": return qsTr("Length of the waves")
+        case "bumpHeight": return qsTr("Height of the bumps")
+        case "bumpSize": return qsTr("Size of the bumps")
+        case "seed": return qsTr("Pattern number")
+        case "roundness": return qsTr("Roundness (%)")
+        case "facets": return qsTr("Facets")
+        case "stretchX": return qsTr("Width (%)")
+        case "stretchY": return qsTr("Depth (%)")
+        case "stretchZ": return qsTr("Height (%)")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
         case "endRadius": return qsTr("End radius")
@@ -3184,6 +3384,18 @@ Window {
         case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
         case "kaleidoscope": return qsTr("Kaleidoscope added")
+        case "deform":
+            switch (step.kind) {
+            case "bend": return qsTr("Body bent")
+            case "taper": return qsTr("Body tapered")
+            case "waves": return qsTr("Waves added")
+            case "bumps": return qsTr("Body roughened")
+            case "sphere": return qsTr("Body rounded out")
+            case "lowPoly": return qsTr("Body made low-poly")
+            case "distort": return qsTr("Body distorted")
+            default: return qsTr("Body twisted")
+            }
+        case "changeDeform": return qsTr("Deforming changed")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")
@@ -3244,6 +3456,10 @@ Window {
         case "removeMeasure": return qsTr("Named measure “%1” removed").arg(step.name)
         case "setMeasure": return qsTr("Named measure “%1” changed to %2").arg(step.name).arg(step.value)
         case "renameMeasure": return qsTr("Named measure “%1” renamed to “%2”").arg(step.name).arg(step.value)
+        case "addVariant": return qsTr("Variant “%1” added").arg(step.name)
+        case "renameVariant": return qsTr("Variant “%1” renamed to “%2”").arg(step.name).arg(step.value)
+        case "removeVariant": return qsTr("Variant “%1” removed").arg(step.name)
+        case "activateVariant": return qsTr("Switched to the variant “%1”").arg(step.name)
         default: return qsTr("Several changes")
         }
     }
@@ -3293,6 +3509,7 @@ Window {
         case "perforate":
         case "knurl":
         case "heightmap": return "sparkle"
+        case "deform": return "twist"
         default: return "cube"
         }
     }
