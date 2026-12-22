@@ -340,6 +340,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Fully Constrained | steht fest | locked | Die Skizze kann sich nicht mehr bewegen |
 | Timeline | Rezept | Recipe | Alle Schritte nacheinander, jederzeit änderbar |
 | User Parameter | Benanntes Maß | Named Measure | Ein Maß mit Namen, nutzbar in Formeln |
+| Configuration, Design Table | Variante | Variant | Ein Satz von Werten für die benannten Maße, z. B. Klein und Groß |
 | Body | Körper | Body | Ein festes Teil |
 | Construction Plane | Hilfsebene | Helper Plane | Unsichtbare Fläche zum Zeichnen, Teilen und Spiegeln |
 | Neutral Plane | Neutrale Ebene | Neutral Plane | Fläche, an der eine Schräge ihr Maß behält |

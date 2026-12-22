@@ -10,7 +10,7 @@ Beim Speichern entstehen automatisch Versionen (Größe begrenzt), mit Vorschaub
 | Teil | Inhalt | Stand |
 |---|---|---|
 | a | Versionsverlauf (Schritte 1 und 2) | gebaut, Festlegungen unten |
-| b | Varianten (Schritt 3) | offen |
+| b | Varianten (Schritt 3), Vorschaubild nur 3D-Ansicht | gebaut, Festlegungen unten |
 
 ## Voraussetzungen
 AP-1.10 (Dateiformat), AP-2.9 (benannte Maße – Varianten sind Maß-Sätze).
@@ -29,6 +29,17 @@ AP-1.10 (Dateiformat), AP-2.9 (benannte Maße – Varianten sind Maß-Sätze).
 - Wiederherstellen ist ein Undo-Schritt (`restoreVersion`) samt Farbpalette; „Als Kopie öffnen“ ergibt ein ungespeichertes Projekt in eigenem Tab.
 - `document.json`, Manifest und `formatVersion` bleiben unverändert. Ältere Programme übergehen `versions/`, schreiben den Ordner beim Speichern aber nicht mit.
   Ist ein Eintrag einer Version als ZIP-Eintrag defekt, lehnt ein älteres Programm die ganze Datei ab; das aktuelle öffnet sie.
+
+## Festlegungen (Teil b)
+- Eine Variante ist ein Name und je benanntem Maß eine Formel. Name, Art, Kommentar und Regler eines Maßes gelten in allen Varianten.
+- Es gibt nur eine Wahrheit: Die Formeln der **aktiven** Variante sind die der Maße selbst (`parameters`); nur die anderen Varianten tragen eigene.
+- Die erste neue Variante macht auch den bisherigen Stand zu einer Variante, damit nichts verloren geht. Die neue startet mit den jetzigen Werten und ist aktiv.
+- Maß anlegen: in allen Varianten mit demselben Wert. Umbenennen: auch in den Formeln der nicht aktiven Varianten. Löschen: in allen; benutzt es
+  nur eine andere Variante, fragt die Karte trotzdem nach. Undo bringt den Wert jeder Variante zurück.
+- Alle Varianten werden bei jeder Änderung durchgerechnet. Ein Fehler in einer nicht aktiven steht sofort in der Tabelle (Warnzeichen und Satz).
+- Aktive Variante löschen: Die nächste (sonst die davor) wird aktiv. Die letzte lässt ihre Werte stehen. Alles ist je ein Undo-Schritt.
+- Datei: Format 10, Aufbau in [Architektur §7](../../03-architektur.md#7-dateiformat-fission). Passen Varianten und Maße nicht zusammen, gilt die Datei als beschädigt.
+- Vorschaubild: nur die 3D-Ansicht ohne Werkzeuge darüber, höchstens 320 px.
 
 ## Haltepunkte
 1. **Wo liegen Versionen?** Empfehlung: **in der Datei** unter `versions/<n>/document.json` + `preview.png` (nur `document.json` ist klein; keine Caches),
