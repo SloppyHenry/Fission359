@@ -29,13 +29,30 @@ Float {
     property string shape: "flat"      // flat | curved | cylinder | sphere
     property real reliefWidth: 100
     property real cylinderDiameter: 80
+    // The flat face that is chosen, see `DocumentModel.reliefRoom` (AP-4.6d): a relief can lie on it.
+    property var room: ({ ok: false })
+    property bool wantsFace: false
+    readonly property bool faceOffered: use === "relief" && room.ok === true
+    readonly property bool onFace: faceOffered && wantsFace
+    property string side: "raised"
+    property real faceWidth: 0          // 0: as large as fits well
+    readonly property real fittingWidth: {
+        if (room.ok !== true || imageWidth <= 0 || imageHeight <= 0) {
+            return 20
+        }
+        const fits = 0.8 * Math.min(room.width, room.height * imageWidth / imageHeight)
+        return fits >= 10 ? Math.floor(fits) : Math.max(1, Math.floor(fits * 10) / 10)
+    }
 
     signal importRequested(real widthMm, int threshold, bool lightInk, bool evenOut)
     signal reliefRequested(string use, string shape, real size)
+    signal faceReliefRequested(string side, real size)
     signal closeRequested
 
-    function open(name, width, height, otsu, uneven, wantedUse) {
+    function open(name, width, height, otsu, uneven, wantedUse, wantedOnFace) {
         use = wantedUse
+        wantsFace = wantedOnFace
+        faceWidth = 0
         fileName = name
         imageWidth = width
         imageHeight = height
@@ -112,7 +129,31 @@ Float {
         }
 
         Segmented {
-            visible: !root.traced
+            objectName: "reliefPlace"
+            visible: root.faceOffered
+            accessibleName: qsTr("Where the relief goes")
+            current: root.onFace ? "face" : "alone"
+            model: [
+                { value: "alone", text: qsTr("On its own") },
+                { value: "face", text: qsTr("On the chosen face") }
+            ]
+            onActivated: value => root.wantsFace = value === "face"
+        }
+
+        Segmented {
+            objectName: "reliefSide"
+            visible: root.onFace
+            accessibleName: qsTr("Raised or sunk in")
+            current: root.side
+            model: [
+                { value: "raised", text: qsTr("Raised") },
+                { value: "engraved", text: qsTr("Sunk in") }
+            ]
+            onActivated: value => root.side = value
+        }
+
+        Segmented {
+            visible: !root.traced && !root.onFace
             accessibleName: qsTr("Shape of the relief")
             current: root.shape
             model: [
@@ -213,16 +254,19 @@ Float {
         NumberField {
             visible: !root.traced
             width: parent.width
-            label: root.shape === "cylinder" ? qsTr("Diameter inside") : qsTr("Width")
+            label: root.shape === "cylinder" && !root.onFace ? qsTr("Diameter inside") : qsTr("Width")
             kind: "length"
             decimals: 2
-            value: root.shape === "cylinder" ? root.cylinderDiameter : root.reliefWidth
+            value: root.onFace ? (root.faceWidth > 0 ? root.faceWidth : root.fittingWidth)
+                 : root.shape === "cylinder" ? root.cylinderDiameter : root.reliefWidth
             onTextCommitted: text => {
                 const typed = Numbers.evaluate(text, "length")
                 if (isNaN(typed) || typed <= 0) {
                     return
                 }
-                if (root.shape === "cylinder") {
+                if (root.onFace) {
+                    root.faceWidth = typed
+                } else if (root.shape === "cylinder") {
                     root.cylinderDiameter = typed
                 } else {
                     root.reliefWidth = typed
@@ -247,7 +291,8 @@ Float {
 
         Txt {
             width: parent.width
-            text: root.use === "relief" ? qsTr("Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.")
+            text: root.onFace ? qsTr("Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.")
+                : root.use === "relief" ? qsTr("Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.")
                 : root.use === "lithophane" ? qsTr("Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.")
                 : qsTr("Drag the threshold until the outline follows your drawing. Shadows on a photo: switch on “Even out the background”.")
             color: Theme.fg3
@@ -265,7 +310,9 @@ Float {
                 objectName: "pictureImport"
                 enabled: !root.traced || root.found
                 onClicked: {
-                    if (root.traced) {
+                    if (root.onFace) {
+                        root.faceReliefRequested(root.side, root.faceWidth > 0 ? root.faceWidth : root.fittingWidth)
+                    } else if (root.traced) {
                         root.importRequested(root.targetWidth, root.threshold, root.lightInk, root.evenOut)
                     } else {
                         root.reliefRequested(root.use, root.shape,

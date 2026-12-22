@@ -1311,6 +1311,18 @@
         <source>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</source>
         <translation>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</translation>
     </message>
+    <message>
+        <source>Relief on a face</source>
+        <translation>Relief on a face</translation>
+    </message>
+    <message>
+        <source>Puts a picture on a flat face of a body, raised or sunk in, for example on a lid. The body becomes free-form then.</source>
+        <translation>Puts a picture on a flat face of a body, raised or sunk in, for example on a lid. The body becomes free-form then.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
+        <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -2053,6 +2065,34 @@
     <message>
         <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
         <translation>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</translation>
+    </message>
+    <message>
+        <source>Raised</source>
+        <translation>Raised</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Sunk in</translation>
+    </message>
+    <message>
+        <source>Where the relief goes</source>
+        <translation>Where the relief goes</translation>
+    </message>
+    <message>
+        <source>On its own</source>
+        <translation>On its own</translation>
+    </message>
+    <message>
+        <source>On the chosen face</source>
+        <translation>On the chosen face</translation>
+    </message>
+    <message>
+        <source>Raised or sunk in</source>
+        <translation>Raised or sunk in</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
+        <translation>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</translation>
     </message>
 </context>
 <context>
@@ -4362,6 +4402,18 @@
         <source>Make a lithophane from a picture first.</source>
         <translation>Make a lithophane from a picture first.</translation>
     </message>
+    <message>
+        <source>A relief needs a flat face of a body that is not part of another body yet.</source>
+        <translation>A relief needs a flat face of a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the relief should go on, then choose “Relief on a face” again.</source>
+        <translation>Click the flat face the relief should go on, then choose “Relief on a face” again.</translation>
+    </message>
+    <message>
+        <source>Turned by</source>
+        <translation>Turned by</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5666,6 +5718,14 @@
         <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
         <translation>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</translation>
     </message>
+    <message>
+        <source>A relief needs an exact flat face.</source>
+        <translation>A relief needs an exact flat face.</translation>
+    </message>
+    <message>
+        <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
+        <translation>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -6370,6 +6430,14 @@
     <message>
         <source>Twisted by %1°</source>
         <translation>Twisted by %1°</translation>
+    </message>
+    <message>
+        <source>Picture “%1” sunk into a face, %2 mm wide</source>
+        <translation>Picture “%1” sunk into a face, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Picture “%1” raised on a face, %2 mm wide</source>
+        <translation>Picture “%1” raised on a face, %2 mm wide</translation>
     </message>
 </context>
 <context>
@@ -7093,6 +7161,14 @@
     <message>
         <source>For each mm</source>
         <translation>For each mm</translation>
+    </message>
+    <message>
+        <source>Raised</source>
+        <translation>Raised</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Sunk in</translation>
     </message>
 </context>
 <context>

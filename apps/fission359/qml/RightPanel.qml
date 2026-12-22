@@ -125,6 +125,13 @@ Rectangle {
     property string reliefHint: ""
     readonly property var reliefShapeText: stepTexts.find(t => t.name === "shape")
     readonly property bool isRelief: reliefShapeText !== undefined
+    // On a face of a body it is raised or sunk in instead (AP-4.6d).
+    readonly property var reliefSideText: stepTexts.find(t => t.name === "side")
+    readonly property bool reliefOnFace: isRelief && reliefSideText !== undefined
+    readonly property var reliefSides: [
+        { word: "raised", label: qsTr("Raised") },
+        { word: "engraved", label: qsTr("Sunk in") }
+    ]
     readonly property var reliefShapes: [
         { word: "flat", label: qsTr("Flat") },
         { word: "curved", label: qsTr("Curved") },
@@ -1585,15 +1592,16 @@ Rectangle {
                     spacing: 6
 
                     Repeater {
-                        model: root.isRelief ? root.reliefShapes : []
+                        model: root.reliefOnFace ? root.reliefSides : root.isRelief ? root.reliefShapes : []
 
                         delegate: WordButton {
                             required property var modelData
 
-                            objectName: "reliefShape_" + modelData.word
+                            objectName: (root.reliefOnFace ? "reliefSide_" : "reliefShape_") + modelData.word
                             text: modelData.label
-                            checked: root.isRelief && root.reliefShapeText.value === modelData.word
-                            onClicked: root.reliefWordChosen("shape", modelData.word)
+                            checked: root.isRelief && modelData.word
+                                     === (root.reliefOnFace ? root.reliefSideText.value : root.reliefShapeText.value)
+                            onClicked: root.reliefWordChosen(root.reliefOnFace ? "side" : "shape", modelData.word)
                         }
                     }
                 }

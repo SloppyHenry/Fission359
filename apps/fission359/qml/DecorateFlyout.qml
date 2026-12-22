@@ -37,7 +37,7 @@ Float {
                 width: 96
                 text: modelData.name
                 iconName: modelData.icon
-                enabled: root.chosen === 1
+                enabled: root.chosen === 1 || modelData.needs === "face"
                 opacity: enabled ? 1.0 : 0.45
                 tipTitle: modelData.name
                 tipText: enabled ? modelData.tip : qsTr("Choose one body first.")

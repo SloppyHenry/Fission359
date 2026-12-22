@@ -12,6 +12,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -72,6 +73,10 @@ public:
     /// upright, made smaller when it is far finer than a printer can show); `finished` then
     /// carries { relief: true, body }.
     Q_INVOKABLE bool importRelief(const QString& use, const QString& shape, double size);
+    /// The same as a relief on a flat face of a body (AP-4.6d), `side` "raised" or "engraved", see
+    /// `DocumentModel::addFaceRelief`. False when the face cannot take it.
+    Q_INVOKABLE bool importFaceRelief(const QString& bodyId, int face, const QString& side,
+                                      double width);
     /// Drops a prepared SVG, DXF or picture without importing it.
     Q_INVOKABLE void cancelSvg();
     /// Stops reading a mesh; `finished` then says "cancelled" and nothing is changed.
@@ -103,6 +108,9 @@ signals:
                   const QVariantMap& notes);
 
 private:
+    /// Prepares the waiting picture in the background and hands it to `add`, which makes the step
+    /// and gives the new body.
+    bool makeRelief(std::function<QString(const QString&, std::vector<std::uint8_t>)> add);
     void importMesh(const QString& path, const QString& name, io::MeshFormat format);
 
     DocumentModel* m_model;

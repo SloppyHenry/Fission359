@@ -680,7 +680,8 @@ Window {
         case "saveas": shell.askSaveAs(); break
         case "import": shell.askImport(); break
         case "relief":
-        case "lithophane": shell.askPicture(id); break
+        case "lithophane": shell.askPicture(id, false); break
+        case "facerelief": faceReliefChosen(); break
         case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
         case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
         case "shareimage":
@@ -1332,6 +1333,20 @@ Window {
         showHint(qsTr("Hole drilled into the middle of the face. Type the diameter, the depth and the place in the panel."))
     }
 
+    // A picture as a relief on the chosen flat face (AP-4.6d): the card asks for the rest.
+    function faceReliefChosen() {
+        const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
+        root.flyout = ""
+        if (item === undefined) {
+            Selection.filter = "face"
+            showHint(qsTr("Click the flat face the relief should go on, then choose “Relief on a face” again."))
+        } else if (!DocumentModel.reliefRoom(item.body, item.number).ok) {
+            showHint(qsTr("A relief needs a flat face of a body that is not part of another body yet."))
+        } else {
+            shell.askPicture("relief", true)
+        }
+    }
+
     // Cuts a real thread into the chosen round face: a pin becomes a bolt, a hole a nut.
     function cutThreadChosen() {
         const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
@@ -1797,10 +1812,12 @@ Window {
 
     // What the next picture becomes (the card that opens then can change it).
     property string pictureUse: "outline"
+    property bool pictureOnFace: false
 
     // "Relief from picture…" and "Lithophane from picture…" (AP-4.6): only pictures are offered.
-    function askPicture(use) {
+    function askPicture(use, onFace) {
         shell.pictureUse = use
+        shell.pictureOnFace = onFace
         if (Platform.browser) {
             BrowserFiles.pick(".png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -1810,6 +1827,7 @@ Window {
 
     function askImport() {
         shell.pictureUse = "outline"
+        shell.pictureOnFace = false
         if (Platform.browser) {
             BrowserFiles.pick(".step,.stp,.iges,.igs,.stl,.obj,.3mf,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -1915,6 +1933,7 @@ Window {
         keys: ["text/uri-list"]
         onDropped: drop => {
             shell.pictureUse = "outline"
+            shell.pictureOnFace = false
             for (let i = 0; i < drop.urls.length; ++i) {
                 const url = drop.urls[i]
                 if (url.toString().toLowerCase().endsWith(".fission")) {
@@ -2224,19 +2243,34 @@ Window {
             visible = false
             Importer.importRelief(use, shape, size)
         }
+        room: {
+            const item = visible && Selection.singleFaceChosen ? Selection.items[0] : undefined
+            DocumentModel.bodies // again when the body changed
+            return item !== undefined ? DocumentModel.reliefRoom(item.body, item.number) : { ok: false }
+        }
+        onFaceReliefRequested: (side, size) => {
+            const place = room // it is only known while the card is open
+            visible = false
+            if (!Importer.importFaceRelief(place.body, place.face, side, size)) {
+                root.showHint(qsTr("A relief needs a flat face of a body that is not part of another body yet."))
+            }
+        }
     }
 
     Connections {
         target: Importer
 
         function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
-            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse)
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse, shell.pictureOnFace)
             imageImportCard.visible = true
         }
 
         // The new relief is chosen: its values stand in the right column, its width at the handle.
         function onFinished(code, fileName, bodies, notes) {
             if (code === "" && notes.relief) {
+                if (Selection.filter === "face") {
+                    Selection.filter = "all" // a face was asked for; now the body is chosen
+                }
                 root.tool = "size"
                 Selection.chooseBodies([notes.body])
             }
@@ -2865,7 +2899,7 @@ Window {
                 onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
-                decorateCommands: commandCatalog.menuCommands.filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
+                decorateCommands: commandCatalog.menuCommands.filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort" || c.id === "menu.facerelief")
                 onDecorateRequested: id => root.run(id)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
@@ -3199,7 +3233,9 @@ Window {
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
         case "minThickness": return qsTr("Thinnest")
-        case "maxThickness": return qsTr("Thickest")
+        case "maxThickness":
+            return root.chosenStepData && root.chosenStepData.texts && root.chosenStepData.texts.side === "engraved"
+                ? qsTr("Depth") : qsTr("Thickest")
         case "frameWidth": return qsTr("Frame width")
         case "contrast": return qsTr("Contrast")
         case "gamma": return qsTr("Middle tones")
@@ -3252,6 +3288,7 @@ Window {
         case "diameter": return qsTr("Diameter")
         case "u": return qsTr("Across")
         case "v": return qsTr("Along")
+        case "turn": return qsTr("Turned by")
         default: return name
         }
     }

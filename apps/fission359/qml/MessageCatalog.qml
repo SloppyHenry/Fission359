@@ -550,6 +550,7 @@ QtObject {
         case "fit": what = qsTr("A fit needs exact faces."); break
         case "shell": what = qsTr("Hollowing out needs exact faces."); break
         case "draft": what = qsTr("A draft needs exact faces."); break
+        case "facerelief": what = qsTr("A relief needs an exact flat face."); break
         case "drillHole": what = qsTr("Drilling needs an exact face."); break
         case "cutThread": what = qsTr("A thread needs an exact round face."); break
         case "split":
@@ -663,6 +664,9 @@ QtObject {
                 return nums.nut === 1
                     ? qsTr("This hole is %1 mm wide, no size from M2 to M12 fits. The nearest is %2: make the hole as wide as its core hole.").arg(across).arg(better)
                     : qsTr("This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.").arg(across).arg(better)
+            }
+            if (problem.field === "reliefOffFace") {
+                return qsTr("The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.")
             }
             if (problem.field === "pegDiameter") {
                 return qsTr("The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.")
