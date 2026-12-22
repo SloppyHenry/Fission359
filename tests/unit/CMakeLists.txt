@@ -96,6 +96,7 @@ set(_core_tests
   geometry/test_sweep.cpp
   geometry/test_loft.cpp
   geometry/test_pattern.cpp
+  geometry/test_pattern2d.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp
   geometry/test_sketch_solver.cpp
