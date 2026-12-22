@@ -54,7 +54,7 @@
 - [x] Verdrehte Vase aus Polygon-Prisma in 3 Klicks
 
 **Vermerk (2026-12-22):**
-- Schritt `deform` mit acht Arten: Verdrehen, Biegen, Verjüngen, Wellen, Aufrauen, Kugelig, Low-Poly, Verzerren. Menü „Verformen“, Palette „Deko“, Befehlssuche. Eingang präzise oder frei, Ergebnis immer frei.
+- Schritt `deform` mit acht Arten: Verdrehen, Biegen, Verjüngen, Wellen, Aufrauen, Kugelig, Low-Poly, Verzerren. Menü „Körper ▸ Verformen“, Palette „Deko“, Befehlssuche. Eingang präzise oder frei, Ergebnis immer frei.
 - Die Verfeinerung (`geo/refine.h`) ist eigenständig und für AP-4.7d gedacht.
 - Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen aus dem Bau“.
 - Offen: Biegerichtung und Biegestück haben nur Zahlenfelder, keinen eigenen Griff.
