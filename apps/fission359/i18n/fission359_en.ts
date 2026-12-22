@@ -96,6 +96,10 @@
         <source>Click to rename the body.</source>
         <translation>Click to rename the body.</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>free-form</translation>
+    </message>
 </context>
 <context>
     <name>CheckFlyout</name>
@@ -1828,6 +1832,10 @@
     <message>
         <source>This step needs a step above it - it cannot go there</source>
         <translation>This step needs a step above it - it cannot go there</translation>
+    </message>
+    <message>
+        <source>free-form</source>
+        <translation>free-form</translation>
     </message>
 </context>
 <context>
@@ -3639,6 +3647,10 @@
         <source>Show the right column (%1)</source>
         <translation>Show the right column (%1)</translation>
     </message>
+    <message>
+        <source>Size (times)</source>
+        <translation>Size (times)</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4634,6 +4646,74 @@
     <message>
         <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
         <translation>An area with a hole cannot be swept yet. Choose an area without a hole.</translation>
+    </message>
+    <message>
+        <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
+        <translation>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</translation>
+    </message>
+    <message>
+        <source>Rounding needs exact edges.</source>
+        <translation>Rounding needs exact edges.</translation>
+    </message>
+    <message>
+        <source>Bevelling needs exact edges.</source>
+        <translation>Bevelling needs exact edges.</translation>
+    </message>
+    <message>
+        <source>Pulling a face needs exact faces.</source>
+        <translation>Pulling a face needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Tilting a face needs exact faces.</source>
+        <translation>Tilting a face needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Removing a face needs exact faces.</source>
+        <translation>Removing a face needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Offsetting faces needs exact faces.</source>
+        <translation>Offsetting faces needs exact faces.</translation>
+    </message>
+    <message>
+        <source>A fit needs exact faces.</source>
+        <translation>A fit needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Hollowing out needs exact faces.</source>
+        <translation>Hollowing out needs exact faces.</translation>
+    </message>
+    <message>
+        <source>A draft needs exact faces.</source>
+        <translation>A draft needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Drilling needs an exact face.</source>
+        <translation>Drilling needs an exact face.</translation>
+    </message>
+    <message>
+        <source>A thread needs an exact round face.</source>
+        <translation>A thread needs an exact round face.</translation>
+    </message>
+    <message>
+        <source>Splitting needs exact faces.</source>
+        <translation>Splitting needs exact faces.</translation>
+    </message>
+    <message>
+        <source>A pattern needs an exact body.</source>
+        <translation>A pattern needs an exact body.</translation>
+    </message>
+    <message>
+        <source>Mirroring needs an exact body.</source>
+        <translation>Mirroring needs an exact body.</translation>
+    </message>
+    <message>
+        <source>Tip: put a cylinder there and choose “As hole”.</source>
+        <translation>Tip: put a cylinder there and choose “As hole”.</translation>
+    </message>
+    <message>
+        <source>Tip: do it before the bodies are combined (step %1).</source>
+        <translation>Tip: do it before the bodies are combined (step %1).</translation>
     </message>
 </context>
 <context>

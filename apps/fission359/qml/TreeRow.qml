@@ -24,6 +24,7 @@ Rectangle {
     property bool renamable: false     // a double click renames
     property bool colorEditable: false // a click on the swatch opens the colours
     property string badge: ""          // a small word behind the name ("Hole")
+    property string badgeTip: ""       // what the word means, on a card when it is pointed at
     readonly property bool editing: nameInput.visible
     signal eyeToggled
     signal swatchClicked(real x, real y)
@@ -181,6 +182,18 @@ Rectangle {
             color: Theme.fg3
             font.pixelSize: Theme.fontSizeSmall
             elide: Text.ElideNone
+        }
+
+        HoverHandler {
+            id: badgeHover
+
+            enabled: root.badgeTip !== ""
+        }
+
+        TooltipCard {
+            visible: root.badgeTip !== "" && badgeHover.hovered
+            title: root.badge
+            sentence: root.badgeTip
         }
     }
 

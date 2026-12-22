@@ -139,7 +139,11 @@ Menu {
             property var entry
 
             text: entry.text
-            enabled: entry.enabled !== false
+            // An entry with a `reason` looks switched off but can be pointed at: it says why
+            // (a switched off one hears no pointer). Clicked, the window says it as a hint.
+            readonly property string reason: entry.reason || ""
+            enabled: entry.enabled !== false || reason !== ""
+            Accessible.description: reason
             // Not `checkable`: a checkable item turns its own tick over when clicked (and so
             // stops following `entry.checked`), and the style draws a tick of its own on top of
             // the one below. The tick is drawn from `entry.checked` alone.
@@ -175,7 +179,7 @@ Menu {
                     anchors.verticalCenter: parent.verticalCenter
                     width: entryItem.width - 16 - 8 - 24 - shortcutText.width - 8
                     text: entryItem.text
-                    color: entryItem.enabled ? Theme.fg : Theme.fg4
+                    color: entryItem.enabled && entryItem.reason === "" ? Theme.fg : Theme.fg4
                 }
 
                 Txt {
@@ -193,6 +197,14 @@ Menu {
             background: Rectangle {
                 radius: 5
                 color: entryItem.highlighted ? Theme.accentSoft : "transparent"
+            }
+
+            TooltipCard {
+                visible: entryItem.reason !== "" && entryItem.hovered
+                x: entryItem.width + 6
+                y: 0
+                title: entryItem.text
+                sentence: entryItem.reason
             }
         }
     }

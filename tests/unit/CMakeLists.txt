@@ -140,6 +140,7 @@ set(_app_tests
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
   ui/test_scale.cpp
+  ui/test_free_bodies.cpp
   ui/test_distances.cpp
   ui/test_body_edits.cpp
   ui/test_align.cpp

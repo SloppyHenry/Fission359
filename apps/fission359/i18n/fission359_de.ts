@@ -96,6 +96,10 @@
         <source>Click to rename the body.</source>
         <translation>Klick zum Umbenennen des Körpers.</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>frei geformt</translation>
+    </message>
 </context>
 <context>
     <name>CheckFlyout</name>
@@ -1828,6 +1832,10 @@
     <message>
         <source>This step needs a step above it - it cannot go there</source>
         <translation>Dieser Schritt braucht einen Schritt darüber – dorthin geht er nicht</translation>
+    </message>
+    <message>
+        <source>free-form</source>
+        <translation>frei geformt</translation>
     </message>
 </context>
 <context>
@@ -3639,6 +3647,10 @@
         <source>Show the right column (%1)</source>
         <translation>Rechte Spalte zeigen (%1)</translation>
     </message>
+    <message>
+        <source>Size (times)</source>
+        <translation>Größe (Faktor)</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4634,6 +4646,74 @@
     <message>
         <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
         <translation>Ein Bereich mit Loch kann noch nicht entlang eines Pfads gezogen werden. Wähle einen Bereich ohne Loch.</translation>
+    </message>
+    <message>
+        <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
+        <translation>Dieser Körper besteht aus vielen kleinen Dreiecken und hat keine exakten Kanten. Du kannst ihn trotzdem verschieben, drehen, vergrößern, färben und kombinieren.</translation>
+    </message>
+    <message>
+        <source>Rounding needs exact edges.</source>
+        <translation>Abrunden braucht exakte Kanten.</translation>
+    </message>
+    <message>
+        <source>Bevelling needs exact edges.</source>
+        <translation>Abschrägen braucht exakte Kanten.</translation>
+    </message>
+    <message>
+        <source>Pulling a face needs exact faces.</source>
+        <translation>Eine Fläche zu ziehen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Tilting a face needs exact faces.</source>
+        <translation>Eine Fläche zu kippen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Removing a face needs exact faces.</source>
+        <translation>Eine Fläche zu entfernen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Offsetting faces needs exact faces.</source>
+        <translation>Flächen zu versetzen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A fit needs exact faces.</source>
+        <translation>Eine Passung braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Hollowing out needs exact faces.</source>
+        <translation>Aushöhlen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A draft needs exact faces.</source>
+        <translation>Eine Schräge braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Drilling needs an exact face.</source>
+        <translation>Bohren braucht eine exakte Fläche.</translation>
+    </message>
+    <message>
+        <source>A thread needs an exact round face.</source>
+        <translation>Ein Gewinde braucht eine exakte runde Fläche.</translation>
+    </message>
+    <message>
+        <source>Splitting needs exact faces.</source>
+        <translation>Teilen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A pattern needs an exact body.</source>
+        <translation>Ein Muster braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>Mirroring needs an exact body.</source>
+        <translation>Spiegeln braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>Tip: put a cylinder there and choose “As hole”.</source>
+        <translation>Tipp: Setze einen Zylinder an die Stelle und wähle „Als Loch“.</translation>
+    </message>
+    <message>
+        <source>Tip: do it before the bodies are combined (step %1).</source>
+        <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
     </message>
 </context>
 <context>

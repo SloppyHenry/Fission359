@@ -16,6 +16,9 @@ Rectangle {
     // (a face, an edge or a corner of one body). Each has its own set of sections.
     property string mode: "none"
     property string bodyName: ""
+    /// The body is free-form (a mesh), and what that means (shown on its badge).
+    property bool freeForm: false
+    property string freeFormTip: ""
     property bool renamable: false
     property string partText: ""        // "Face of Box 1"
     // The body whose facts are shown (one body chosen), or "".
@@ -491,6 +494,8 @@ Rectangle {
                 visible: root.tab === "object" && (root.mode === "body" || root.mode === "part")
                 name: root.renamable ? root.bodyName : root.stepTitle
                 typeName: root.renamable ? root.stepTitle : ""
+                freeForm: root.freeForm
+                freeFormTip: root.freeFormTip
                 renamable: root.renamable
                 subtitle: root.mode === "part" ? root.partText : qsTr("Change a value or type a formula.")
                 onRenamed: name => root.nameCommitted(name)

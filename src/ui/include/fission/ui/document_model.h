@@ -439,6 +439,9 @@ public:
     // combining) is left out.
     /// The box that touches the body `bodyId` exactly (mm); nothing when it is not calculated.
     std::optional<geo::Bounds> bodyBounds(const QString& bodyId) const;
+    /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
+    /// its step has an error.
+    std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
     /// The box round the bodies `bodyIds` together: { valid, min: [x, y, z], max: [x, y, z] } (mm).
     /// Not valid when none of them is calculated. For things that float beside a body.
     Q_INVOKABLE QVariantMap boundsOfBodies(const QStringList& bodyIds) const;

@@ -301,6 +301,42 @@ std::string combineMode(const core::Feature* step) {
     return mode != step->texts.end() ? mode->second : std::string();
 }
 
+// The recipe number (1-based) of the first step that made `body` free-form by combining an exact
+// body into it: before that step tools that need exact edges still work. 0 when there is none (the
+// body came from a mesh file). A shape that is only cut out is no body to work on.
+int freeFormSince(const core::Document& document, const core::RecomputeResult& result,
+                  const core::Body& body) {
+    int first = 0;
+    std::set<std::string> seen;
+    std::vector<core::BodyId> open{body.id};
+    while (!open.empty()) {
+        const core::BodyId id = open.back();
+        open.pop_back();
+        const auto made = result.bodies.find(id);
+        const core::Body* known = document.findBody(id);
+        const core::Feature* step =
+            known != nullptr ? document.findFeature(known->createdBy) : nullptr;
+        if (step == nullptr || made == result.bodies.end() || !made->second.isFree() ||
+            !seen.insert(id.value).second) {
+            continue;
+        }
+        const bool cuts = combineMode(step) == "subtract";
+        for (std::size_t i = 0; i < step->inputs.size(); ++i) {
+            const auto input = result.bodies.find(step->inputs[i]);
+            if (input == result.bodies.end() || (cuts && i > 0)) {
+                continue;
+            }
+            if (input->second.isFree()) {
+                open.push_back(step->inputs[i]);
+            } else if (const auto at = document.indexOf(step->id)) {
+                const int number = static_cast<int>(*at) + 1;
+                first = first == 0 ? number : std::min(first, number);
+            }
+        }
+    }
+    return first;
+}
+
 // `result`: the last calculation. A step that has no result (it failed and never worked) takes
 // nothing in: what it was to combine stays in view, and the step says what is wrong.
 BodyPart partOf(const core::Document& document, const core::RecomputeResult* result,
@@ -1144,6 +1180,12 @@ void DocumentModel::rebuildLists() {
         entry[QStringLiteral("beyond")] = beyond;
         entry[QStringLiteral("consumed")] = part.consumed || beyond; // part of a result: not listed
         entry[QStringLiteral("cut")] = part.cut;
+        const auto shape =
+            m_result ? m_result->bodies.find(body.id) : decltype(m_result->bodies.end()){};
+        const bool free = m_result && shape != m_result->bodies.end() && shape->second.isFree();
+        entry[QStringLiteral("freeForm")] = free;
+        entry[QStringLiteral("freeFormSince")] =
+            free ? freeFormSince(m_history.document(), *m_result, body) : 0;
         bodies.push_back(entry);
     }
     m_bodies = bodies;
@@ -2309,14 +2351,15 @@ void DocumentModel::scheduleLiveCuts() {
 void DocumentModel::liveCuts() {
     // Inside the open step of the drag, so that all of it stays one step to undo; never alone.
     if (m_history.inTransaction() && hasCuttingParts() &&
-        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache)) {
+        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get())) {
         documentChanged();
     }
 }
 
 void DocumentModel::finishTransaction() {
     m_liveCutTimer.stop();
-    const bool cut = core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache);
+    const bool cut =
+        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get());
     m_history.commitTransaction();
     if (cut) {
         documentChanged();
@@ -2709,6 +2752,11 @@ std::optional<geo::Bounds> DocumentModel::boundsOfFeature(const core::Feature& f
         return std::nullopt; // the last result of a step that fails now
     }
     try {
+        if (found->second.isFree()) {
+            return m_meshKernel != nullptr
+                       ? std::optional<geo::Bounds>(m_meshKernel->bounds(found->second.mesh))
+                       : std::nullopt;
+        }
         return m_kernel->exactBounds(found->second.solid);
     } catch (const geo::GeometryError&) {
         return std::nullopt;
@@ -3193,6 +3241,22 @@ std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) cons
     const core::Feature* feature =
         body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
     return feature != nullptr ? boundsOfFeature(*feature) : std::nullopt;
+}
+
+std::optional<geo::MeshReport> DocumentModel::freeBodyReport(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result || m_meshKernel == nullptr) {
+        return std::nullopt;
+    }
+    const auto found = m_result->bodies.find(body->id);
+    if (found == m_result->bodies.end() || found->second.stale || !found->second.isFree()) {
+        return std::nullopt;
+    }
+    try {
+        return m_meshKernel->report(found->second.mesh);
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
 }
 
 QVariantMap DocumentModel::boundsOfBodies(const QStringList& bodyIds) const {
@@ -4019,8 +4083,8 @@ QVariantMap DocumentModel::cutLabel(int bodyIndex) const {
     }
     const core::Body& hole = bodies[static_cast<std::size_t>(bodyIndex)];
     const auto bounds = bodyBounds(toQString(hole.id.value));
-    const auto targets =
-        core::cutTargetsOf(m_history.document(), *m_result, m_registry, *m_kernel, hole.id);
+    const auto targets = core::cutTargetsOf(m_history.document(), *m_result, m_registry, *m_kernel,
+                                            hole.id, m_meshKernel.get());
     if (!hole.hole || !hole.visible || !bounds || targets.empty()) {
         return label;
     }

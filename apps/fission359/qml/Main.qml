@@ -203,7 +203,7 @@ Window {
             { separator: true },
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
             { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
-        ] },
+        ].map(entry => root.withFreeFormReason(entry)) },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
             { id: "prevtab", text: qsTr("Previous tab"), shortcut: isMac ? "⌃⇧⇥" : qsTr("Ctrl+Shift+Tab"), enabled: Files.tabs.length > 1 },
@@ -416,8 +416,29 @@ Window {
         primaryKey: root.primaryKey
     }
 
+    // Why the tool `id` cannot work on one of these bodies because it is free-form (AP-4.1); empty
+    // when it can. Without `bodies`: the chosen ones.
+    function freeFormReason(id, bodies) {
+        for (const body of DocumentModel.bodies) {
+            if (body.freeForm && (bodies || chosenBodies).indexOf(DocumentModel.bodyIdAt(body.index)) >= 0) {
+                return messageCatalog.freeFormReason(id, body.freeFormSince)
+            }
+        }
+        return ""
+    }
+
+    // A menu entry, greyed with the reason when its tool cannot work on the chosen body.
+    function withFreeFormReason(entry) {
+        const reason = entry.id !== undefined ? freeFormReason(entry.id) : ""
+        return reason === "" ? entry : Object.assign({}, entry, { enabled: false, reason: reason })
+    }
+
     // Why a command cannot run now, in a sentence; empty when it can.
     function commandReason(command) {
+        const freeForm = command.run.kind === "menu" ? freeFormReason(command.run.id) : ""
+        if (freeForm !== "") {
+            return freeForm
+        }
         if (command.run.kind === "soon") {
             return qsTr("Arrives in a later version.")
         }
@@ -578,6 +599,11 @@ Window {
     }
 
     function run(id) {
+        const freeForm = freeFormReason(id)
+        if (freeForm !== "") { // greyed, but it says why
+            showHint(freeForm)
+            return
+        }
         if (id.startsWith("sketch.open.")) { // the developer option --simulate: a double click on a step
             Sketch.reopen(parseInt(id.substring(12)))
             return
@@ -1108,6 +1134,11 @@ Window {
     }
 
     function shellClick(body, number, extend) {
+        const freeForm = freeFormReason("shell", [body])
+        if (freeForm !== "") {
+            showHint(freeForm)
+            return
+        }
         const done = DocumentModel.shellToolClick(root.shellTarget, body, number, extend)
         if (done.outcome === "made" || done.outcome === "chosen") {
             root.shellTarget = done.body
@@ -1224,7 +1255,7 @@ Window {
     // Combines the chosen bodies: the one chosen first is changed, the others are the tools.
     function combine(way) {
         if (way === "split") {
-            splitChosen()
+            run("split") // says why when the body is free-form
             return
         }
         const made = DocumentModel.combineBodies(root.chosenBodies, way)
@@ -2522,6 +2553,7 @@ Window {
                 allHoles: root.chosenAreHoles
                 bodyColor: root.chosenColor
                 verticalEdges: root.chosenBodyHasVerticalEdges
+                reasonFor: id => root.freeFormReason(id)
                 busy: Handles.editing || Gizmo.editing || Rotate.editing || Scale.editing
                       || Placement.active || root.seating || root.typing
                 onActionRequested: action => root.run(action)
@@ -2714,6 +2746,9 @@ Window {
             stepTitle: root.currentStepTitle
             mode: root.panelMode
             bodyName: root.bodyName(root.panelBodyIndex)
+            freeForm: root.panelBodyIndex >= 0 && root.panelBodyIndex < root.bodyList.length
+                      && root.bodyList[root.panelBodyIndex].freeForm
+            freeFormTip: messageCatalog.freeFormTip
             factsBodyId: root.panelMode === "body" && root.panelBodyIndex >= 0 ? DocumentModel.bodyIdAt(root.panelBodyIndex) : ""
             renamable: root.panelBodyIndex >= 0
             partText: Selection.items.length === 1 ? root.partName(Selection.items[0].kind, Selection.items[0].bodyIndex) : ""
@@ -2846,7 +2881,7 @@ Window {
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
         if (type === "place") { return qsTr("Placing") }
-        if (type === "import") { return qsTr("Imported body") }
+        if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "sketch") { return qsTr("Sketch") }
         if (type === "helperPlane") { return qsTr("Helper plane") }
         if (type === "helperAxis") { return qsTr("Helper axis") }
@@ -2884,6 +2919,7 @@ Window {
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
         case "size": return qsTr("Letter size")
+        case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
         case "thickness": return qsTr("Wall thickness")
         case "wallThickness": return qsTr("Wall of chosen faces")
@@ -3128,6 +3164,7 @@ Window {
         hole: body.hole,
         consumed: body.consumed,
         cut: body.cut,
+        freeForm: body.freeForm,
         chosen: chosenBodyIndexes.indexOf(body.index) >= 0
     }))
 
