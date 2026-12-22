@@ -3381,6 +3381,13 @@ Window {
         case "teeth": return qsTr("Teeth")
         case "bore": return qsTr("Bore diameter")
         case "sliding": return qsTr("Sliding lid")
+        case "footDiameter": return qsTr("Foot diameter")
+        case "bellyDiameter": return qsTr("Belly diameter")
+        case "neckDiameter": return qsTr("Neck diameter")
+        case "rimDiameter": return qsTr("Rim diameter")
+        case "corners": return qsTr("Corners (0 = round)")
+        case "fluting": return qsTr("Fluting (%)")
+        case "hollow": return qsTr("Hollow")
         case "hubHeight": return qsTr("Height of the hub")
         case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
@@ -3596,6 +3603,7 @@ Window {
         case "starGenerator": return "star"
         case "gear": return "gear"
         case "boxWithLid": return "boxlid"
+        case "vase": return "vase"
         case "perforate":
         case "knurl":
         case "heightmap": return "sparkle"

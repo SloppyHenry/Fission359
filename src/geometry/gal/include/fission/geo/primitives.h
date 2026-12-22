@@ -154,8 +154,25 @@ struct ProfileSpec {
     double hubRadius = 0.0;
 };
 
+/// A vessel (AP-4.8, vase): one outline that changes its size and turns on its way up, whole or
+/// hollow with an open top. The outline is a circle, or a polygon given by its corners.
+/// Faces: "bottom", "top" (the rim of a hollow one), "side" (round) or "side1" … "sideN" (one for
+/// each edge of the polygon, side1 starts at the first corner); hollow also "floor", and "inside"
+/// or "inside1" … "insideN".
+struct VesselSpec {
+    /// The outline at one height; between the levels it changes smoothly.
+    struct Level {
+        double z = 0.0;      ///< mm above the underside
+        double radius = 1.0; ///< mm for a length of 1 in `corners`
+        double turn = 0.0;   ///< radians, counter-clockwise seen from above
+    };
+    std::vector<Point2d> corners; ///< counter-clockwise round the middle; empty = round
+    std::vector<Level> outside;   ///< from z = 0 up, at least two
+    std::vector<Level> inside;    ///< from the floor up to the top; empty = whole
+};
+
 using PrimitiveSpec =
     std::variant<SphereSpec, HemisphereSpec, ConeSpec, TorusSpec, TubeSpec, PrismSpec, PyramidSpec,
-                 WedgeSpec, StarSpec, TextSpec, ProfileSpec>;
+                 WedgeSpec, StarSpec, TextSpec, ProfileSpec, VesselSpec>;
 
 } // namespace fission::geo

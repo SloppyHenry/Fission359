@@ -291,6 +291,8 @@ NamedSolid makeNamedPrimitive(const PrimitiveSpec& spec, Point3d base, const Fon
                     return makeNamedText(shape, base, fonts);
                 } else if constexpr (std::is_same_v<Shape, ProfileSpec>) {
                     return makeProfileBody(shape, base);
+                } else if constexpr (std::is_same_v<Shape, VesselSpec>) {
+                    return makeVessel(shape, base);
                 } else {
                     return makeStar(shape, base);
                 }

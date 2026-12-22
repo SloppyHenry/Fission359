@@ -73,6 +73,11 @@ QtObject {
             return (v[3] >= 0.5 ? qsTr("Box %1 × %2 × %3 mm with a sliding lid") : qsTr("Box %1 × %2 × %3 mm with a lid"))
                 .arg(len(v[0])).arg(len(v[1])).arg(len(v[2]))
         }
+        if (step.type === "vase" && v.length === 4) {
+            const shape = v[2] >= 3 ? qsTr("Vase with %1 corners, height %2 mm, %3 mm wide").arg(n(v[2])).arg(len(v[0])).arg(len(v[1]))
+                                    : qsTr("Round vase, height %1 mm, %2 mm wide").arg(len(v[0])).arg(len(v[1]))
+            return v[3] >= 0.5 ? shape : qsTr("%1, for the vase mode").arg(shape)
+        }
         if (step.type === "text" && v.length === 2) {
             const style = step.texts.style
             return style !== undefined && style !== "regular"

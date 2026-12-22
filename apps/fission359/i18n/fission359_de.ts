@@ -1967,6 +1967,18 @@
         <translation>Box und Deckel liegen druckfertig nebeneinander. Das Spiel kommt von deinem Drucker; „Schiebedeckel“ steht rechts.</translation>
     </message>
     <message>
+        <source>Vase</source>
+        <translation>Vase</translation>
+    </message>
+    <message>
+        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
+        <translation>Eine Vase mit weicher Form: Wähle die Breiten, mach sie rund oder eckig und verdrehe sie.</translation>
+    </message>
+    <message>
+        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
+    </message>
+    <message>
         <source>Snowflake</source>
         <translation>Schneeflocke</translation>
     </message>
@@ -4568,6 +4580,34 @@
         <source>Sliding lid</source>
         <translation>Schiebedeckel</translation>
     </message>
+    <message>
+        <source>Foot diameter</source>
+        <translation>Fuß-Ø</translation>
+    </message>
+    <message>
+        <source>Belly diameter</source>
+        <translation>Bauch-Ø</translation>
+    </message>
+    <message>
+        <source>Neck diameter</source>
+        <translation>Hals-Ø</translation>
+    </message>
+    <message>
+        <source>Rim diameter</source>
+        <translation>Rand-Ø</translation>
+    </message>
+    <message>
+        <source>Corners (0 = round)</source>
+        <translation>Ecken (0 = rund)</translation>
+    </message>
+    <message>
+        <source>Fluting (%)</source>
+        <translation>Rillen (%)</translation>
+    </message>
+    <message>
+        <source>Hollow</source>
+        <translation>Hohl</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6712,6 +6752,18 @@
     <message>
         <source>Box %1 × %2 × %3 mm with a lid</source>
         <translation>Box %1 × %2 × %3 mm mit Deckel</translation>
+    </message>
+    <message>
+        <source>Vase with %1 corners, height %2 mm, %3 mm wide</source>
+        <translation>Vase mit %1 Ecken, Höhe %2 mm, %3 mm breit</translation>
+    </message>
+    <message>
+        <source>Round vase, height %1 mm, %2 mm wide</source>
+        <translation>Runde Vase, Höhe %1 mm, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>%1, for the vase mode</source>
+        <translation>%1, für den Vasenmodus</translation>
     </message>
 </context>
 <context>

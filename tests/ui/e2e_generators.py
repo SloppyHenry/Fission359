@@ -120,8 +120,10 @@ with tempfile.TemporaryDirectory() as data:
         "step:1;clickitem:toGenerator;focus:width;key:Ctrl+A;typetext:100;save:%s" % model, model, language="de")
     check(float(step_of(model, "boxWithLid")["width"]) == 100, "the width did not arrive")
 
+    vase = alone("vase", "window-generator-vase.png", "clickitem:generatorVariant_2;expectundo:generatorVariant;")
+    check(vase["corners"] == 12 and vase["twist"] == 45, "the tile gave %s" % vase)
     run(data, "window-generator-words.png",
-        "search:schiebedeckel,generator.boxWithLid;"
+        "search:schiebedeckel,generator.boxWithLid;search:blumenvase,generator.vase;"
         "", language="de")
 
 print("OK")

@@ -23,7 +23,12 @@ QtObject {
           tip: qsTr("A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners."),
           hint: qsTr("Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel."),
           synonyms: { de: ["box", "schachtel", "dose", "kiste", "deckel", "schiebedeckel", "steckdeckel", "schatulle", "behälter", "generator"],
-                      en: ["box", "lid", "container", "case", "sliding lid", "casket", "crate", "generator"] } }
+                      en: ["box", "lid", "container", "case", "sliding lid", "casket", "crate", "generator"] } },
+        { type: "vase", name: qsTr("Vase"), icon: "vase",
+          tip: qsTr("A vase with a smooth profile: choose the widths, make it round or angular, and twist it."),
+          hint: qsTr("Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer."),
+          synonyms: { de: ["vase", "gefäß", "blumenvase", "topf", "becher", "vasenmodus", "blumen", "generator"],
+                      en: ["vase", "vessel", "pot", "cup", "flowers", "vase mode", "spiral", "generator"] } }
     ]
 
     function find(type) {

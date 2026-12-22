@@ -59,6 +59,8 @@ anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: d
    Voreinstellung ist das Spiel des gewählten Druckerprofils, im generischen Profil 0,2 mm. „einrasten“ nimmt es einfach, „lose“ doppelt (`fit_tables.h`).
 11. **Box mit Deckel:** Typ `boxWithLid`, Außenmaße ohne Deckel. Steckdeckel mit Spiel „einrasten“, liegt mit dem Rand nach oben; Schiebedeckel mit Spiel „lose“,
    vorn offen, dort eckige Ecken.
+12. **Vase:** Typ `vase`, vier Breiten (Fuß, Bauch bei 40 %, Hals bei 78 %, Rand der Höhe) mit weichem Verlauf ohne Überschwingen. Eine Breite darf sich nur so weit von der
+   vorigen entfernen, dass keine flachen Dächer entstehen; Drehung höchstens so, dass Kanten 45° neigen. „Hohl“ aus = voller Körper für den Vasenmodus des Slicers.
 
 ## Haltepunkte
 1. **Generator = ein Feature-Typ je Generator** (Empfehlung), mit Grenzen je Wert (min/max) im Typ; Galerie zeigt 6 Varianten (Seed/Werte variiert).

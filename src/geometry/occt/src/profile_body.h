@@ -24,5 +24,6 @@ using FaceRoles = std::vector<std::pair<std::string, TopoDS_Shape>>;
 NamedSolid closedBody(FaceRoles roles, const char* what);
 
 NamedSolid makeProfileBody(const ProfileSpec& spec, const Point3d& base);
+NamedSolid makeVessel(const VesselSpec& spec, const Point3d& base);
 
 } // namespace fission::geo::occt
