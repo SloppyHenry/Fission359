@@ -63,7 +63,7 @@ using FieldPtr = std::shared_ptr<const Field>;
 FieldPtr boxField(double sizeX, double sizeY, double sizeZ, const Point3d& corner,
                   double cornerRadius = 0.0);
 FieldPtr cylinderField(double radius, double height, const Point3d& base);
-/// Nothing for a text: it has no formula, take `meshField`.
+/// Nothing for a text and for the outline of a generator: they have no formula, take `meshField`.
 FieldPtr primitiveField(const PrimitiveSpec& spec, const Point3d& base);
 
 // --- meshes --------------------------------------------------------------------------------------

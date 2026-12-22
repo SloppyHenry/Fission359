@@ -1324,6 +1324,18 @@
         <translation>Wähle die runde Außenseite eines Zapfens oder Knopfs, dann tippe Anzahl und Tiefe im Panel ein.</translation>
     </message>
     <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</source>
+        <translation>Würfelt die Werte des gewählten Sterns, Zahnrads oder eines anderen Generators. Alles, was dabei herauskommt, lässt sich drucken.</translation>
+    </message>
+    <message>
+        <source>Again and again until you like it; undo goes back.</source>
+        <translation>So oft, bis es dir gefällt. Rückgängig geht zurück.</translation>
+    </message>
+    <message>
         <source>Surface structure</source>
         <translation>Oberflächenstruktur</translation>
     </message>
@@ -1377,6 +1389,10 @@
     <message>
         <source>What do you want to do?</source>
         <translation>Was möchtest du tun?</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Generator</translation>
     </message>
 </context>
 <context>
@@ -1922,6 +1938,52 @@
     <message>
         <source>No font with that name.</source>
         <translation>Keine Schrift mit diesem Namen.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorCatalog</name>
+    <message>
+        <source>Ornament star</source>
+        <translation>Zierstern</translation>
+    </message>
+    <message>
+        <source>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</source>
+        <translation>Ein Stern für Baum oder Fenster: Zahl der Zacken und Größen wählen, mit zulaufenden Spitzen oder flach.</translation>
+    </message>
+    <message>
+        <source>Try the tiles, the sliders or “Surprise me” in the panel.</source>
+        <translation>Probiere rechts die Kacheln, die Regler oder „Überrasch mich“.</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation>Zahnrad</translation>
+    </message>
+    <message>
+        <source>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</source>
+        <translation>Ein echtes Zahnrad mit Evolventen-Zähnen: Räder mit gleichem Modul laufen ineinander. Zähne, Modul, Bohrung und Nabe einstellen.</translation>
+    </message>
+    <message>
+        <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
+        <translation>Zwei Räder passen, wenn ihre Achsen je einen halben Teilkreis voneinander entfernt sind. Wie groß der Teilkreis ist, steht im Rezept.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorPanel</name>
+    <message>
+        <source>Suggestion %1</source>
+        <translation>Vorschlag %1</translation>
+    </message>
+    <message>
+        <source>Takes over these values. Undo brings yours back.</source>
+        <translation>Übernimmt diese Werte. Rückgängig bringt deine zurück.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
+        <translation>Würfelt neue Werte, die sich drucken lassen. Rückgängig bringt deine zurück.</translation>
     </message>
 </context>
 <context>
@@ -4435,12 +4497,64 @@
         <translation>Hilfen</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face.</source>
-        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche.</translation>
-    </message>
-    <message>
         <source>Works at once on the chosen body.</source>
         <translation>Wirkt sofort auf den gewählten Körper.</translation>
+    </message>
+    <message>
+        <source>Choose a star, a gear or another generator first.</source>
+        <translation>Wähle zuerst einen Zierstern, ein Zahnrad oder einen anderen Generator.</translation>
+    </message>
+    <message>
+        <source>Outer diameter</source>
+        <translation>Außen-Ø</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Innen-Ø</translation>
+    </message>
+    <message>
+        <source>Pointed ridges</source>
+        <translation>Spitzen zulaufend</translation>
+    </message>
+    <message>
+        <source>Rounding of the tips</source>
+        <translation>Rundung der Spitzen</translation>
+    </message>
+    <message>
+        <source>Module</source>
+        <translation>Modul</translation>
+    </message>
+    <message>
+        <source>Teeth</source>
+        <translation>Zähne</translation>
+    </message>
+    <message>
+        <source>Bore diameter</source>
+        <translation>Bohrung-Ø</translation>
+    </message>
+    <message>
+        <source>Height of the hub</source>
+        <translation>Höhe der Nabe</translation>
+    </message>
+    <message>
+        <source>Hub diameter</source>
+        <translation>Naben-Ø</translation>
+    </message>
+    <message>
+        <source>Dice thrown for %1</source>
+        <translation>%1 gewürfelt</translation>
+    </message>
+    <message>
+        <source>Suggestion taken for %1</source>
+        <translation>Vorschlag für %1 übernommen</translation>
+    </message>
+    <message>
+        <source>Generators</source>
+        <translation>Generatoren</translation>
+    </message>
+    <message>
+        <source>Puts something finished on the bed; you set the values in the panel.</source>
+        <translation>Stellt etwas Fertiges aufs Druckbett; die Werte stellst du rechts ein.</translation>
     </message>
     <message>
         <source>Surface structure</source>
@@ -4473,6 +4587,10 @@
     <message>
         <source>Structure</source>
         <translation>Struktur</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
     </message>
 </context>
 <context>
@@ -5859,6 +5977,18 @@
         <translation>STEP nimmt nur exakte Formen auf, und alle Körper hier sind frei geformt. Exportiere sie stattdessen als 3MF.</translation>
     </message>
     <message>
+        <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
+        <translation>Zahnräder gibt es in den Modulen 0,5; 0,75; 1; 1,25; 1,5; 2; 2,5 und 3. Zwei Räder brauchen dasselbe.</translation>
+    </message>
+    <message>
+        <source>“%1” is a whole number from %2 to %3 here.</source>
+        <translation>„%1“ ist hier eine ganze Zahl von %2 bis %3.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3 mm here.</source>
+        <translation>„%1“ liegt hier zwischen %2 und %3 mm.</translation>
+    </message>
+    <message>
         <source>Set the size to %1 mm</source>
         <translation>Größe auf %1 mm setzen</translation>
     </message>
@@ -6644,6 +6774,14 @@
         <translation>%1 Griffrillen, %2 mm tief</translation>
     </message>
     <message>
+        <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
+        <translation>Zierstern mit %1 Zacken, Ø %2 mm, Höhe %3 mm</translation>
+    </message>
+    <message>
+        <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
+        <translation>Zahnrad mit %1 Zähnen, Modul %2, Teilkreis %3 mm</translation>
+    </message>
+    <message>
         <source>Wood</source>
         <translation>Holz</translation>
     </message>
@@ -7417,6 +7555,10 @@
     <message>
         <source>The bars between the holes and the border never get thinner than your printer can print.</source>
         <translation>Die Stege zwischen den Löchern und der Rand werden nie dünner, als dein Drucker drucken kann.</translation>
+    </message>
+    <message>
+        <source>Suggestions</source>
+        <translation>Vorschläge</translation>
     </message>
     <message>
         <source>Surface structure</source>
@@ -8990,8 +9132,8 @@
         <translation>Drehen</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces.</source>
-        <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken.</translation>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
     </message>
 </context>
 <context>
