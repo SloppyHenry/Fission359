@@ -444,6 +444,34 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "put:cylinder;selectall;menu:merge;recipe:box,cylinder,combine")
   set_tests_properties(app_combine_menu PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.1b2/b3: a free-form body from a project file. Each test works on a copy of its own:
+  # the program saves an opened project into its file when it quits.
+  # A tool that needs exact edges says why it cannot (after merging: before which step it could), and
+  # a hole cuts the body live.
+  add_test(NAME app_free_body
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "open:${CMAKE_BINARY_DIR}/app_free_body.fission;recipe:importMesh,cylinder;clickitem:bodyRow_0;menu:shell;expecthint:Hollowing out needs exact faces;clickitem:context_round;expecthint:Rounding needs exact edges;recipe:importMesh,cylinder;selectall;menu:merge;recipe:importMesh,cylinder,combine;menu:drillHole;expecthint:As hole;menu:round;expecthint:step 3;menu:undo;recipe:importMesh,cylinder;clickitem:bodyRow_1;menu:hole;recipe:importMesh,cylinder,combine;clickitem:bodyRow_2")
+  # It is moved by its handles, and back with undo.
+  add_test(NAME app_free_body_move
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body-move.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "open:${CMAKE_BINARY_DIR}/app_free_body_move.fission;clickitem:bodyRow_0;gizmo:x,12,0,8;expectundo:moveBody;menu:undo;near:x,-10")
+  # It is turned and made larger by its handles.
+  add_test(NAME app_free_body_turn_size
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body-turn-size.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "open:${CMAKE_BINARY_DIR}/app_free_body_turn_size.fission;clickitem:bodyRow_0;tool:rotate;ring:z,45,12;tool:size;corner:1,40,30,8;least:scale,1.05;near:rotZ,45")
+  foreach(_test IN ITEMS app_free_body app_free_body_move app_free_body_turn_size)
+    add_test(NAME ${_test}_file
+      COMMAND ${CMAKE_COMMAND} -E copy
+              "${CMAKE_SOURCE_DIR}/tests/fixtures/files/v8/free_body.fission"
+              "${CMAKE_BINARY_DIR}/${_test}.fission")
+    set_tests_properties(${_test}_file PROPERTIES FIXTURES_SETUP ${_test}_file)
+    set_tests_properties(${_test} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE
+      FIXTURES_REQUIRED ${_test}_file)
+  endforeach()
   # AP-2.1b: the command search finds the sketch ("zeichnen", "2D", "outline"), "Sketch" waits for
   # the click on a plane, a click on the ground makes a sketch step that is the active one, "Done"
   # takes an empty sketch away again (one undo step), and Esc does the same.

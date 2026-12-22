@@ -33,3 +33,7 @@ rectangle swept along a path of two lines (30 and 20 mm) drawn in a second sketc
 `v5/helper_plane_use.fission` is the first file with a step that lies on a helper plane (AP-2.12c):
 a helper plane 12 mm above the ground, a 20 × 10 mm rectangle sketched on it (the sketch holds the
 reference `F1/helperPlane/plane` in the slot `datum`, no coordinates) and pulled 15 mm up.
+
+`v8/free_body.fission` is the first file with a free-form body (AP-4.1, step `importMesh`, the mesh in
+`assets/`): a cube of 20 mm round the origin and an exact cylinder of radius 3 upright through it.
+The window tests `app_free_body*` work on copies of it.

@@ -96,6 +96,10 @@
         <source>Click to rename the body.</source>
         <translation>Klick zum Umbenennen des Körpers.</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>frei geformt</translation>
+    </message>
 </context>
 <context>
     <name>CheckFlyout</name>
@@ -406,6 +410,18 @@
     <message>
         <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
         <translation>Lies die Gründe und drücke „So hinlegen“; wähle eine Fläche und sag, dass dort etwas hängt, dann bekommst du eine stabilere Lage.</translation>
+    </message>
+    <message>
+        <source>Colour a face</source>
+        <translation>Fläche färben</translation>
+    </message>
+    <message>
+        <source>Gives one face of a body a colour of its own, for example an engraving. Choose a face, then a colour in the right panel; the slicer prints that face with that filament.</source>
+        <translation>Gibt einer Fläche eines Körpers eine eigene Farbe, zum Beispiel einer Gravur. Fläche wählen, dann rechts eine Farbe; der Slicer druckt die Fläche mit diesem Filament.</translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Fläche anklicken, dann rechts ihre Farbe wählen.</translation>
     </message>
     <message>
         <source>Print check</source>
@@ -1905,6 +1921,10 @@
         <source>This step needs a step above it - it cannot go there</source>
         <translation>Dieser Schritt braucht einen Schritt darüber – dorthin geht er nicht</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>frei geformt</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
@@ -2261,6 +2281,10 @@
         <translation>Klicke die Kante, die gemeint ist. Esc bricht ab.</translation>
     </message>
     <message>
+        <source>Colour a face</source>
+        <translation>Fläche färben</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Druckcheck</translation>
     </message>
@@ -2385,6 +2409,10 @@
             <numerusform>Das löscht auch %n Form, die nur dafür da ist.</numerusform>
             <numerusform>Das löscht auch %n Formen, die nur dafür da sind.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Fläche anklicken, dann rechts ihre Farbe wählen.</translation>
     </message>
     <message>
         <source>This body cannot be copied yet.</source>
@@ -3108,6 +3136,10 @@
         <translation>Es gibt nichts zu prüfen: Kein Körper ist sichtbar.</translation>
     </message>
     <message>
+        <source>This face cannot be coloured yet: it has no name that survives changes.</source>
+        <translation>Diese Fläche lässt sich noch nicht färben: Sie hat keinen Namen, der Änderungen übersteht.</translation>
+    </message>
+    <message>
         <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
         <translation>Diese Flächen können keine eigene Wand haben: wähle Flächen der Außenseite des hohlen Körpers.</translation>
     </message>
@@ -3472,6 +3504,10 @@
         <translation>Körper umbenannt in „%1“</translation>
     </message>
     <message>
+        <source>Colour of a face of %1 changed</source>
+        <translation>Farbe einer Fläche von %1 geändert</translation>
+    </message>
+    <message>
         <source>Colour of %1 changed</source>
         <translation>Farbe von %1 geändert</translation>
     </message>
@@ -3714,6 +3750,10 @@
     <message>
         <source>Show the right column (%1)</source>
         <translation>Rechte Spalte zeigen (%1)</translation>
+    </message>
+    <message>
+        <source>Size (times)</source>
+        <translation>Größe (Faktor)</translation>
     </message>
     <message>
         <source>Relief from picture…</source>
@@ -4760,6 +4800,74 @@
         <translation>Ein Bereich mit Loch kann noch nicht entlang eines Pfads gezogen werden. Wähle einen Bereich ohne Loch.</translation>
     </message>
     <message>
+        <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
+        <translation>Dieser Körper besteht aus vielen kleinen Dreiecken und hat keine exakten Kanten. Du kannst ihn trotzdem verschieben, drehen, vergrößern, färben und kombinieren.</translation>
+    </message>
+    <message>
+        <source>Rounding needs exact edges.</source>
+        <translation>Abrunden braucht exakte Kanten.</translation>
+    </message>
+    <message>
+        <source>Bevelling needs exact edges.</source>
+        <translation>Abschrägen braucht exakte Kanten.</translation>
+    </message>
+    <message>
+        <source>Pulling a face needs exact faces.</source>
+        <translation>Eine Fläche zu ziehen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Tilting a face needs exact faces.</source>
+        <translation>Eine Fläche zu kippen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Removing a face needs exact faces.</source>
+        <translation>Eine Fläche zu entfernen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Offsetting faces needs exact faces.</source>
+        <translation>Flächen zu versetzen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A fit needs exact faces.</source>
+        <translation>Eine Passung braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Hollowing out needs exact faces.</source>
+        <translation>Aushöhlen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A draft needs exact faces.</source>
+        <translation>Eine Schräge braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>Drilling needs an exact face.</source>
+        <translation>Bohren braucht eine exakte Fläche.</translation>
+    </message>
+    <message>
+        <source>A thread needs an exact round face.</source>
+        <translation>Ein Gewinde braucht eine exakte runde Fläche.</translation>
+    </message>
+    <message>
+        <source>Splitting needs exact faces.</source>
+        <translation>Teilen braucht exakte Flächen.</translation>
+    </message>
+    <message>
+        <source>A pattern needs an exact body.</source>
+        <translation>Ein Muster braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>Mirroring needs an exact body.</source>
+        <translation>Spiegeln braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>Tip: put a cylinder there and choose “As hole”.</source>
+        <translation>Tipp: Setze einen Zylinder an die Stelle und wähle „Als Loch“.</translation>
+    </message>
+    <message>
+        <source>Tip: do it before the bodies are combined (step %1).</source>
+        <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
+    </message>
+    <message>
         <source>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
         <translation>Dieses Relief ist so groß, dass seine Punkte %1 mm auseinander liegen, sonst würde die Datei zu groß. Mach es kleiner, wenn du feinere Einzelheiten willst.</translation>
     </message>
@@ -5711,6 +5819,26 @@
     <message>
         <source>Between faces</source>
         <translation>Zwischen Flächen</translation>
+    </message>
+    <message>
+        <source>Colour of this face</source>
+        <translation>Farbe dieser Fläche</translation>
+    </message>
+    <message>
+        <source>This face has a colour of its own. The slicer prints it with that filament.</source>
+        <translation>Diese Fläche hat eine eigene Farbe. Der Slicer druckt sie mit diesem Filament.</translation>
+    </message>
+    <message>
+        <source>This face has the colour of the body.</source>
+        <translation>Diese Fläche hat die Farbe des Körpers.</translation>
+    </message>
+    <message>
+        <source>Like the body</source>
+        <translation>Wie der Körper</translation>
+    </message>
+    <message>
+        <source>Takes the colour of this face off again: it has the colour of the body.</source>
+        <translation>Nimmt der Fläche die Farbe wieder ab: Sie hat dann die Farbe des Körpers.</translation>
     </message>
     <message>
         <source>Axis</source>

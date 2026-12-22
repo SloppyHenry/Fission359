@@ -16,6 +16,9 @@ Rectangle {
     // (a face, an edge or a corner of one body). Each has its own set of sections.
     property string mode: "none"
     property string bodyName: ""
+    /// The body is free-form (a mesh), and what that means (shown on its badge).
+    property bool freeForm: false
+    property string freeFormTip: ""
     property bool renamable: false
     property string partText: ""        // "Face of Box 1"
     // The body whose facts are shown (one body chosen), or "".
@@ -51,6 +54,11 @@ Rectangle {
     // The colour of the chosen bodies ("#rrggbb"; empty if they differ) and a new choice.
     property string bodyColor: ""
     signal colorChosen(string color)
+    // One face chosen (AP-3.4a): its own colour ("" = the colour of the body).
+    property bool faceChosen: false
+    property string faceColor: ""
+    signal faceColorChosen(string color)
+    signal faceColorCleared
     // The values of one step: shown for one body and for a part of it.
     // A step with only switches counts as well (a loft has no number, only "straight edges").
     readonly property bool showsStep: tab === "object" && (mode === "body" || mode === "part")
@@ -503,6 +511,8 @@ Rectangle {
                 visible: root.tab === "object" && (root.mode === "body" || root.mode === "part")
                 name: root.renamable ? root.bodyName : root.stepTitle
                 typeName: root.renamable ? root.stepTitle : ""
+                freeForm: root.freeForm
+                freeFormTip: root.freeFormTip
                 renamable: root.renamable
                 subtitle: root.mode === "part" ? root.partText : qsTr("Change a value or type a formula.")
                 onRenamed: name => root.nameCommitted(name)
@@ -546,6 +556,37 @@ Rectangle {
                     objectName: "bodyColor"
                     current: root.bodyColor
                     onChosen: color => root.colorChosen(color)
+                }
+            }
+
+            Section {
+                visible: root.tab === "object" && root.faceChosen
+                heading: qsTr("Colour of this face")
+
+                ColorField {
+                    objectName: "faceColor"
+                    current: root.faceColor !== "" ? root.faceColor : root.bodyColor
+                    onChosen: color => root.faceColorChosen(color)
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: root.faceColor !== ""
+                          ? qsTr("This face has a colour of its own. The slicer prints it with that filament.")
+                          : qsTr("This face has the colour of the body.")
+                    color: Theme.fg2
+                }
+
+                ToolButton3D {
+                    objectName: "faceColorClear"
+                    visible: root.faceColor !== ""
+                    width: parent.width
+                    text: qsTr("Like the body")
+                    iconName: "undo"
+                    tipTitle: qsTr("Like the body")
+                    tipText: qsTr("Takes the colour of this face off again: it has the colour of the body.")
+                    onClicked: root.faceColorCleared()
                 }
             }
 

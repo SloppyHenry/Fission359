@@ -49,6 +49,7 @@ set(_core_tests
   features/test_import.cpp
   features/test_import_mesh.cpp
   features/test_heightmap.cpp
+  features/test_free_combine.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -140,6 +141,7 @@ set(_app_tests
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
   ui/test_scale.cpp
+  ui/test_free_bodies.cpp
   ui/test_distances.cpp
   ui/test_body_edits.cpp
   ui/test_align.cpp

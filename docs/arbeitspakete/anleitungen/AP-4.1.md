@@ -33,6 +33,17 @@ Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1
 | **c3** | Testkatalog 20 STL-Dateien mit `expected.json` | S |
 | **d** | Export freier Körper, STEP-Hinweis, UI-Test Remix (STL → Loch → Undo) | S |
 
+**Stand (2026-12-22):** a, b1, b2 und b3 sind gebaut; offen sind c1, c2, c3 und d.
+
+**Aus b2/b3 für die folgenden Teile:**
+- **c1:** Der Importer schreibt in `anchorX/Y/Z` des Schritts `importMesh` die Mitte des Netz-Hüllquaders (mm, nach der Einheit, vor `scale`).
+  Ohne sie dreht der Körper um den Nullpunkt der Datei. Ändert die Ein-Klick-Umrechnung das Wort `unit`, muss sie den Anker
+  im selben Befehl mitrechnen.
+- **d:** Export, Druck-Prüfung und Schnittansicht lesen noch `solid` und können freie Körper nicht; der Export meldet das als Fehler.
+- **Muster, Spiegeln und Teilen** nehmen freie Körper noch nicht an und sind ausgegraut mit Begründung.
+- „Bereiche“ (Dreiecksgruppen mit Herkunft) fehlen noch; erst nötig, wenn Farben je Bereich oder deren Auswahl gebraucht werden.
+- Beispieldatei für Tests: `tests/fixtures/files/v8/free_body.fission`; Fenster-Tests `app_free_body*`.
+
 ## Festlegungen (2026-12-03)
 1. **Haltepunkt 1 bestätigt:** `geo::MeshBody` als zweiter, undurchsichtiger Körpertyp (intern `manifold::Manifold`), Ergebnis eines Schritts ist `std::variant<Solid, MeshBody>`;
    gemischte Operationen tessellieren den präzisen Eingang mit Export-Qualität (0,01 mm). Netze haben „Bereiche“ (Dreiecksgruppen mit Herkunft), keine Flächennamen; Verweise auf

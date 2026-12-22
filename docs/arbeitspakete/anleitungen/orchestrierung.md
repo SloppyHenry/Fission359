@@ -9,7 +9,7 @@ Dieses Dokument regelt, wer was tut. Wie gebaut, getestet und formatiert wird, s
 | Rolle | Wer | Aufgabe |
 |---|---|---|
 | **Orchestrierung** | eine leitende Sitzung mit dem stärksten Modell | Reihenfolge, Haltepunkte entscheiden, Anleitungen nachschärfen, Aufträge schreiben, Ergebnisse prüfen, PRs öffnen und mergen, Status und Abschlussvermerke, Projektstand pflegen |
-| **Umsetzer** | Unter-Sitzung (Sonnet, Aufwand *medium*) | ein AP-Teilpaket oder eine Pflege-Aufgabe in eigener Arbeitskopie bauen, Tests schreiben und laufen lassen, committen, Bericht abgeben |
+| **Umsetzer** | Unter-Sitzung (Opus, Aufwand *low*), höchstens vier gleichzeitig | ein AP-Teilpaket oder eine Pflege-Aufgabe in eigener Arbeitskopie bauen, Tests schreiben und laufen lassen, committen, Bericht abgeben |
 | **Helfer** | Unter-Sitzung (Sonnet, Aufwand *low*) | Mechanisches: Übersetzungen füllen, Formatieren, CI-Logs lesen und zusammenfassen, Doku nachziehen, Suchen im Code |
 | **Maintainer** | Mensch | hat die Entscheidungen delegiert; wird nur bei den Punkten unter „Was weiter gefragt wird“ gefragt; testet nach eigenem Zeitplan |
 
@@ -45,7 +45,8 @@ mit Empfehlung und Folgen).
    XL-APs in Teilpakete zerlegen, je Teilpaket eine Anleitung.
 3. **Haltepunkte entscheiden** und als Festlegungen eintragen.
 4. **Auftrag schreiben** (Vorlage unten) und den Umsetzer starten. Unabhängige Pakete dürfen parallel laufen, höchstens
-   **zwei Builds gleichzeitig** auf einem Rechner (OCCT und Qt brauchen viel Speicher).
+   **vier Umsetzer gleichzeitig**. Gebaut und getestet wird auf einem Linux-Baurechner im Container
+   (gleiches System wie die CI, `docs/testumgebung.md`), nicht auf dem Entwicklungsrechner.
 5. **Bericht prüfen:** Diff lesen (`git -C <arbeitskopie> diff origin/main...`), gegen Akzeptanzkriterien, Definition of
    Done und Produktregeln. Mängel als Nachauftrag an denselben Umsetzer (fortsetzen statt neu starten).
 6. **PR öffnen**, CI abwarten. Rote CI: Log per Helfer zusammenfassen lassen, Nachauftrag an den Umsetzer.
@@ -61,7 +62,7 @@ Backlog geschrieben, statt es mit abgeschwächten Tests durchzudrücken.
 
 | Arbeit | Unter-Sitzung |
 |---|---|
-| AP-Teilpaket, Pflege-Aufgabe mit Logik, Fehlersuche mit klarer Spur | Sonnet, *medium* |
+| AP-Teilpaket, Pflege-Aufgabe mit Logik, Fehlersuche mit klarer Spur | Opus, *low* |
 | Übersetzungen, Formatieren, Doku nach Vorgabe, CI-Log lesen, Code durchsuchen | Sonnet, *low* |
 | Haltepunkte, Zerlegen von XL-APs, Prüfung der Diffs, Architektur, festgefahrene Fehler | Orchestrierung selbst |
 
@@ -81,8 +82,8 @@ Die Haltepunkte sind entschieden: <Liste der Entscheidungen>. Halte dich daran; 
 Umfang dieses Auftrags: <Schritte n–m der Anleitung / genaue Abgrenzung>. Nicht tun: <Grenzen>.
 
 Arbeitsweise: ein Commit je Schritt (englische Nachricht `AP-x.y: …`, Co-Authored-By-Zeile wie vorgegeben).
-Nach jedem Schritt bauen (Release-Preset) und clang-format 21.1.8 (Handbuch §12). Schreib die Tests der Anleitung
-mit und lass die Unit-Tests laufen (Handbuch §10). Keine Fenster-Tests auf dem Mac; die laufen in der CI.
+Nach jedem Schritt auf dem Linux-Baurechner bauen und clang-format 21.1.8 (Handbuch §12). Schreib die Tests der Anleitung
+mit und lass dort die Unit-Tests und die eigenen Fenster-Tests (Xvfb) laufen (Handbuch §10). Keine Builds und Tests auf dem Mac.
 Nicht pushen, keinen PR öffnen.
 
 Hältst du an einer Stelle, die nicht entschieden ist, oder scheiterst du dreimal am selben Fehler: aufhören und berichten.

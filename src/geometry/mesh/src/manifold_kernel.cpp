@@ -29,7 +29,10 @@ const manifold::Manifold& manifoldOf(const MeshBody& body) {
     return data->body();
 }
 
+// Manifold works out transforms and booleans only when asked for a result. Asked for here, so that
+// a finished body is only read afterwards (several threads may do that at once).
 MeshBody wrap(manifold::Manifold body) {
+    body.NumTri();
     return MeshBody(std::make_shared<const Data>(std::move(body)));
 }
 

@@ -305,6 +305,42 @@ std::string combineMode(const core::Feature* step) {
     return mode != step->texts.end() ? mode->second : std::string();
 }
 
+// The recipe number (1-based) of the first step that made `body` free-form by combining an exact
+// body into it: before that step tools that need exact edges still work. 0 when there is none (the
+// body came from a mesh file). A shape that is only cut out is no body to work on.
+int freeFormSince(const core::Document& document, const core::RecomputeResult& result,
+                  const core::Body& body) {
+    int first = 0;
+    std::set<std::string> seen;
+    std::vector<core::BodyId> open{body.id};
+    while (!open.empty()) {
+        const core::BodyId id = open.back();
+        open.pop_back();
+        const auto made = result.bodies.find(id);
+        const core::Body* known = document.findBody(id);
+        const core::Feature* step =
+            known != nullptr ? document.findFeature(known->createdBy) : nullptr;
+        if (step == nullptr || made == result.bodies.end() || !made->second.isFree() ||
+            !seen.insert(id.value).second) {
+            continue;
+        }
+        const bool cuts = combineMode(step) == "subtract";
+        for (std::size_t i = 0; i < step->inputs.size(); ++i) {
+            const auto input = result.bodies.find(step->inputs[i]);
+            if (input == result.bodies.end() || (cuts && i > 0)) {
+                continue;
+            }
+            if (input->second.isFree()) {
+                open.push_back(step->inputs[i]);
+            } else if (const auto at = document.indexOf(step->id)) {
+                const int number = static_cast<int>(*at) + 1;
+                first = first == 0 ? number : std::min(first, number);
+            }
+        }
+    }
+    return first;
+}
+
 // `result`: the last calculation. A step that has no result (it failed and never worked) takes
 // nothing in: what it was to combine stays in view, and the step says what is wrong.
 BodyPart partOf(const core::Document& document, const core::RecomputeResult* result,
@@ -349,6 +385,9 @@ double DocumentModel::nozzle() const {
 }
 double DocumentModel::printerLayerHeight() const {
     return currentPrinter().layerHeight;
+}
+int DocumentModel::printerColours() const {
+    return currentPrinter().colours;
 }
 double DocumentModel::printerMinWall() const {
     return currentPrinter().minWall;
@@ -621,7 +660,18 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result == m_result->bodies.end()) {
             continue; // no geometry (its step failed from the start)
         }
-        found.push_back({body.id, body.color, result->second.solid, result->second.stale});
+        ExportBody item{body.id, body.color, result->second.solid, result->second.stale, {}};
+        if (m_elementNames) {
+            const auto names = m_elementNames->find(body.id);
+            if (names != m_elementNames->end()) {
+                for (const core::FaceColor& painted : body.faceColors) {
+                    if (const auto number = names->second.findFace(painted.face)) {
+                        item.faceColors[*number] = painted.color;
+                    }
+                }
+            }
+        }
+        found.push_back(std::move(item));
     }
     return found;
 }
@@ -1168,6 +1218,12 @@ void DocumentModel::rebuildLists() {
         entry[QStringLiteral("beyond")] = beyond;
         entry[QStringLiteral("consumed")] = part.consumed || beyond; // part of a result: not listed
         entry[QStringLiteral("cut")] = part.cut;
+        const auto shape =
+            m_result ? m_result->bodies.find(body.id) : decltype(m_result->bodies.end()){};
+        const bool free = m_result && shape != m_result->bodies.end() && shape->second.isFree();
+        entry[QStringLiteral("freeForm")] = free;
+        entry[QStringLiteral("freeFormSince")] =
+            free ? freeFormSince(m_history.document(), *m_result, body) : 0;
         bodies.push_back(entry);
     }
     m_bodies = bodies;
@@ -1992,6 +2048,61 @@ bool DocumentModel::setBodiesColor(const QVariantList& indexes, const QString& c
     return true;
 }
 
+bool DocumentModel::setFaceColor(const QString& bodyId, int faceNumber, const QString& color) {
+    const core::BodyId id{bodyId.toStdString()};
+    const core::Body* body = m_history.document().findBody(id);
+    if (body == nullptr || !m_elementNames || faceNumber < 1) {
+        return false;
+    }
+    const auto names = m_elementNames->find(id);
+    if (names == m_elementNames->end()) {
+        return false;
+    }
+    const std::string face = names->second.faceName(static_cast<std::uint32_t>(faceNumber));
+    if (face.empty()) {
+        return false; // no name that survives changes: not put on a face that cannot be found
+    }
+    std::optional<core::Color> target;
+    if (!color.isEmpty()) {
+        const QColor chosen(color);
+        if (!chosen.isValid()) {
+            return false;
+        }
+        target = core::Color{static_cast<std::uint8_t>(chosen.red()),
+                             static_cast<std::uint8_t>(chosen.green()),
+                             static_cast<std::uint8_t>(chosen.blue())};
+    }
+    if (faceColorOf(bodyId, faceNumber) ==
+        (target ? QColor(target->red, target->green, target->blue).name() : QString())) {
+        return false; // nothing changes
+    }
+    if (!m_history.execute(core::makeSetFaceColor(id, face, target))) {
+        return false;
+    }
+    documentChanged(false); // a colour is no geometry
+    emit historyChanged();
+    return true;
+}
+
+QString DocumentModel::faceColorOf(const QString& bodyId, int faceNumber) const {
+    const core::BodyId id{bodyId.toStdString()};
+    const core::Body* body = m_history.document().findBody(id);
+    if (body == nullptr || !m_elementNames || faceNumber < 1) {
+        return {};
+    }
+    const auto names = m_elementNames->find(id);
+    if (names == m_elementNames->end()) {
+        return {};
+    }
+    const std::string& face = names->second.faceName(static_cast<std::uint32_t>(faceNumber));
+    for (const core::FaceColor& entry : body->faceColors) {
+        if (entry.face == face && !face.empty()) {
+            return QColor(entry.color.red, entry.color.green, entry.color.blue).name();
+        }
+    }
+    return {};
+}
+
 namespace {
 
 // A cut the program keeps for holes: it goes with its hole, it is no step somebody built on.
@@ -2345,14 +2456,15 @@ void DocumentModel::scheduleLiveCuts() {
 void DocumentModel::liveCuts() {
     // Inside the open step of the drag, so that all of it stays one step to undo; never alone.
     if (m_history.inTransaction() && hasCuttingParts() &&
-        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache)) {
+        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get())) {
         documentChanged();
     }
 }
 
 void DocumentModel::finishTransaction() {
     m_liveCutTimer.stop();
-    const bool cut = core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache);
+    const bool cut =
+        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get());
     m_history.commitTransaction();
     m_dragging = m_dragging && m_history.inTransaction();
     if (cut) {
@@ -3241,6 +3353,22 @@ std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) cons
     const core::Feature* feature =
         body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
     return feature != nullptr ? boundsOfFeature(*feature) : std::nullopt;
+}
+
+std::optional<geo::MeshReport> DocumentModel::freeBodyReport(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result || m_meshKernel == nullptr) {
+        return std::nullopt;
+    }
+    const auto found = m_result->bodies.find(body->id);
+    if (found == m_result->bodies.end() || found->second.stale || !found->second.isFree()) {
+        return std::nullopt;
+    }
+    try {
+        return m_meshKernel->report(found->second.mesh);
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
 }
 
 QVariantMap DocumentModel::boundsOfBodies(const QStringList& bodyIds) const {
@@ -4177,8 +4305,8 @@ QVariantMap DocumentModel::cutLabel(int bodyIndex) const {
     }
     const core::Body& hole = bodies[static_cast<std::size_t>(bodyIndex)];
     const auto bounds = bodyBounds(toQString(hole.id.value));
-    const auto targets =
-        core::cutTargetsOf(m_history.document(), *m_result, m_registry, *m_kernel, hole.id);
+    const auto targets = core::cutTargetsOf(m_history.document(), *m_result, m_registry, *m_kernel,
+                                            hole.id, m_meshKernel.get());
     if (!hole.hole || !hole.visible || !bounds || targets.empty()) {
         return label;
     }

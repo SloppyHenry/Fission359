@@ -96,6 +96,10 @@
         <source>Click to rename the body.</source>
         <translation>Click to rename the body.</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>free-form</translation>
+    </message>
 </context>
 <context>
     <name>CheckFlyout</name>
@@ -406,6 +410,18 @@
     <message>
         <source>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</source>
         <translation>Read the reasons and press Lay it this way; choose a face and say a load hangs on it to get a stronger position.</translation>
+    </message>
+    <message>
+        <source>Colour a face</source>
+        <translation>Colour a face</translation>
+    </message>
+    <message>
+        <source>Gives one face of a body a colour of its own, for example an engraving. Choose a face, then a colour in the right panel; the slicer prints that face with that filament.</source>
+        <translation>Gives one face of a body a colour of its own, for example an engraving. Choose a face, then a colour in the right panel; the slicer prints that face with that filament.</translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Click a face, then pick its colour in the right panel.</translation>
     </message>
     <message>
         <source>Print check</source>
@@ -1905,6 +1921,10 @@
         <source>This step needs a step above it - it cannot go there</source>
         <translation>This step needs a step above it - it cannot go there</translation>
     </message>
+    <message>
+        <source>free-form</source>
+        <translation>free-form</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
@@ -2889,6 +2909,10 @@
         <translation>%1 moved in the recipe</translation>
     </message>
     <message>
+        <source>Colour a face</source>
+        <translation>Colour a face</translation>
+    </message>
+    <message>
         <source>Print check</source>
         <translation>Print check</translation>
     </message>
@@ -2950,6 +2974,10 @@
     <message>
         <source>Start with a shape first.</source>
         <translation>Start with a shape first.</translation>
+    </message>
+    <message>
+        <source>Click a face, then pick its colour in the right panel.</source>
+        <translation>Click a face, then pick its colour in the right panel.</translation>
     </message>
     <message>
         <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
@@ -3106,6 +3134,10 @@
     <message>
         <source>There is nothing to check: no body is shown.</source>
         <translation>There is nothing to check: no body is shown.</translation>
+    </message>
+    <message>
+        <source>This face cannot be coloured yet: it has no name that survives changes.</source>
+        <translation>This face cannot be coloured yet: it has no name that survives changes.</translation>
     </message>
     <message>
         <source>These faces cannot have their own wall: choose faces of the outside of the hollow body.</source>
@@ -3476,6 +3508,10 @@
         <translation>Body renamed to “%1”</translation>
     </message>
     <message>
+        <source>Colour of a face of %1 changed</source>
+        <translation>Colour of a face of %1 changed</translation>
+    </message>
+    <message>
         <source>Colour of %1 changed</source>
         <translation>Colour of %1 changed</translation>
     </message>
@@ -3714,6 +3750,10 @@
     <message>
         <source>Show the right column (%1)</source>
         <translation>Show the right column (%1)</translation>
+    </message>
+    <message>
+        <source>Size (times)</source>
+        <translation>Size (times)</translation>
     </message>
     <message>
         <source>Relief from picture…</source>
@@ -4760,6 +4800,74 @@
         <translation>An area with a hole cannot be swept yet. Choose an area without a hole.</translation>
     </message>
     <message>
+        <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
+        <translation>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</translation>
+    </message>
+    <message>
+        <source>Rounding needs exact edges.</source>
+        <translation>Rounding needs exact edges.</translation>
+    </message>
+    <message>
+        <source>Bevelling needs exact edges.</source>
+        <translation>Bevelling needs exact edges.</translation>
+    </message>
+    <message>
+        <source>Pulling a face needs exact faces.</source>
+        <translation>Pulling a face needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Tilting a face needs exact faces.</source>
+        <translation>Tilting a face needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Removing a face needs exact faces.</source>
+        <translation>Removing a face needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Offsetting faces needs exact faces.</source>
+        <translation>Offsetting faces needs exact faces.</translation>
+    </message>
+    <message>
+        <source>A fit needs exact faces.</source>
+        <translation>A fit needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Hollowing out needs exact faces.</source>
+        <translation>Hollowing out needs exact faces.</translation>
+    </message>
+    <message>
+        <source>A draft needs exact faces.</source>
+        <translation>A draft needs exact faces.</translation>
+    </message>
+    <message>
+        <source>Drilling needs an exact face.</source>
+        <translation>Drilling needs an exact face.</translation>
+    </message>
+    <message>
+        <source>A thread needs an exact round face.</source>
+        <translation>A thread needs an exact round face.</translation>
+    </message>
+    <message>
+        <source>Splitting needs exact faces.</source>
+        <translation>Splitting needs exact faces.</translation>
+    </message>
+    <message>
+        <source>A pattern needs an exact body.</source>
+        <translation>A pattern needs an exact body.</translation>
+    </message>
+    <message>
+        <source>Mirroring needs an exact body.</source>
+        <translation>Mirroring needs an exact body.</translation>
+    </message>
+    <message>
+        <source>Tip: put a cylinder there and choose “As hole”.</source>
+        <translation>Tip: put a cylinder there and choose “As hole”.</translation>
+    </message>
+    <message>
+        <source>Tip: do it before the bodies are combined (step %1).</source>
+        <translation>Tip: do it before the bodies are combined (step %1).</translation>
+    </message>
+    <message>
         <source>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
         <translation>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</translation>
     </message>
@@ -5711,6 +5819,26 @@
     <message>
         <source>Between faces</source>
         <translation>Between faces</translation>
+    </message>
+    <message>
+        <source>Colour of this face</source>
+        <translation>Colour of this face</translation>
+    </message>
+    <message>
+        <source>This face has a colour of its own. The slicer prints it with that filament.</source>
+        <translation>This face has a colour of its own. The slicer prints it with that filament.</translation>
+    </message>
+    <message>
+        <source>This face has the colour of the body.</source>
+        <translation>This face has the colour of the body.</translation>
+    </message>
+    <message>
+        <source>Like the body</source>
+        <translation>Like the body</translation>
+    </message>
+    <message>
+        <source>Takes the colour of this face off again: it has the colour of the body.</source>
+        <translation>Takes the colour of this face off again: it has the colour of the body.</translation>
     </message>
     <message>
         <source>Axis</source>
