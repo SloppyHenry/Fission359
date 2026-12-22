@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <algorithm>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -12,8 +11,10 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "fission/core/cancel.h"
@@ -104,6 +105,9 @@ struct RecomputeResult {
     std::size_t remembered = 0;                 ///< Steps taken from the memory.
     std::vector<HealedRef> healed;              ///< References whose saved look is out of date.
     bool draft = false;                         ///< Made for a drag, see `recompute`.
+    /// The free-form bodies that came straight from a file, by what they were made from: for
+    /// `RecomputeCache::learn`.
+    std::map<std::string, geo::MeshBody> meshSources;
 
     const FeatureState* state(const FeatureId& id) const;
 };
@@ -120,12 +124,20 @@ public:
 
     std::size_t size() const noexcept { return entries_.size(); }
     void clear();
+    /// Takes over the large meshes another recompute read from files, so that this one does not
+    /// have to read them again.
+    void learn(const RecomputeResult& result);
+
+    /// Results are forgotten early when their free-form bodies have more triangles than this in
+    /// all: every position of a hole dragged through a large mesh is a mesh of its own.
+    static constexpr std::size_t kMostTriangles = 8'000'000;
 
 private:
     friend std::optional<RecomputeResult> recompute(const Document&, const FeatureRegistry&,
                                                     const geo::GeometryKernel&, RecomputeCache&,
                                                     CancelToken, const geo::SketchSolver*,
-                                                    const geo::MeshKernel*, bool);
+                                                    const geo::MeshKernel*,
+                                                    const std::set<FeatureId>*, bool);
 
     struct Output {
         geo::Solid solid;
@@ -135,15 +147,11 @@ private:
     };
     struct Entry {
         std::uint64_t token = 0;
+        std::size_t triangles = 0; ///< Of its free-form bodies.
         std::vector<Output> outputs;
         std::optional<SketchResult> sketch;
         std::optional<FeatureIssue> hint; ///< `FeatureResult::hint`
         std::uint64_t lastUsed = 0;
-
-        bool holdsMesh() const {
-            return std::any_of(outputs.begin(), outputs.end(),
-                               [](const Output& output) { return !output.mesh.empty(); });
-        }
     };
 
     const Entry* find(const std::string& key);
@@ -152,8 +160,12 @@ private:
                        std::optional<FeatureIssue> hint = std::nullopt);
     void trim();
     bool dropOldest(bool onlyMeshes);
+    /// Tells contents of embedded files apart; worked out once for each.
+    std::uint64_t fingerprint(const std::shared_ptr<const Bytes>& content);
 
     std::size_t capacity_;
+    std::size_t triangles_ = 0; ///< Of all entries.
+    std::map<const Bytes*, std::pair<std::weak_ptr<const Bytes>, std::uint64_t>> fingerprints_;
     std::map<std::string, Entry> entries_;
     std::map<FeatureId, std::shared_ptr<const Entry>> lastGood_;
     std::uint64_t nextToken_ = 1;
@@ -167,6 +179,8 @@ private:
 /// do not depend on it are unaffected, and steps that do continue from its last valid result,
 /// marked as warning.
 ///
+/// Steps in `skip` are left out like ones that are switched off.
+///
 /// `draft`: for the moments of a drag. Steps that know a quicker, coarser way
 /// (`FeatureType::draftable`) take it; the result must be replaced by a full one afterwards.
 std::optional<RecomputeResult> recompute(const Document& document, const FeatureRegistry& registry,
@@ -174,6 +188,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                                          CancelToken cancel = {},
                                          const geo::SketchSolver* sketchSolver = nullptr,
                                          const geo::MeshKernel* meshKernel = nullptr,
+                                         const std::set<FeatureId>* skip = nullptr,
                                          bool draft = false);
 
 /// Writes the refreshed references of `result` into `document`, as far as they still are what

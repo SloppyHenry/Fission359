@@ -30,7 +30,6 @@ std::unique_ptr<const core::FeatureType> makeShellType();
 std::unique_ptr<const core::FeatureType> makeDraftType();
 std::unique_ptr<const core::FeatureType> makeImportType();
 std::unique_ptr<const core::FeatureType> makeImportMeshType();
-std::unique_ptr<const core::FeatureType> makeImportMeshType();
 std::unique_ptr<const core::FeatureType> makeHeightmapType();
 std::unique_ptr<const core::FeatureType> makeDeformType();
 std::unique_ptr<const core::FeatureType> makeSketchType();
@@ -67,7 +66,6 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeShellType());
     registry.add(detail::makeDraftType());
     registry.add(detail::makeImportType());
-    registry.add(detail::makeImportMeshType());
     registry.add(detail::makeImportMeshType());
     registry.add(detail::makeHeightmapType());
     registry.add(detail::makeDeformType());

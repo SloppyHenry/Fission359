@@ -393,7 +393,7 @@ TEST_CASE("heightmap: a coarse grid while dragging, the full one afterwards",
     REQUIRE(world.add(gradient(), {{"width", "100"}, {"minThickness", "0.8"}}, {}));
     const auto run = [&world](bool draft) {
         auto result = recompute(world.history.document(), world.registry, *world.kernel,
-                                world.cache, {}, nullptr, world.meshKernel.get(), draft);
+                                world.cache, {}, nullptr, world.meshKernel.get(), nullptr, draft);
         REQUIRE(result.has_value());
         CHECK(result->draft == draft);
         return world.only(*result);

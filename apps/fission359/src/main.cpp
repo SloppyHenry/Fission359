@@ -194,8 +194,9 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "pixels "
             "in small moves, let go), point:cornerRadius (put the pointer on that handle and leave "
             "it there), recipe:box,cylinder,combine (fail unless the recipe has exactly these "
-            "steps), "
-            "import:/path/picture.png (as if chosen in the import dialog), "
+            "steps), import:/path/file.stl,code (bring in a file as if chosen in the import "
+            "dialog; "
+            "`code`: why it is refused), "
             "expect:width,40 (fail unless the chosen step has at least "
             "that value, no drag is left and its handles are still shown), near:x,12 (fail "
             "unless the chosen step has exactly that value), tool:size (choose a tool of the "
@@ -590,8 +591,9 @@ int main(int argc, char* argv[]) {
     fission::services::PrinterProfiles printerProfiles(
         dataFolder.isEmpty() ? fission::services::PrinterProfiles::defaultUserFolder()
                              : dataFolder + QStringLiteral("/printers"));
-    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver,
-                                             fission::geo::mesh::makeMeshKernel());
+    const std::shared_ptr<const fission::geo::MeshKernel> meshKernel =
+        fission::geo::mesh::makeMeshKernel();
+    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver, meshKernel);
     documentModel.setPrinterProfiles(&printerProfiles);
     documentModel.setNumbers(&numbers);
     documentModel.addDemoBox();
@@ -620,7 +622,7 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Exporter", &exporter);
     fission::ui::SlicerController slicers(&documentModel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Slicers", &slicers);
-    fission::ui::ImportController importer(&documentModel, kernel);
+    fission::ui::ImportController importer(&documentModel, kernel, nullptr, meshKernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Importer", &importer);
     FileOpenFilter fileOpenFilter;
     app.installEventFilter(&fileOpenFilter);

@@ -99,6 +99,31 @@ TEST_CASE("import: one step per body, named and calculated", "[features][import]
     }
 }
 
+TEST_CASE("import: another file with the same name is not taken from the memory",
+          "[features][import]") {
+    Importer importer;
+    const auto volume = [&importer] {
+        const RecomputeResult result = importer.calculate();
+        REQUIRE(result.bodies.size() == 1);
+        return importer.kernel->measure(result.bodies.begin()->second.solid).volume;
+    };
+    REQUIRE(importer.importFile("block-with-hole.step", 1, "part.step"));
+    const double block = volume();
+    REQUIRE(importer.history.undo());
+
+    // The name is free again; now it stands for a cube of one inch.
+    REQUIRE(importer.importFile("cube-one-inch.step", 1, "part.step"));
+    REQUIRE(importer.history.document().assets().contains("part.step"));
+    CHECK(volume() == Approx(25.4 * 25.4 * 25.4));
+
+    // The first file once more: known by its content, nothing to calculate.
+    REQUIRE(importer.history.undo());
+    REQUIRE(importer.importFile("block-with-hole.step", 1, "part.step"));
+    const RecomputeResult again = importer.calculate();
+    CHECK(again.executed == 0);
+    CHECK(volume() == Approx(block));
+}
+
 TEST_CASE("import: the whole import is one step of the history", "[features][import]") {
     Importer importer;
     const Document before = importer.history.document();

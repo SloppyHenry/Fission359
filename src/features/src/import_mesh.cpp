@@ -20,11 +20,11 @@ using namespace fission::core;
 // A free-form body (a mesh) from a file that is embedded in the project (ADR-0015): the file is
 // named in the word `asset` (the project's own mesh file, see geo::encodeMeshFile; the importers
 // of later parts convert STL, OBJ and 3MF to it), `unit` says what a length in the file means
-// (mm, cm or in), and x, y, z move the body from where the file puts it. `scale` makes it larger in
-// all directions alike (rule 11), rotX, rotY and rotZ turn it. It turns about the point `anchorX`,
-// `anchorY`, `anchorZ` of the file (mm after the unit, before `scale`): an importer writes the
-// middle of the box round the mesh there; it is no value to type. The result has no named faces and
-// cannot be used by steps that need exact edges.
+// (mm, cm, in, m or um), and x, y, z move the body from where the file puts it. `scale` makes it
+// larger in all directions alike (rule 11), rotX, rotY and rotZ turn it. It turns about the point
+// `anchorX`, `anchorY`, `anchorZ` of the file (mm after the unit, before `scale`): an importer
+// writes the middle of the box round the mesh there; it is no value to type. The result has no
+// named faces and cannot be used by steps that need exact edges.
 class ImportMeshType final : public FeatureType {
 public:
     std::string_view id() const override { return "importMesh"; }
@@ -78,6 +78,10 @@ public:
             factor = 10.0;
         } else if (unit == "in") {
             factor = 25.4;
+        } else if (unit == "m") {
+            factor = 1000.0;
+        } else if (unit == "um") {
+            factor = 0.001;
         } else if (unit != "mm") {
             throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                      "importMesh: unknown unit " + unit);

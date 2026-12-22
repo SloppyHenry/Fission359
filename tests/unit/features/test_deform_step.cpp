@@ -61,8 +61,8 @@ struct World {
     }
 
     RecomputeResult run(bool draft = false) {
-        auto result =
-            recompute(document, registry, *kernel, cache, {}, nullptr, meshes.get(), draft);
+        auto result = recompute(document, registry, *kernel, cache, {}, nullptr, meshes.get(),
+                                nullptr, draft);
         REQUIRE(result.has_value());
         return std::move(*result);
     }

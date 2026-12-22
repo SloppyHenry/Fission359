@@ -356,8 +356,8 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, an STL, OBJ or 3MF model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, ein STL-, OBJ- oder 3MF-Modell aus dem Netz, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
     </message>
     <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
@@ -1689,6 +1689,10 @@
             <numerusform>%n Körper importiert.</numerusform>
             <numerusform>%n Körper importiert.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Reading and checking “%1” …</source>
+        <translation>„%1“ wird gelesen und geprüft …</translation>
     </message>
 </context>
 <context>
@@ -3256,8 +3260,8 @@
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
-        <translation>STEP-, IGES-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+        <source>STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP-, IGES-, STL-, OBJ-, 3MF-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -4780,16 +4784,77 @@
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, STL-, OBJ-, 3MF-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
     </message>
     <message>
         <source>No outline was found in the picture. Try another threshold.</source>
         <translation>Im Bild wurde kein Umriss gefunden. Probiere eine andere Schwelle.</translation>
     </message>
     <message>
+        <source>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</source>
+        <translation>Diese Datei ließ sich nicht lesen. Sie ist beschädigt oder unvollständig, oder ihr Inhalt passt nicht zur Endung. Lade sie am besten noch einmal.</translation>
+    </message>
+    <message>
         <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
         <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei oder ein Bild?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n small gap(s) closed</source>
+        <translation>
+            <numerusform>%n kleine Lücke geschlossen</numerusform>
+            <numerusform>%n kleine Lücken geschlossen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n triangle(s) turned the right way round</source>
+        <translation>
+            <numerusform>%n Dreieck richtig herum gedreht</numerusform>
+            <numerusform>%n Dreiecke richtig herum gedreht</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n superfluous triangle(s) removed</source>
+        <translation>
+            <numerusform>%n überflüssiges Dreieck entfernt</numerusform>
+            <numerusform>%n überflüssige Dreiecke entfernt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n loose point(s) joined</source>
+        <translation>
+            <numerusform>%n loser Punkt verbunden</numerusform>
+            <numerusform>%n lose Punkte verbunden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>parts that ran through each other made into one in %n body(ies)</source>
+        <translation>
+            <numerusform>in %n Körper ineinander steckende Teile zu einem verschmolzen</numerusform>
+            <numerusform>in %n Körpern ineinander steckende Teile zu einem verschmolzen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>An %n Kante dieses Körpers ist nicht klar, was innen und was außen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+            <numerusform>An %n Kanten dieses Körpers ist nicht klar, was innen und was außen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file had flaws and was repaired: %1.</source>
+        <translation>Die Datei hatte Fehler und wurde repariert: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) could not be repaired and was left out.</source>
+        <translation>
+            <numerusform>%n Körper ließ sich nicht reparieren und wurde weggelassen.</numerusform>
+            <numerusform>%n Körper ließen sich nicht reparieren und wurden weggelassen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A body here has one colour: the most used one of the file was taken.</source>
+        <translation>Ein Körper hat hier nur eine Farbe: Genommen wurde die häufigste aus der Datei.</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -5334,6 +5399,45 @@
     <message>
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
+    </message>
+    <message>
+        <source>It was metres</source>
+        <translation>Es waren Meter</translation>
+    </message>
+    <message>
+        <source>Make it 1000 times smaller</source>
+        <translation>1000-mal kleiner machen</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>So lassen</translation>
+    </message>
+    <message numerus="yes">
+        <source>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>Die Oberfläche dieses Körpers hat %n Lücke, die zu groß zum Schließen ist. Deshalb ist nicht klar, was innen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+            <numerusform>Die Oberfläche dieses Körpers hat %n Lücken, die zu groß zum Schließen sind. Deshalb ist nicht klar, was innen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</source>
+        <translation>Diese Datei ist zu groß: Fission359 liest Modelle mit bis zu 10 Millionen Dreiecken. Tipp: Vereinfache sie mit dem Programm, aus dem sie kommt.</translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Import abgebrochen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 × %3 mm</source>
+        <translation>%1 × %2 × %3 mm</translation>
+    </message>
+    <message>
+        <source>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</source>
+        <translation>Das ist nur %1 groß. Waren das Zoll oder Meter? In der Datei steht es nicht, angenommen wurden Millimeter.</translation>
+    </message>
+    <message>
+        <source>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</source>
+        <translation>Das ist %1 groß. Für einen Druck ist das sehr viel. In der Datei steht keine Einheit, angenommen wurden Millimeter.</translation>
     </message>
     <message>
         <source>This body needs at least %1 facets: every hole and every separate part takes some.</source>

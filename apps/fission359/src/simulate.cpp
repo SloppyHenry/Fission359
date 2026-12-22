@@ -373,18 +373,6 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             delay += std::clamp(action.mid(colon + 1).trimmed().toInt(), 0, 60000);
             continue;
         }
-        if (kind == QLatin1String("import")) {
-            // import:/path/picture.png - as if the file had been chosen in the dialog.
-            const QString file = action.mid(colon + 1);
-            delay += 350;
-            scheduleAction(delay, viewport, [importer, file] {
-                if (!importer->importFrom(QUrl::fromLocalFile(file))) {
-                    qWarning().noquote() << QStringLiteral("%1 could not be imported").arg(file);
-                    g_simulationFailure = 6;
-                }
-            });
-            continue;
-        }
         if (kind == QLatin1String("expect")) {
             // expect:width,40 - the chosen step has at least this value, and no drag is left
             // hanging. Otherwise the program ends with an error (for the tests).
@@ -1691,6 +1679,37 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     qWarning().noquote() << QStringLiteral("expected %1 versions; found %2")
                                                 .arg(wanted)
                                                 .arg(files->versions().size());
+                    g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("import")) {
+            // import:/path/file.stl - what choosing that file in the import dialog does; the next
+            // action waits for the answer. import:/path/file.stl,meshOpen - it must be this code.
+            const QStringList spec = action.mid(colon + 1).trimmed().split(QLatin1Char(','));
+            delay += 600;
+            scheduleAction(delay, viewport, [importer, spec] {
+                QString code = QStringLiteral("none");
+                QEventLoop wait;
+                const QMetaObject::Connection answered =
+                    QObject::connect(importer, &fission::ui::ImportController::finished, &wait,
+                                     [&](const QString& result) {
+                                         code = result;
+                                         wait.quit();
+                                     });
+                QTimer::singleShot(30000, &wait, &QEventLoop::quit);
+                if (importer->importFrom(QUrl::fromLocalFile(spec.value(0)))) {
+                    if (importer->importing()) {
+                        wait.exec();
+                    } else {
+                        code.clear(); // a picture or a drawing: its card is open now
+                    }
+                }
+                QObject::disconnect(answered);
+                if (code != spec.value(1)) {
+                    qWarning().noquote() << QStringLiteral("importing %1 gave the code \"%2\"")
+                                                .arg(spec.value(0), code);
                     g_simulationFailure = 6;
                 }
             });

@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QMimeData>
@@ -42,6 +43,7 @@
 #include "fission/features/sketch_regions.h"
 #include "fission/features/sweep_paths.h"
 #include "fission/geo/error.h"
+#include "fission/geo/mesh_file.h"
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
 #include "fission/interaction/sketch_edit.h"
@@ -970,7 +972,8 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         return; // the drag is over, the full result is on its way
     }
     m_result = std::move(result);
-    if (repairing()) { // the problem is gone (or the step): nothing left to pick
+    m_cutCache.learn(*m_result); // large meshes are not read from their files again for the cuts
+    if (repairing()) {           // the problem is gone (or the step): nothing left to pick
         const core::FeatureState* state = m_result->state(m_repairFeature);
         if (state == nullptr || !state->issue ||
             state->issue->code != core::FeatureIssueCode::referenceNeedsHelp) {
@@ -993,14 +996,25 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         // swept away as "not in this result": that left the body out of the view and let go of
         // the selection. So the newest meshes that are not part of this result stay; only older
         // ones go (the keys grow with time).
+        // Large ones are few: together they are not to take more memory than this.
         constexpr std::size_t kKeptNewer = 24;
+        constexpr std::size_t kKeptCorners = 12'000'000;
         std::vector<std::uint64_t> others;
         for (const auto& [key, mesh] : m_meshes) {
             if (!alive.contains(key)) {
                 others.push_back(key);
             }
         }
-        for (std::size_t i = 0; i + kKeptNewer < others.size(); ++i) { // `others` is ascending
+        std::size_t kept = 0;
+        std::size_t corners = 0;
+        while (kept < std::min(kKeptNewer, others.size())) { // `others` is ascending
+            corners += m_meshes.at(others[others.size() - 1 - kept])->indices.size();
+            if (kept > 0 && corners > kKeptCorners) {
+                break;
+            }
+            ++kept;
+        }
+        for (std::size_t i = 0; i + kept < others.size(); ++i) {
             m_meshes.erase(others[i]);
             m_snapPoints.erase(others[i]);
         }
@@ -4344,6 +4358,26 @@ std::optional<double> radiusForRelief(const core::FeatureType& type, const core:
                                             : std::nullopt;
 }
 
+// A length as a value of a step: to a millionth of a millimetre, never with an exponent.
+std::string lengthText(double value) {
+    QString text = QString::number(value, 'f', 6);
+    while (text.endsWith(QLatin1Char('0'))) {
+        text.chop(1);
+    }
+    if (text.endsWith(QLatin1Char('.'))) {
+        text.chop(1);
+    }
+    return text == QLatin1String("-0") ? "0" : text.toStdString();
+}
+
+// How many millimetres one of the unit is; 0 for a word that is no unit of a mesh.
+double millimetresOf(const std::string& unit) {
+    static const std::map<std::string, double> kUnits{
+        {"mm", 1.0}, {"cm", 10.0}, {"in", 25.4}, {"m", 1000.0}, {"um", 0.001}};
+    const auto known = kUnits.find(unit);
+    return known != kUnits.end() ? known->second : 0.0;
+}
+
 } // namespace
 
 QString DocumentModel::addPictureRelief(const QString& fileName, std::vector<std::uint8_t> picture,
@@ -4429,6 +4463,107 @@ bool DocumentModel::setReliefWord(int stepIndex, const QString& name, const QStr
             m_history.execute(core::makeSetFeatureValue(
                 step.id, "radius", QString::number(*radius, 'g', 12).toStdString()));
         }
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return true;
+}
+
+QStringList DocumentModel::addImportedMeshes(const QString& fileName,
+                                             std::vector<ImportedMeshInfo> bodies) {
+    const core::FeatureType* type = m_registry.find("importMesh");
+    if (type == nullptr || bodies.empty()) {
+        return {};
+    }
+    geo::Bounds all = bodies.front().box;
+    for (const ImportedMeshInfo& body : bodies) {
+        all.min = {std::min(all.min.x, body.box.min.x), std::min(all.min.y, body.box.min.y),
+                   std::min(all.min.z, body.box.min.z)};
+        all.max = {std::max(all.max.x, body.box.max.x), std::max(all.max.y, body.box.max.y),
+                   std::max(all.max.z, body.box.max.z)};
+    }
+    const std::uint64_t before = m_history.document().revision();
+    const std::string asset =
+        QFileInfo(fileName).completeBaseName().toStdString() + geo::kMeshFileExtension;
+    QStringList assets;
+    m_history.beginTransaction(
+        {"importFile",
+         {{"file", fileName.toStdString()}, {"count", std::to_string(bodies.size())}}});
+    for (ImportedMeshInfo& body : bodies) {
+        core::FeatureDraft draft = core::defaultDraft(*type);
+        draft.params["x"].expression = lengthText(-(all.min.x + all.max.x) / 2.0);
+        draft.params["y"].expression = lengthText(-(all.min.y + all.max.y) / 2.0);
+        draft.params["z"].expression = lengthText(-all.min.z);
+        draft.params["anchorX"].expression = lengthText((body.box.min.x + body.box.max.x) / 2.0);
+        draft.params["anchorY"].expression = lengthText((body.box.min.y + body.box.max.y) / 2.0);
+        draft.params["anchorZ"].expression = lengthText((body.box.min.z + body.box.max.z) / 2.0);
+        std::vector<core::ImportedPart> parts;
+        parts.push_back({std::move(draft), body.name, body.color});
+        if (!m_history.execute(
+                core::makeImportFile(asset, std::move(body.file), std::move(parts)))) {
+            m_history.cancelTransaction();
+            return {};
+        }
+        assets << toQString(m_history.document().features().back().texts.at("asset"));
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return assets;
+}
+
+bool DocumentModel::setMeshUnit(const QStringList& assets, const QString& unit) {
+    const std::string word = unit.toStdString();
+    const double wanted = millimetresOf(word);
+    if (wanted == 0.0) {
+        return false;
+    }
+    struct Change {
+        core::FeatureId step;
+        std::string value; // empty: the unit itself
+        std::string text;
+    };
+    std::vector<Change> changes;
+    QString file;
+    for (const core::Feature& feature : m_history.document().features()) {
+        const auto asset = feature.texts.find("asset");
+        if (feature.type != "importMesh" || asset == feature.texts.end() ||
+            !assets.contains(toQString(asset->second))) {
+            continue;
+        }
+        const auto given = feature.texts.find("unit");
+        const double present = millimetresOf(given != feature.texts.end() ? given->second : "mm");
+        if (present == 0.0 || present == wanted) {
+            continue;
+        }
+        file = toQString(asset->second);
+        changes.push_back({feature.id, {}, word});
+        for (const char* name : {"x", "y", "z", "anchorX", "anchorY", "anchorZ"}) {
+            const auto value = feature.params.find(name);
+            if (value == feature.params.end() || !isPlainNumber(value->second.expression)) {
+                continue;
+            }
+            const QString number = toQString(value->second.expression)
+                                       .trimmed()
+                                       .replace(QLatin1Char(','), QLatin1Char('.'))
+                                       .remove(QLatin1Char(' '));
+            changes.push_back({feature.id, name, lengthText(number.toDouble() * wanted / present)});
+        }
+    }
+    if (changes.empty()) {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    m_history.beginTransaction({"importUnit", {{"file", file.toStdString()}}});
+    for (const Change& change : changes) {
+        m_history.execute(change.value.empty()
+                              ? core::makeSetFeatureText(change.step, "unit", change.text)
+                              : core::makeSetFeatureValue(change.step, change.value, change.text));
     }
     finishTransaction();
     if (m_history.document().revision() != before) {
