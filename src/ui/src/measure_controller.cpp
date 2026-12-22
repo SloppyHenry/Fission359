@@ -127,12 +127,17 @@ void MeasureController::measureChoice() {
     if (m_enabled && m_selection != nullptr && m_model != nullptr && m_kernel != nullptr) {
         // The last two elements chosen; a body as a whole is nothing to measure here.
         std::vector<geo::ElementRef> elements;
+        bool freeForm = false;
         for (const core::SelectionItem& item : m_selection->selection().items()) {
             if (item.kind == core::SelectableKind::body) {
                 continue;
             }
             const auto bodies = m_model->exportBodies({QString::fromStdString(item.body.value)});
             if (bodies.empty()) {
+                continue;
+            }
+            if (bodies.front().isFree()) {
+                freeForm = true; // no exact element: said on the card, never guessed
                 continue;
             }
             geo::ElementRef ref;
@@ -146,7 +151,9 @@ void MeasureController::measureChoice() {
         if (elements.size() > 2) {
             elements.erase(elements.begin(), elements.end() - 2);
         }
-        if (!elements.empty()) {
+        if (freeForm) {
+            result[QStringLiteral("freeForm")] = true;
+        } else if (!elements.empty()) {
             try {
                 const geo::Measurement found = m_kernel->measureElements(elements);
                 result[QStringLiteral("count")] = static_cast<int>(elements.size());

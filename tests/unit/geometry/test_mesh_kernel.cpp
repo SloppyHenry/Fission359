@@ -210,3 +210,43 @@ TEST_CASE("the display mesh has flat normals pointing outwards", "[mesh]") {
         CHECK(p.x * n.x + p.y * n.y + p.z * n.z > 0.0F); // away from the centre
     }
 }
+
+TEST_CASE("the cut face of a mesh: exact area, holes stay holes", "[mesh][section]") {
+    const auto kernel = mesh::makeMeshKernel();
+    const MeshBody outer = kernel->fromTriangles(cube(20.0, {0, 0, 0}));
+    const MeshBody body =
+        kernel->boolean(BooleanOp::subtract, outer, kernel->fromTriangles(cube(6.0, {7, 7, 7})));
+    const auto areaOf = [](const SectionMesh& cut, const Point3d& n) { // seen against the normal
+        double area = 0.0;
+        for (std::size_t i = 0; i + 2 < cut.indices.size(); i += 3) {
+            const Point3d& a = cut.positions[cut.indices[i]];
+            const Point3d& b = cut.positions[cut.indices[i + 1]];
+            const Point3d& c = cut.positions[cut.indices[i + 2]];
+            const Point3d u{b.x - a.x, b.y - a.y, b.z - a.z};
+            const Point3d v{c.x - a.x, c.y - a.y, c.z - a.z};
+            area += 0.5 * ((u.y * v.z - u.z * v.y) * n.x + (u.z * v.x - u.x * v.z) * n.y +
+                           (u.x * v.y - u.y * v.x) * n.z);
+        }
+        return area;
+    };
+    for (const Point3d& n : {Point3d{1, 0, 0}, Point3d{0, 1, 0}, Point3d{0, 0, 1},
+                             Point3d{-1, 0, 0}, Point3d{0, -1, 0}, Point3d{0, 0, -1}}) {
+        const SectionMesh cut = kernel->section(body, {10, 10, 10}, n);
+        CHECK(cut.area == Approx(400.0 - 36.0));
+        CHECK(areaOf(cut, n) == Approx(400.0 - 36.0));
+        for (const Point3d& p : cut.positions) {
+            CHECK((p.x - 10) * n.x + (p.y - 10) * n.y + (p.z - 10) * n.z ==
+                  Approx(0.0).margin(1e-9));
+        }
+    }
+    // Slanted: the diagonal plane through the solid cube, 20 x 20 * sqrt(2); any length of normal.
+    const SectionMesh slanted = kernel->section(outer, {10, 10, 10}, {3, 3, 0});
+    CHECK(slanted.area == Approx(400.0 * std::sqrt(2.0)));
+    // Beside the body, and on its outer faces: no cut face.
+    CHECK(kernel->section(outer, {30, 0, 0}, {1, 0, 0}).empty());
+    CHECK(kernel->section(outer, {20, 0, 0}, {1, 0, 0}).empty());
+    CHECK(kernel->section(outer, {0, 0, 0}, {1, 0, 0}).empty());
+    CHECK_THROWS_AS(kernel->section(outer, {0, 0, 0}, {0, 0, 0}), GeometryError);
+    CHECK_THROWS_AS(kernel->section(outer, {std::nan(""), 0, 0}, {0, 0, 1}), GeometryError);
+    CHECK_THROWS_AS(kernel->section(MeshBody{}, {0, 0, 0}, {0, 0, 1}), GeometryError);
+}

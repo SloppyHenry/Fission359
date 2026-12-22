@@ -13,6 +13,7 @@ var paths = {
     round: "M5 20v-8a7 7 0 0 1 7-7h8 M5 5h3 M5 5v3",
     combine: "M14 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0z M20 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0z",
     pattern: "M5 5h3v3H5z M10.5 5h3v3h-3z M16 5h3v3h-3z M5 10.5h3v3H5z M10.5 10.5h3v3h-3z M16 10.5h3v3h-3z M5 16h3v3H5z M10.5 16h3v3h-3z M16 16h3v3h-3z",
+    dice: "M5 5h14v14H5z M9 9h.01 M15 9h.01 M12 12h.01 M9 15h.01 M15 15h.01",
     sparkle: "M12 3l1.8 5.4L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.6z M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",
     check: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M8 12l3 3 5-6",
     export: "M12 15V4 M8 8l4-4 4 4 M5 14v6h14v-6",

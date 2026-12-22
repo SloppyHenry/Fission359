@@ -1300,6 +1300,30 @@
         <translation>The turn starts from where you look now. It is made in the background and can be cancelled.</translation>
     </message>
     <message>
+        <source>Hole pattern</source>
+        <translation>Hole pattern</translation>
+    </message>
+    <message>
+        <source>Cuts a pattern of holes through the wall behind a flat face: cells, honeycomb, circles or diamonds. Good for lids, lamps and light parts.</source>
+        <translation>Cuts a pattern of holes through the wall behind a flat face: cells, honeycomb, circles or diamonds. Good for lids, lamps and light parts.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then the pattern, the size and the bars in the panel.</source>
+        <translation>Choose one flat face, then the pattern, the size and the bars in the panel.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Cuts grooves around the outside of a pin or a knob, straight or crossed, so that fingers do not slip (knurling).</source>
+        <translation>Cuts grooves around the outside of a pin or a knob, straight or crossed, so that fingers do not slip (knurling).</translation>
+    </message>
+    <message>
+        <source>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</source>
+        <translation>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</translation>
+    </message>
+    <message>
         <source>Surprise me</source>
         <translation>Surprise me</translation>
     </message>
@@ -1661,6 +1685,26 @@
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>An outline needs an exact flat face. This body is free-form.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. All bodies here are free-form: %1.</source>
+        <translation>STEP only takes exact shapes. All bodies here are free-form: %1.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. These free-form bodies will be missing: %1.</source>
+        <translation>STEP only takes exact shapes. These free-form bodies will be missing: %1.</translation>
+    </message>
+    <message>
+        <source>Export all as 3MF…</source>
+        <translation>Export all as 3MF…</translation>
+    </message>
 </context>
 <context>
     <name>FilamentWords</name>
@@ -1928,13 +1972,6 @@
     <message>
         <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
         <translation>Throws the dice for new values that can be printed. Undo brings yours back.</translation>
-    </message>
-</context>
-<context>
-    <name>GeneratorTiles</name>
-    <message>
-        <source>Generators</source>
-        <translation>Generators</translation>
     </message>
 </context>
 <context>
@@ -4252,10 +4289,6 @@
         <translation>Distort…</translation>
     </message>
     <message>
-        <source>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</source>
-        <translation>Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.</translation>
-    </message>
-    <message>
         <source>This body cannot be deformed: it may already be part of another body.</source>
         <translation>This body cannot be deformed: it may already be part of another body.</translation>
     </message>
@@ -4392,6 +4425,74 @@
         <translation>Deforming changed</translation>
     </message>
     <message>
+        <source>Hole pattern</source>
+        <translation>Hole pattern</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</source>
+        <translation>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face of a body that is not part of another body yet.</source>
+        <translation>A hole pattern needs a flat face of a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut. Type their number and depth in the panel, or push the arrow in.</source>
+        <translation>Grip grooves cut. Type their number and depth in the panel, or push the arrow in.</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut. Choose another pattern, the size and the bars in the panel.</source>
+        <translation>Hole pattern cut. Choose another pattern, the size and the bars in the panel.</translation>
+    </message>
+    <message>
+        <source>Cell size</source>
+        <translation>Cell size</translation>
+    </message>
+    <message>
+        <source>Bar</source>
+        <translation>Bar</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Border</translation>
+    </message>
+    <message>
+        <source>Random number</source>
+        <translation>Random number</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut</source>
+        <translation>Hole pattern cut</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut</source>
+        <translation>Grip grooves cut</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Modify</translation>
+    </message>
+    <message>
+        <source>Repeat</source>
+        <translation>Repeat</translation>
+    </message>
+    <message>
+        <source>Helpers</source>
+        <translation>Helpers</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.</translation>
+    </message>
+    <message>
+        <source>Works at once on the chosen body.</source>
+        <translation>Works at once on the chosen body.</translation>
+    </message>
+    <message>
         <source>Choose a star, a gear or another generator first.</source>
         <translation>Choose a star, a gear or another generator first.</translation>
     </message>
@@ -4438,6 +4539,14 @@
     <message>
         <source>Suggestion taken for %1</source>
         <translation>Suggestion taken for %1</translation>
+    </message>
+    <message>
+        <source>Generators</source>
+        <translation>Generators</translation>
+    </message>
+    <message>
+        <source>Puts something finished on the bed; you set the values in the panel.</source>
+        <translation>Puts something finished on the bed; you set the values in the panel.</translation>
     </message>
 </context>
 <context>
@@ -4508,6 +4617,10 @@
     <message>
         <source>Done</source>
         <translation>Done</translation>
+    </message>
+    <message>
+        <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
+        <translation>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</translation>
     </message>
 </context>
 <context>
@@ -5732,6 +5845,94 @@
         <translation>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</translation>
     </message>
     <message>
+        <source>Set the bars to %1 mm</source>
+        <translation>Set the bars to %1 mm</translation>
+    </message>
+    <message>
+        <source>Set the border to %1 mm</source>
+        <translation>Set the border to %1 mm</translation>
+    </message>
+    <message>
+        <source>Set the cell size to %1 mm</source>
+        <translation>Set the cell size to %1 mm</translation>
+    </message>
+    <message>
+        <source>The bars are too thin.</source>
+        <translation>The bars are too thin.</translation>
+    </message>
+    <message>
+        <source>The border is too thin.</source>
+        <translation>The border is too thin.</translation>
+    </message>
+    <message>
+        <source>The cells are too small.</source>
+        <translation>The cells are too small.</translation>
+    </message>
+    <message>
+        <source>Too many holes.</source>
+        <translation>Too many holes.</translation>
+    </message>
+    <message>
+        <source>No hole fits on this face.</source>
+        <translation>No hole fits on this face.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need a round outside.</source>
+        <translation>Grip grooves need a round outside.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs an exact face.</source>
+        <translation>A hole pattern needs an exact face.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need an exact round face.</source>
+        <translation>Grip grooves need an exact round face.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes are too thin for your printer. They need at least %1 mm.</source>
+        <translation>The bars between the holes are too thin for your printer. They need at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>The border around the holes is too thin for your printer. It needs at least %1 mm.</source>
+        <translation>The border around the holes is too thin for your printer. It needs at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>With these bars nothing is left open. The cells need at least %1 mm.</source>
+        <translation>With these bars nothing is left open. The cells need at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.</source>
+        <translation>That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.</translation>
+    </message>
+    <message>
+        <source>Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.</source>
+        <translation>Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 0 to 999999.</source>
+        <translation>Use a whole number from 0 to 999999.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face. Choose such a face again.</source>
+        <translation>A hole pattern needs a flat face. Choose such a face again.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 3 to 500.</source>
+        <translation>Use a whole number from 3 to 500.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob. Choose such a face again.</source>
+        <translation>Grip grooves need the whole outside of a pin or a knob. Choose such a face again.</translation>
+    </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>An outline needs an exact flat face. This body is free-form.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
+        <translation>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</translation>
+    </message>
+    <message>
         <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
         <translation>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</translation>
     </message>
@@ -5812,6 +6013,10 @@
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
+        <translation>A load needs an exact face. This body is free-form, so the suggestions go without one.</translation>
     </message>
 </context>
 <context>
@@ -6443,6 +6648,34 @@
     <message>
         <source>Twisted by %1°</source>
         <translation>Twisted by %1°</translation>
+    </message>
+    <message>
+        <source>Cells</source>
+        <translation>Cells</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Honeycomb</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Circles</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Diamonds</translation>
+    </message>
+    <message>
+        <source>Hole pattern “%1”, %2 mm, bars %3 mm</source>
+        <translation>Hole pattern “%1”, %2 mm, bars %3 mm</translation>
+    </message>
+    <message>
+        <source>Crossed grip grooves, %1 each way, %2 mm deep</source>
+        <translation>Crossed grip grooves, %1 each way, %2 mm deep</translation>
+    </message>
+    <message>
+        <source>%1 grip grooves, %2 mm deep</source>
+        <translation>%1 grip grooves, %2 mm deep</translation>
     </message>
     <message>
         <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
@@ -7174,6 +7407,38 @@
     <message>
         <source>For each mm</source>
         <translation>For each mm</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Hole pattern</translation>
+    </message>
+    <message>
+        <source>Arrange anew</source>
+        <translation>Arrange anew</translation>
+    </message>
+    <message>
+        <source>How deep</source>
+        <translation>How deep</translation>
+    </message>
+    <message>
+        <source>Through the wall</source>
+        <translation>Through the wall</translation>
+    </message>
+    <message>
+        <source>To a depth</source>
+        <translation>To a depth</translation>
+    </message>
+    <message>
+        <source>The grooves run from one end of the round face to the other. At most a third of the radius deep.</source>
+        <translation>The grooves run from one end of the round face to the other. At most a third of the radius deep.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes and the border never get thinner than your printer can print.</source>
+        <translation>The bars between the holes and the border never get thinner than your printer can print.</translation>
     </message>
     <message>
         <source>Suggestions</source>
@@ -8679,10 +8944,6 @@
         <translation>Decorate</translation>
     </message>
     <message>
-        <source>Emboss, engrave, twist, generators.</source>
-        <translation>Emboss, engrave, twist, generators.</translation>
-    </message>
-    <message>
         <source>Check</source>
         <translation>Check</translation>
     </message>
@@ -8746,6 +9007,10 @@
         <source>Spin</source>
         <translation>Spin</translation>
     </message>
+    <message>
+        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, or start with a star or a gear (generators).</source>
+        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves, or start with a star or a gear (generators).</translation>
+    </message>
 </context>
 <context>
     <name>fission::ui::DocumentModel</name>
@@ -8759,10 +9024,66 @@
     </message>
 </context>
 <context>
-    <name>DecorateFlyout</name>
+    <name>DecorCatalog</name>
     <message>
-        <source>Choose one body first.</source>
-        <translation>Choose one body first.</translation>
+        <source>Cells</source>
+        <translation>Cells</translation>
+    </message>
+    <message>
+        <source>Irregular cells like in a leaf or a sponge (Voronoi). The dice arranges them anew.</source>
+        <translation>Irregular cells like in a leaf or a sponge (Voronoi). The dice arranges them anew.</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Honeycomb</translation>
+    </message>
+    <message>
+        <source>Six-sided holes side by side: light and very stiff.</source>
+        <translation>Six-sided holes side by side: light and very stiff.</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Circles</translation>
+    </message>
+    <message>
+        <source>Round holes in staggered rows, like a sieve.</source>
+        <translation>Round holes in staggered rows, like a sieve.</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Diamonds</translation>
+    </message>
+    <message>
+        <source>Tall diamonds in staggered rows, like a lattice.</source>
+        <translation>Tall diamonds in staggered rows, like a lattice.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Straight grooves around a pin or a knob, so that fingers do not slip (knurling).</source>
+        <translation>Straight grooves around a pin or a knob, so that fingers do not slip (knurling).</translation>
+    </message>
+    <message>
+        <source>Crossed grooves</source>
+        <translation>Crossed grooves</translation>
+    </message>
+    <message>
+        <source>Two sets of grooves that cross and leave small diamonds: the best grip.</source>
+        <translation>Two sets of grooves that cross and leave small diamonds: the best grip.</translation>
+    </message>
+    <message>
+        <source>Patterns and grooves</source>
+        <translation>Patterns and grooves</translation>
+    </message>
+    <message>
+        <source>Click a tile, then the face – or the other way round.</source>
+        <translation>Click a tile, then the face – or the other way round.</translation>
+    </message>
+    <message>
+        <source>Now click the face in the view.</source>
+        <translation>Now click the face in the view.</translation>
     </message>
 </context>
 </TS>

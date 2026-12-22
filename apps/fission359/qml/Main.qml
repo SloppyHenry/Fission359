@@ -186,35 +186,42 @@ Window {
             { id: "dropToBed", text: qsTr("Drop to bed"), shortcut: "D", enabled: Selection.count > 0 },
             { id: "seatOnFace", text: qsTr("Lay on face"), enabled: Selection.count > 0 },
             { separator: true },
-            { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
-            { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
-            { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
-            { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
-            { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 },
-            { separator: true },
-            { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
-            { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
-            { id: "roundVertical", text: qsTr("Round vertical edges"), enabled: root.contextKind === "body" && root.chosenBodyHasVerticalEdges },
-            { id: "pushFace", text: qsTr("Pull face"), enabled: Selection.singleFaceChosen },
-            { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
-            { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
-            { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
-            { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
-            { id: "fitTest", text: qsTr("Test the fit…"), enabled: true },
-            { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
-            { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
-            { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
-            { id: "helperPoint", text: qsTr("Helper point"), enabled: true },
-            { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
-            { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
-            { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 },
-            { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
-            { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
-            { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
-            { separator: true },
-            { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
-            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
-            { id: "deform", text: qsTr("Deform"), enabled: root.chosenBodies.length === 1, submenu: [
+            { id: "combine", text: qsTr("Combine"), submenu: [
+                { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
+                { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
+                { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
+                { separator: true },
+                { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
+                { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 }
+            ] },
+            { id: "modify", text: qsTr("Modify"), submenu: [
+                { id: "pushFace", text: qsTr("Pull face"), enabled: Selection.singleFaceChosen },
+                { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
+                { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+                { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
+                { separator: true },
+                { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
+                { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
+                { id: "roundVertical", text: qsTr("Round vertical edges"), enabled: root.contextKind === "body" && root.chosenBodyHasVerticalEdges },
+                { separator: true },
+                { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
+                { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+                { separator: true },
+                { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
+                { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
+                { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
+                { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
+                { separator: true },
+                { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
+                { id: "fitTest", text: qsTr("Test the fit…"), enabled: true }
+            ] },
+            { id: "repeat", text: qsTr("Repeat"), submenu: [
+                { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
+                { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
+                { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
+                { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 }
+            ] },
+            { id: "deform", text: qsTr("Deform"), submenu: [
                 { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
@@ -223,6 +230,12 @@ Window {
                 { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
+            ] },
+            { id: "helpers", text: qsTr("Helpers"), submenu: [
+                { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
+                { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
+                { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
+                { id: "helperPoint", text: qsTr("Helper point"), enabled: true }
             ] }
         ].map(entry => root.withFreeFormReason(entry)) },
         { title: qsTr("Window"), items: [
@@ -264,7 +277,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
-            : root.flyout === "decorate" ? qsTr("Decorate: choose one body, then twist, bend or taper it, or give it waves, bumps or flat facets.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern or grooves click the tile, then the face.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -453,7 +466,11 @@ Window {
     }
 
     // A menu entry, greyed with the reason when its tool cannot work on the chosen body.
+    // A submenu always opens; its own entries are the ones that are greyed.
     function withFreeFormReason(entry) {
+        if (entry.submenu !== undefined) {
+            return Object.assign({}, entry, { submenu: entry.submenu.map(sub => withFreeFormReason(sub)) })
+        }
         const reason = entry.id !== undefined ? freeFormReason(entry.id) : ""
         return reason === "" ? entry : Object.assign({}, entry, { enabled: false, reason: reason })
     }
@@ -847,6 +864,8 @@ Window {
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
+        case "perforate": decorate("voronoi"); break
+        case "knurl": decorate("knurlStraight"); break
         case "shell": shellChosen(); break
         case "draft": draftChosen(); break
         case "merge":
@@ -1362,6 +1381,81 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Thread cut with 0.2 mm play for printing. Choose another size or play in the panel."))
+    }
+
+    // What the gallery "Decorate" cuts into the next face that is clicked (AP-4.7), "" for nothing.
+    property string decorWaiting: ""
+
+    DecorCatalog {
+        id: decorCatalog
+    }
+
+    // The groups of the gallery "Decorate", worked out while it is open. A new group of tools is
+    // one more entry here (and a way to run it at `onDecorateRequested`).
+    readonly property var decorateGroups: flyout !== "decorate" ? [] : [
+        { id: "deform", heading: qsTr("Deform"), note: qsTr("Works at once on the chosen body."),
+          tiles: commandCatalog.menuCommands
+              // Distort asks first (it makes round things oval): it is in the menu only.
+              .filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
+                           icon: c.icon, reason: root.commandReason(c) })) },
+        decorCatalog.galleryGroup(step => root.freeFormReason(step)),
+        { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
+          tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
+                                                              name: c.name, tip: c.tip, icon: c.icon })) }
+    ]
+
+    onFlyoutChanged: {
+        if (flyout !== "decorate") {
+            decorWaiting = ""
+        }
+    }
+
+    Connections {
+        target: Selection
+        enabled: root.decorWaiting !== ""
+
+        // Later, when the click is done: the step changes the selection itself.
+        function onChanged() {
+            Qt.callLater(root.decorateWaiting)
+        }
+    }
+
+    function decorateWaiting() {
+        if (decorWaiting !== "" && Selection.singleFaceChosen) {
+            decorate(decorWaiting)
+        }
+    }
+
+    // Cuts a hole pattern or grip grooves into the chosen face, or waits for a face.
+    function decorate(id) {
+        const grooves = id === "knurlStraight" || id === "knurlDiamond"
+        const freeForm = freeFormReason(grooves ? "knurl" : "perforate")
+        if (freeForm !== "") {
+            showHint(freeForm)
+            return
+        }
+        if (!Selection.singleFaceChosen) {
+            decorWaiting = decorWaiting === id ? "" : id
+            if (decorWaiting !== "" && Selection.filter !== "all" && Selection.filter !== "face") {
+                Selection.filter = "all"
+            }
+            return
+        }
+        const item = Selection.items[0]
+        const made = grooves
+            ? DocumentModel.knurlFace(item.body, item.number, id === "knurlDiamond" ? "diamond" : "straight")
+            : DocumentModel.perforateFace(item.body, item.number, id)
+        if (made === "") {
+            showHint(grooves
+                ? qsTr("Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.")
+                : qsTr("A hole pattern needs a flat face of a body that is not part of another body yet."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
+                         : qsTr("Hole pattern cut. Choose another pattern, the size and the bars in the panel."))
     }
 
     function roundVerticalChosen() {
@@ -2308,6 +2402,10 @@ Window {
         z: 19
         anyChosen: root.chosenBodies.length > 0
         faceChosen: Selection.singleFaceChosen
+        faceFreeForm: Selection.singleFaceChosen && DocumentModel.isFreeForm(Selection.items[0].body)
+        bodyCount: root.exportOpen && DocumentModel.bodies ? Exporter.exportableCount(exportCard.onlyChosen && exportCard.anyChosen ? root.chosenBodies : []) : 0
+        freeFormNames: root.exportOpen && DocumentModel.bodies
+            ? Exporter.freeFormIds(exportCard.onlyChosen && exportCard.anyChosen ? root.chosenBodies : []).map(id => root.bodyName(DocumentModel.bodyIndexOf(id))) : []
         onCloseRequested: root.exportOpen = false
         chosenIds: root.chosenBodies
         onSlicerRequested: (quality, onlyChosen, chordMm, angleDegrees) => {
@@ -2519,6 +2617,8 @@ Window {
             onStepProblemActionRequested: (index, id) => {
                 if (id === "useMaximum") {
                     DocumentModel.useMaximum(index)
+                } else if (id === "useMinimum") {
+                    DocumentModel.useMinimum(index)
                 } else if (id === "halveValue") {
                     DocumentModel.halveValue(index)
                 } else if (id === "makeFlush") {
@@ -2876,10 +2976,11 @@ Window {
                 onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
-                decorateCommands: commandCatalog.menuCommands.filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
-                onDecorateRequested: id => root.run(id)
-                generatorCommands: commandCatalog.generatorCommands
-                onGeneratorRequested: type => root.addGenerator(type)
+                decorateGroups: root.decorateGroups
+                decorateWaiting: root.decorWaiting
+                onDecorateRequested: (group, id) => group === "face" ? root.decorate(id)
+                                               : group === "generator" ? root.addGenerator(id) : root.run(id)
+                onReasonRequested: reason => root.showHint(reason)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
                 sketchTools: sketchToolCatalog
@@ -3117,6 +3218,7 @@ Window {
             generator: root.generatorInfo
             onVariantChosen: index => DocumentModel.applyGeneratorVariant(DocumentModel.currentStep, index)
             onSurpriseRequested: root.run("surprise")
+            onSeedRolled: DocumentModel.rollSeed(DocumentModel.currentStep)
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
             deformAxes: { DocumentModel.stepTexts; return DocumentModel.deformAxes(DocumentModel.currentStep) }
             deformAxis: { DocumentModel.stepTexts; return DocumentModel.deformAxis(DocumentModel.currentStep) }
@@ -3195,6 +3297,8 @@ Window {
         if (type === "tiltFace") { return qsTr("Tilting a face") }
         if (type === "hole") { return qsTr("Drilling a hole") }
         if (type === "thread") { return qsTr("Cutting a thread") }
+        if (type === "perforate") { return qsTr("Hole pattern") }
+        if (type === "knurl") { return qsTr("Grip grooves") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
@@ -3261,6 +3365,10 @@ Window {
         case "innerRadius": return qsTr("Inner radius")
         case "wall": return qsTr("Wall")
         case "clearance": return qsTr("Play")
+        case "cellSize": return qsTr("Cell size")
+        case "web": return qsTr("Bar")
+        case "margin": return qsTr("Border")
+        case "seed": return qsTr("Random number")
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
         case "outerDiameter": return qsTr("Outer diameter")
@@ -3375,6 +3483,8 @@ Window {
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")
+        case "perforateFace": return qsTr("Hole pattern cut")
+        case "knurlFace": return qsTr("Grip grooves cut")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
@@ -3482,6 +3592,8 @@ Window {
         case "text": return "text"
         case "starGenerator": return "star"
         case "gear": return "gear"
+        case "perforate":
+        case "knurl":
         case "heightmap": return "sparkle"
         case "deform": return "twist"
         default: return "cube"

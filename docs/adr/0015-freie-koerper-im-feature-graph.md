@@ -74,3 +74,9 @@ präzise Körper (`geo::Solid`, B-Rep, ADR-0008).
   Speicher. Eingebettete Dateien zählen mit ihrem Inhalt, nicht nur mit dem Namen: Nach einem Rückgängig kann derselbe Name eine andere
   Datei sein.
 - 3MF liest lib3mf (schon Abhängigkeit des Exports); das Inhaltsverzeichnis des ZIP wird vorher auf Größe geprüft.
+
+## Umsetzung Teil d (2026-12-22)
+- STEP nimmt freie Körper **nicht** auf. Als Netz aus vielen kleinen Flächen wäre die Datei riesig und sähe in anderen Programmen wie ein
+  exakter Körper aus, ohne es zu sein. Die Export-Karte sagt vorher, welche Körper fehlen, und bietet 3MF an.
+- Die Schnittfläche rechnet der Netz-Kern (`MeshKernel::section`): Körper so drehen, dass die Ebene liegt, dann schneiden und füllen.
+- Auf freien Körpern wird nichts Einzelnes gemessen. Das Anzeigenetz hat eine Fläche für alles; eine Zahl dazu wäre falsch (Regel 6).

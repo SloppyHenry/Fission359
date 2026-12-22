@@ -60,10 +60,14 @@ Column {
                 height: 62
                 hoverEnabled: true
                 Accessible.name: qsTr("Suggestion %1").arg(index + 1)
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
-                ToolTip.text: qsTr("Takes over these values. Undo brings yours back.")
                 onClicked: root.variantChosen(index)
+
+                TooltipCard {
+                    visible: tile.hovered && !tile.pressed
+                    y: tile.height + 6
+                    title: tile.Accessible.name
+                    sentence: qsTr("Takes over these values. Undo brings yours back.")
+                }
 
                 background: Rectangle {
                     radius: Theme.radius
@@ -101,13 +105,19 @@ Column {
     }
 
     Btn {
+        id: surprise
+
         objectName: "generatorSurprise"
         iconName: "dice"
         text: qsTr("Surprise me")
-        ToolTip.visible: hovered
-        ToolTip.delay: 700
-        ToolTip.text: qsTr("Throws the dice for new values that can be printed. Undo brings yours back.")
         onClicked: root.surpriseRequested()
+
+        TooltipCard {
+            visible: surprise.hovered && !surprise.pressed
+            y: surprise.height + 6
+            title: surprise.text
+            sentence: qsTr("Throws the dice for new values that can be printed. Undo brings yours back.")
+        }
     }
 
     Repeater {

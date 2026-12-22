@@ -49,7 +49,7 @@ Rectangle {
     property var problemActions: []
     signal editRequested
     signal hideRequested
-    /// A button of the problem that has no signal of its own: "useMaximum", "halveValue", "makeFlush", "copyDetails".
+    /// A button of the problem that has no signal of its own: "useMaximum", "useMinimum", "halveValue", "makeFlush", "copyDetails".
     signal problemActionRequested(string id)
     signal pickAgainRequested
 

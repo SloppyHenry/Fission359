@@ -25,6 +25,8 @@ set(_core_tests
   geometry/test_mesh_kernel.cpp
   geometry/test_deform.cpp
   geometry/test_low_poly.cpp
+  geometry/test_field.cpp
+  geometry/test_export_accuracy.cpp
   geometry/test_mesh_file.cpp
   geometry/test_mesh_healing.cpp
   naming/test_refs.cpp
@@ -50,6 +52,7 @@ set(_core_tests
   features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
   features/test_thread_step.cpp
+  features/test_face_decor.cpp
   features/test_shell_draft.cpp
   features/test_text_feature.cpp
   features/test_import.cpp
@@ -104,6 +107,8 @@ set(_core_tests
   geometry/test_sweep.cpp
   geometry/test_loft.cpp
   geometry/test_pattern.cpp
+  geometry/test_pattern2d.cpp
+  geometry/test_openings.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp
   geometry/test_sketch_solver.cpp
@@ -138,6 +143,7 @@ set(_app_tests
   ui/test_export_controller.cpp
   ui/test_import_controller.cpp
   ui/test_import_meshes.cpp
+  ui/test_free_output.cpp
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
   ui/test_share_controller.cpp
@@ -168,6 +174,7 @@ set(_app_tests
   ui/test_push_face_ui.cpp
   ui/test_pattern_ui.cpp
   ui/test_kaleidoscope_ui.cpp
+  ui/test_face_decor_ui.cpp
   ui/test_deform_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp

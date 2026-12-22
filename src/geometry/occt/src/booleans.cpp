@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -22,6 +23,9 @@
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepTools_History.hxx>
+#include <BRep_Builder.hxx>
+#include <Message_ProgressIndicator.hxx>
+#include <Message_ProgressRange.hxx>
 #include <NCollection_List.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
@@ -166,10 +170,22 @@ ElementHistory historyOf(const std::vector<const NamedSolid*>& inputs,
     return history;
 }
 
-} // namespace
+// Lets a long operation be given up: the kernel asks it between its parts of work.
+class StopWatch final : public Message_ProgressIndicator {
+public:
+    explicit StopWatch(const std::function<bool()>& stop) : stop_(stop) {}
+    bool UserBreak() override { return stop_ && stop_(); }
 
-NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
-                        const std::vector<NamedSolid>& tools, double fuzzy) {
+protected:
+    void Show(const Message_ProgressScope&, const bool) override {}
+
+private:
+    const std::function<bool()>& stop_;
+};
+
+// `join`: faces that lie in one surface become one.
+NamedSolid combined(BooleanOp op, const NamedSolid& target, const std::vector<NamedSolid>& tools,
+                    double fuzzy, bool join, const std::function<bool()>& stop) {
     if (tools.empty() || !std::isfinite(fuzzy) || fuzzy < 0.0) {
         throw GeometryError(GeometryErrorCode::invalidInput, "boolean: no tool given");
     }
@@ -206,7 +222,11 @@ NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
             algo->SetFuzzyValue(fuzzy);
         }
         algo->SetNonDestructive(true);
-        algo->Build();
+        const occ::handle<StopWatch> watch = new StopWatch(stop);
+        algo->Build(watch->Start());
+        if (stop && stop()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure, "boolean: asked to stop");
+        }
         if (!algo->IsDone() || algo->HasErrors() || algo->Shape().IsNull()) {
             throw GeometryError(GeometryErrorCode::kernelFailure, "boolean: the kernel failed");
         }
@@ -217,8 +237,10 @@ NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
         // Join faces that lie in one surface (a hole's rim next to a flat top stays two).
         ShapeUpgrade_UnifySameDomain unify(algo->Shape(), /*UnifyEdges=*/true, /*UnifyFaces=*/true,
                                            /*ConcatBSplines=*/false);
-        unify.Build();
-        const TopoDS_Shape result = onlySolids(unify.Shape());
+        if (join) {
+            unify.Build();
+        }
+        const TopoDS_Shape result = onlySolids(join ? unify.Shape() : algo->Shape());
 
         // Names: input face -> face after the operation -> face after joining.
         ShapeMap beforeUnify;
@@ -251,7 +273,8 @@ NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
         Lineage afterJoin;
         afterJoin.byFace.resize(static_cast<std::size_t>(finalFaces.Extent()));
         {
-            UnifyHistory joined{unify.History()};
+            const occ::handle<BRepTools_History> nothing = new BRepTools_History();
+            UnifyHistory joined{join ? unify.History() : nothing};
             // The rank of a joined face is the rank of the face that names it, so the target
             // keeps its names when it is merged with a tool.
             for (int i = 1; i <= beforeUnify.Extent(); ++i) {
@@ -293,13 +316,45 @@ NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
             if (uses[role] > 1) {
                 name += "#" + std::to_string(++counter[role]);
             }
-            named.faces.push_back({faceNumber(result, finalFaces(static_cast<int>(i) + 1)), name});
+            // `finalFaces` counts as `faceNumber` does
+            named.faces.push_back({static_cast<std::uint32_t>(i + 1), name});
         }
         named.history = historyOf(inputs, named.faces);
         return named;
     } catch (const Standard_Failure&) {
         throw GeometryError(GeometryErrorCode::kernelFailure, "boolean: the kernel failed");
     }
+}
+
+// Bodies that do not touch each other as one: the kernel then does not look for places where they
+// cross, which would take most of the time.
+NamedSolid asOne(const std::vector<NamedSolid>& bodies) {
+    NamedSolid one;
+    TopoDS_Compound compound;
+    BRep_Builder builder;
+    builder.MakeCompound(compound);
+    std::uint32_t before = 0;
+    for (const NamedSolid& body : bodies) {
+        builder.Add(compound, shapeOf(body.solid));
+        for (const NamedFace& face : body.faces) {
+            one.faces.push_back({before + face.faceId, face.role});
+        }
+        before += static_cast<std::uint32_t>(body.faces.size());
+    }
+    one.solid = wrap(compound);
+    return one;
+}
+
+} // namespace
+
+NamedSolid booleanNamed(BooleanOp op, const NamedSolid& target,
+                        const std::vector<NamedSolid>& tools, double fuzzy) {
+    return combined(op, target, tools, fuzzy, true, {});
+}
+
+NamedSolid subtractMany(const NamedSolid& target, const std::vector<NamedSolid>& tools,
+                        const std::function<bool()>& stop) {
+    return combined(BooleanOp::subtract, target, {asOne(tools)}, 0.0, false, stop);
 }
 
 } // namespace fission::geo::occt

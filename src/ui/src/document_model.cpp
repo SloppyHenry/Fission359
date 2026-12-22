@@ -20,9 +20,11 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <set>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "fission/core/body_looks.h"
@@ -45,6 +47,7 @@
 #include "fission/features/sweep_paths.h"
 #include "fission/geo/error.h"
 #include "fission/geo/mesh_file.h"
+#include "fission/geo/pattern2d.h"
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
 #include "fission/interaction/sketch_edit.h"
@@ -640,6 +643,28 @@ void DocumentModel::addDemoBox() {
     requestRecompute();
 }
 
+geo::TriangleMesh
+DocumentModel::ExportBody::triangles(const geo::GeometryKernel& kernel,
+                                     const geo::TessellationParams& params) const {
+    if (!isFree()) {
+        return kernel.tessellate(solid, params);
+    }
+    if (meshKernel == nullptr) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+    }
+    return meshKernel->tessellate(mesh);
+}
+
+geo::Bounds DocumentModel::ExportBody::bounds(const geo::GeometryKernel& kernel) const {
+    if (!isFree()) {
+        return kernel.exactBounds(solid);
+    }
+    if (meshKernel == nullptr) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+    }
+    return meshKernel->bounds(mesh);
+}
+
 std::vector<DocumentModel::ExportBody>
 DocumentModel::exportBodies(const QStringList& onlyIds) const {
     std::vector<ExportBody> found;
@@ -664,8 +689,13 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result == m_result->bodies.end()) {
             continue; // no geometry (its step failed from the start)
         }
-        found.push_back({body.id, body.color, result->second.solid, result->second.stale,
-                         faceColorsByNumber(body)});
+        ExportBody item{body.id, body.color, result->second.solid, result->second.stale,
+                        faceColorsByNumber(body)};
+        if (result->second.isFree()) {
+            item.mesh = result->second.mesh;
+            item.meshKernel = m_meshKernel;
+        }
+        found.push_back(std::move(item));
     }
     return found;
 }
@@ -1251,7 +1281,7 @@ void DocumentModel::rebuildLists() {
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
-             type == "deform") &&
+             type == "perforate" || type == "knurl" || type == "deform") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             // A kaleidoscope has a result for each of its bodies; the others go on from the first.
@@ -1419,6 +1449,21 @@ static QString helperGroup(const core::Feature& step, const std::string& name) {
     return shown ? QStringLiteral("size") : QStringLiteral("hidden");
 }
 
+namespace {
+
+// Values of a pattern of openings that have no effect now: the depth when it goes through the
+// wall, the random number when nothing is random; the thinnest bar is the printer's business.
+bool openingsHide(const core::Feature& feature, const std::string& name) {
+    const auto is = [&feature](const char* field, const char* word) {
+        const auto found = feature.texts.find(field);
+        return found != feature.texts.end() && found->second == word;
+    };
+    return name == "minWeb" || (name == "depth" && !is("cutThrough", "depth")) ||
+           (name == "seed" && !is("pattern", "voronoi"));
+}
+
+} // namespace
+
 // Which numbers of a deform step are shown: those of its kind (AP-4.3).
 static QString deformGroup(const core::Feature& step, const std::string& name) {
     const auto word = [&step](const char* key, const char* fallback) {
@@ -1486,6 +1531,8 @@ QVariantList DocumentModel::buildStepValues() const {
             : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
             : (feature.type == "split" && !connectorShown(feature) &&
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
+                ? QStringLiteral("hidden")
+            : feature.type == "perforate" && openingsHide(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
             : feature.type == "mirror"  ? mirrorGroup(feature, state, spec.name)
@@ -1571,6 +1618,8 @@ QVariantList DocumentModel::buildStepTexts() const {
                     spec.name == "connector" || feature.type == "heightmap" ||
                     feature.type == "deform" ||
                     (feature.type == "pattern" && spec.name == "skip") ||
+                    (feature.type == "perforate" && spec.name == "pattern") ||
+                    spec.name == "knurlStyle" || spec.name == "cutThrough" ||
                     (feature.type == "kaleidoscope" && spec.name == "mirrored") ||
                     spec.name == "sketch" || spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -1667,7 +1716,8 @@ QVariantList DocumentModel::buildStepHandles() const {
     };
     for (const core::HandleSpec& spec : type->placedHandles(params)) {
         const auto value = state->params.find(spec.parameter);
-        if (value == state->params.end() || (noDistance && spec.parameter == "distance")) {
+        if (value == state->params.end() || (noDistance && spec.parameter == "distance") ||
+            (feature.type == "perforate" && openingsHide(feature, spec.parameter))) {
             continue;
         }
         QVariantMap entry;
@@ -2504,6 +2554,27 @@ bool DocumentModel::useMaximum(int stepIndex) {
     const double value = std::floor(largest->second * 100.0) / 100.0;
     return setStepValue(stepIndex, toQString(state->issue->subject),
                         QString::number(value, 'f', 2));
+}
+
+bool DocumentModel::useMinimum(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::FeatureState* state =
+        m_result->state(features[static_cast<std::size_t>(stepIndex)].id);
+    if (state == nullptr || !state->issue || state->issue->subject.empty()) {
+        return false;
+    }
+    const auto least = state->issue->numbers.find("minValue");
+    if (least == state->issue->numbers.end() || !(least->second > 0.0)) {
+        return false;
+    }
+    // Too many openings: larger ones are the way out.
+    const std::string name =
+        state->issue->subject == "tooManyOpenings" ? "cellSize" : state->issue->subject;
+    const double value = std::ceil(least->second * 100.0 - 1e-6) / 100.0; // so that it surely works
+    return setStepValue(stepIndex, toQString(name), QString::number(value, 'f', 2));
 }
 
 bool DocumentModel::halveValue(int stepIndex) {
@@ -3535,6 +3606,15 @@ std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) cons
     const core::Feature* feature =
         body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
     return feature != nullptr ? boundsOfFeature(*feature) : std::nullopt;
+}
+
+bool DocumentModel::isFreeForm(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result) {
+        return false;
+    }
+    const auto found = m_result->bodies.find(body->id);
+    return found != m_result->bodies.end() && found->second.isFree();
 }
 
 std::optional<geo::MeshReport> DocumentModel::freeBodyReport(const QString& bodyId) const {
@@ -5368,6 +5448,20 @@ std::string digits(double number) {
 bool alongAnAxis(const geo::Point3d& way) {
     const double parts[3] = {std::abs(way.x), std::abs(way.y), std::abs(way.z)};
     return std::count_if(parts, parts + 3, [](double part) { return part > 1.0 - 1e-9; }) == 1;
+}
+
+// The hidden place of the grips of a step: a point, and ways named by a letter.
+void putAnchor(std::map<std::string, double>& values, const geo::Point3d& at,
+               const std::vector<std::pair<char, geo::Point3d>>& ways) {
+    values["anchorX"] = at.x;
+    values["anchorY"] = at.y;
+    values["anchorZ"] = at.z;
+    for (const auto& [letter, way] : ways) {
+        const std::string prefix = std::string("anchor") + letter;
+        values[prefix + "x"] = way.x;
+        values[prefix + "y"] = way.y;
+        values[prefix + "z"] = way.z;
+    }
 }
 
 } // namespace
@@ -8181,6 +8275,148 @@ QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
                        {{"threadSize", size}});
 }
 
+QString DocumentModel::perforateFace(const QString& bodyId, int faceNumber,
+                                     const QString& pattern) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    const double least = currentPrinter().minWall;
+    std::map<std::string, double> values{
+        {"minWeb", least}, {"web", std::max(1.6, 2.0 * least)}, {"margin", std::max(3.0, least)}};
+    values["cellSize"] = std::max(8.0, 2.0 * geo::smallestCellSize(values["web"]));
+    if (pattern == QLatin1String("voronoi")) {
+        values["seed"] = QRandomGenerator::global()->bounded(1, 1000);
+    }
+    try {
+        const geo::FlatFace face =
+            m_kernel->flatFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        putAnchor(values, plane.origin(), {{'D', face.normal}, {'U', plane.uAxis()}});
+    } catch (const geo::GeometryError&) {
+        return {}; // not a flat face
+    }
+    return addFaceStep(bodyId, "perforate", {static_cast<std::uint32_t>(faceNumber)}, "face",
+                       values, "perforateFace", false, {{"pattern", pattern.toStdString()}});
+}
+
+QString DocumentModel::knurlFace(const QString& bodyId, int faceNumber, const QString& style) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    std::map<std::string, double> values;
+    try {
+        const geo::RoundFace face =
+            m_kernel->roundFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        if (!face.outside || !face.full) {
+            return {};
+        }
+        // A groove about every 2 mm, 0.6 mm deep, less on a thin pin.
+        const double around = 2.0 * std::numbers::pi * face.radius;
+        const double count = std::clamp(std::round(around / 2.0), 8.0, 500.0);
+        values["count"] = count;
+        values["depth"] =
+            std::floor(std::min({0.6, 0.3 * face.radius, 0.4 * around / count}) * 100.0) / 100.0;
+        // The grip stands half way up, at the front where it can.
+        const geo::Point3d axis = face.axis;
+        geo::Point3d out{axis.y * axis.x, axis.y * axis.y - 1.0, axis.y * axis.z};
+        if (const double length = std::hypot(out.x, out.y, out.z); length > 0.1) {
+            out = {out.x / length, out.y / length, out.z / length};
+        } else {
+            out = {1.0, 0.0, 0.0}; // the axis runs from front to back
+            const double lean = axis.x;
+            out = {1.0 - lean * axis.x, -lean * axis.y, -lean * axis.z};
+            const double size = std::hypot(out.x, out.y, out.z);
+            out = {out.x / size, out.y / size, out.z / size};
+        }
+        const double half = 0.5 * face.length;
+        putAnchor(values,
+                  {face.base.x + half * axis.x + face.radius * out.x,
+                   face.base.y + half * axis.y + face.radius * out.y,
+                   face.base.z + half * axis.z + face.radius * out.z},
+                  {{'D', out}});
+    } catch (const geo::GeometryError&) {
+        return {}; // not a round face
+    }
+    return addFaceStep(bodyId, "knurl", {static_cast<std::uint32_t>(faceNumber)}, "face", values,
+                       "knurlFace", false, {{"knurlStyle", style.toStdString()}});
+}
+
+bool DocumentModel::rollSeed(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const auto& params = features[static_cast<std::size_t>(stepIndex)].params;
+    const auto seed = params.find("seed");
+    if (seed == params.end()) {
+        return false;
+    }
+    QString next;
+    do {
+        next = QString::number(QRandomGenerator::global()->bounded(1, 1000));
+    } while (next.toStdString() == seed->second.expression);
+    return setStepValue(stepIndex, QStringLiteral("seed"), next);
+}
+
+QString DocumentModel::openingsPreview(const QString& pattern, int seed, double width,
+                                       double height) {
+    geo::OpeningSpec spec;
+    spec.pattern = pattern == QLatin1String("honeycomb")  ? geo::OpeningPattern::honeycomb
+                   : pattern == QLatin1String("circles")  ? geo::OpeningPattern::circles
+                   : pattern == QLatin1String("diamonds") ? geo::OpeningPattern::diamonds
+                                                          : geo::OpeningPattern::voronoi;
+    spec.cellSize = 0.36 * height;
+    spec.web = 0.07 * height;
+    spec.margin = 0.04 * height;
+    spec.seed = static_cast<std::uint32_t>(std::max(0, seed));
+    if (!(width > 1.0) || !(height > 1.0) || width > 1000.0 || height > 1000.0) {
+        return {};
+    }
+    QString path;
+    const auto put = [&path](char letter, double x, double y) {
+        path += QLatin1Char(letter) + QString::number(x, 'f', 2) + QLatin1Char(' ') +
+                QString::number(y, 'f', 2);
+    };
+    for (const geo::PatternCell& cell :
+         geo::patternOpenings({{{0, 0}, {width, 0}, {width, height}, {0, height}}}, spec)) {
+        const std::size_t count = cell.core.size();
+        char letter = 'M';
+        for (std::size_t i = 0; i < count; ++i) { // an arc about every corner
+            const geo::Point2d& at = cell.core[i];
+            const geo::Point2d& before = cell.core[(i + count - 1) % count];
+            const geo::Point2d& after = cell.core[(i + 1) % count];
+            double from = std::atan2(at.y - before.y, at.x - before.x) - std::numbers::pi / 2.0;
+            double to = std::atan2(after.y - at.y, after.x - at.x) - std::numbers::pi / 2.0;
+            if (count == 1) {
+                from = 0.0;
+                to = 2.0 * std::numbers::pi;
+            } else if (to < from) {
+                to += 2.0 * std::numbers::pi;
+            }
+            const int steps = count == 1 ? 24 : 4;
+            for (int k = 0; k <= steps; ++k) {
+                const double angle = from + (to - from) * k / steps;
+                put(letter, at.x + cell.radius * std::cos(angle),
+                    at.y + cell.radius * std::sin(angle));
+                letter = 'L';
+            }
+        }
+        path += QLatin1Char('Z');
+    }
+    return path;
+}
+
 double DocumentModel::printerClearance() const {
     const double play = currentPrinter().clearance;
     return play > 0.0 && play <= 0.5 ? play : features::kFitClearance;
@@ -8965,7 +9201,8 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
                               type == "fillet" || type == "chamfer" || type == "pushFace" ||
                               type == "stretch" || type == "removeFaces" || type == "offsetFaces" ||
                               type == "tiltFace" || type == "hole" || type == "thread" ||
-                              type == "fit" || type == "shell" || type == "draft";
+                              type == "fit" || type == "shell" || type == "draft" ||
+                              type == "perforate" || type == "knurl";
         anchor[QStringLiteral("arrow")] = combined && !m_history.document().consumerOf(body->id);
     } catch (const geo::GeometryError&) {
         anchor[QStringLiteral("valid")] = false;

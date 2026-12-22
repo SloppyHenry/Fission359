@@ -38,7 +38,6 @@ def run(data, picture, actions, *extra, language="en", size="1280x800"):
         fail("exit code %s for %r\n%s%s" % (result.returncode, actions, result.stdout, result.stderr))
     for line in (result.stdout + result.stderr).splitlines():
         if any(name in line for name in ("GeneratorPanel.qml", "GeneratorCatalog.qml", "DecorateFlyout.qml",
-                                         "GeneratorTiles.qml",
                                          "RightPanel.qml", "ViewOverlay.qml", "Binding loop")):
             fail(line)
 

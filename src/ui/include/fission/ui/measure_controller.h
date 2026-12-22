@@ -29,7 +29,8 @@ class MeasureController : public QObject {
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     /// What was found, empty when nothing can be measured: { count, first, second (face | edge |
     /// corner), x, y, z (a corner), length, area, radius, diameter, distance, angle (only what
-    /// applies), labelX, labelY (where the number sits, view pixels) }.
+    /// applies), labelX, labelY (where the number sits, view pixels) }. Only { freeForm:
+    /// true } when a chosen element is on a free-form body, which has nothing exact to measure.
     Q_PROPERTY(QVariantMap result READ result NOTIFY resultChanged)
     /// The colour of the measure line, from the theme.
     Q_PROPERTY(QColor lineColour READ lineColour WRITE setLineColour NOTIFY lineColourChanged)

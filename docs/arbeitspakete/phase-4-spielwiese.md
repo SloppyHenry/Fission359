@@ -7,7 +7,7 @@
 ---
 
 ### AP-4.1 Freie Körper als vollwertige Körper
-**Status:** teilweise (a, b1–b3, c1–c3 gebaut; offen: d) · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
+**Status:** gebaut (a bis d), noch nicht zusammengeführt; offen: Nachweis mit echten STL-Dateien · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
 **Bauanleitung:** [anleitungen/AP-4.1.md](anleitungen/AP-4.1.md)
 
 **Umfang:**
@@ -23,10 +23,11 @@
 ---
 
 ### AP-4.2 Weich verschmelzen („Knete“)
-**Status:** offen · **Größe:** XL · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (S0, a1 und a2 gebaut, noch nicht zusammengeführt; b und c offen) · **Größe:** XL · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.2.md](anleitungen/AP-4.2.md)
 
 > Beginnt mit einem Spike: SDF aus Netzen per eigenem BVH + Winding Number **vs.** OpenVDB. Entscheidung per ADR.
+> Entschieden: eigener Weg, [ADR-0016](../adr/0016-distanzfelder.md).
 
 **Umfang:**
 - Smooth Union, Smooth Subtract, Smooth Intersect mit Regler „Weichheit“ (mm)
@@ -104,7 +105,7 @@
 ---
 
 ### AP-4.7 Muster und Oberflächenstrukturen
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-4.1, AP-2.8
+**Status:** in Arbeit (Teile a bis c erledigt 2026-12-22; d und e offen) · **Größe:** L · **Abhängigkeiten:** AP-4.1, AP-2.8
 **Bauanleitung:** [anleitungen/AP-4.7.md](anleitungen/AP-4.7.md)
 
 **Umfang:**
@@ -113,7 +114,7 @@
 - Lattice/Gitterfüllung für leichte Teile (▸ Mehr)
 
 **Akzeptanzkriterien:**
-- [ ] Voronoi-Deckel und Rändel-Drehknopf druckbar (Druckcheck grün)
+- [x] Voronoi-Deckel und Rändel-Drehknopf druckbar (Druckcheck grün)
 
 ---
 

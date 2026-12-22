@@ -29,6 +29,7 @@
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
 #include "fission/geo/sketch_solver.h"
 #include "fission/render/scene.h"
@@ -171,7 +172,17 @@ public:
         geo::Solid solid;
         bool stale = false; ///< its step has an error: the geometry shown is an old one
         /// Faces with a colour of their own: face number -> colour (AP-3.4a).
-        std::map<std::uint32_t, core::Color> faceColors;
+        std::map<std::uint32_t, core::Color> faceColors{};
+        geo::MeshBody mesh{}; ///< Instead of `solid` for a free-form body (AP-4.1d).
+        std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
+
+        bool isFree() const noexcept { return !mesh.empty(); }
+        /// The triangles of the body: an exact one as fine as `params` says, a free-form one as it
+        /// is. Throws `GeometryError`. May run on any thread.
+        geo::TriangleMesh triangles(const geo::GeometryKernel& kernel,
+                                    const geo::TessellationParams& params) const;
+        /// The exact box round the body. Throws `GeometryError`.
+        geo::Bounds bounds(const geo::GeometryKernel& kernel) const;
     };
     /// The bodies to export, in the order of the list of bodies; `onlyIds` empty = all of them.
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
@@ -511,6 +522,8 @@ public:
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
     std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
+    /// True for a free-form body: it has no exact faces, edges and corners (AP-4.1).
+    Q_INVOKABLE bool isFreeForm(const QString& bodyId) const;
     /// The box round the bodies `bodyIds` together: { valid, min: [x, y, z], max: [x, y, z] } (mm).
     /// Not valid when none of them is calculated. For things that float beside a body.
     Q_INVOKABLE QVariantMap boundsOfBodies(const QStringList& bodyIds) const;
@@ -580,6 +593,8 @@ public:
     /// largest that works (`numbers.maxValue`, rounded down to 0.01 mm) as one undo step. False
     /// when the problem names none.
     Q_INVOKABLE bool useMaximum(int stepIndex);
+    /// The same for a value that is too small: the smallest one that works.
+    Q_INVOKABLE bool useMinimum(int stepIndex);
     /// "Try half the value": halves the main size of the step (its first size value: the radius of
     /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
     /// step, for a problem that names no largest value. False when the step has no such value or
@@ -861,6 +876,20 @@ public:
     /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
     /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
     Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
+    /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
+    /// behind a flat face (AP-4.7b). The bars between them start at twice the thinnest wall of the
+    /// chosen printer and never get thinner than that wall. Returns the new body, or "".
+    Q_INVOKABLE QString perforateFace(const QString& bodyId, int faceNumber,
+                                      const QString& pattern);
+    /// Cuts grip grooves ("straight" or "diamond") into the outside of a pin or knob (AP-4.7c).
+    /// Returns the new body, or "" when the face does not go all the way round.
+    Q_INVOKABLE QString knurlFace(const QString& bodyId, int faceNumber, const QString& style);
+    /// Another arrangement for a pattern with a random number: one step to undo. The number is
+    /// drawn here once and kept in the step.
+    Q_INVOKABLE bool rollSeed(int stepIndex);
+    /// A small piece of a pattern for a preview tile, as an SVG path in a box of this size.
+    Q_INVOKABLE static QString openingsPreview(const QString& pattern, int seed, double width,
+                                               double height);
     /// The fit assistant (AP-3.3): gives the chosen faces of the receiving part air for a pair of
     /// parts. `kind` is loose, snap, press or turn; `clearance` the play per side in mm (the
     /// default 0.2 mm when 0 or less). Empty when a face or the kind is unknown.

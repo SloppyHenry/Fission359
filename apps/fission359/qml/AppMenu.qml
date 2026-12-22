@@ -7,18 +7,50 @@ import Fission359.Ui
 
 // A drop-down menu in the design of the program. items: [{ id, text, shortcut, enabled,
 // checked, separator, submenu }]. An entry with `submenu` ("Open recent") opens a second menu of
-// the same kind beside it (hover, click or the right arrow key).
+// the same kind beside it (hover, click or the right arrow key). A menu longer than the window has
+// room for scrolls, down to its last entry.
 Menu {
     // Not "menu": inside an entry that name is the entry's own (empty) property MenuItem.menu.
     id: appMenu
 
     property var items: []
+    /// The id of the entry that opens this menu (submenus only).
+    property string entryId: ""
+    readonly property real room: Overlay.overlay ? Overlay.overlay.height - 2 * margins : 10000
     signal actionTriggered(string id)
 
+    margins: 6
+    height: Math.min(implicitHeight, room)
     padding: 6
     topPadding: 6
     bottomPadding: 6
     implicitWidth: 240
+
+    contentItem: ListView {
+        id: rows
+
+        implicitHeight: contentHeight
+        model: appMenu.contentModel
+        currentIndex: appMenu.currentIndex
+        interactive: contentHeight > height + 0.5
+        boundsBehavior: Flickable.StopAtBounds
+        clip: interactive
+
+        ScrollBar.vertical: ScrollBar {
+            policy: rows.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+        }
+    }
+
+    // Puts each submenu right after its (empty) place. Called when all the places are in the menu:
+    // one that is just being made is not in it yet, and its submenu would come at the end.
+    function placeSubMenus() {
+        for (let i = 0; i < count; ++i) {
+            const place = itemAt(i)
+            if (place && place.addSubMenu !== undefined && place.waitsForSubMenu) {
+                place.addSubMenu(i + 1)
+            }
+        }
+    }
 
     background: Rectangle {
         implicitWidth: 240
@@ -32,6 +64,7 @@ Menu {
     delegate: MenuItem {
         id: subRow
 
+        objectName: subMenu ? "menuentry_" + subMenu.entryId : ""
         implicitHeight: 30
         implicitWidth: 228
         indicator: null
@@ -63,6 +96,7 @@ Menu {
             required property var modelData
             readonly property var owner: modelData.owner
             property var subMenu: null
+            readonly property bool waitsForSubMenu: subMenu === null && modelData.submenu !== undefined
 
             sourceComponent: modelData.separator === true ? separatorComponent
                            : modelData.submenu !== undefined ? placeholderComponent
@@ -76,26 +110,19 @@ Menu {
                     })
                 }
                 if (modelData.submenu !== undefined) {
-                    slot.addSubMenu()
+                    Qt.callLater(slot.owner.placeSubMenus)
                 }
             }
 
-            // The submenu goes right after this (empty) place in the menu.
-            function addSubMenu() {
+            function addSubMenu(index) {
                 const component = Qt.createComponent(Qt.resolvedUrl("AppMenu.qml"))
-                subMenu = component.createObject(slot.owner, { title: modelData.text, items: modelData.submenu })
+                subMenu = component.createObject(slot.owner, { title: modelData.text, entryId: modelData.id || "", items: modelData.submenu })
                 subMenu.enabled = modelData.enabled !== false
                 subMenu.actionTriggered.connect(id => {
                     slot.owner.actionTriggered(id)
                     slot.owner.close()
                 })
-                for (let i = 0; i < slot.owner.count; ++i) {
-                    if (slot.owner.itemAt(i) === slot) {
-                        slot.owner.insertMenu(i + 1, subMenu)
-                        return
-                    }
-                }
-                slot.owner.addMenu(subMenu)
+                slot.owner.insertMenu(index, subMenu)
             }
 
             Component.onDestruction: {
@@ -111,7 +138,7 @@ Menu {
         id: placeholderComponent
 
         Item {
-            property var entry
+            property var entry: ({})
             implicitHeight: 0
             visible: false
         }
@@ -121,7 +148,7 @@ Menu {
         id: separatorComponent
 
         MenuSeparator {
-            property var entry
+            property var entry: ({})
             padding: 4
             contentItem: Rectangle {
                 implicitHeight: 1
@@ -136,8 +163,9 @@ Menu {
         MenuItem {
             id: entryItem
 
-            property var entry
+            property var entry: ({})
 
+            objectName: "menuentry_" + (entry.id || "")
             text: entry.text
             // An entry with a `reason` looks switched off but can be pointed at: it says why
             // (a switched off one hears no pointer). Clicked, the window says it as a hint.
