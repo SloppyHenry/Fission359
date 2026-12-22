@@ -22,6 +22,8 @@ set(_core_tests
   core/test_body_looks.cpp
   core/test_resolve.cpp
   geometry/test_mesh_kernel.cpp
+  geometry/test_deform.cpp
+  geometry/test_low_poly.cpp
   geometry/test_mesh_file.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
@@ -52,6 +54,7 @@ set(_core_tests
   features/test_import_mesh.cpp
   features/test_free_combine.cpp
   features/test_heightmap.cpp
+  features/test_deform_step.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -154,6 +157,7 @@ set(_app_tests
   ui/test_push_face_ui.cpp
   ui/test_pattern_ui.cpp
   ui/test_kaleidoscope_ui.cpp
+  ui/test_deform_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp
   interaction/test_snap.cpp
