@@ -986,6 +986,48 @@ TEST_CASE("colouring bodies is one step, undoable, and recomputes nothing",
     CHECK(f.model->bodies().at(1).toMap()["color"].toString() != "#d93f36");
 }
 
+TEST_CASE("colouring one face is one undoable step that the export carries",
+          "[ui][document-model][color][facecolor]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("box", false) == 1);
+    f.model->waitForCalculation();
+    const QString body = f.model->bodyOfStep(0);
+    const int steps = f.model->historyPosition();
+    const auto versionBefore = f.model->scene()->bodies[0].meshVersion;
+
+    CHECK(f.model->faceColorOf(body, 1).isEmpty());
+    CHECK_FALSE(f.model->setFaceColor(body, 1, "not a colour"));
+    CHECK_FALSE(f.model->setFaceColor(body, 0, "#d93f36"));   // there is no face 0
+    CHECK_FALSE(f.model->setFaceColor("gone", 1, "#d93f36")); // nor such a body
+    REQUIRE(f.model->setFaceColor(body, 1, "#d93f36"));
+    CHECK(f.model->historyPosition() == steps + 1);
+    CHECK(f.model->nextUndo()["key"].toString() == "colorFace");
+    CHECK(f.model->faceColorOf(body, 1) == "#d93f36");
+    CHECK(f.model->faceColorOf(body, 2).isEmpty()); // the other faces keep the colour of the body
+    CHECK(f.model->scene()->bodies[0].meshVersion == versionBefore); // a colour is no geometry
+    CHECK_FALSE(f.model->setFaceColor(body, 1, "#d93f36"));          // nothing changes
+
+    // The export hands the colour on, by the number of the face.
+    const auto exportedColors = [&] {
+        for (const auto& item : f.model->exportBodies({})) {
+            if (item.id.value == body.toStdString()) {
+                return item.faceColors;
+            }
+        }
+        return std::map<std::uint32_t, fission::core::Color>{};
+    };
+    REQUIRE(exportedColors().size() == 1);
+    CHECK(exportedColors().begin()->first == 1);
+    CHECK(exportedColors().begin()->second == fission::core::Color{0xd9, 0x3f, 0x36});
+
+    REQUIRE(f.model->undo());
+    CHECK(f.model->faceColorOf(body, 1).isEmpty());
+    CHECK(exportedColors().empty());
+    REQUIRE(f.model->redo());
+    REQUIRE(f.model->setFaceColor(body, 1, "")); // takes the colour off again
+    CHECK(f.model->faceColorOf(body, 1).isEmpty());
+}
+
 TEST_CASE("the box round several bodies is the box of all of them", "[ui][document-model]") {
     Fixture f;
     REQUIRE(f.model->addShape("cylinder", false) == 1);
