@@ -33,3 +33,6 @@ rectangle swept along a path of two lines (30 and 20 mm) drawn in a second sketc
 `v5/helper_plane_use.fission` is the first file with a step that lies on a helper plane (AP-2.12c):
 a helper plane 12 mm above the ground, a 20 × 10 mm rectangle sketched on it (the sketch holds the
 reference `F1/helperPlane/plane` in the slot `datum`, no coordinates) and pulled 15 mm up.
+
+`v10/variants.fission` is the first file with variants (AP-5.7b): a box `Breite` × `Halb` × 10 mm
+in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).

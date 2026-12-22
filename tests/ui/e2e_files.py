@@ -109,7 +109,7 @@ with tempfile.TemporaryDirectory() as data:
         check(buttons < 60, "%d pixels of the preview look like buttons" % buttons)
         check(sum(1 for c in colours if min(c) > 120) > 100, "no body in the preview")
         manifest = json.loads(archive.read("manifest.json"))
-        check(manifest["formatVersion"] == 9 and "document.json" in manifest["checksums"], "manifest")
+        check(manifest["formatVersion"] == 10 and "document.json" in manifest["checksums"], "manifest")
         document = json.loads(archive.read("document.json"))
         check([f["type"] for f in document["features"]] == ["box", "cylinder", "sphere"], "recipe in file")
     run(data, "recipe:box,cylinder,sphere;expectmodified:0", model)       # opened by argument

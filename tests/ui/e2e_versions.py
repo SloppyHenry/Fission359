@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as data:
         # document and `assets/`, and take no notice of anything else.
         listed = {"manifest.json", *manifest["checksums"]}
         rest = [name for name in names if name not in listed]
-        if manifest["formatVersion"] != 8 or not rest or not all(n.startswith("versions/") for n in rest):
+        if manifest["formatVersion"] != 10 or not rest or not all(n.startswith("versions/") for n in rest):
             fail("the history is not kept apart from the project: %s" % names)
         if any(name.startswith("versions/") for name in listed):
             fail("the manifest lists versions: older programs would call the file damaged")

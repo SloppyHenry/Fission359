@@ -360,16 +360,20 @@ public:
         }
         index_ = *index;
         taken_ = document.parameters()[*index];
+        inVariants_ = document.variantExpressionsAt(*index);
         document.removeParameterAt(*index);
         return ApplyResult::applied;
     }
-    void revert(Document& document) override { document.insertParameter(index_, taken_); }
+    void revert(Document& document) override {
+        document.insertParameter(index_, taken_, inVariants_);
+    }
     CommandDescription describe() const override { return {"removeMeasure", {{"name", name_}}}; }
 
 private:
     std::string name_;
     std::size_t index_ = 0;
     Parameter taken_;
+    std::vector<std::string> inVariants_;
 };
 
 class RenameParameterCommand final : public Command {
@@ -919,6 +923,74 @@ std::unique_ptr<Command> makeSetParameterSlider(std::string name,
 
 std::unique_ptr<Command> makeRenameParameter(std::string name, std::string newName) {
     return std::make_unique<RenameParameterCommand>(std::move(name), std::move(newName));
+}
+
+// --- variants -------------------------------------------------------------------------------
+
+namespace {
+
+/// Whatever changes the variants: undo puts all of them and the values of the measures back.
+class VariantCommand final : public Command {
+public:
+    using Change = std::function<bool(Document&)>;
+    using Describe = std::function<CommandDescription(const Document&)>;
+
+    VariantCommand(Change change, Describe describe)
+        : change_(std::move(change)), describe_(std::move(describe)) {}
+
+    ApplyResult apply(Document& document) override {
+        description_ = describe_(document);
+        before_ = document.variantSet();
+        if (!change_(document)) {
+            return ApplyResult::refused;
+        }
+        return document.variantSet() == before_ ? ApplyResult::unchanged : ApplyResult::applied;
+    }
+    void revert(Document& document) override { document.setVariantSet(before_); }
+    CommandDescription describe() const override { return description_; }
+
+private:
+    Change change_;
+    Describe describe_;
+    VariantSet before_;
+    CommandDescription description_;
+};
+
+std::string variantName(const Document& document, std::size_t index) {
+    return index < document.variants().size() ? document.variants()[index].name : std::string();
+}
+
+} // namespace
+
+std::unique_ptr<Command> makeAddVariant(std::string name, std::string firstName) {
+    return std::make_unique<VariantCommand>(
+        [name, firstName](Document& document) { return document.addVariant(name, firstName); },
+        [name](const Document&) { return CommandDescription{"addVariant", {{"name", name}}}; });
+}
+
+std::unique_ptr<Command> makeRenameVariant(std::size_t index, std::string name) {
+    return std::make_unique<VariantCommand>(
+        [index, name](Document& document) { return document.renameVariant(index, name); },
+        [index, name](const Document& document) {
+            return CommandDescription{"renameVariant",
+                                      {{"name", variantName(document, index)}, {"value", name}}};
+        });
+}
+
+std::unique_ptr<Command> makeRemoveVariant(std::size_t index) {
+    return std::make_unique<VariantCommand>(
+        [index](Document& document) { return document.removeVariant(index); },
+        [index](const Document& document) {
+            return CommandDescription{"removeVariant", {{"name", variantName(document, index)}}};
+        });
+}
+
+std::unique_ptr<Command> makeActivateVariant(std::size_t index) {
+    return std::make_unique<VariantCommand>(
+        [index](Document& document) { return document.activateVariant(index); },
+        [index](const Document& document) {
+            return CommandDescription{"activateVariant", {{"name", variantName(document, index)}}};
+        });
 }
 
 // --- sketches -------------------------------------------------------------------------------

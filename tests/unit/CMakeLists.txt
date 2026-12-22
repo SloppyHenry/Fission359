@@ -7,6 +7,7 @@ set(_core_tests
   core/test_version.cpp
   core/test_expression.cpp
   core/test_measure_names.cpp
+  core/test_variants.cpp
   core/test_measures.cpp
   core/test_document.cpp
   core/test_move_feature.cpp
