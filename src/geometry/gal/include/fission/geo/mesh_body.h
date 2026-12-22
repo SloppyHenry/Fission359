@@ -12,6 +12,7 @@
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh.h"
 #include "fission/geo/pattern.h"
+#include "fission/geo/refine.h"
 #include "fission/geo/types.h"
 
 namespace fission::geo {
@@ -57,6 +58,15 @@ struct MeshReport {
     bool manifold = false; ///< Closed, every edge shared by exactly two triangles.
 };
 
+class Field;
+
+/// A body made from a distance field.
+struct FieldBody {
+    MeshBody body;        ///< Empty when the calculation was asked to stop.
+    double cell = 0.0;    ///< The size of the grid it was made with (mm).
+    bool coarser = false; ///< The size asked for would have needed too much memory.
+};
+
 /// What features may ask of mesh bodies. Like `GeometryKernel`, safe to call from several
 /// threads; throws `GeometryError` for input it cannot work with.
 class MeshKernel {
@@ -77,6 +87,15 @@ public:
 
     /// Combines two bodies. Throws `emptyResult` when nothing is left.
     virtual MeshBody boolean(BooleanOp op, const MeshBody& target, const MeshBody& tool) const = 0;
+
+    /// The surface of a distance field (AP-4.2, ADR-0016), sampled every `cell` mm (see
+    /// `fieldCell`) and always closed. Details smaller than a cell are lost, sharp edges are cut
+    /// off by a part of a cell. A grid that would need too much memory is made coarser. The result
+    /// does not depend on the number of processors. Throws `emptyResult` when the field has no
+    /// inside, `invalidInput` for a size that is not positive, `kernelFailure` when the surface is
+    /// not accepted as a closed body (never a silent stand-in).
+    virtual FieldBody fromField(const Field& field, double cell,
+                                const StopAsked& stop = {}) const = 0;
 
     virtual MeshReport report(const MeshBody& body) const = 0;
 

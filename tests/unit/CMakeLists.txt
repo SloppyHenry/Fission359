@@ -25,6 +25,7 @@ set(_core_tests
   geometry/test_mesh_kernel.cpp
   geometry/test_deform.cpp
   geometry/test_low_poly.cpp
+  geometry/test_field.cpp
   geometry/test_mesh_file.cpp
   geometry/test_mesh_healing.cpp
   naming/test_refs.cpp
