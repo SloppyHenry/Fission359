@@ -144,12 +144,11 @@ void OrientationController::run(const QString& bodyId) {
     }
     QPointer<OrientationController> self(this);
     auto kernel = m_kernel;
-    geo::Solid solid = chosen.solid;
-    m_pool.start([self, generation, token, kernel, options, solid = std::move(solid)] {
+    m_pool.start([self, generation, token, kernel, options, body = chosen] {
         std::shared_ptr<Result> result = std::make_shared<Result>();
         try {
             const geo::TriangleMesh mesh =
-                kernel->tessellate(solid, io::exportTessellation(io::ExportQuality::normal));
+                body.triangles(*kernel, io::exportTessellation(io::ExportQuality::normal));
             const auto all = analysis::suggestOrientations(mesh, options, token);
             if (!all) {
                 return; // stopped: a newer run took over
@@ -211,8 +210,8 @@ bool OrientationController::apply(int index) {
 }
 
 bool OrientationController::setLoadFromFace(const QString& bodyId, int face) {
-    if (m_viewport == nullptr) {
-        return false;
+    if (m_viewport == nullptr || m_model == nullptr || m_model->isFreeForm(bodyId)) {
+        return false; // a free-form body has no face with a direction of its own
     }
     const QVariantList n = m_viewport->faceNormal(bodyId, face);
     if (n.size() != 3) {

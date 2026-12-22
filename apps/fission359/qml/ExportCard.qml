@@ -27,6 +27,21 @@ Float {
     property real angleDegrees: 5.0
     property bool arrange: false
 
+    /// The names of the free-form bodies among those to export: STEP leaves them out (AP-4.1d).
+    property var freeFormNames: []
+    /// How many bodies would be exported in all.
+    property int bodyCount: 0
+    /// The chosen face belongs to a free-form body, which has no exact outline.
+    property bool faceFreeForm: false
+    readonly property bool leavesOut: format === "step" && freeFormNames.length > 0
+    readonly property bool nothingForStep: leavesOut && freeFormNames.length >= bodyCount
+
+    // At most three names, then how many more.
+    function namesText(names) {
+        return names.length <= 3 ? names.join(", ")
+                                 : qsTr("%1 and %2 more").arg(names.slice(0, 3).join(", ")).arg(names.length - 3)
+    }
+
     readonly property bool hasMesh: !isOutline && format !== "step" && format !== "png"
 
     onPurposeChanged: {
@@ -203,13 +218,39 @@ Float {
             elide: Text.ElideNone
         }
 
+        // Said before, not after: which bodies would be missing, and the way that takes them all.
+        Txt {
+            objectName: "exportLeftOut"
+            visible: root.leavesOut
+            width: parent.width
+            text: (root.nothingForStep ? qsTr("STEP only takes exact shapes. All bodies here are free-form: %1.")
+                                       : qsTr("STEP only takes exact shapes. These free-form bodies will be missing: %1."))
+                      .arg(root.namesText(root.freeFormNames))
+            color: Theme.fg
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        Btn {
+            objectName: "exportAs3mf"
+            visible: root.leavesOut && !Exporter.exporting
+            text: qsTr("Export all as 3MF…")
+            variant: root.nothingForStep ? "primary" : "default"
+            onClicked: {
+                root.purpose = "print"
+                root.format = "3mf"
+                root.exportRequested("3mf", root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees, root.arrange)
+            }
+        }
+
         Txt {
             text: qsTr("Outline for a laser cutter")
             font.pixelSize: Theme.fontSizeSmall
         }
 
         Segmented {
-            visible: root.faceChosen
+            visible: root.faceChosen && !root.faceFreeForm
             accessibleName: qsTr("Outline for a laser cutter")
             current: root.format
             model: [{ value: "svg", text: "SVG" }, { value: "dxf", text: "DXF" }]
@@ -218,7 +259,8 @@ Float {
 
         Txt {
             width: parent.width
-            text: root.faceChosen ? qsTr("The edges of the chosen face, as seen from outside.")
+            text: root.faceChosen && root.faceFreeForm ? qsTr("An outline needs an exact flat face. This body is free-form.")
+                : root.faceChosen ? qsTr("The edges of the chosen face, as seen from outside.")
                                   : qsTr("Choose a flat face to export its outline.")
             color: Theme.fg3
             font.pixelSize: Theme.fontSizeSmall
@@ -340,8 +382,10 @@ Float {
             spacing: 8
 
             Btn {
+                objectName: "exportStart"
                 text: qsTr("Export…")
                 variant: "primary"
+                enabled: !root.nothingForStep
                 onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees, root.arrange && root.format !== "step")
             }
 

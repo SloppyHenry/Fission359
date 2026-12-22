@@ -49,7 +49,9 @@ Float {
            : found.angle !== undefined ? Numbers.format(found.angle, 2) + " °"
            : rows[0].text.replace(/^\S+ /, ""))
         : ""
-    readonly property string hintText: Measure.result.count === undefined
+    readonly property string hintText: found.freeForm === true
+        ? qsTr("This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.")
+        : Measure.result.count === undefined
         ? qsTr("Click a face, an edge or a corner. A second one (Shift+click) gives the distance and the angle between them.")
         : qsTr("Shift+click adds the next one. Esc ends measuring.")
 
@@ -72,9 +74,10 @@ Float {
         }
 
         Txt {
+            objectName: "measureHint"
             width: parent.width
             text: root.hintText
-            color: Theme.fg3
+            color: root.found.freeForm === true ? Theme.fg : Theme.fg3
             font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

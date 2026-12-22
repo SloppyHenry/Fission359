@@ -2280,6 +2280,10 @@ Window {
         z: 19
         anyChosen: root.chosenBodies.length > 0
         faceChosen: Selection.singleFaceChosen
+        faceFreeForm: Selection.singleFaceChosen && DocumentModel.isFreeForm(Selection.items[0].body)
+        bodyCount: root.exportOpen && DocumentModel.bodies ? Exporter.exportableCount(exportCard.onlyChosen && exportCard.anyChosen ? root.chosenBodies : []) : 0
+        freeFormNames: root.exportOpen && DocumentModel.bodies
+            ? Exporter.freeFormIds(exportCard.onlyChosen && exportCard.anyChosen ? root.chosenBodies : []).map(id => root.bodyName(DocumentModel.bodyIndexOf(id))) : []
         onCloseRequested: root.exportOpen = false
         chosenIds: root.chosenBodies
         onSlicerRequested: (quality, onlyChosen, chordMm, angleDegrees) => {

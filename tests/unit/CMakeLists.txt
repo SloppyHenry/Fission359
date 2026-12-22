@@ -134,6 +134,7 @@ set(_app_tests
   ui/test_export_controller.cpp
   ui/test_import_controller.cpp
   ui/test_import_meshes.cpp
+  ui/test_free_output.cpp
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
   ui/test_share_controller.cpp

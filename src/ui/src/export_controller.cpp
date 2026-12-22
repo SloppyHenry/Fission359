@@ -59,6 +59,16 @@ int ExportController::exportableCount(const QStringList& onlyIds) const {
     return static_cast<int>(m_model->exportBodies(onlyIds).size());
 }
 
+QStringList ExportController::freeFormIds(const QStringList& onlyIds) const {
+    QStringList ids;
+    for (const DocumentModel::ExportBody& body : m_model->exportBodies(onlyIds)) {
+        if (body.isFree()) {
+            ids.push_back(QString::fromStdString(body.id.value));
+        }
+    }
+    return ids;
+}
+
 void ExportController::setProgress(double value) {
     m_progress = value;
     emit progressChanged();
@@ -112,7 +122,8 @@ void ExportController::estimate(const QString& format, const QString& quality, d
                 return; // replaced by a newer estimate, which reports itself
             }
             try {
-                triangles += kernel->tessellate(body.solid, params).triangleCount();
+                triangles += body.isFree() ? body.mesh.triangleCount()
+                                           : body.triangles(*kernel, params).triangleCount();
             } catch (const geo::GeometryError&) {
                 QMetaObject::invokeMethod(
                     this,
@@ -190,6 +201,15 @@ bool ExportController::start(const QString& format, const QString& quality,
                     [](const DocumentModel::ExportBody& body) { return body.stale; })) {
         emit finished(QStringLiteral("needsHelp"), path, 0);
         return false;
+    }
+
+    if (kind == QLatin1String("step")) {
+        // STEP is for exact shapes. The page has said which bodies are left out (`freeFormIds`).
+        std::erase_if(bodies, [](const auto& body) { return body.isFree(); });
+        if (bodies.empty()) {
+            emit finished(QStringLiteral("onlyFreeForm"), path, 0);
+            return false;
+        }
     }
 
     m_cancel->store(false);
@@ -292,8 +312,7 @@ bool ExportController::start(const QString& format, const QString& quality,
                 return;
             }
             try {
-                meshes.push_back({labels[i], bodies[i].color,
-                                  kernel->tessellate(bodies[i].solid, params),
+                meshes.push_back({labels[i], bodies[i].color, bodies[i].triangles(*kernel, params),
                                   bodies[i].faceColors});
             } catch (const geo::GeometryError&) {
                 finish(QStringLiteral("needsHelp"), 0); // no kernel text reaches the person
@@ -341,6 +360,10 @@ bool ExportController::startOutline(const QString& format, const QString& bodyId
     }
     if (bodies.front().stale) {
         emit finished(QStringLiteral("needsHelp"), path, 0);
+        return false;
+    }
+    if (bodies.front().isFree()) { // no exact face, so no outline
+        emit finished(QStringLiteral("freeForm"), path, 0);
         return false;
     }
     // A drawing is quick to make, but it goes through the same steps as the other exports.

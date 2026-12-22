@@ -1645,6 +1645,26 @@
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>An outline needs an exact flat face. This body is free-form.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. All bodies here are free-form: %1.</source>
+        <translation>STEP only takes exact shapes. All bodies here are free-form: %1.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. These free-form bodies will be missing: %1.</source>
+        <translation>STEP only takes exact shapes. These free-form bodies will be missing: %1.</translation>
+    </message>
+    <message>
+        <source>Export all as 3MF…</source>
+        <translation>Export all as 3MF…</translation>
+    </message>
 </context>
 <context>
     <name>FilamentWords</name>
@@ -4392,6 +4412,10 @@
         <source>Done</source>
         <translation>Done</translation>
     </message>
+    <message>
+        <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
+        <translation>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</translation>
+    </message>
 </context>
 <context>
     <name>MeasuresPanel</name>
@@ -5614,6 +5638,14 @@
         <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
         <translation>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>An outline needs an exact flat face. This body is free-form.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
+        <translation>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5683,6 +5715,10 @@
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
+        <translation>A load needs an exact face. This body is free-form, so the suggestions go without one.</translation>
     </message>
 </context>
 <context>

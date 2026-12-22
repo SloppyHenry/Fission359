@@ -12,6 +12,7 @@
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh.h"
 #include "fission/geo/pattern.h"
+#include "fission/geo/section.h"
 #include "fission/geo/types.h"
 
 namespace fission::geo {
@@ -92,6 +93,12 @@ public:
     /// The display mesh: every triangle has its own vertices and a flat normal; all triangles
     /// belong to face 1 (a free-form body has no named faces), no edge lines.
     virtual TriangleMesh tessellate(const MeshBody& body) const = 0;
+
+    /// The cut face of a body along a plane, like `GeometryKernel::sectionMesh`: holes stay holes,
+    /// the triangles face the way the normal points, empty where the plane misses the body or only
+    /// touches an outer face. Throws `invalidInput` for a zero or not finite normal or point.
+    virtual SectionMesh section(const MeshBody& body, const Point3d& planePoint,
+                                const Point3d& planeNormal) const = 0;
 };
 
 /// An exact body as a mesh body, as fine as an export (`TessellationParams`: 0.01 mm), for

@@ -172,7 +172,7 @@ Intern gibt es zwei Arten von Körpern:
 - Man kann Deko-Operationen auf präzise Körper anwenden. Das Ergebnis ist dann ein freier Körper, gekennzeichnet durch ein kleines Badge „frei geformt“ mit Erklärung beim Überfahren.
 - **Das Rezept bleibt trotzdem durchgängig änderbar.** Ändert man oben den Lochdurchmesser, wird das weiche Verschmelzen danach neu berechnet.
 - Vorgänge, die bei freien Körpern nicht gehen (z. B. eine exakte Kante abrunden), sind nicht versteckt, sondern ausgegraut und erklärt: „Abrunden braucht exakte Kanten. Dieser Körper ist frei geformt. Tipp: Runde die Kante *vor* dem Verschmelzen ab (Schritt ③).“
-- STL- und 3MF-Export funktionieren für alles. STEP exportiert freie Körper als Netz und sagt das vorher.
+- STL-, 3MF- und OBJ-Export funktionieren für alles. STEP nimmt nur präzise Körper auf: Die Export-Karte nennt vorher, welche freien Körper fehlen werden, und bietet mit einem Klick 3MF an (Festlegung 2026-12-22).
 
 ---
 

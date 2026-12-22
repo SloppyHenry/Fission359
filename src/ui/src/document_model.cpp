@@ -639,6 +639,28 @@ void DocumentModel::addDemoBox() {
     requestRecompute();
 }
 
+geo::TriangleMesh
+DocumentModel::ExportBody::triangles(const geo::GeometryKernel& kernel,
+                                     const geo::TessellationParams& params) const {
+    if (!isFree()) {
+        return kernel.tessellate(solid, params);
+    }
+    if (meshKernel == nullptr) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+    }
+    return meshKernel->tessellate(mesh);
+}
+
+geo::Bounds DocumentModel::ExportBody::bounds(const geo::GeometryKernel& kernel) const {
+    if (!isFree()) {
+        return kernel.exactBounds(solid);
+    }
+    if (meshKernel == nullptr) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+    }
+    return meshKernel->bounds(mesh);
+}
+
 std::vector<DocumentModel::ExportBody>
 DocumentModel::exportBodies(const QStringList& onlyIds) const {
     std::vector<ExportBody> found;
@@ -663,8 +685,13 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result == m_result->bodies.end()) {
             continue; // no geometry (its step failed from the start)
         }
-        found.push_back({body.id, body.color, result->second.solid, result->second.stale,
-                         faceColorsByNumber(body)});
+        ExportBody item{body.id, body.color, result->second.solid, result->second.stale,
+                        faceColorsByNumber(body)};
+        if (result->second.isFree()) {
+            item.mesh = result->second.mesh;
+            item.meshKernel = m_meshKernel;
+        }
+        found.push_back(std::move(item));
     }
     return found;
 }
@@ -3517,6 +3544,15 @@ std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) cons
     const core::Feature* feature =
         body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
     return feature != nullptr ? boundsOfFeature(*feature) : std::nullopt;
+}
+
+bool DocumentModel::isFreeForm(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result) {
+        return false;
+    }
+    const auto found = m_result->bodies.find(body->id);
+    return found != m_result->bodies.end() && found->second.isFree();
 }
 
 std::optional<geo::MeshReport> DocumentModel::freeBodyReport(const QString& bodyId) const {

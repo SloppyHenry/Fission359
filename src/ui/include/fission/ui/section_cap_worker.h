@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
 #include "fission/render/scene.h"
 
 namespace fission::ui {
@@ -31,6 +32,8 @@ public:
         std::string id;
         geo::Solid solid;
         QColor color;
+        geo::MeshBody mesh{}; ///< Instead of `solid` for a free-form body (AP-4.1d) ...
+        std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< ... and the kernel for it.
     };
 
     explicit SectionCapWorker(QObject* parent = nullptr);

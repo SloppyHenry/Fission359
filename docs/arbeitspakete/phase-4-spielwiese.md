@@ -7,7 +7,7 @@
 ---
 
 ### AP-4.1 Freie Körper als vollwertige Körper
-**Status:** teilweise (a, b1–b3, c1–c3 gebaut; offen: d) · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
+**Status:** gebaut (a bis d), noch nicht zusammengeführt; offen: Nachweis mit echten STL-Dateien · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
 **Bauanleitung:** [anleitungen/AP-4.1.md](anleitungen/AP-4.1.md)
 
 **Umfang:**

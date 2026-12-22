@@ -52,7 +52,7 @@ bool SectionController::measureRange(double (&lo)[3], double (&hi)[3]) const {
     bool any = false;
     for (const DocumentModel::ExportBody& body : m_model->exportBodies({})) {
         try {
-            const geo::Bounds box = m_kernel->exactBounds(body.solid);
+            const geo::Bounds box = body.bounds(*m_kernel);
             const double a[3] = {box.min.x, box.min.y, box.min.z};
             const double b[3] = {box.max.x, box.max.y, box.max.z};
             for (int i = 0; i < 3; ++i) {
@@ -115,8 +115,9 @@ void SectionController::requestCaps() {
     m_viewport->setSectionCaps(nullptr);
     std::vector<SectionCapWorker::Body> bodies;
     for (const DocumentModel::ExportBody& body : m_model->exportBodies({})) {
-        bodies.push_back(
-            {body.id.value, body.solid, QColor(body.color.red, body.color.green, body.color.blue)});
+        bodies.push_back({body.id.value, body.solid,
+                          QColor(body.color.red, body.color.green, body.color.blue), body.mesh,
+                          body.meshKernel});
     }
     const int axis = axisIndex();
     geo::Point3d point{m_centre[0], m_centre[1], m_centre[2]};
