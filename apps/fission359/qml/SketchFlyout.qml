@@ -15,6 +15,11 @@ Float {
     property string tool: ""      // the tool that is on
     property int variant: 0       // its way
     property bool helper: false   // the switch "Helper line"
+    property bool kaleidoscope: false // the switch "Kaleidoscope" (AP-4.9b)
+    property int kaleidoN: 6
+    property bool kaleidoMirror: false
+    signal kaleidoscopeToggled
+    signal kaleidoscopeWayChosen(int way)
     signal toolChosen(string id, int variant)  // variant -1: the way used last
     signal helperToggled
 
@@ -41,8 +46,8 @@ Float {
                 id: row
 
                 required property var modelData
-                readonly property bool isSwitch: modelData.id === "helper"
-                readonly property bool on: isSwitch ? root.helper : root.tool === modelData.id
+                readonly property bool isSwitch: modelData.id === "helper" || modelData.id === "kaleidoscope"
+                readonly property bool on: modelData.id === "kaleidoscope" ? root.kaleidoscope : isSwitch ? root.helper : root.tool === modelData.id
 
                 objectName: "sketchTool_" + modelData.id
                 width: column.width
@@ -54,7 +59,9 @@ Float {
                 Accessible.checked: on
                 onClicked: {
                     root.menuFor = ""
-                    if (isSwitch) {
+                    if (modelData.id === "kaleidoscope") {
+                        root.kaleidoscopeToggled()
+                    } else if (isSwitch) {
                         root.helperToggled()
                     } else {
                         root.toolChosen(modelData.id, -1)
@@ -171,7 +178,9 @@ Float {
 
                     required property int index
                     required property string modelData
-                    readonly property bool current: root.tool === root.menuFor && root.variant === index
+                    readonly property bool current: root.menuFor === "kaleidoscope"
+                                                    ? (root.kaleidoscope && (index < 6 ? root.kaleidoN === [3, 4, 5, 6, 8, 12][index] : root.kaleidoMirror))
+                                                    : root.tool === root.menuFor && root.variant === index
 
                     objectName: "sketchWay_" + root.menuFor + "_" + index
                     width: waysColumn.width
@@ -182,7 +191,11 @@ Float {
                     onClicked: {
                         const id = root.menuFor
                         root.menuFor = ""
-                        root.toolChosen(id, index)
+                        if (id === "kaleidoscope") {
+                            root.kaleidoscopeWayChosen(index)
+                        } else {
+                            root.toolChosen(id, index)
+                        }
                     }
 
                     background: Rectangle {

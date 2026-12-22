@@ -953,6 +953,22 @@ std::unique_ptr<Command> makeSetSketchLink(FeatureId step, std::string element,
         });
 }
 
+std::unique_ptr<Command> makeSetSketchKaleidoscope(FeatureId step,
+                                                   std::optional<SketchKaleidoscope> mode) {
+    std::map<std::string, std::string> values{{"n", std::to_string(mode ? mode->n : 0)},
+                                              {"mirror", mode && mode->mirror ? "true" : "false"}};
+    return std::make_unique<EditSketchConstraintsCommand>(
+        std::move(step),
+        [mode](SketchData& sketch) {
+            if (mode && !kaleidoscopeUsable(*mode)) {
+                return false;
+            }
+            sketch.kaleidoscope = mode;
+            return true;
+        },
+        nullptr, "setSketchKaleidoscope", std::move(values));
+}
+
 std::unique_ptr<Command> makeAddSketchRule(FeatureId step, std::string kind,
                                            std::vector<std::string> elements,
                                            const geo::SketchSolver& solver) {

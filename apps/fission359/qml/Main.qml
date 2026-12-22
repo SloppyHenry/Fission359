@@ -348,7 +348,7 @@ Window {
         if (measureKind !== "") {
             return qsTr("Type a number to set the %1").arg(measureKindWord(measureKind)) + areas + freedom + helper
         }
-        return qsTr("Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.") + areas + freedom + helper
+        return qsTr("Sketching: choose a tool at the left (L line, R rectangle, C circle, A arc, S slot, G polygon, K curve, T trim, E extend, O offset, F round corner, M mirror, W pattern, U take over edge, P point, Q kaleidoscope, X helper line). The pointer catches on points, middles and the grid; hold Shift to switch catching off. Done or Esc leaves the sketch.") + areas + freedom + helper
     }
 
     // ---- undo and redo ---------------------------------------------------------------------
@@ -585,6 +585,8 @@ Window {
         if (id.startsWith("sketchtool.")) { // a drawing tool of the sketch mode (AP-2.1c1)
             if (id === "sketchtool.helper") {
                 Sketch.toggleHelperLine()
+            } else if (id === "sketchtool.kaleidoscope") {
+                Sketch.toggleKaleidoscope()
             } else {
                 Sketch.chooseTool(id.substring(11), -1)
             }
@@ -1354,6 +1356,7 @@ Window {
     // Take over edge U (AP-2.1f): plain U is unused elsewhere (checked: no other single-key shortcut).
     Shortcut { sequence: "U"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.takeover") }
     Shortcut { sequence: "P"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.point") }
+    Shortcut { sequence: "Q"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.kaleidoscope") }
     Shortcut { sequence: "X"; enabled: Sketch.active && !root.typing; onActivated: root.run("sketchtool.helper") }
     Shortcut { sequence: "Ctrl+A"; enabled: !root.isMac; onActivated: root.run("selectall") }
     Shortcut { sequence: "Ctrl+C"; enabled: !root.isMac && Selection.count > 0 && !root.typing; onActivated: root.run("copy") }
@@ -2562,6 +2565,11 @@ Window {
                 sketchTool: Sketch.tool
                 sketchVariant: Sketch.toolVariant
                 sketchHelper: Sketch.helperLine
+                sketchKaleidoscope: Sketch.kaleidoscopeOn
+                sketchKaleidoN: Sketch.kaleidoN
+                sketchKaleidoMirror: Sketch.kaleidoMirror
+                onSketchKaleidoscopeToggled: Sketch.toggleKaleidoscope()
+                onSketchKaleidoscopeWayChosen: way => Sketch.chooseKaleidoscopeWay(way)
                 onSketchDoneRequested: Sketch.finish()
                 onPullRequested: root.run("sketchpull")
                 onSpinRequested: root.run("sketchspin")
@@ -2996,6 +3004,9 @@ Window {
         case "addSketchRule": return qsTr("Rule added to the sketch")
         case "addSketchMeasure": return qsTr("Measure %1 added to the sketch").arg(step.value)
         case "setSketchMeasure": return qsTr("Sketch measure changed to %1").arg(step.value)
+        case "setSketchKaleidoscope": return Number(step.n) === 0 ? qsTr("Kaleidoscope switched off")
+            : step.mirror === "true" ? qsTr("Kaleidoscope: %1 segments, mirrored").arg(step.n)
+                                      : qsTr("Kaleidoscope: %1 segments").arg(step.n)
         case "removeSketchConstraint": return qsTr("Rule or measure removed from the sketch")
         case "setLabel": return qsTr("Step renamed")
         case "setRollback": return step.count === "" ? qsTr("Time marker put back to now") : qsTr("Time marker moved")

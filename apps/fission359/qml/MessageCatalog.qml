@@ -85,6 +85,8 @@ QtObject {
         case "curvePartial": return qsTr("Curves cannot be trimmed in part yet. Only a curve that nothing crosses can be taken away whole.")
         case "nothingToExtend": return qsTr("There is nothing to extend to here: no line, circle or curve lies in the way.")
         case "editFailed": return qsTr("That could not be worked out. Nothing was changed.")
+        case "kaleidoFolded": return qsTr("That point was outside the first segment, so it was turned back into it. Draw inside the first segment: the others follow.")
+        case "kaleidoBadN": return qsTr("A kaleidoscope has 2 to 32 segments.")
         case "curveOffset": return qsTr("Curves cannot be offset yet. Lines, arcs and circles can.")
         case "offsetTooBig": return qsTr("The distance is bigger than the rounding. Nothing was added: choose a smaller distance.")
         case "offsetCrossing": return qsTr("The copy would cross itself at this distance. Nothing was added: choose a smaller distance.")
