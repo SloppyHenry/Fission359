@@ -29,6 +29,37 @@ Item {
     property string nameProblem: ""
     property string nameProblemFor: ""
 
+    // The active variant is being renamed; what did not work about the new name.
+    property bool namingVariant: false
+    property string variantProblem: ""
+
+    readonly property var variants: DocumentModel.variants
+    readonly property var activeVariant: variants.find(v => v.active) || null
+
+    onActiveVariantChanged: variantProblem = ""
+
+    // What was typed into a field belongs to the variant it was typed in: the field gives up the
+    // keyboard (and hands in its value) before anything switches.
+    function finishTyping() {
+        header.forceActiveFocus()
+    }
+
+    function switchVariant(index) {
+        finishTyping()
+        root.namingVariant = false
+        root.removal = null
+        DocumentModel.activateVariant(index)
+    }
+
+    function newVariant() {
+        finishTyping()
+        root.removal = null
+        if (DocumentModel.addVariant(qsTr("Variant")) !== "") {
+            root.namingVariant = true // its name is ready to type over
+            variantName.focusAndSelect()
+        }
+    }
+
     signal stepRequested(int index)
     signal openRequested(bool open)
 
@@ -161,6 +192,195 @@ Item {
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
+            }
+
+            // --- the variants (AP-5.7b): sets of values, one click switches the whole model ------
+            Item {
+                visible: root.measures.length > 0 || root.variants.length > 0
+                width: parent.width
+                height: variantColumn.implicitHeight + 14
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: Theme.line
+                }
+
+                Column {
+                    id: variantColumn
+
+                    x: 14
+                    y: 4
+                    width: parent.width - 28
+                    spacing: 6
+
+                    Txt {
+                        width: parent.width
+                        text: root.variants.length > 0 ? qsTr("Variants")
+                            : qsTr("Variants keep several sizes of one model, like Small and Large.")
+                        color: Theme.fg4
+                        font.pixelSize: Theme.fontSizeSmall
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+
+                    Flow {
+                        width: parent.width
+                        spacing: 6
+
+                        Repeater {
+                            model: root.variants
+
+                            delegate: AbstractButton {
+                                id: chip
+
+                                required property var modelData
+                                readonly property bool broken: modelData.problems.length > 0
+
+                                objectName: "variant_" + modelData.index
+                                height: 28
+                                width: Math.min(chipText.implicitWidth, variantColumn.width)
+                                hoverEnabled: true
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.name: qsTr("Variant “%1”").arg(modelData.name)
+                                Accessible.checkable: true
+                                Accessible.checked: modelData.active
+                                onClicked: root.switchVariant(modelData.index)
+
+                                contentItem: Txt {
+                                    id: chipText
+
+                                    leftPadding: 11
+                                    rightPadding: 11
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: (chip.broken ? "⚠ " : "") + chip.modelData.name
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: chip.modelData.active ? Font.DemiBold : Font.Medium
+                                    color: chip.broken ? Theme.amber : chip.modelData.active || chip.hovered ? Theme.fg : Theme.fg3
+                                }
+
+                                background: Rectangle {
+                                    radius: 14
+                                    color: chip.modelData.active ? Theme.field2 : chip.hovered ? Theme.field : "transparent"
+                                    border.width: 1
+                                    border.color: chip.modelData.active ? Theme.accentLine : Theme.line
+
+                                    Focusring {
+                                        visible: chip.visualFocus
+                                    }
+                                }
+                            }
+                        }
+
+                        Btn {
+                            objectName: "variantNew"
+                            small: true
+                            text: qsTr("+ Variant")
+                            Accessible.name: qsTr("New variant with the values of now")
+                            onClicked: root.newVariant()
+                        }
+                    }
+
+                    // A formula that does not work, also in a variant that is not shown.
+                    Repeater {
+                        model: root.variants.filter(v => !v.active && v.problems.length > 0)
+
+                        delegate: Txt {
+                            required property var modelData
+
+                            width: variantColumn.width
+                            text: qsTr("“%1” in the variant “%2”: %3").arg(modelData.problems[0].measure).arg(modelData.name)
+                                .arg(root.catalog ? root.catalog.measureErrorText(modelData.problems[0]) : "")
+                            color: Theme.amber
+                            font.pixelSize: Theme.fontSizeSmall
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                        }
+                    }
+
+                    WordField {
+                        id: variantName
+
+                        objectName: "variantName"
+                        visible: root.namingVariant && root.activeVariant !== null
+                        width: parent.width
+                        label: qsTr("Name of the variant")
+                        value: root.activeVariant !== null ? root.activeVariant.name : ""
+                        invalid: root.variantProblem !== ""
+                        onCommitted: text => {
+                            const problem = DocumentModel.renameVariant(root.activeVariant.index, text)
+                            root.variantProblem = problem
+                            if (problem === "") {
+                                root.namingVariant = false
+                            } else {
+                                variantName.refresh()
+                            }
+                        }
+                    }
+
+                    // Leaving the field without a mistake ends the renaming.
+                    Connections {
+                        target: variantName.input
+
+                        function onActiveFocusChanged() {
+                            if (!variantName.input.activeFocus && root.variantProblem === "") {
+                                root.namingVariant = false
+                            }
+                        }
+                    }
+
+                    Txt {
+                        visible: variantName.visible && root.variantProblem !== ""
+                        width: parent.width
+                        text: root.variantProblem === "duplicateName" ? qsTr("Another variant has this name already.")
+                            : qsTr("A variant needs a name.")
+                        color: Theme.bad
+                        font.pixelSize: Theme.fontSizeSmall
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+
+                    Row {
+                        visible: root.activeVariant !== null
+                        spacing: 12
+
+                        AbstractButton {
+                            objectName: "variantRename"
+                            visible: !root.namingVariant
+                            height: 22
+                            Accessible.name: qsTr("Rename variant")
+                            onClicked: {
+                                root.finishTyping()
+                                root.namingVariant = true
+                                variantName.focusAndSelect()
+                            }
+                            contentItem: Txt {
+                                text: qsTr("Rename")
+                                color: Theme.fg3
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+                            background: Item {}
+                        }
+
+                        AbstractButton {
+                            objectName: "variantDelete"
+                            height: 22
+                            Accessible.name: qsTr("Delete variant")
+                            onClicked: {
+                                root.finishTyping()
+                                root.namingVariant = false
+                                DocumentModel.removeVariant(root.activeVariant.index)
+                            }
+                            contentItem: Txt {
+                                text: qsTr("Delete")
+                                color: Theme.bad
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+                            background: Item {}
+                        }
+                    }
+                }
             }
 
             // What deleting a measure that is used asks: not a dialog, a card in the panel.
@@ -403,7 +623,7 @@ Item {
                                 Accessible.name: qsTr("Delete measure")
                                 onClicked: {
                                     const uses = DocumentModel.measureUses(row.modelData.name)
-                                    if (uses.steps.length === 0 && uses.measures.length === 0) {
+                                    if (uses.steps.length === 0 && uses.measures.length === 0 && uses.variants.length === 0) {
                                         DocumentModel.removeMeasure(row.modelData.name)
                                         return
                                     }
@@ -413,6 +633,9 @@ Item {
                                     }
                                     for (let i = 0; i < uses.measures.length; ++i) {
                                         where.push(uses.measures[i])
+                                    }
+                                    for (let i = 0; i < uses.variants.length; ++i) {
+                                        where.push(qsTr("the variant “%1”").arg(uses.variants[i]))
                                     }
                                     root.removal = {
                                         name: row.modelData.name,

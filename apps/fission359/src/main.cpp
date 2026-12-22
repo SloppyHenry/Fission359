@@ -40,6 +40,7 @@
 #include <string>
 #include <string_view>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include "fission/core/version.h"
@@ -475,9 +476,40 @@ protected:
     }
 };
 
-// The small picture for the file (preview.png): the window, 320 px wide.
-QByteArray previewPng(QQuickWindow* window) {
-    QImage frame = window->grabWindow();
+// The 3D view alone, without the panels around it and the tools that float over it. They are made
+// transparent for the one picture, which is never shown; hiding them would take the keyboard away
+// from the field the person is typing in.
+QImage grabView(QQuickWindow* window, QQuickItem* view) {
+    std::vector<std::pair<QQuickItem*, double>> covered;
+    for (const QQuickItem* item = view; item->parentItem() != nullptr; item = item->parentItem()) {
+        for (QQuickItem* sibling : item->parentItem()->childItems()) {
+            if (sibling != item) {
+                covered.emplace_back(sibling, sibling->opacity());
+                sibling->setOpacity(0.0);
+            }
+        }
+    }
+    const QImage frame = window->grabWindow();
+    for (const auto& [item, opacity] : covered) {
+        item->setOpacity(opacity);
+    }
+    if (frame.isNull() || window->width() <= 0) {
+        return {};
+    }
+    // The picture has the pixels of the screen, the item those of the interface.
+    const double scale = static_cast<double>(frame.width()) / window->width();
+    const QRectF area = view->mapRectToScene(QRectF(0.0, 0.0, view->width(), view->height()));
+    const QRectF pixels(area.topLeft() * scale, area.size() * scale);
+    return frame.copy(pixels.toAlignedRect().intersected(frame.rect()));
+}
+
+// The small picture for the file (preview.png, also of its versions and on the start page): the
+// 3D view, at most 320 px wide and high.
+QByteArray previewPng(QQuickWindow* window, QQuickItem* view) {
+    if (view == nullptr || !view->isVisible()) {
+        return {};
+    }
+    QImage frame = grabView(window, view);
     if (frame.isNull()) {
         return {};
     }
@@ -710,7 +742,8 @@ int main(int argc, char* argv[]) {
         }
         window->resize(options.size);
     }
-    files.setPreviewGrabber([window] { return previewPng(window); });
+    auto* const pictured = window->findChild<QQuickItem*>(QStringLiteral("viewport"));
+    files.setPreviewGrabber([window, pictured] { return previewPng(window, pictured); });
     // Work saved for the person after a crash is offered by a card, once the window is there.
     // In the browser the storage may still be loading: wait for it, then keep it written back.
     QTimer storageWatch;

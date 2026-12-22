@@ -36,7 +36,7 @@ public:
         const auto& features = document.features();
         const auto& bodies = document.bodies();
         const auto& parameters = document.parameters();
-        switch (pick(23)) {
+        switch (pick(28)) {
         case 0:
         case 1: { // add (sometimes in the middle, sometimes working on an earlier body)
             FeatureDraft draft = boxDraft(std::to_string(pick(50)));
@@ -123,6 +123,16 @@ public:
             return makeRestoreVersion(std::move(version), std::move(settings),
                                       "2026-12-01T12:00:00Z");
         }
+        case 23: // variants; names repeat now and then and are refused
+            return makeAddVariant("V" + std::to_string(pick(6)), "V" + std::to_string(pick(6)));
+        case 24:
+        case 25:
+            return makeActivateVariant(pick(document.variants().size() + 1));
+        case 26:
+            return makeRemoveVariant(pick(document.variants().size() + 1));
+        case 27:
+            return makeRenameVariant(pick(document.variants().size() + 1),
+                                     "V" + std::to_string(pick(6)));
         case 15: // rename everywhere (formulas follow); a name taken by another is refused
             if (!parameters.empty()) {
                 return makeRenameMeasureEverywhere(parameters[pick(parameters.size())].name,

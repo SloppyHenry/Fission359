@@ -1187,6 +1187,30 @@
         <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
         <translation>„Wiederherstellen“ holt eine Version zurück und lässt sich rückgängig machen; „Als Kopie öffnen“ lässt das Projekt, wie es ist.</translation>
     </message>
+    <message>
+        <source>New variant</source>
+        <translation>Neue Variante</translation>
+    </message>
+    <message>
+        <source>Next variant</source>
+        <translation>Nächste Variante</translation>
+    </message>
+    <message>
+        <source>Keeps another set of values for the named measures, like Small and Large: one model in several sizes.</source>
+        <translation>Hält weitere Werte für die benannten Maße fest, zum Beispiel Klein und Groß: ein Modell in mehreren Größen.</translation>
+    </message>
+    <message>
+        <source>Type a name, then change the measures. The other variants keep their values.</source>
+        <translation>Tippe einen Namen, dann ändere die Maße. Die anderen Varianten behalten ihre Werte.</translation>
+    </message>
+    <message>
+        <source>Switches the named measures to the values of the next variant; the model follows.</source>
+        <translation>Schaltet die benannten Maße auf die Werte der nächsten Variante um; das Modell folgt.</translation>
+    </message>
+    <message>
+        <source>Undo switches back. All variants are in the table of named measures.</source>
+        <translation>Rückgängig schaltet zurück. Alle Varianten stehen in der Tabelle der benannten Maße.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3848,6 +3872,38 @@
         <translation>Version von %1 wiederhergestellt</translation>
     </message>
     <message>
+        <source>New variant</source>
+        <translation>Neue Variante</translation>
+    </message>
+    <message>
+        <source>Next variant</source>
+        <translation>Nächste Variante</translation>
+    </message>
+    <message>
+        <source>Add a named measure first: variants are sets of values for the measures.</source>
+        <translation>Lege zuerst ein benanntes Maß an: Varianten sind verschiedene Werte für die Maße.</translation>
+    </message>
+    <message>
+        <source>Add a variant first (+ Variant in the table of named measures).</source>
+        <translation>Lege zuerst eine Variante an (+ Variante in der Tabelle der benannten Maße).</translation>
+    </message>
+    <message>
+        <source>Variant “%1” added</source>
+        <translation>Variante „%1“ angelegt</translation>
+    </message>
+    <message>
+        <source>Variant “%1” renamed to “%2”</source>
+        <translation>Variante „%1“ in „%2“ umbenannt</translation>
+    </message>
+    <message>
+        <source>Variant “%1” removed</source>
+        <translation>Variante „%1“ gelöscht</translation>
+    </message>
+    <message>
+        <source>Switched to the variant “%1”</source>
+        <translation>Zur Variante „%1“ gewechselt</translation>
+    </message>
+    <message>
         <source>Size (times)</source>
         <translation>Größe (Faktor)</translation>
     </message>
@@ -4023,6 +4079,62 @@
     <message>
         <source>No measure has a slider yet. In the table, open “More” of a measure and switch on “Slider”.</source>
         <translation>Noch hat kein Maß einen Regler. Öffne in der Tabelle „Mehr“ bei einem Maß und schalte „Regler“ ein.</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Variants</source>
+        <translation>Varianten</translation>
+    </message>
+    <message>
+        <source>Variants keep several sizes of one model, like Small and Large.</source>
+        <translation>Varianten halten mehrere Größen eines Modells fest, zum Beispiel Klein und Groß.</translation>
+    </message>
+    <message>
+        <source>Variant “%1”</source>
+        <translation>Variante „%1“</translation>
+    </message>
+    <message>
+        <source>+ Variant</source>
+        <translation>+ Variante</translation>
+    </message>
+    <message>
+        <source>New variant with the values of now</source>
+        <translation>Neue Variante mit den jetzigen Werten</translation>
+    </message>
+    <message>
+        <source>“%1” in the variant “%2”: %3</source>
+        <translation>„%1“ in der Variante „%2“: %3</translation>
+    </message>
+    <message>
+        <source>Name of the variant</source>
+        <translation>Name der Variante</translation>
+    </message>
+    <message>
+        <source>Another variant has this name already.</source>
+        <translation>Eine andere Variante heißt schon so.</translation>
+    </message>
+    <message>
+        <source>A variant needs a name.</source>
+        <translation>Eine Variante braucht einen Namen.</translation>
+    </message>
+    <message>
+        <source>Rename variant</source>
+        <translation>Variante umbenennen</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Umbenennen</translation>
+    </message>
+    <message>
+        <source>Delete variant</source>
+        <translation>Variante löschen</translation>
+    </message>
+    <message>
+        <source>the variant “%1”</source>
+        <translation>der Variante „%1“</translation>
     </message>
 </context>
 <context>

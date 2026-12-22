@@ -149,6 +149,8 @@ Window {
             { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
             { id: "printorientation", text: qsTr("Print orientation"), checked: PrintOrientation.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
+            { id: "newvariant", text: qsTr("New variant"), enabled: DocumentModel.measures.length > 0 },
+            { id: "nextvariant", text: qsTr("Next variant"), enabled: DocumentModel.variants.length > 1 },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
             { id: "softshadows", text: qsTr("Soft shadows"), checked: viewport.ambientOcclusion },
@@ -467,6 +469,12 @@ Window {
         case "sketch":
             if (!Sketch.active) { return qsTr("Open a sketch first (the tool “Sketch”).") }
             break
+        case "measures":
+            if (DocumentModel.measures.length < 1) { return qsTr("Add a named measure first: variants are sets of values for the measures.") }
+            break
+        case "variants":
+            if (DocumentModel.variants.length < 2) { return qsTr("Add a variant first (+ Variant in the table of named measures).") }
+            break
         case "faces":
             if (!facesChosen) { return qsTr("Choose one or more faces first.") }
             break
@@ -658,6 +666,19 @@ Window {
             }
             root.leftTab = "bodies"
             root.measuresOpen = !root.measuresOpen
+            break
+        case "newvariant":
+        case "nextvariant":
+            if (root.leftWidth <= 0) {
+                root.focusMode = false
+            }
+            root.leftTab = "bodies"
+            root.measuresOpen = true
+            if (id === "nextvariant") {
+                leftPanel.nextVariant()
+            } else {
+                leftPanel.newVariant()
+            }
             break
         case "measure":
             Measure.enabled = !Measure.enabled
@@ -3167,6 +3188,10 @@ Window {
         case "removeMeasure": return qsTr("Named measure “%1” removed").arg(step.name)
         case "setMeasure": return qsTr("Named measure “%1” changed to %2").arg(step.name).arg(step.value)
         case "renameMeasure": return qsTr("Named measure “%1” renamed to “%2”").arg(step.name).arg(step.value)
+        case "addVariant": return qsTr("Variant “%1” added").arg(step.name)
+        case "renameVariant": return qsTr("Variant “%1” renamed to “%2”").arg(step.name).arg(step.value)
+        case "removeVariant": return qsTr("Variant “%1” removed").arg(step.name)
+        case "activateVariant": return qsTr("Switched to the variant “%1”").arg(step.name)
         default: return qsTr("Several changes")
         }
     }

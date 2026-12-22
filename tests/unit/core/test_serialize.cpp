@@ -671,7 +671,7 @@ TEST_CASE("a body without face colours has no field, and a file of format 8 open
     CHECK(loaded.problems.empty());
     CHECK(loaded.document->bodies().front().faceColors.empty());
     CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
-    CHECK(currentFormatVersion == 9);
+    CHECK(currentFormatVersion >= 9);
 }
 
 TEST_CASE("damaged face colours are refused", "[serialize][facecolor]") {

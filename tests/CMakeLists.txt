@@ -908,6 +908,12 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_versions PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
+  # AP-5.7b: variants added, named, switched, undone and saved through the table of measures.
+  add_test(NAME app_variants
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_variants.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_variants PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"

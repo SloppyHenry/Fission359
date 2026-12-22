@@ -511,6 +511,53 @@ TEST_CASE("the version 4 fixture file with an extrude still opens and calculates
           Approx(60000.0).epsilon(1e-9));
 }
 
+// The first file with variants (format 10, AP-5.7b). Written once, never changed.
+TEST_CASE("write the version 10 fixture file with variants", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v10") / "variants.fission";
+    fs::create_directories(fixtureFolder("v10"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture variants v10";
+    document.addParameter({"Breite", "30", QuantityKind::length, ""});
+    document.addParameter({"Halb", "Breite / 2", QuantityKind::length, ""});
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "Breite";
+    box.params.at("depth").expression = "Halb";
+    box.params.at("height").expression = "10";
+    document.addFeature(std::move(box));
+    REQUIRE(document.addVariant("Groß", "Klein"));
+    document.setParameterExpression("Breite", "80");
+    document.setParameterExpression("Halb", "Breite / 4");
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 10 fixture file with variants still opens and calculates",
+          "[fission-file][variants]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v10") / "variants.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 10);
+    REQUIRE(opened.document->variants().size() == 2);
+    CHECK(opened.document->variants()[1].name == "Groß");
+    CHECK(opened.document->activeVariant() == 1);
+    const auto volume = [&] {
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        return world.kernel->measure(result->bodies.begin()->second.solid).volume;
+    };
+    CHECK(volume() == Approx(80.0 * 20.0 * 10.0).epsilon(1e-9));
+    REQUIRE(opened.document->activateVariant(0));
+    CHECK(volume() == Approx(30.0 * 15.0 * 10.0).epsilon(1e-9));
+}
+
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written
 // once, never changed.
 namespace {

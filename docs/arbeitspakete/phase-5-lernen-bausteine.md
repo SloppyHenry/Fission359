@@ -90,7 +90,7 @@
 ---
 
 ### AP-5.7 Versionsverlauf („Zeitreise“) und Varianten
-**Status:** in Arbeit (Teil a Versionsverlauf gebaut, Teil b Varianten offen) · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** gebaut (Teil a Versionsverlauf, Teil b Varianten), Abnahme offen · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-5.7.md](anleitungen/AP-5.7.md)
 
 **Umfang:**
@@ -99,8 +99,11 @@
 
 **Akzeptanzkriterien:**
 - [x] Eine Version von vor 10 Speichervorgängen lässt sich wiederherstellen (Teil a)
+- [x] Eine Variante umschalten ändert Maße und Geometrie, Undo schaltet zurück (Teil b)
 
-**Vermerk Teil a (2026-12-22):** Speichern behält den vorigen Stand in der Datei, Datei ▸ Versionen… zeigt die Liste mit Wiederherstellen, Kopie und Entfernen. Festlegungen und Dateiaufbau: Bauanleitung und [Architektur §7](../03-architektur.md#7-dateiformat-fission). Offen: Teil b (Varianten).
+**Vermerk Teil a (2026-12-22):** Speichern behält den vorigen Stand in der Datei, Datei ▸ Versionen… zeigt die Liste mit Wiederherstellen, Kopie und Entfernen. Festlegungen und Dateiaufbau: Bauanleitung und [Architektur §7](../03-architektur.md#7-dateiformat-fission).
+
+**Vermerk Teil b (2026-12-22):** Die Tabelle der benannten Maße zeigt die Varianten als Umschalter mit Anlegen, Umbenennen und Löschen; Dateiformat 10. Fehler in einer nicht aktiven Variante stehen sofort in der Tabelle. Das Vorschaubild zeigt nur noch die 3D-Ansicht. Festlegungen: Bauanleitung.
 
 ---
 

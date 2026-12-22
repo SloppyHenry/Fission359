@@ -61,6 +61,10 @@ class DocumentModel : public QObject {
     /// unit ("mm" | "°" | ""), valid, value, error: { code, subject, path }, usedIn: [step index],
     /// usedInNumbers: [step number], usedByMeasures: [name], slider: { min, max, step } }].
     Q_PROPERTY(QVariantList measures READ measures NOTIFY measuresChanged)
+    /// The variants, sets of values for the measures (AP-5.7b): [{ index, name, active,
+    /// problems: [{ measure, code, subject, path }] }]. The problems are worked out for every
+    /// variant, also for those that are not active.
+    Q_PROPERTY(QVariantList variants READ variants NOTIFY variantsChanged)
     /// [{ index, type, number, name, color, visible, hole }]; `name` is empty unless the person
     /// named it. `hole` is true for a body marked "As hole".
     Q_PROPERTY(QVariantList bodies READ bodies NOTIFY bodiesChanged)
@@ -172,6 +176,16 @@ public:
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
 
     QVariantList measures() const { return m_measureList; }
+    QVariantList variants() const { return m_variantList; }
+    /// Adds a variant with the values of now and switches to it. The first time the state so far
+    /// becomes a variant too: both are named `base` and a number. "" when it did not work.
+    Q_INVOKABLE QString addVariant(const QString& base);
+    /// "" when it was renamed, else "invalidName" (empty) or "duplicateName".
+    Q_INVOKABLE QString renameVariant(int index, const QString& name);
+    /// Removing the active one switches to its neighbour; the last one leaves its values.
+    Q_INVOKABLE bool removeVariant(int index);
+    /// Switches to a variant, as one step of the history.
+    Q_INVOKABLE bool activateVariant(int index);
     /// Adds a named measure at the end. "" when it was added, else why not: "invalidName" (letters,
     /// digits and _ only, starting with a letter) or "duplicateName". `kind`: length | angle |
     /// plain.
@@ -180,7 +194,8 @@ public:
     /// A name for a new measure that no measure has yet: `base` made into a valid name, numbered
     /// ("Breite2") when taken.
     Q_INVOKABLE QString suggestMeasureName(const QString& base) const;
-    /// Who uses a measure: { steps: [step index], numbers: [step number], measures: [name] }.
+    /// Who uses a measure: { steps: [step index], numbers: [step number], measures: [name],
+    /// variants: [name of a variant that is not active and uses it in a formula] }.
     Q_INVOKABLE QVariantMap measureUses(const QString& name) const;
     Q_INVOKABLE bool removeMeasure(const QString& name);
     Q_INVOKABLE bool setMeasureExpression(const QString& name, const QString& expression);
@@ -962,6 +977,7 @@ public:
 signals:
     void recipeChanged();
     void measuresChanged();
+    void variantsChanged();
     void bodiesChanged();
     void currentStepChanged();
     void stepValuesChanged();
@@ -1000,6 +1016,9 @@ private:
     /// The named measures of the document as the number fields and the sketch formulas see them:
     /// the length measures of the last result, by name.
     core::NamedMeasures namedMeasureValues() const;
+    void rebuildVariants();
+    /// Runs one change of the variants; false when it was refused or something is being dragged.
+    bool changeVariants(std::unique_ptr<core::Command> command);
     int stepIndexOf(const core::FeatureId& id) const;
     /// A step that works on faces of one body (AP-2.4): the faces become references in `slot`,
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
@@ -1120,6 +1139,7 @@ private:
 
     QVariantList m_recipe;
     QVariantList m_measureList;
+    QVariantList m_variantList;
     QVariantList m_bodies;
     QVariantList m_stepValues;
     QVariantList m_stepTexts;
