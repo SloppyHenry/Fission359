@@ -673,19 +673,7 @@ DocumentModel::DocumentSlot DocumentModel::exchange(DocumentSlot incoming) {
     // Results of the other document are still on their way; its revisions are lower than this
     // one's, so `applyResult` drops them.
     m_history.raiseRevisionTo(floor);
-    m_placing = false;
-    m_placingFeature = {};
-    m_turnGroup.clear();
-    m_workplaneZ = 0.0;
-    m_workplaneBody.clear();
-    m_currentFeature = {};
-    m_currentStep = -1;
-    documentChanged();
-    emit paletteChanged();
-    emit placingChanged();
-    emit workplaneChanged();
-    emit currentStepChanged();
-    emit documentReplaced();
+    announceReplaced();
     return outgoing;
 }
 
@@ -735,21 +723,29 @@ void DocumentModel::replaceDocument(core::Document document) {
     // Results of the old document are still on their way; they carry lower revisions than this
     // one and are dropped by `applyResult`.
     document.raiseRevisionTo(m_history.document().revision() + 1);
+    m_paletteDirty = false;
+    ++m_paletteStamp;
+    m_history.reset(std::move(document));
+    loadPalette();
+    announceReplaced();
+}
+
+void DocumentModel::loadPalette() {
     m_palette.clear();
-    if (document.settings().palette.empty()) {
+    if (m_history.document().settings().palette.empty()) {
         for (const auto& [key, color] : filamentPalette()) {
             m_palette.push_back({key, color, false});
         }
     } else {
-        for (const core::PaletteEntry& entry : document.settings().palette) {
+        for (const core::PaletteEntry& entry : m_history.document().settings().palette) {
             m_palette.push_back({toQString(entry.key),
                                  QColor(entry.color.red, entry.color.green, entry.color.blue),
                                  entry.custom});
         }
     }
-    m_paletteDirty = false;
-    ++m_paletteStamp;
-    m_history.reset(std::move(document));
+}
+
+void DocumentModel::announceReplaced() {
     m_placing = false;
     m_placingFeature = {};
     m_turnGroup.clear();
@@ -763,6 +759,41 @@ void DocumentModel::replaceDocument(core::Document document) {
     emit workplaneChanged();
     emit currentStepChanged();
     emit documentReplaced();
+}
+
+bool DocumentModel::restoreVersion(core::Document version, const QString& saved) {
+    if (m_history.inTransaction()) {
+        return false;
+    }
+    m_liveCutTimer.stop();
+    if (!m_history.execute(core::makeRestoreVersion(
+            std::move(version), documentForSaving().settings(), saved.toStdString()))) {
+        return false;
+    }
+    loadPalette();
+    announceReplaced();
+    return true;
+}
+
+template <class Move> bool DocumentModel::travel(Move move) {
+    const std::size_t from = m_history.position();
+    if (!move()) {
+        return false;
+    }
+    const std::size_t first = std::min(from, m_history.position());
+    const std::size_t last = std::max(from, m_history.position());
+    const auto steps = m_history.steps();
+    const bool replaced =
+        std::any_of(steps.begin() + static_cast<std::ptrdiff_t>(first),
+                    steps.begin() + static_cast<std::ptrdiff_t>(last),
+                    [](const auto& step) { return step.key == "restoreVersion"; });
+    if (replaced) {
+        loadPalette();
+        announceReplaced();
+    } else {
+        documentChanged();
+    }
+    return true;
 }
 
 void DocumentModel::waitForCalculation() {
@@ -2272,27 +2303,16 @@ bool DocumentModel::setStepLabel(int index, const QString& label) {
 }
 
 bool DocumentModel::undo() {
-    if (!m_history.undo()) {
-        return false;
-    }
-    documentChanged();
-    return true;
+    return travel([this] { return m_history.undo(); });
 }
 
 bool DocumentModel::redo() {
-    if (!m_history.redo()) {
-        return false;
-    }
-    documentChanged();
-    return true;
+    return travel([this] { return m_history.redo(); });
 }
 
 bool DocumentModel::goToHistory(int position) {
-    if (position < 0 || !m_history.goTo(static_cast<std::size_t>(position))) {
-        return false;
-    }
-    documentChanged();
-    return true;
+    return position >= 0 &&
+           travel([&] { return m_history.goTo(static_cast<std::size_t>(position)); });
 }
 
 void DocumentModel::beginChange(const QString& field) {

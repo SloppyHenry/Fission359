@@ -89,6 +89,9 @@ bool Preferences::autosave() const {
 int Preferences::autosaveMinutes() const {
     return m_settings->value(keys::autosaveMinutes);
 }
+bool Preferences::keepVersions() const {
+    return m_settings->value(keys::keepVersions);
+}
 bool Preferences::firstRunDone() const {
     return m_settings->value(keys::firstRunDone);
 }
@@ -206,6 +209,12 @@ void Preferences::setAutosaveMinutes(int value) {
     }
 }
 
+void Preferences::setKeepVersions(bool value) {
+    if (store(m_settings, keys::keepVersions, value)) {
+        emit keepVersionsChanged();
+    }
+}
+
 void Preferences::setFirstRunDone(bool value) {
     if (store(m_settings, keys::firstRunDone, value)) {
         emit firstRunDoneChanged();
@@ -244,6 +253,7 @@ void Preferences::resetAll() {
     emit unitsChanged();
     emit decimalsChanged();
     emit autosaveChanged();
+    emit keepVersionsChanged();
     emit firstRunDoneChanged();
 }
 

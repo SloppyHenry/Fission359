@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -138,6 +139,126 @@ TEST_CASE("the palette of the project is saved and comes back", "[files]") {
           QStringLiteral("#123456"));
     CHECK(palette.at(own).toMap().value(QStringLiteral("custom")).toBool());
     CHECK_FALSE(other.files.modified());
+}
+
+TEST_CASE("versions: restoring one is a single step that undo takes back", "[files][versions]") {
+    application();
+    Folder folder;
+    Session session(folder.path("recent.ini"));
+    REQUIRE(session.model.setPaletteColor(0, QStringLiteral("#123456")));
+    std::vector<fission::core::Document> saved;
+    for (int i = 1; i <= 12; ++i) {
+        REQUIRE(session.model.setBodyName(0, QStringLiteral("Stand %1").arg(i)));
+        REQUIRE(session.files.saveTo(folder.url("a.fission")));
+        session.files.waitForSave();
+        saved.push_back(session.model.documentForSaving());
+    }
+    session.files.refreshVersions();
+    session.files.waitForSave();
+    REQUIRE(session.files.versions().size() == 11);
+    CHECK(session.files.damagedVersions() == 0);
+    const QVariantMap oldest = session.files.versions().back().toMap();
+    CHECK(oldest.value(QStringLiteral("number")).toInt() == 1);
+    CHECK(oldest.value(QStringLiteral("steps")).toInt() == 1);
+    CHECK(oldest.value(QStringLiteral("bodies")).toInt() == 1);
+    CHECK(oldest.value(QStringLiteral("savedAt")).toDateTime().isValid());
+
+    // Not saved yet, and with another palette (which has no undo steps of its own).
+    REQUIRE(session.model.setBodyName(0, QStringLiteral("Danach")));
+    REQUIRE(session.model.setPaletteColor(0, QStringLiteral("#654321")));
+    const fission::core::Document before = session.model.documentForSaving();
+    const int position = session.model.historyPosition();
+
+    REQUIRE(session.files.restoreVersion(2));
+    session.model.waitForCalculation();
+    CHECK(session.model.documentForSaving().sameContentAs(saved[1]));
+    CHECK(session.model.historyPosition() == position + 1);
+    CHECK(session.model.nextUndo().value(QStringLiteral("key")).toString() ==
+          QStringLiteral("restoreVersion"));
+    CHECK_FALSE(session.model.nextUndo().value(QStringLiteral("saved")).toString().isEmpty());
+    CHECK(session.files.modified());
+    CHECK(session.files.filePath() == folder.path("a.fission"));
+
+    REQUIRE(session.model.undo());
+    CHECK(session.model.documentForSaving().sameContentAs(before));
+    REQUIRE(session.model.undo()); // the steps before it still work
+    REQUIRE(session.model.redo());
+    REQUIRE(session.model.redo());
+    CHECK(session.model.documentForSaving().sameContentAs(saved[1]));
+
+    // Work goes on from there, and the next save keeps the state it replaces.
+    REQUIRE(session.model.setBodyName(0, QStringLiteral("Weiter")));
+    REQUIRE(session.files.save());
+    session.files.waitForSave();
+    session.files.refreshVersions();
+    session.files.waitForSave();
+    CHECK(session.files.versions().size() == 12);
+}
+
+TEST_CASE("versions: a copy opens in a tab of its own without a file", "[files][versions]") {
+    application();
+    Folder folder;
+    Session session(folder.path("recent.ini"));
+    REQUIRE(session.model.setBodyName(0, QStringLiteral("Alt")));
+    REQUIRE(session.files.saveTo(folder.url("a.fission")));
+    session.files.waitForSave();
+    REQUIRE(session.model.setBodyName(0, QStringLiteral("Neu")));
+    REQUIRE(session.files.save());
+    session.files.waitForSave();
+
+    REQUIRE(session.files.openVersionCopy(1));
+    CHECK(session.files.tabs().size() == 2);
+    CHECK(session.files.filePath().isEmpty());
+    CHECK(session.files.modified());
+    CHECK(session.model.document().bodies().front().name == "Alt");
+    session.files.refreshVersions();
+    session.files.waitForSave();
+    CHECK(session.files.versions().isEmpty());
+    REQUIRE(session.files.switchTab(0));
+    CHECK(session.model.document().bodies().front().name == "Neu");
+    CHECK_FALSE(session.files.modified());
+
+    Problems problems(session.files);
+    CHECK_FALSE(session.files.restoreVersion(99));
+    CHECK(problems.codes == QStringList{QStringLiteral("versionUnreadable")});
+    CHECK(session.model.document().bodies().front().name == "Neu");
+}
+
+TEST_CASE("versions: the setting, a new name and removing them", "[files][versions]") {
+    application();
+    Folder folder;
+    Session session(folder.path("recent.ini"));
+    const auto saveAs = [&](const QString& name, const QString& body) {
+        REQUIRE(session.model.setBodyName(0, body));
+        REQUIRE(session.files.saveTo(folder.url(name)));
+        session.files.waitForSave();
+    };
+    const auto count = [&] {
+        session.files.refreshVersions();
+        session.files.waitForSave();
+        return session.files.versions().size();
+    };
+    saveAs(QStringLiteral("a.fission"), QStringLiteral("1"));
+    saveAs(QStringLiteral("a.fission"), QStringLiteral("2"));
+    CHECK(count() == 1);
+    // A new name starts without a past, also when a foreign file is replaced.
+    saveAs(QStringLiteral("b.fission"), QStringLiteral("3"));
+    CHECK(count() == 0);
+    saveAs(QStringLiteral("a.fission"), QStringLiteral("4"));
+    CHECK(count() == 0);
+
+    saveAs(QStringLiteral("a.fission"), QStringLiteral("5"));
+    CHECK(count() == 1);
+    session.files.removeVersions();
+    session.files.waitForSave();
+    CHECK(count() == 0);
+    CHECK_FALSE(session.files.modified());
+
+    saveAs(QStringLiteral("a.fission"), QStringLiteral("6"));
+    CHECK(count() == 1);
+    session.files.setKeepVersions(false);
+    saveAs(QStringLiteral("a.fission"), QStringLiteral("7"));
+    CHECK(count() == 0);
 }
 
 TEST_CASE("a file that cannot be opened leaves the document as it is", "[files]") {
