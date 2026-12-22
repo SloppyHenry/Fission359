@@ -1735,7 +1735,12 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                         return;
                     }
                     window->requestActivate();
-                    QTimer::singleShot(150, viewport, send);
+                    ++g_waitingSteps; // the steps after it wait for the key
+                    QTimer::singleShot(150, viewport, [send] {
+                        send();
+                        --g_waitingSteps;
+                        drainActions();
+                    });
                 });
             }
             continue;
