@@ -205,6 +205,8 @@ Window {
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
             { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
             { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
+            { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
+            { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
             { separator: true },
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
             { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
@@ -248,6 +250,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
+            : root.flyout === "decorate" ? qsTr("Click a pattern and then a flat face, or grooves and then the round side of a pin or knob.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -788,6 +791,8 @@ Window {
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
+        case "perforate": decorate("voronoi"); break
+        case "knurl": decorate("knurlStraight"); break
         case "shell": shellChosen(); break
         case "draft": draftChosen(); break
         case "merge":
@@ -1267,6 +1272,62 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Thread cut with 0.2 mm play for printing. Choose another size or play in the panel."))
+    }
+
+    // What the gallery "Decorate" cuts into the next face that is clicked (AP-4.7), "" for nothing.
+    property string decorWaiting: ""
+
+    onFlyoutChanged: {
+        if (flyout !== "decorate") {
+            decorWaiting = ""
+        }
+    }
+
+    Connections {
+        target: Selection
+        enabled: root.decorWaiting !== ""
+
+        // Later, when the click is done: the step changes the selection itself.
+        function onChanged() {
+            Qt.callLater(root.decorateWaiting)
+        }
+    }
+
+    function decorateWaiting() {
+        if (decorWaiting !== "" && Selection.singleFaceChosen) {
+            decorate(decorWaiting)
+        }
+    }
+
+    // Cuts a hole pattern or grip grooves into the chosen face, or waits for a face.
+    function decorate(id) {
+        const grooves = id === "knurlStraight" || id === "knurlDiamond"
+        const freeForm = freeFormReason(grooves ? "knurl" : "perforate")
+        if (freeForm !== "") {
+            showHint(freeForm)
+            return
+        }
+        if (!Selection.singleFaceChosen) {
+            decorWaiting = decorWaiting === id ? "" : id
+            if (decorWaiting !== "" && Selection.filter !== "all" && Selection.filter !== "face") {
+                Selection.filter = "all"
+            }
+            return
+        }
+        const item = Selection.items[0]
+        const made = grooves
+            ? DocumentModel.knurlFace(item.body, item.number, id === "knurlDiamond" ? "diamond" : "straight")
+            : DocumentModel.perforateFace(item.body, item.number, id)
+        if (made === "") {
+            showHint(grooves
+                ? qsTr("Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.")
+                : qsTr("A hole pattern needs a flat face of a body that is not part of another body yet."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        showHint(grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
+                         : qsTr("Hole pattern cut. Choose another pattern, the size and the bars in the panel."))
     }
 
     function roundVerticalChosen() {
@@ -2321,6 +2382,8 @@ Window {
             onStepProblemActionRequested: (index, id) => {
                 if (id === "useMaximum") {
                     DocumentModel.useMaximum(index)
+                } else if (id === "useMinimum") {
+                    DocumentModel.useMinimum(index)
                 } else if (id === "halveValue") {
                     DocumentModel.halveValue(index)
                 } else if (id === "makeFlush") {
@@ -2671,6 +2734,9 @@ Window {
                 onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
+                decorWaiting: root.decorWaiting
+                decorReason: root.flyout === "decorate" ? root.freeFormReason("perforate") : ""
+                onDecorRequested: id => root.decorate(id)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
                 sketchTools: sketchToolCatalog
@@ -2699,6 +2765,8 @@ Window {
                         root.flyout = root.flyout === "shapes" ? "" : "shapes"
                     } else if (group === "combine") {
                         root.flyout = root.flyout === "combine" ? "" : "combine"
+                    } else if (group === "decorate") {
+                        root.flyout = root.flyout === "decorate" ? "" : "decorate"
                     } else if (group === "check") {
                         root.flyout = root.flyout === "check" ? "" : "check"
                     } else if (group === "sketch") {
@@ -2902,6 +2970,7 @@ Window {
                 const step = root.chosenStepData
                 return step && step.hint ? messageCatalog.stepHint(step.hint) : ""
             }
+            onSeedRolled: DocumentModel.rollSeed(DocumentModel.currentStep)
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
@@ -2973,6 +3042,8 @@ Window {
         if (type === "tiltFace") { return qsTr("Tilting a face") }
         if (type === "hole") { return qsTr("Drilling a hole") }
         if (type === "thread") { return qsTr("Cutting a thread") }
+        if (type === "perforate") { return qsTr("Hole pattern") }
+        if (type === "knurl") { return qsTr("Grip grooves") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
@@ -3021,6 +3092,10 @@ Window {
         case "innerRadius": return qsTr("Inner radius")
         case "wall": return qsTr("Wall")
         case "clearance": return qsTr("Play")
+        case "cellSize": return qsTr("Cell size")
+        case "web": return qsTr("Bar")
+        case "margin": return qsTr("Border")
+        case "seed": return qsTr("Random number")
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
         case "size": return qsTr("Letter size")
@@ -3112,6 +3187,8 @@ Window {
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")
+        case "perforateFace": return qsTr("Hole pattern cut")
+        case "knurlFace": return qsTr("Grip grooves cut")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
@@ -3213,6 +3290,8 @@ Window {
         case "draft": return "cube"
         case "place": return "move"
         case "text": return "text"
+        case "perforate":
+        case "knurl":
         case "heightmap": return "sparkle"
         default: return "cube"
         }

@@ -352,6 +352,9 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
 | Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
 | Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |
+| Perforation | Löchermuster | Hole pattern | Viele gleichmäßige Löcher in einer ebenen Fläche: Zellen, Waben, Kreise oder Rauten (AP-4.7) |
+| Web | Steg | Bar | Das Material zwischen zwei Löchern eines Löchermusters |
+| Knurling | Griffrillen (Rändel) | Grip grooves | Rillen rund um einen Zapfen oder Knopf, gerade oder gekreuzt (AP-4.7) |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |
 | – | Motiv | Motif | 2D-Bild zum Prägen, Gravieren oder Durchbrechen |
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |

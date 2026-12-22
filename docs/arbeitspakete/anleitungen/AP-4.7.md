@@ -29,6 +29,16 @@ AP-2.8 (Muster), AP-4.6 (Höhenfeld-Technik), `docs/02-ux-konzept.md` §3 (Deko)
 4. Rändel: Nutenzahl und Tiefe als Werte (gerade/diamant), Tiefe ≤ 0,3 × Radius; Diamant als zwei gekreuzte Nutenscharen.
 5. Lattice: nur Gyroid und kubisch; Gyroid als Feld, Schale ≥ 2 × Düse, Auflösung wie AP-4.2.
 
+## Abschlussvermerk Teile a, b, c (2026-12-22)
+- **a Generatoren** (`geo/pattern2d.h`, ohne Kernel): Zellen (Voronoi), Waben, Kreise, Rauten. Jede Öffnung ist ein konvexer Kern plus Eckradius (halber Steg), Ecken und Kreise bleiben echte Bögen. Stege und Rand gelten durch die Konstruktion. Eigener Zufallsgenerator: gleiche Zahl, gleiches Muster auf jedem Rechner.
+- **b Schritt `perforate`:** Werte Zellgröße, Steg, Rand, Tiefe, Zufallszahl; Wörter `pattern` und `cutThrough` (durch die Wand / bis zu einer Tiefe). Auslöser: Deko-Galerie, Menü, Befehlssuche; der Würfel-Knopf speichert eine neue Zufallszahl (ein Undo-Schritt).
+- Der Mindeststeg (Wert `minWeb`, nicht sichtbar) ist die Mindestwand des Druckers beim Anlegen; ein späterer Druckerwechsel ändert ihn nicht. Meldungen mit einem Klick: Steg, Rand oder Zellgröße auf den kleinsten Wert setzen.
+- „Durch die Wand“ öffnet nur die Wand hinter der Fläche, nicht die Gegenseite eines hohlen Körpers. Höchstens 1000 Öffnungen, sonst Meldung mit der kleinsten Zellgröße, die geht.
+- **c Schritt `knurl`** („Griffrillen“, Wort `knurlStyle` gerade/diamant): 90-Grad-Rillen auf der vollen Außenseite eines Zylinders, 3 bis 500, höchstens 0,3 × Radius und 0,4 × Rillenabstand tief. Diamant: gerade Zahl von Reihen, darum rund 30° zur Achse statt genau; von Kreuzung zu Kreuzung ist die Rille gerade.
+- **Tempo:** Der allgemeine Schnitt des Kernels brauchte 7,7 s (202 Zellen) und 60 s (36 × 36 Rillen). Beide Schritte setzen die Flächen im Normalfall direkt zusammen (`shell_edit.h`): 1,9 s und 0,5 s, jedes Ergebnis wird geprüft. Berührt eine Öffnung etwas anderes oder ist die runde Fläche unterbrochen (Querbohrung), schneidet der Kernel.
+- Dateiformat unverändert. Freie Körper: ausgegraut mit Begründung.
+- Offen: Teile d (Strukturen) und e (Gitter). Gekreuzte Rillen auf einer unterbrochenen runden Fläche rechnen im Hintergrund weiter bis zu einer Minute (abbrechbar).
+
 ## Haltepunkte
 1. **Durchbrüche präzise oder als Netz?** Empfehlung: Auf **ebenen** Flächen präzise (2D-Muster als Skizzen-Profile, Ausschneiden; Rändel auf Zylinder
    präzise als Muster von Nuten); alles Gekrümmte und alle Displacement-Strukturen als Netz (Ergebnis frei).

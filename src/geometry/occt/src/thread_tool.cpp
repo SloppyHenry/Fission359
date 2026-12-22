@@ -320,6 +320,7 @@ RoundFace roundFaceOf(const Solid& solid, std::uint32_t faceId) {
         made.radius = round.Radius();
         made.length = vMax - vMin;
         made.outside = normal.Dot(radial) > 0.0;
+        made.full = uMax - uMin > 2.0 * kPi - 1e-6;
         return made;
     } catch (const Standard_Failure&) {
         throw GeometryError(GeometryErrorCode::kernelFailure, "roundFace: the kernel failed");

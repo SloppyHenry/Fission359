@@ -1187,6 +1187,30 @@
         <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
         <translation>„Wiederherstellen“ holt eine Version zurück und lässt sich rückgängig machen; „Als Kopie öffnen“ lässt das Projekt, wie es ist.</translation>
     </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Löchermuster</translation>
+    </message>
+    <message>
+        <source>Cuts a pattern of holes through the wall behind a flat face: cells, honeycomb, circles or diamonds. Good for lids, lamps and light parts.</source>
+        <translation>Schneidet ein Muster aus Löchern durch die Wand hinter einer ebenen Fläche: Zellen, Waben, Kreise oder Rauten. Gut für Deckel, Lampen und leichte Teile.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then the pattern, the size and the bars in the panel.</source>
+        <translation>Wähle eine ebene Fläche, dann Muster, Größe und Stege im Panel.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Cuts grooves around the outside of a pin or a knob, straight or crossed, so that fingers do not slip (knurling).</source>
+        <translation>Schneidet Rillen rund um die Außenseite eines Zapfens oder Knopfs, gerade oder gekreuzt, damit die Finger nicht abrutschen (Rändel).</translation>
+    </message>
+    <message>
+        <source>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</source>
+        <translation>Wähle die runde Außenseite eines Zapfens oder Knopfs, dann tippe Anzahl und Tiefe im Panel ein.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3851,6 +3875,58 @@
         <source>Size (times)</source>
         <translation>Größe (Faktor)</translation>
     </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Löchermuster</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Click a pattern and then a flat face, or grooves and then the round side of a pin or knob.</source>
+        <translation>Klicke ein Muster und dann eine ebene Fläche an, oder Rillen und dann die runde Seite eines Zapfens oder Knopfs.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</source>
+        <translation>Griffrillen brauchen die ganze Außenseite eines Zapfens oder Knopfs, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face of a body that is not part of another body yet.</source>
+        <translation>Ein Löchermuster braucht eine ebene Fläche eines Körpers, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut. Type their number and depth in the panel, or push the arrow in.</source>
+        <translation>Griffrillen geschnitten. Tippe Anzahl und Tiefe im Panel ein oder schiebe den Pfeil hinein.</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut. Choose another pattern, the size and the bars in the panel.</source>
+        <translation>Löchermuster geschnitten. Muster, Größe und Stege wählst du im Panel.</translation>
+    </message>
+    <message>
+        <source>Cell size</source>
+        <translation>Zellgröße</translation>
+    </message>
+    <message>
+        <source>Bar</source>
+        <translation>Steg</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Rand</translation>
+    </message>
+    <message>
+        <source>Random number</source>
+        <translation>Zufallszahl</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut</source>
+        <translation>Löchermuster geschnitten</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut</source>
+        <translation>Griffrillen geschnitten</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -4951,6 +5027,86 @@
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
     </message>
+    <message>
+        <source>Set the bars to %1 mm</source>
+        <translation>Steg auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Set the border to %1 mm</source>
+        <translation>Rand auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Set the cell size to %1 mm</source>
+        <translation>Zellgröße auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>The bars are too thin.</source>
+        <translation>Der Steg ist zu dünn.</translation>
+    </message>
+    <message>
+        <source>The border is too thin.</source>
+        <translation>Der Rand ist zu dünn.</translation>
+    </message>
+    <message>
+        <source>The cells are too small.</source>
+        <translation>Die Zellen sind zu klein.</translation>
+    </message>
+    <message>
+        <source>Too many holes.</source>
+        <translation>Zu viele Löcher.</translation>
+    </message>
+    <message>
+        <source>No hole fits on this face.</source>
+        <translation>Auf diese Fläche passt kein Loch.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need a round outside.</source>
+        <translation>Griffrillen brauchen eine runde Außenseite.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs an exact face.</source>
+        <translation>Ein Löchermuster braucht eine exakte Fläche.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need an exact round face.</source>
+        <translation>Griffrillen brauchen eine exakte runde Fläche.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes are too thin for your printer. They need at least %1 mm.</source>
+        <translation>Die Stege zwischen den Löchern sind zu dünn für deinen Drucker. Sie brauchen mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>The border around the holes is too thin for your printer. It needs at least %1 mm.</source>
+        <translation>Der Rand um die Löcher ist zu dünn für deinen Drucker. Er braucht mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>With these bars nothing is left open. The cells need at least %1 mm.</source>
+        <translation>Mit diesen Stegen bleibt nichts offen. Die Zellen brauchen mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.</source>
+        <translation>Das wären mehr als 1000 Löcher, das dauert zu lange. Ab einer Zellgröße von %1 mm geht es.</translation>
+    </message>
+    <message>
+        <source>Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.</source>
+        <translation>Zwischen den Rändern ist kein Platz für ein Loch. Mach die Zellen oder den Rand kleiner oder wähle eine größere Fläche.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 0 to 999999.</source>
+        <translation>Nimm eine ganze Zahl von 0 bis 999999.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face. Choose such a face again.</source>
+        <translation>Ein Löchermuster braucht eine ebene Fläche. Wähle so eine Fläche neu.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 3 to 500.</source>
+        <translation>Nimm eine ganze Zahl von 3 bis 500.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob. Choose such a face again.</source>
+        <translation>Griffrillen brauchen die ganze Außenseite eines Zapfens oder Knopfs. Wähle so eine Fläche neu.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5615,6 +5771,34 @@
     <message>
         <source>Kaleidoscope with %1 segments, mirrored</source>
         <translation>Kaleidoskop mit %1 Segmenten, gespiegelt</translation>
+    </message>
+    <message>
+        <source>Cells</source>
+        <translation>Zellen</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Waben</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Kreise</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Rauten</translation>
+    </message>
+    <message>
+        <source>Hole pattern “%1”, %2 mm, bars %3 mm</source>
+        <translation>Löchermuster „%1“, %2 mm, Stege %3 mm</translation>
+    </message>
+    <message>
+        <source>Crossed grip grooves, %1 each way, %2 mm deep</source>
+        <translation>Gekreuzte Griffrillen, %1 je Richtung, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>%1 grip grooves, %2 mm deep</source>
+        <translation>%1 Griffrillen, %2 mm tief</translation>
     </message>
 </context>
 <context>
@@ -6314,6 +6498,38 @@
     <message>
         <source>Mirrored</source>
         <translation>Gespiegelt</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Löchermuster</translation>
+    </message>
+    <message>
+        <source>Arrange anew</source>
+        <translation>Neu anordnen</translation>
+    </message>
+    <message>
+        <source>How deep</source>
+        <translation>Wie tief</translation>
+    </message>
+    <message>
+        <source>Through the wall</source>
+        <translation>Durch die Wand</translation>
+    </message>
+    <message>
+        <source>To a depth</source>
+        <translation>Bis zu einer Tiefe</translation>
+    </message>
+    <message>
+        <source>The grooves run from one end of the round face to the other. At most a third of the radius deep.</source>
+        <translation>Die Rillen laufen von einem Ende der runden Fläche zum anderen. Höchstens knapp ein Drittel des Radius tief.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes and the border never get thinner than your printer can print.</source>
+        <translation>Die Stege zwischen den Löchern und der Rand werden nie dünner, als dein Drucker drucken kann.</translation>
     </message>
 </context>
 <context>
@@ -7799,6 +8015,10 @@
         <source>Spin</source>
         <translation>Drehen</translation>
     </message>
+    <message>
+        <source>Hole patterns for flat faces and grip grooves for knobs.</source>
+        <translation>Löchermuster für ebene Flächen und Griffrillen für Knöpfe.</translation>
+    </message>
 </context>
 <context>
     <name>fission::ui::DocumentModel</name>
@@ -7809,6 +8029,76 @@
     <message>
         <source>Fit test pins</source>
         <translation>Passungs-Teststifte</translation>
+    </message>
+</context>
+<context>
+    <name>DecorCatalog</name>
+    <message>
+        <source>Cells</source>
+        <translation>Zellen</translation>
+    </message>
+    <message>
+        <source>Irregular cells like in a leaf or a sponge (Voronoi). The dice arranges them anew.</source>
+        <translation>Unregelmäßige Zellen wie in einem Blatt oder Schwamm (Voronoi). Der Würfel ordnet sie neu an.</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Waben</translation>
+    </message>
+    <message>
+        <source>Six-sided holes side by side: light and very stiff.</source>
+        <translation>Sechseckige Löcher Seite an Seite: leicht und sehr steif.</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Kreise</translation>
+    </message>
+    <message>
+        <source>Round holes in staggered rows, like a sieve.</source>
+        <translation>Runde Löcher in versetzten Reihen, wie bei einem Sieb.</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Rauten</translation>
+    </message>
+    <message>
+        <source>Tall diamonds in staggered rows, like a lattice.</source>
+        <translation>Hohe Rauten in versetzten Reihen, wie bei einem Rankgitter.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Straight grooves around a pin or a knob, so that fingers do not slip (knurling).</source>
+        <translation>Gerade Rillen rund um einen Zapfen oder Knopf, damit die Finger nicht abrutschen (Rändel).</translation>
+    </message>
+    <message>
+        <source>Crossed grooves</source>
+        <translation>Gekreuzte Rillen</translation>
+    </message>
+    <message>
+        <source>Two sets of grooves that cross and leave small diamonds: the best grip.</source>
+        <translation>Zwei Scharen von Rillen, die sich kreuzen und kleine Rauten stehen lassen: der beste Griff.</translation>
+    </message>
+</context>
+<context>
+    <name>DecorFlyout</name>
+    <message>
+        <source>Hole pattern for a flat face</source>
+        <translation>Löchermuster für eine ebene Fläche</translation>
+    </message>
+    <message>
+        <source>Grip for a pin or a knob</source>
+        <translation>Griff für einen Zapfen oder Knopf</translation>
+    </message>
+    <message>
+        <source>Now click the face in the view.</source>
+        <translation>Klicke jetzt die Fläche in der Ansicht an.</translation>
+    </message>
+    <message>
+        <source>Choose a pattern, then click the face – or the other way round.</source>
+        <translation>Wähle ein Muster und klicke dann die Fläche an – oder umgekehrt.</translation>
     </message>
 </context>
 </TS>

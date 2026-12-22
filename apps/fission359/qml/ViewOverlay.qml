@@ -62,6 +62,10 @@ Item {
     signal toolRequested(string tool)
     signal groupRequested(string group)
     signal viewRequested(string view)
+    /// The gallery of "Decorate": what waits for a face, why it cannot work, and what was chosen.
+    property string decorWaiting: ""
+    property string decorReason: ""
+    signal decorRequested(string id)
     signal directionRequested(real x, real y, real z)
     signal focusToggled
     signal navigationHint(string hint)
@@ -79,6 +83,8 @@ Item {
                             : Qt.rect(0, 0, 0, 0),
         Qt.rect(cubeColumn.x, cubeColumn.y, cubeColumn.width, cubeColumn.height),
         Qt.rect(navBar.x, navBar.y, navBar.width, navBar.height),
+        decorFlyout.visible ? Qt.rect(decorFlyout.x, decorFlyout.y, decorFlyout.width, decorFlyout.height)
+                            : Qt.rect(0, 0, 0, 0),
         sketchBar.visible ? Qt.rect(sketchBar.x, sketchBar.y, sketchBar.width, sketchBar.height)
                           : Qt.rect(0, 0, 0, 0),
         sketchFlyout.visible ? Qt.rect(sketchFlyout.x, sketchFlyout.y, sketchFlyout.width, sketchFlyout.height)
@@ -465,7 +471,7 @@ Item {
                         { id: "repeat", text: qsTr("Repeat"), icon: "pattern",
                           tip: qsTr("Arrange something several times or mirror it.") },
                         { id: "decorate", text: qsTr("Decorate"), icon: "sparkle",
-                          tip: qsTr("Emboss, engrave, twist, generators.") },
+                          tip: qsTr("Hole patterns for flat faces and grip grooves for knobs.") },
                         { id: "check", text: qsTr("Check"), icon: "check",
                           tip: qsTr("Measure, section, print check, weight.") }
                     ]
@@ -541,6 +547,22 @@ Item {
             const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
             return Math.max(60, Math.min(wanted, root.height - height - 12))
         }
+    }
+
+    // --- the gallery of "Decorate", next to its button in the palette (AP-4.7) ----------------------
+    DecorFlyout {
+        id: decorFlyout
+
+        visible: root.flyout === "decorate"
+        waiting: root.decorWaiting
+        reason: root.decorReason
+        x: palette.x + palette.width + 10
+        y: {
+            const button = groupRepeater.itemAt(5)
+            const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
+            return Math.max(60, Math.min(wanted, root.height - height - 12))
+        }
+        onDecorChosen: id => root.decorRequested(id)
     }
 
     // --- the tools of "Check", next to their button in the palette ---------------------------------

@@ -16,7 +16,7 @@ import QtQuick
 // with the numbers of `problem.numbers` in it), and what to do (`actionsFor`). The buttons:
 // "editValue" (shows the values of the step so that the wrong one can be changed), "hideStep"
 // (switches the step off, the rest goes on), "pickAgain" (choose the face or edge again),
-// "useMaximum" (the largest value that works), "makeFlush" (closes tiny gaps when combining) and
+// "useMaximum" (the largest value that works), "useMinimum" (the smallest one), "makeFlush" (closes tiny gaps when combining) and
 // "copyDetails" (for a bug report: only for faults of the program, never sent anywhere).
 // The raw `detail` of a problem is used nowhere here but in "copyDetails" (checked by
 // tests/unit/ui/test_messages.cpp).
@@ -294,6 +294,10 @@ QtObject {
         if (largest !== undefined && largest > 0 && problem.field !== "") {
             extra.push("useMaximum")
         }
+        const least = problem.numbers ? problem.numbers.minValue : undefined
+        if (least !== undefined && least > 0) {
+            extra.push("useMinimum")
+        }
         if (problem.code === "kernelResultInvalid" && step && step.type === "combine"
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
@@ -306,7 +310,7 @@ QtObject {
         }
         return extra.concat(ids).map(id => ({
             id: id,
-            label: actionLabel(id, largest)
+            label: actionLabel(id, id === "useMinimum" ? least : largest, problem.field)
         }))
     }
 
@@ -322,8 +326,14 @@ QtObject {
                 && problem.field !== "position" && problem.field !== "neutral" && problem.field !== "plane"
     }
 
-    function actionLabel(id, largest) {
+    function actionLabel(id, largest, field) {
         switch (id) {
+        case "useMinimum": {
+            const least = mm(Math.ceil(largest * 100 - 1e-6) / 100)
+            return field === "web" ? qsTr("Set the bars to %1 mm").arg(least)
+                 : field === "margin" ? qsTr("Set the border to %1 mm").arg(least)
+                 : qsTr("Set the cell size to %1 mm").arg(least)
+        }
         case "halveValue": return qsTr("Try half the value")
         case "editValue": return qsTr("Change value")
         case "pickAgain": return qsTr("Choose again")
@@ -371,6 +381,18 @@ QtObject {
             }
         case "parameterOutOfRange":
         case "kernelRejected":
+            if (step && step.type === "perforate") {
+                switch (problem.field) {
+                case "web": return qsTr("The bars are too thin.")
+                case "margin": return qsTr("The border is too thin.")
+                case "cellSize": return qsTr("The cells are too small.")
+                case "tooManyOpenings": return qsTr("Too many holes.")
+                case "noOpenings": return qsTr("No hole fits on this face.")
+                }
+            }
+            if (step && step.type === "knurl" && problem.field === "round") {
+                return qsTr("Grip grooves need a round outside.")
+            }
             if (problem.field === "threadSize") {
                 return qsTr("The thread size does not fit the face.")
             }
@@ -470,6 +492,8 @@ QtObject {
         case "shell": what = qsTr("Hollowing out needs exact faces."); break
         case "draft": what = qsTr("A draft needs exact faces."); break
         case "drillHole": what = qsTr("Drilling needs an exact face."); break
+        case "perforate": what = qsTr("A hole pattern needs an exact face."); break
+        case "knurl": what = qsTr("Grip grooves need an exact round face."); break
         case "cutThread": what = qsTr("A thread needs an exact round face."); break
         case "split":
         case "splitForPrint": what = qsTr("Splitting needs exact faces."); break
@@ -519,6 +543,24 @@ QtObject {
                 ? qsTr("%1 with %2 mm does not work here. The largest value that works is %3 mm.")
                       .arg(valueLabel(problem.field)).arg(mm(given)).arg(mm(largest))
                 : qsTr("This value does not work here. The largest value that works is %1 mm.").arg(mm(largest))
+        }
+        if (step && step.type === "perforate") {
+            const least = problem.numbers && problem.numbers.minValue !== undefined ? mm(problem.numbers.minValue) : ""
+            switch (problem.field) {
+            case "web": if (least !== "") { return qsTr("The bars between the holes are too thin for your printer. They need at least %1 mm.").arg(least) } break
+            case "margin": if (least !== "") { return qsTr("The border around the holes is too thin for your printer. It needs at least %1 mm.").arg(least) } break
+            case "cellSize": if (least !== "") { return qsTr("With these bars nothing is left open. The cells need at least %1 mm.").arg(least) } break
+            case "tooManyOpenings": return qsTr("That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.").arg(least)
+            case "noOpenings": return qsTr("Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.")
+            case "seed": return qsTr("Use a whole number from 0 to 999999.")
+            case "flat": return qsTr("A hole pattern needs a flat face. Choose such a face again.")
+            }
+        }
+        if (step && step.type === "knurl") {
+            switch (problem.field) {
+            case "count": return qsTr("Use a whole number from 3 to 500.")
+            case "round": return qsTr("Grip grooves need the whole outside of a pin or a knob. Choose such a face again.")
+            }
         }
         switch (problem.code) {
         case "textGlyphsMissing":

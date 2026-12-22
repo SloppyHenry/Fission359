@@ -46,6 +46,7 @@ set(_core_tests
   features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
   features/test_thread_step.cpp
+  features/test_face_decor.cpp
   features/test_shell_draft.cpp
   features/test_text_feature.cpp
   features/test_import.cpp
@@ -97,6 +98,7 @@ set(_core_tests
   geometry/test_loft.cpp
   geometry/test_pattern.cpp
   geometry/test_pattern2d.cpp
+  geometry/test_openings.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp
   geometry/test_sketch_solver.cpp
@@ -155,6 +157,7 @@ set(_app_tests
   ui/test_push_face_ui.cpp
   ui/test_pattern_ui.cpp
   ui/test_kaleidoscope_ui.cpp
+  ui/test_face_decor_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp
   interaction/test_snap.cpp
