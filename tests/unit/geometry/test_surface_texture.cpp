@@ -66,7 +66,10 @@ TEST_CASE("texture: the seed decides, and only the seed", "[geometry][texture]")
 TEST_CASE("texture: golden depths, the same on every computer", "[geometry][texture]") {
     // Written down once; a change here changes files people have saved.
     const Point2d places[] = {{0.3, 0.7}, {12.5, -3.25}, {-41.0, 17.75}};
-    const double golden[4][3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+    const double golden[4][3] = {{0.096684, 0.342486, 0.085830},
+                                 {0.212172, 0.042881, 0.392371},
+                                 {0.581182, 0.832644, 0.700583},
+                                 {0.281750, 0.316406, 0.957031}};
     for (int s = 0; s < 4; ++s) {
         for (int k = 0; k < 3; ++k) {
             TextureSpec spec;

@@ -114,15 +114,17 @@ TEST_CASE("texture step: a flat face, everything else stays", "[features][textur
         const geo::TriangleSoup soup = world.meshes->triangles(made);
         CHECK_FALSE(geo::cutsItself(soup));
         double below = 0.0;
+        double offSide = 0.0; // how far a point of a side is from its lower and upper edge
         for (const geo::Point3d& p : soup.positions) {
             const double aside = std::min({p.x - report.boxMin.x, report.boxMax.x - p.x,
                                            p.y - report.boxMin.y, report.boxMax.y - p.y});
-            if (aside < 1e-9) { // on a side: only the corners and the untouched edge
-                CHECK((std::abs(p.z) < 1e-9 || std::abs(p.z - 10.0) < 1e-9));
+            if (aside < 1e-9) {
+                offSide = std::max(offSide, std::min(std::abs(p.z), std::abs(p.z - 10.0)));
             } else if (p.z > 1e-9) {
                 below = std::max(below, 10.0 - p.z);
             }
         }
+        CHECK(offSide < 1e-9);
         CHECK(below <= 0.6 + 1e-9);
         CHECK(below > 0.4);
     }
@@ -142,13 +144,17 @@ TEST_CASE("texture step: the outside of a pin and the wall of a hole", "[feature
         CHECK(report.volume > pi * 9.4 * 9.4 * 30.0);
         const geo::TriangleSoup soup = world.meshes->triangles(made);
         CHECK_FALSE(geo::cutsItself(soup));
+        double furthest = 0.0;
+        double offRim = 0.0; // how far the round edge of a cap went inwards
         for (const geo::Point3d& p : soup.positions) {
             const double r = std::hypot(p.x, p.y);
-            REQUIRE(r <= 10.0 + 1e-9);
-            if (p.z < 1e-9 || p.z > 30.0 - 1e-9) {
-                REQUIRE((r < 1e-9 || r > 10.0 - 0.011)); // the edge, within its own fineness
+            furthest = std::max(furthest, r);
+            if ((p.z < 1e-9 || p.z > 30.0 - 1e-9) && r > 1e-9) {
+                offRim = std::max(offRim, 10.0 - r);
             }
         }
+        CHECK(furthest <= 10.0 + 1e-9);
+        CHECK(offRim < 0.011); // the fineness of the round edge itself
     }
     World world;
     const BodyId tube = world.add("tube");

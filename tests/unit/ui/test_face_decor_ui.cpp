@@ -172,6 +172,7 @@ TEST_CASE("surface structure ui: a free-form body, the dice, and a way out of a 
 
     const double seed = f.value("seed").value("value").toDouble();
     REQUIRE(f.model->rollSeed(1));
+    f.model->waitForCalculation();
     CHECK(f.value("seed").value("value").toDouble() != seed);
     REQUIRE(f.model->setStepText(1, "textureStyle", "waves"));
     CHECK(f.value("seed").value("group").toString() == "hidden");

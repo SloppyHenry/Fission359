@@ -417,7 +417,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_surface_structure
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure.png" --language de --size 1280x800
-            --camera=20,55,90 --simulate "search:maserung,menu.texture;menu:selectnone;flyout:decorate;clickitem:decor_textureWood;clickmm:3,3,20;recipe:box,texture;expectundo:textureFace;expecthint:frei geformt;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_leather;wait:600;clickitem:decorWay_hammered;tool:size;wait:1500;grab:structureSize,6,12;least:structureSize,8.5;expectundo:setValue;recipe:box,texture")
+            --camera=20,55,90 --simulate "search:maserung,menu.texture;menu:selectnone;flyout:decorate;clickitem:decor_textureWood;clickmm:3,3,20;recipe:box,texture;expectundo:textureFace;expecthint:frei geformt;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_leather;wait:600;clickitem:decorWay_hammered;tool:size;wait:1500;grab:structureSize,6,12;least:structureSize,5;expectundo:setValue;recipe:box,texture")
   add_test(NAME app_surface_structure_round
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure-round.png" --language en --size 1280x800

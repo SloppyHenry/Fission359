@@ -4470,6 +4470,10 @@
         <source>Surface structure added</source>
         <translation>Oberflächenstruktur hinzugefügt</translation>
     </message>
+    <message>
+        <source>Structure</source>
+        <translation>Struktur</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>

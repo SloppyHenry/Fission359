@@ -3276,7 +3276,7 @@ Window {
         if (type === "thread") { return qsTr("Cutting a thread") }
         if (type === "perforate") { return qsTr("Hole pattern") }
         if (type === "knurl") { return qsTr("Grip grooves") }
-        if (type === "texture") { return qsTr("Surface structure") }
+        if (type === "texture") { return qsTr("Structure") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }

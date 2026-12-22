@@ -656,7 +656,7 @@ TEST_CASE("the version 11 fixture file with a surface structure still opens and 
     REQUIRE(result->state(step.id)->status == FeatureStatus::ok);
     const auto report = meshes->report(result->bodies.at(step.outputs.front()).mesh);
     CHECK(report.manifold);
-    CHECK(report.volume == Approx(0.0).epsilon(2e-5));
+    CHECK(report.volume == Approx(7936.9932).epsilon(2e-5));
 }
 
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written

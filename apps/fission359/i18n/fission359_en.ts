@@ -4470,6 +4470,10 @@
         <source>Surface structure added</source>
         <translation>Surface structure added</translation>
     </message>
+    <message>
+        <source>Structure</source>
+        <translation>Structure</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
