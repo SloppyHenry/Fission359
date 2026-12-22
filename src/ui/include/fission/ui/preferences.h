@@ -52,6 +52,8 @@ class Preferences : public QObject {
     Q_PROPERTY(bool autosave READ autosave WRITE setAutosave NOTIFY autosaveChanged)
     Q_PROPERTY(
         int autosaveMinutes READ autosaveMinutes WRITE setAutosaveMinutes NOTIFY autosaveChanged)
+    /// Saving keeps the version before in the file.
+    Q_PROPERTY(bool keepVersions READ keepVersions WRITE setKeepVersions NOTIFY keepVersionsChanged)
     Q_PROPERTY(bool firstRunDone READ firstRunDone WRITE setFirstRunDone NOTIFY firstRunDoneChanged)
 
 public:
@@ -81,6 +83,7 @@ public:
     int decimals() const;
     bool autosave() const;
     int autosaveMinutes() const;
+    bool keepVersions() const;
     bool firstRunDone() const;
 
     void setLanguage(const QString& value);
@@ -100,6 +103,7 @@ public:
     void setDecimals(int value);
     void setAutosave(bool value);
     void setAutosaveMinutes(int value);
+    void setKeepVersions(bool value);
     void setFirstRunDone(bool value);
 
     /// Puts language, theme and accent from the settings into the running objects (at the start;
@@ -130,6 +134,7 @@ signals:
     void unitsChanged();
     void decimalsChanged();
     void autosaveChanged();
+    void keepVersionsChanged();
     void firstRunDoneChanged();
 
 private:

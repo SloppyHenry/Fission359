@@ -56,6 +56,12 @@ class FileController : public QObject {
     /// saved.
     Q_PROPERTY(QVariantList tabs READ tabs NOTIFY tabsChanged)
     Q_PROPERTY(int currentTab READ currentTab NOTIFY currentTabChanged)
+    /// The earlier versions in the file of this project, newest first (AP-5.7a): [{ number,
+    /// savedAt (date), steps, bodies, preview (a picture as a data URL or "") }]. Read from the
+    /// file by `refreshVersions`.
+    Q_PROPERTY(QVariantList versions READ versions NOTIFY versionsChanged)
+    /// How many versions in the file are damaged and therefore not in `versions`.
+    Q_PROPERTY(int damagedVersions READ damagedVersions NOTIFY versionsChanged)
     /// Full paths, newest first, files that are gone left out.
     Q_PROPERTY(QStringList recentFiles READ recentFiles NOTIFY recentFilesChanged)
 
@@ -129,6 +135,22 @@ public:
     Q_INVOKABLE QStringList exampleNames() const;
     /// Opens an example as a new, not yet saved project (saving asks for a name).
     Q_INVOKABLE bool openExample(const QString& name);
+
+    // --- earlier versions of this project (AP-5.7a) ---
+    QVariantList versions() const { return m_versions; }
+    int damagedVersions() const noexcept { return m_damagedVersions; }
+    /// Whether saving over the project's file keeps the state before as a version (setting).
+    void setKeepVersions(bool keep) noexcept { m_keepVersions = keep; }
+    /// Reads the versions of the file in the background; `versionsChanged` tells when done.
+    Q_INVOKABLE void refreshVersions();
+    /// Puts a version in place of the document, as one step to undo. The file stays as it is
+    /// until the next save. False (`fileProblem` "versionUnreadable") when it cannot be read.
+    Q_INVOKABLE bool restoreVersion(int number);
+    /// Opens a version as a new project without a file, in a tab of its own.
+    Q_INVOKABLE bool openVersionCopy(int number);
+    /// Takes all versions out of the file, in the background. No step, it cannot be undone.
+    Q_INVOKABLE void removeVersions();
+
     Q_INVOKABLE QString baseName(const QString& path) const;
     Q_INVOKABLE void forgetRecent(const QString& path);
 
@@ -145,8 +167,11 @@ signals:
     void saveFinished(bool ok);
     /// A file could not be used. `code`: cannotWrite | cannotRead | notAFissionFile |
     /// documentUnreadable | damaged (the person may open it anyway) | newerFormat (opened as far
-    /// as understood) | unsavedWork (a project that was never saved stands in the way).
+    /// as understood) | unsavedWork (a project that was never saved stands in the way) |
+    /// versionUnreadable (an earlier version is damaged or gone) |
+    /// versionsNotRemoved (the file could not be written).
     void fileProblem(const QString& code, const QString& path);
+    void versionsChanged();
     void opened(const QString& path);
     /// Work of an earlier session was saved for the person: "We saved your work from 14:32."
     /// `originalPath` is empty for a project that never had a file.
@@ -160,6 +185,9 @@ private:
     bool writeRecoverySync();
     void finishSave(bool ok, const QString& path, std::uint64_t stamp);
     void setPath(const QString& path);
+    /// Reads a version of this project's file and hands its document and the time it was saved to
+    /// `use`. False (and a `fileProblem`) when it cannot be read, or what `use` says.
+    bool withVersion(int number, const std::function<bool(core::Document, const QString&)>& use);
 
     /// One open document. The shown one lives in the model (its `slot` is empty); the others are
     /// put aside in their slot.
@@ -195,6 +223,10 @@ private:
     bool m_recovering = false;
     int m_lastPosition = 0;
     double m_newDocumentUnit = 1.0;
+    QVariantList m_versions;
+    int m_damagedVersions = 0;
+    QString m_versionsPath; ///< the file `m_versions` is of
+    bool m_keepVersions = true;
 };
 
 } // namespace fission::ui

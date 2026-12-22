@@ -4,14 +4,18 @@
 #include "fission/io/fission_file.h"
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <ctime>
 #include <fcntl.h>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <memory>
+#include <set>
 #include <string_view>
+#include <system_error>
 #include <unistd.h>
 #include <utility>
 
@@ -37,6 +41,9 @@ constexpr const char* manifestName = "manifest.json";
 constexpr const char* documentName = "document.json";
 constexpr const char* previewName = "preview.png";
 constexpr std::string_view assetsFolder = "assets/";
+constexpr std::string_view versionsFolder = "versions/";
+constexpr std::string_view versionAssetsFolder = "versions/assets/";
+constexpr const char* versionInfoName = "info.json";
 
 // --- small RAII wrappers around minizip-ng's C handles -------------------------------------
 
@@ -139,15 +146,48 @@ std::optional<Bytes> buildZip(const std::vector<std::pair<std::string, Bytes>>& 
     return Bytes(begin, begin + size);
 }
 
-/// Reads every entry of a ZIP held in memory. nullopt when it is not a readable ZIP.
-std::optional<std::map<std::string, Bytes>> readZip(const Bytes& zip) {
+using Entries = std::map<std::string, Bytes>;
+
+/// What `readZip` does with the entries of the history.
+enum class History {
+    skip, ///< Not even unpacked: whatever is wrong with them does not matter.
+    read, ///< Read; one that cannot be read is left out, but its name is noted.
+};
+
+struct ZipContent {
+    Entries entries;
+    std::vector<std::string> unreadable; ///< Names of entries of the history.
+};
+
+/// Unpacks the current entry; nullopt when it is cut off or its CRC is wrong.
+std::optional<Bytes> readEntry(void* reader, std::int64_t size) {
+    if (size < 0 || size > std::numeric_limits<std::int32_t>::max()) {
+        return std::nullopt;
+    }
+    Bytes data(static_cast<std::size_t>(size));
+    if (mz_zip_reader_entry_open(reader) != MZ_OK) {
+        return std::nullopt;
+    }
+    const std::int32_t got =
+        data.empty()
+            ? 0
+            : mz_zip_reader_entry_read(reader, data.data(), static_cast<std::int32_t>(data.size()));
+    const bool closed = mz_zip_reader_entry_close(reader) == MZ_OK;
+    if (got != static_cast<std::int32_t>(data.size()) || !closed) {
+        return std::nullopt;
+    }
+    return data;
+}
+
+/// Reads the entries of a ZIP held in memory. nullopt when it is not a readable ZIP.
+std::optional<ZipContent> readZip(const Bytes& zip, History history) {
     ZipReader reader;
     if (zip.empty() ||
         mz_zip_reader_open_buffer(reader.handle, const_cast<std::uint8_t*>(zip.data()),
                                   static_cast<std::int32_t>(zip.size()), 0) != MZ_OK) {
         return std::nullopt;
     }
-    std::map<std::string, Bytes> entries;
+    ZipContent content;
     std::int32_t status = mz_zip_reader_goto_first_entry(reader.handle);
     while (status == MZ_OK) {
         mz_zip_file* info = nullptr;
@@ -155,23 +195,23 @@ std::optional<std::map<std::string, Bytes>> readZip(const Bytes& zip) {
             mz_zip_reader_close(reader.handle);
             return std::nullopt;
         }
-        if (mz_zip_reader_entry_is_dir(reader.handle) != MZ_OK) {
-            const std::string name = info->filename;
-            Bytes data(static_cast<std::size_t>(info->uncompressed_size));
-            if (mz_zip_reader_entry_open(reader.handle) != MZ_OK) {
-                mz_zip_reader_close(reader.handle);
-                return std::nullopt;
+        const std::string name = info->filename;
+        const bool past = name.starts_with(versionsFolder);
+        if (mz_zip_reader_entry_is_dir(reader.handle) != MZ_OK &&
+            !(past && history == History::skip)) {
+            // A version holds no more than the limit; a larger size is a damaged entry.
+            std::optional<Bytes> data;
+            if (!past || info->uncompressed_size <= static_cast<std::int64_t>(maxVersionBytes)) {
+                data = readEntry(reader.handle, info->uncompressed_size);
             }
-            const std::int32_t got =
-                data.empty() ? 0
-                             : mz_zip_reader_entry_read(reader.handle, data.data(),
-                                                        static_cast<std::int32_t>(data.size()));
-            const bool closed = mz_zip_reader_entry_close(reader.handle) == MZ_OK;
-            if (got != static_cast<std::int32_t>(data.size()) || !closed) {
+            if (data) {
+                content.entries[name] = std::move(*data);
+            } else if (past) {
+                content.unreadable.push_back(name);
+            } else {
                 mz_zip_reader_close(reader.handle);
                 return std::nullopt; // cut off or CRC error inside the ZIP
             }
-            entries[name] = std::move(data);
         }
         status = mz_zip_reader_goto_next_entry(reader.handle);
     }
@@ -179,7 +219,7 @@ std::optional<std::map<std::string, Bytes>> readZip(const Bytes& zip) {
     if (status != MZ_END_OF_LIST) {
         return std::nullopt;
     }
-    return entries;
+    return content;
 }
 
 std::optional<Bytes> readFile(const std::filesystem::path& path) {
@@ -196,6 +236,235 @@ std::optional<Bytes> readFile(const std::filesystem::path& path) {
 
 SaveResult refused(FileProblemCode code) {
     return {false, FileProblem{code, false}};
+}
+
+Json parseObject(const Entries& entries, const std::string& name) {
+    const auto found = entries.find(name);
+    if (found == entries.end()) {
+        return Json::object();
+    }
+    Json parsed = Json::parse(found->second.begin(), found->second.end(), nullptr, false);
+    return parsed.is_object() ? parsed : Json::object();
+}
+
+std::string textOf(const Json& object, const char* key) {
+    const auto found = object.find(key);
+    return found != object.end() && found->is_string() ? found->get<std::string>() : std::string();
+}
+
+int countOf(const Json& object, const char* key) {
+    const auto found = object.find(key);
+    return found != object.end() && found->is_number_integer() ? found->get<int>() : 0;
+}
+
+// --- the history -----------------------------------------------------------------------------
+
+/// One version with everything it needs, taken out of a file.
+struct Version {
+    VersionInfo info;
+    std::shared_ptr<const Bytes> document;
+    core::AssetMap assets;
+};
+
+struct Versions {
+    std::map<int, Version> intact; ///< By number: the oldest first.
+    int damaged = 0;
+    int lastNumber = 0; ///< The highest number in use, damaged versions included.
+};
+
+/// The number in "versions/<n>/...", or 0.
+int versionNumberOf(std::string_view name) {
+    if (!name.starts_with(versionsFolder)) {
+        return 0;
+    }
+    name.remove_prefix(versionsFolder.size());
+    int number = 0;
+    const char* const end = name.data() + name.size();
+    const auto [after, error] = std::from_chars(name.data(), end, number);
+    return error == std::errc() && after != end && *after == '/' && number > 0 ? number : 0;
+}
+
+std::string versionPath(int number, const char* part) {
+    return std::string(versionsFolder) + std::to_string(number) + "/" + part;
+}
+
+/// The part after "sha256:", as a file name.
+std::string hashName(const std::string& checksum) {
+    return checksum.substr(checksum.find(':') + 1);
+}
+
+/// Embedded files by checksum, from wherever the file keeps them.
+using Pool = std::map<std::string, std::shared_ptr<const Bytes>>;
+
+std::optional<Version> readVersion(const Entries& entries, const Pool& pool, int number) {
+    const auto document = entries.find(versionPath(number, documentName));
+    const Json info = parseObject(entries, versionPath(number, versionInfoName));
+    if (document == entries.end() || textOf(info, "document") != sha256Hex(document->second)) {
+        return std::nullopt;
+    }
+    Version version;
+    version.info.number = number;
+    version.info.saved = textOf(info, "saved");
+    version.info.appVersion = textOf(info, "appVersion");
+    version.info.steps = countOf(info, "steps");
+    version.info.bodies = countOf(info, "bodies");
+    version.document = std::make_shared<const Bytes>(document->second);
+    // Without its picture a version is still good.
+    if (const auto preview = entries.find(versionPath(number, previewName));
+        preview != entries.end() && textOf(info, "preview") == sha256Hex(preview->second)) {
+        version.info.previewPng = preview->second;
+    }
+    const auto assets = info.find("assets");
+    if (assets == info.end() || !assets->is_object()) {
+        return std::nullopt;
+    }
+    for (const auto& [name, checksum] : assets->items()) {
+        const auto content =
+            checksum.is_string() ? pool.find(checksum.get<std::string>()) : pool.end();
+        if (!isValidAssetName(name) || content == pool.end()) {
+            return std::nullopt; // incomplete: never handed out as if it were whole
+        }
+        version.assets[name] = content->second;
+    }
+    return version;
+}
+
+Versions versionsIn(const ZipContent& content) {
+    std::set<int> numbers;
+    Pool pool;
+    for (const auto& [name, data] : content.entries) {
+        if (const int number = versionNumberOf(name); number > 0) {
+            numbers.insert(number);
+        } else if (name.starts_with(assetsFolder) || name.starts_with(versionAssetsFolder)) {
+            // By what is in it, not by what it is called: a changed file is simply not found.
+            pool[sha256Hex(data)] = std::make_shared<const Bytes>(data);
+        }
+    }
+    for (const std::string& name : content.unreadable) {
+        if (const int number = versionNumberOf(name); number > 0) {
+            numbers.insert(number);
+        }
+    }
+    Versions versions;
+    for (const int number : numbers) {
+        versions.lastNumber = number;
+        if (auto version = readVersion(content.entries, pool, number)) {
+            versions.intact.emplace(number, std::move(*version));
+        } else {
+            ++versions.damaged;
+        }
+    }
+    return versions;
+}
+
+int bodyCount(const core::Document& document) {
+    return static_cast<int>(
+        std::count_if(document.bodies().begin(), document.bodies().end(),
+                      [&](const core::Body& body) { return !document.consumerOf(body.id); }));
+}
+
+std::string_view viewOf(const Bytes& bytes) {
+    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+}
+
+/// What the file holds now, as a version of its own; nullopt when it is the same as `next` (bytes
+/// `nextBytes`), or not sound enough to be worth keeping.
+std::optional<Version> currentAsVersion(const ZipContent& content, const core::Document& next,
+                                        const Bytes& nextBytes) {
+    const auto document = content.entries.find(documentName);
+    const Json manifest = parseObject(content.entries, manifestName);
+    const Json checksums = manifest.value("checksums", Json::object());
+    if (document == content.entries.end() || !checksums.is_object() ||
+        textOf(checksums, documentName) != sha256Hex(document->second)) {
+        return std::nullopt;
+    }
+    const core::LoadResult loaded = core::fromJson(viewOf(document->second));
+    if (!loaded.document || loaded.hasFatalProblem()) {
+        return std::nullopt;
+    }
+    Version version;
+    bool sameAssets = true;
+    // The names only tell which files are used once the document has them.
+    core::Document old = *loaded.document;
+    for (const auto& [name, data] : content.entries) {
+        if (name.starts_with(assetsFolder) && textOf(checksums, name.c_str()) == sha256Hex(data)) {
+            old.putAsset(name.substr(assetsFolder.size()), std::make_shared<const Bytes>(data));
+        }
+    }
+    for (const std::string& name : old.usedAssetNames()) {
+        const std::shared_ptr<const Bytes>& data = old.assets().at(name);
+        const auto now = next.assets().find(name);
+        sameAssets = sameAssets && now != next.assets().end() && *now->second == *data;
+        version.assets[name] = data;
+    }
+    // Compared as this program writes it: a file that only gets a newer format has not changed.
+    if (sameAssets && bytesOf(core::toJson(*loaded.document)) == nextBytes) {
+        return std::nullopt;
+    }
+    version.info.saved = textOf(manifest, "modified");
+    version.info.appVersion = textOf(manifest, "appVersion");
+    version.info.steps = static_cast<int>(old.features().size());
+    version.info.bodies = bodyCount(old);
+    version.document = std::make_shared<const Bytes>(document->second);
+    if (const auto preview = content.entries.find(previewName); preview != content.entries.end()) {
+        version.info.previewPng = preview->second;
+    }
+    return version;
+}
+
+/// Adds the history to the entries of a new file: the newest versions that fit the limits.
+/// `present`: checksums of the files the new file has in `assets/` anyway.
+void addVersions(std::vector<std::pair<std::string, Bytes>>& entries, const Versions& versions,
+                 std::set<std::string> present, const SaveOptions& options) {
+    std::size_t count = 0;
+    std::size_t bytes = 0;
+    for (auto it = versions.intact.rbegin(); it != versions.intact.rend(); ++it) {
+        const Version& version = it->second;
+        const int number = it->first;
+        Json assets = Json::object();
+        Pool own; // files that no newer version and not the document has
+        for (const auto& [name, data] : version.assets) {
+            const std::string checksum = sha256Hex(*data);
+            assets[name] = checksum;
+            if (!present.contains(checksum)) {
+                own[checksum] = data;
+            }
+        }
+        Json info = {{"saved", version.info.saved},
+                     {"appVersion", version.info.appVersion},
+                     {"steps", version.info.steps},
+                     {"bodies", version.info.bodies},
+                     {"document", sha256Hex(*version.document)},
+                     {"assets", std::move(assets)}};
+        if (!version.info.previewPng.empty()) {
+            info["preview"] = sha256Hex(version.info.previewPng);
+        }
+        Bytes infoBytes = bytesOf(info.dump(2));
+        std::size_t size =
+            infoBytes.size() + version.document->size() + version.info.previewPng.size();
+        for (const auto& [checksum, data] : own) {
+            size += data->size();
+        }
+        if (count + 1 > options.maxVersions || bytes + size > options.maxVersionBytes) {
+            return; // this one and all older ones go
+        }
+        ++count;
+        bytes += size;
+        entries.emplace_back(versionPath(number, versionInfoName), std::move(infoBytes));
+        entries.emplace_back(versionPath(number, documentName), *version.document);
+        if (!version.info.previewPng.empty()) {
+            entries.emplace_back(versionPath(number, previewName), version.info.previewPng);
+        }
+        for (const auto& [checksum, data] : own) {
+            entries.emplace_back(std::string(versionAssetsFolder) + hashName(checksum), *data);
+            present.insert(checksum);
+        }
+    }
+}
+
+std::optional<ZipContent> readContent(const std::filesystem::path& path, History history) {
+    const auto file = readFile(path);
+    return file ? readZip(*file, history) : std::nullopt;
 }
 
 } // namespace
@@ -237,6 +506,20 @@ SaveResult save(const core::Document& document, const std::filesystem::path& pat
     for (const std::string& name : assetNames) {
         entries.emplace_back(std::string(assetsFolder) + name, *document.assets().at(name));
     }
+    if (extras.keepVersions) {
+        if (const auto before = readContent(path, History::read)) {
+            Versions versions = versionsIn(*before);
+            if (auto version = currentAsVersion(*before, document, documentBytes)) {
+                version->info.number = versions.lastNumber + 1;
+                versions.intact.emplace(version->info.number, std::move(*version));
+            }
+            std::set<std::string> present;
+            for (const std::string& name : assetNames) {
+                present.insert(sha256Hex(*document.assets().at(name)));
+            }
+            addVersions(entries, versions, std::move(present), options);
+        }
+    }
     const auto zip = buildZip(entries);
     if (!zip || !writeFileAtomically(path, *zip, options.failAfterBytes)) {
         return refused(FileProblemCode::cannotWrite);
@@ -256,8 +539,11 @@ OpenResult open(const std::filesystem::path& path, const OpenOptions& options) {
     if (!file) {
         return fail(FileProblemCode::cannotRead);
     }
-    const auto entries = readZip(*file);
-    if (!entries || !entries->contains(manifestName) || !entries->contains(documentName)) {
+    // The history is not looked at: a damaged version never keeps the project from opening.
+    const auto content = readZip(*file, History::skip);
+    const Entries* const entries = content ? &content->entries : nullptr;
+    if (entries == nullptr || !entries->contains(manifestName) ||
+        !entries->contains(documentName)) {
         return fail(FileProblemCode::notAFissionFile);
     }
 
@@ -327,23 +613,73 @@ OpenResult open(const std::filesystem::path& path, const OpenOptions& options) {
         result.previewPng = preview->second;
     }
     result.document = std::move(loaded.document);
-    for (const auto& [name, content] : assets) {
-        result.document->putAsset(name, content);
+    for (const auto& [name, bytes] : assets) {
+        result.document->putAsset(name, bytes);
     }
     return result;
 }
 
 std::vector<std::uint8_t> readPreview(const std::filesystem::path& path) {
-    const auto file = readFile(path);
-    if (!file) {
+    const auto content = readContent(path, History::skip);
+    if (!content) {
         return {};
     }
-    const auto entries = readZip(*file);
-    if (!entries) {
-        return {};
+    const auto preview = content->entries.find(previewName);
+    return preview == content->entries.end() ? Bytes{} : preview->second;
+}
+
+VersionList readVersions(const std::filesystem::path& path) {
+    VersionList list;
+    const auto content = readContent(path, History::read);
+    if (!content) {
+        return list;
     }
-    const auto preview = entries->find(previewName);
-    return preview == entries->end() ? Bytes{} : preview->second;
+    Versions versions = versionsIn(*content);
+    list.damaged = versions.damaged;
+    for (auto it = versions.intact.rbegin(); it != versions.intact.rend(); ++it) {
+        list.versions.push_back(std::move(it->second.info));
+    }
+    return list;
+}
+
+std::optional<OpenedVersion> openVersion(const std::filesystem::path& path, int number) {
+    const auto content = readContent(path, History::read);
+    if (!content) {
+        return std::nullopt;
+    }
+    const Versions versions = versionsIn(*content);
+    const auto found = versions.intact.find(number);
+    if (found == versions.intact.end()) {
+        return std::nullopt;
+    }
+    core::LoadResult loaded = core::fromJson(viewOf(*found->second.document));
+    if (!loaded.document || loaded.hasFatalProblem()) {
+        return std::nullopt;
+    }
+    for (const auto& [name, data] : found->second.assets) {
+        loaded.document->putAsset(name, data);
+    }
+    return OpenedVersion{std::move(*loaded.document), found->second.info.saved};
+}
+
+SaveResult removeVersions(const std::filesystem::path& path) {
+    const auto content = readContent(path, History::skip);
+    if (!content || !content->entries.contains(manifestName) ||
+        !content->entries.contains(documentName)) {
+        return refused(FileProblemCode::cannotRead);
+    }
+    std::vector<std::pair<std::string, Bytes>> entries;
+    entries.emplace_back(manifestName, content->entries.at(manifestName));
+    for (const auto& [name, data] : content->entries) {
+        if (name != manifestName) {
+            entries.emplace_back(name, data);
+        }
+    }
+    const auto zip = buildZip(entries);
+    if (!zip || !writeFileAtomically(path, *zip)) {
+        return refused(FileProblemCode::cannotWrite);
+    }
+    return {true, std::nullopt};
 }
 
 } // namespace fission::io

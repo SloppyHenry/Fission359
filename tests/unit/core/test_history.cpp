@@ -229,6 +229,33 @@ TEST_CASE("a value that does not change and a refused command leave no step", "[
     CHECK(history.position() == before);
 }
 
+TEST_CASE("restoring a version is one step and brings back everything on undo",
+          "[history][versions]") {
+    History history{Document(7)};
+    history.addFeature(boxDraft("20"));
+    const Document before = history.document();
+    Document version(8);
+    version.title = "Then";
+    version.addFeature(boxDraft("5"));
+    version.addAsset("part.step", {1, 2, 3});
+
+    REQUIRE(
+        history.execute(makeRestoreVersion(version, before.settings(), "2026-12-01T12:00:00Z")));
+    CHECK(history.position() == 2);
+    CHECK(history.document().sameContentAs(version));
+    CHECK(history.document().revision() > before.revision());
+    CHECK(history.nextUndo() ==
+          CommandDescription{"restoreVersion", {{"saved", "2026-12-01T12:00:00Z"}}});
+    const auto restored = history.document().revision();
+    REQUIRE(history.undo());
+    CHECK(history.document().sameContentAs(before));
+    CHECK(history.document().revision() > restored); // no result is taken for the wrong document
+    REQUIRE(history.undo());
+    CHECK(history.document().features().empty());
+    REQUIRE(history.goTo(2));
+    CHECK(history.document().sameContentAs(version));
+}
+
 TEST_CASE("a new change ends what could be redone", "[history]") {
     History history{Document(7)};
     const auto id = history.addFeature(boxDraft("20"));

@@ -880,6 +880,12 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} ${_fission_gui_runner})
   set_tests_properties(app_files_end_to_end PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # AP-5.7a: versions kept by saving, restored, opened as a copy and removed through the card.
+  add_test(NAME app_versions
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_versions.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_versions PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"

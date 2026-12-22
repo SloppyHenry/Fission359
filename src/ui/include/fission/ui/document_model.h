@@ -258,6 +258,9 @@ public:
     /// Opens another document in place of the current one: the steps are gone, so is the list
     /// of undo steps, the choice, the work plane; the palette is the one of the file.
     void replaceDocument(core::Document document);
+    /// Puts an earlier saved state in place of the document, as one step that undo takes back
+    /// (AP-5.7a). `saved`: when it was saved (ISO 8601). False in the middle of a change.
+    bool restoreVersion(core::Document version, const QString& saved);
 
     const core::Document& document() const noexcept { return m_history.document(); }
     std::shared_ptr<const core::RecomputeResult> result() const { return m_result; }
@@ -1059,6 +1062,13 @@ private:
     bool acceptsScaleOf(const ScaleStart& start, double factor) const;
     bool applyScale(const ScaleStart& start, double factor, const geo::Point3d& anchor);
     core::History m_history;
+    /// Takes the palette over from the settings of the document.
+    void loadPalette();
+    /// Another document is shown: what was chosen or in progress is over, everybody is told.
+    void announceReplaced();
+    /// Goes through the history with `move`; a restored version in between changes the document as
+    /// a whole. False when `move` did nothing.
+    template <class Move> bool travel(Move move);
     core::RecomputeCache m_cutCache; ///< for the cuts of holes (own memory: a separate calculation)
     std::shared_ptr<const core::RecomputeResult> m_result;
     std::optional<geo::Bounds> boundsOfFeature(const core::Feature& feature) const;

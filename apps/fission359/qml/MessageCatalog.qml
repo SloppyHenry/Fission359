@@ -60,6 +60,8 @@ QtObject {
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
         "documentUnreadable": { card: false, buttons: [] },
+        "versionUnreadable": { card: false, buttons: [] },
+        "versionsNotRemoved": { card: false, buttons: [] },
         "cannotRead": { card: false, buttons: [] }
     })
 
@@ -165,6 +167,10 @@ QtObject {
             return qsTr("This is not a Fission359 file.")
         case "documentUnreadable":
             return qsTr("This file is damaged and could not be opened.")
+        case "versionUnreadable":
+            return qsTr("This version is damaged and cannot be opened. Your project is unchanged.")
+        case "versionsNotRemoved":
+            return qsTr("The versions could not be removed. Is the folder writable and the disk not full?")
         case "cannotRead":
         default:
             return qsTr("The file could not be read.")

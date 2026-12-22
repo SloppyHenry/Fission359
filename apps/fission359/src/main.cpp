@@ -479,7 +479,7 @@ QByteArray previewPng(QQuickWindow* window) {
     if (frame.isNull()) {
         return {};
     }
-    frame = frame.scaledToWidth(320, Qt::SmoothTransformation);
+    frame = frame.scaled(320, 320, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     QByteArray bytes;
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::WriteOnly);
@@ -622,6 +622,9 @@ int main(int argc, char* argv[]) {
     QObject::connect(&preferences, &fission::ui::Preferences::unitsChanged, &files, [&] {
         files.setNewDocumentUnit(preferences.units() == QLatin1String("in") ? 25.4 : 1.0);
     });
+    files.setKeepVersions(preferences.keepVersions());
+    QObject::connect(&preferences, &fission::ui::Preferences::keepVersionsChanged, &files,
+                     [&] { files.setKeepVersions(preferences.keepVersions()); });
     numbers.setMaxDecimals(preferences.decimals());
     QObject::connect(&preferences, &fission::ui::Preferences::decimalsChanged, &numbers,
                      [&] { numbers.setMaxDecimals(preferences.decimals()); });

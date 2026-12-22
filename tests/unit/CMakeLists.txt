@@ -57,6 +57,7 @@ set(_core_tests
   features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
+  io/test_versions.cpp
   io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp

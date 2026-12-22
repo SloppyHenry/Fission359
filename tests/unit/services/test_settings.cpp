@@ -22,6 +22,7 @@ TEST_CASE("settings start at their defaults", "[settings]") {
     CHECK(settings.value(keys::decimals) == 3);
     CHECK(settings.value(keys::autosave));
     CHECK(settings.value(keys::autosaveMinutes) == 1);
+    CHECK(settings.value(keys::keepVersions));
     CHECK_FALSE(settings.value(keys::firstRunDone));
     CHECK(settings.value(keys::snapStep) == 0.0);
     CHECK(settings.value(keys::snapGridShown));
@@ -47,6 +48,7 @@ TEST_CASE("what is written is read back, also by a new start", "[settings]") {
         CHECK(settings.set(keys::decimals, 4));
         CHECK(settings.set(keys::autosave, false));
         CHECK(settings.set(keys::autosaveMinutes, 5));
+        CHECK(settings.set(keys::keepVersions, false));
         CHECK(settings.set(keys::firstRunDone, true));
     }
     const Settings again(file);
@@ -64,6 +66,7 @@ TEST_CASE("what is written is read back, also by a new start", "[settings]") {
     CHECK(again.value(keys::decimals) == 4);
     CHECK_FALSE(again.value(keys::autosave));
     CHECK(again.value(keys::autosaveMinutes) == 5);
+    CHECK_FALSE(again.value(keys::keepVersions));
     CHECK(again.value(keys::firstRunDone));
 }
 

@@ -1667,6 +1667,22 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("expectversions")) {
+            // expectversions:2 - so many earlier versions are in the file of the project
+            const int wanted = action.mid(colon + 1).toInt();
+            delay += 600;
+            scheduleAction(delay, viewport, [files, wanted] {
+                files->refreshVersions();
+                files->waitForSave();
+                if (files->versions().size() != wanted) {
+                    qWarning().noquote() << QStringLiteral("expected %1 versions; found %2")
+                                                .arg(wanted)
+                                                .arg(files->versions().size());
+                    g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("key")) { // key:Right - a key pressed and let go
             const QKeySequence sequence = QKeySequence::fromString(action.mid(colon + 1).trimmed());
             delay += 350;

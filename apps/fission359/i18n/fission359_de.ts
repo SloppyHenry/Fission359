@@ -1139,6 +1139,18 @@
         <source>Ctrl+Alt+P</source>
         <translation>Strg+Alt+P</translation>
     </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versionen…</translation>
+    </message>
+    <message>
+        <source>Shows the earlier states of this project that saving has kept, with a picture and the time.</source>
+        <translation>Zeigt die früheren Stände dieses Projekts, die beim Speichern behalten wurden, mit Bild und Uhrzeit.</translation>
+    </message>
+    <message>
+        <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
+        <translation>„Wiederherstellen“ holt eine Version zurück und lässt sich rückgängig machen; „Als Kopie öffnen“ lässt das Projekt, wie es ist.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3676,6 +3688,14 @@
         <translation>Rechte Spalte zeigen (%1)</translation>
     </message>
     <message>
+        <source>Versions…</source>
+        <translation>Versionen…</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored</source>
+        <translation>Version von %1 wiederhergestellt</translation>
+    </message>
+    <message>
         <source>Size (times)</source>
         <translation>Größe (Faktor)</translation>
     </message>
@@ -4674,6 +4694,14 @@
     <message>
         <source>An area with a hole cannot be swept yet. Choose an area without a hole.</source>
         <translation>Ein Bereich mit Loch kann noch nicht entlang eines Pfads gezogen werden. Wähle einen Bereich ohne Loch.</translation>
+    </message>
+    <message>
+        <source>This version is damaged and cannot be opened. Your project is unchanged.</source>
+        <translation>Diese Version ist beschädigt und lässt sich nicht öffnen. Dein Projekt ist unverändert.</translation>
+    </message>
+    <message>
+        <source>The versions could not be removed. Is the folder writable and the disk not full?</source>
+        <translation>Die Versionen konnten nicht entfernt werden. Ist der Ordner beschreibbar und die Festplatte nicht voll?</translation>
     </message>
     <message>
         <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
@@ -6246,6 +6274,18 @@
         <source>Back to the defaults</source>
         <translation>Zurück zu den Standardwerten</translation>
     </message>
+    <message>
+        <source>Keep versions in the file</source>
+        <translation>Versionen in der Datei behalten</translation>
+    </message>
+    <message>
+        <source>Every save keeps the state before it. You find them under File ▸ Versions…</source>
+        <translation>Jedes Speichern behält den Stand davor. Du findest die Stände unter Datei ▸ Versionen…</translation>
+    </message>
+    <message>
+        <source>The next save of a project removes its earlier versions from the file.</source>
+        <translation>Beim nächsten Speichern eines Projekts werden seine früheren Versionen aus der Datei entfernt.</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -7204,6 +7244,102 @@
     <message>
         <source>That is not a number or formula.</source>
         <translation>Das ist keine Zahl und keine Formel.</translation>
+    </message>
+</context>
+<context>
+    <name>VersionsCard</name>
+    <message>
+        <source>an unknown time</source>
+        <translation>unbekannter Zeit</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versionen</translation>
+    </message>
+    <message>
+        <source>Save the project first. From then on every save keeps the state before it.</source>
+        <translation>Speichere das Projekt zuerst. Ab dann behält jedes Speichern den Stand davor.</translation>
+    </message>
+    <message>
+        <source>No earlier versions yet. Every save with changes keeps the state before it.</source>
+        <translation>Noch keine früheren Versionen. Jedes Speichern mit Änderungen behält den Stand davor.</translation>
+    </message>
+    <message>
+        <source>Every save with changes keeps the state before it: up to 50 versions or 20 MB, then the oldest go.</source>
+        <translation>Jedes Speichern mit Änderungen behält den Stand davor: bis zu 50 Versionen oder 20 MB, danach fallen die ältesten weg.</translation>
+    </message>
+    <message>
+        <source>Keeping versions is switched off in the settings. The next save removes the versions from the file.</source>
+        <translation>Das Behalten von Versionen ist in den Einstellungen ausgeschaltet. Das nächste Speichern entfernt die Versionen aus der Datei.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n version(s) are damaged and cannot be restored. The project itself is fine.</source>
+        <translation>
+            <numerusform>%n Version ist beschädigt und lässt sich nicht wiederherstellen. Das Projekt selbst ist in Ordnung.</numerusform>
+            <numerusform>%n Versionen sind beschädigt und lassen sich nicht wiederherstellen. Das Projekt selbst ist in Ordnung.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Version from %1</source>
+        <translation>Version von %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n step(s)</source>
+        <translation>
+            <numerusform>%n Schritt</numerusform>
+            <numerusform>%n Schritte</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies)</source>
+        <translation>
+            <numerusform>%n Körper</numerusform>
+            <numerusform>%n Körper</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Restore the version from %1</source>
+        <translation>Version von %1 wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored. Undo brings your last state back.</source>
+        <translation>Version von %1 wiederhergestellt. „Rückgängig“ bringt deinen letzten Stand zurück.</translation>
+    </message>
+    <message>
+        <source>Open as copy</source>
+        <translation>Als Kopie öffnen</translation>
+    </message>
+    <message>
+        <source>Open the version from %1 as a copy</source>
+        <translation>Version von %1 als Kopie öffnen</translation>
+    </message>
+    <message>
+        <source>Remove all versions from the file? This cannot be undone. The project stays as it is.</source>
+        <translation>Alle Versionen aus der Datei entfernen? Das lässt sich nicht rückgängig machen. Das Projekt bleibt, wie es ist.</translation>
+    </message>
+    <message>
+        <source>Remove all</source>
+        <translation>Alle entfernen</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Speichern…</translation>
+    </message>
+    <message>
+        <source>Remove all versions…</source>
+        <translation>Alle Versionen entfernen…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>
