@@ -549,6 +549,16 @@ TEST_CASE("a file of format 5 opens in format 6 without a printer", "[serialize]
     CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
 }
 
+TEST_CASE("a file of format 7 opens in format 8 unchanged", "[serialize]") {
+    Json json = Json::parse(toJson(everythingDocument()));
+    json["formatVersion"] = 7;
+    const LoadResult loaded = load(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->features().size() == everythingDocument().features().size());
+    CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
+}
+
 TEST_CASE("a printer id of the wrong type is refused", "[serialize][printer]") {
     Json json = Json::parse(toJson(everythingDocument()));
     json["settings"]["printerId"] = 7;
@@ -623,7 +633,7 @@ TEST_CASE("a damaged kaleidoscope field is refused", "[serialize][kaleidoscope]"
     CHECK(extra.problems.front().code == LoadProblemCode::unknownField);
 }
 
-// --- colours of single faces (format 8, AP-3.4a) ------------------------------------------------
+// --- colours of single faces (format 9, AP-3.4b) ------------------------------------------------
 
 namespace {
 
@@ -649,19 +659,19 @@ TEST_CASE("face colours survive the round trip, sorted by face name", "[serializ
     CHECK(toJson(*loaded.document) == toJson(document));
 }
 
-TEST_CASE("a body without face colours has no field, and a file of format 7 opens",
+TEST_CASE("a body without face colours has no field, and a file of format 8 opens",
           "[serialize][facecolor]") {
     Json json = Json::parse(toJson(everythingDocument()));
     for (const Json& body : json.at("bodies")) {
         CHECK_FALSE(body.contains("faceColors"));
     }
-    json["formatVersion"] = 7;
+    json["formatVersion"] = 8;
     const LoadResult loaded = load(json.dump());
     REQUIRE(loaded.document);
     CHECK(loaded.problems.empty());
     CHECK(loaded.document->bodies().front().faceColors.empty());
     CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
-    CHECK(currentFormatVersion == 8);
+    CHECK(currentFormatVersion == 9);
 }
 
 TEST_CASE("damaged face colours are refused", "[serialize][facecolor]") {

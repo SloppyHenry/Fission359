@@ -36,8 +36,8 @@ lässt Bambu Studio abstürzen bzw. ignoriert die Filamentzuordnung; verlässlic
 ## Stand Teil 3.4a/3.4b (2026-12-04)
 - **Geliefert:** Farbe je Fläche im Datenmodell: `Body::faceColors` (Flächen**name** → Farbe, nach Name sortiert), Command `makeSetFaceColor`
   (Schlüssel `colorFace`, Undo, „nichts geändert“ ist kein Schritt), `DocumentModel::setFaceColor/faceColorOf` (nur mit stabilem
-  Flächennamen, sonst abgelehnt: Regel 6). Dateiformat **8** (`faceColors` je Körper, nur geschrieben wenn vorhanden; Migration 7 → 8 ohne
-  Umschreiben; Tests: Roundtrip, Datei im Format 7, beschädigte Einträge, unbekanntes Feld).
+  Flächennamen, sonst abgelehnt: Regel 6). Dateiformat **9** (`faceColors` je Körper, nur geschrieben wenn vorhanden; Migration 8 → 9 ohne
+  Umschreiben; Tests: Roundtrip, Datei im Format 8, beschädigte Einträge, unbekanntes Feld).
 - **Export:** 3MF schreibt die Dreiecke einer gefärbten Fläche mit eigener Basismaterial-Eigenschaft (lib3mf `SetTriangleProperties`), der Test liest
   sie zurück (2 rote, 10 graue Dreiecke bei einem Quader mit einer roten Fläche). STL hat keine Farben, OBJ kennt eine Farbe je Körper.
 - **Palette aus dem Profil:** `filamentPalette(bodies, maxSlots)`: Körperfarbe, dann die Flächenfarben des Körpers, je Farbe ein Filament in

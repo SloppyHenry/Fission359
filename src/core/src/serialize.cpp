@@ -205,7 +205,7 @@ Json bodyJson(const Body& body) {
                  {"kind", wordOf(bodyKindWords, body.kind)},
                  {"createdBy", body.createdBy.value},
                  {"cutExceptions", std::move(exceptions)}};
-    if (!body.faceColors.empty()) { // written only when there is one (format 8)
+    if (!body.faceColors.empty()) { // written only when there is one (format 9)
         Json faces = Json::array();
         for (const FaceColor& entry : body.faceColors) {
             faces.push_back({{"face", entry.face}, {"color", hexOf(entry.color)}});
@@ -857,7 +857,11 @@ LoadResult fromJson(std::string_view text) {
          }},
         {5, [](Json&) {}},
         {6, [](Json&) {}},
-        {7, [](Json&) {}}}; // 8: bodies may carry `faceColors` (a missing list = none)
+        // Version 8 only adds the step type `importMesh` (free-form bodies, AP-4.1b1); nothing to
+        // rewrite in older files.
+        {7, [](Json&) {}},
+        // Version 9: bodies may carry `faceColors` (a missing list = none).
+        {8, [](Json&) {}}};
     return read(text, builtIn, currentFormatVersion);
 }
 
