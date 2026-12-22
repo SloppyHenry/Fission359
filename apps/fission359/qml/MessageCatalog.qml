@@ -47,6 +47,8 @@ QtObject {
         "combineNoOverlap": { actions: ["hideStep"] },
         "importFileUnreadable": { actions: ["hideStep"] },
         "importFileEmpty": { actions: ["hideStep"] },
+        "pictureEmpty": { actions: ["editValue", "hideStep"] },
+        "detailReduced": { actions: [] },
         "referenceNeedsHelp": { actions: ["pickAgain", "hideStep"] }
     })
 
@@ -339,6 +341,14 @@ QtObject {
             || problem.code === "kernelFailed" || problem.code === "namingContractViolated"
     }
 
+    /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
+    function stepHint(hint) {
+        if (hint && hint.code === "detailReduced") {
+            return qsTr("This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
+        }
+        return ""
+    }
+
     /// What happened, in one short line.
     function title(problem, step) {
         if (!problem) {
@@ -466,6 +476,7 @@ QtObject {
         case "patternLinear":
         case "patternCircular": what = qsTr("A pattern needs an exact body."); break
         case "mirror": what = qsTr("Mirroring needs an exact body."); break
+        case "kaleidoscope": what = qsTr("The kaleidoscope needs an exact body."); break
         default: return ""
         }
         what += " " + qsTr("This body is free-form.")
@@ -522,6 +533,18 @@ QtObject {
                 return problem.numbers && problem.numbers.secondDistance !== undefined
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
+            }
+            if (step && step.type === "heightmap") {
+                switch (problem.field) {
+                case "radius":
+                    if (problem.numbers && problem.numbers.minRadius !== undefined) {
+                        return qsTr("The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.").arg(mm(Math.ceil(problem.numbers.minRadius * 10) / 10))
+                    }
+                    break
+                case "minThickness": return qsTr("“Thinnest” cannot be negative.")
+                case "maxThickness": return qsTr("“Thickest” must be bigger than zero and at least as much as “Thinnest”.")
+                case "frameWidth": return qsTr("The frame leaves no room for the picture. Make it narrower, or 0 for no frame.")
+                }
             }
             switch (problem.field) {
             case "text": return qsTr("Type some text.")
@@ -677,6 +700,10 @@ QtObject {
             return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?")
         case "importFileEmpty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
+        case "pictureEmpty":
+            return qsTr("Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.")
+        case "detailReduced":
+            return stepHint(problem)
         case "inputFreeForm":
             return qsTr("This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.")
         case "inputFailed":

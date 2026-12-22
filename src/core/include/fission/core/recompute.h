@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -35,6 +36,7 @@ struct FeatureState {
     FeatureId id;
     FeatureStatus status = FeatureStatus::ok;
     std::optional<FeatureIssue> issue;
+    std::optional<FeatureIssue> hint;       ///< Worth knowing, no problem (`FeatureType::hint`).
     std::optional<Description> description; ///< Set when the values could be worked out.
     ResolvedParams params;                  ///< The values as worked out (mm, degrees).
     /// The evaluated sketch measures of the step, by measure id; empty without a sketch.
@@ -101,6 +103,7 @@ struct RecomputeResult {
     std::size_t executed = 0;                   ///< Steps the kernel was asked for.
     std::size_t remembered = 0;                 ///< Steps taken from the memory.
     std::vector<HealedRef> healed;              ///< References whose saved look is out of date.
+    bool draft = false;                         ///< Made for a drag, see `recompute`.
 
     const FeatureState* state(const FeatureId& id) const;
 };
@@ -122,7 +125,7 @@ private:
     friend std::optional<RecomputeResult> recompute(const Document&, const FeatureRegistry&,
                                                     const geo::GeometryKernel&, RecomputeCache&,
                                                     CancelToken, const geo::SketchSolver*,
-                                                    const geo::MeshKernel*);
+                                                    const geo::MeshKernel*, bool);
 
     struct Output {
         geo::Solid solid;
@@ -135,12 +138,18 @@ private:
         std::vector<Output> outputs;
         std::optional<SketchResult> sketch;
         std::uint64_t lastUsed = 0;
+
+        bool holdsMesh() const {
+            return std::any_of(outputs.begin(), outputs.end(),
+                               [](const Output& output) { return !output.mesh.empty(); });
+        }
     };
 
     const Entry* find(const std::string& key);
     const Entry& store(const std::string& key, std::vector<Output> outputs,
                        std::optional<SketchResult> sketch = std::nullopt);
     void trim();
+    bool dropOldest(bool onlyMeshes);
 
     std::size_t capacity_;
     std::map<std::string, Entry> entries_;
@@ -155,11 +164,15 @@ private:
 /// Mistakes stay local (docs/03-architektur.md §3.3): a step that fails gets an error, steps that
 /// do not depend on it are unaffected, and steps that do continue from its last valid result,
 /// marked as warning.
+///
+/// `draft`: for the moments of a drag. Steps that know a quicker, coarser way
+/// (`FeatureType::draftable`) take it; the result must be replaced by a full one afterwards.
 std::optional<RecomputeResult> recompute(const Document& document, const FeatureRegistry& registry,
                                          const geo::GeometryKernel& kernel, RecomputeCache& cache,
                                          CancelToken cancel = {},
                                          const geo::SketchSolver* sketchSolver = nullptr,
-                                         const geo::MeshKernel* meshKernel = nullptr);
+                                         const geo::MeshKernel* meshKernel = nullptr,
+                                         bool draft = false);
 
 /// Writes the refreshed references of `result` into `document`, as far as they still are what
 /// the recompute started from. No command, no undo step. Returns how many were written.
@@ -200,8 +213,9 @@ public:
     RecomputeEngine(const RecomputeEngine&) = delete;
     RecomputeEngine& operator=(const RecomputeEngine&) = delete;
 
-    /// Calculates `snapshot` (newest request wins).
-    void request(Document snapshot);
+    /// Calculates `snapshot` (newest request wins). A running draft is finished before the next
+    /// draft begins, so that something is seen while a drag goes on; a full request stops it.
+    void request(Document snapshot, bool draft = false);
 
     /// The last complete result, or nothing before the first one.
     std::shared_ptr<const RecomputeResult> latest() const;
@@ -222,6 +236,8 @@ private:
     std::condition_variable wake_;
     std::condition_variable idle_;
     std::optional<Document> pending_;
+    bool pendingDraft_ = false;
+    bool runningDraft_ = false;
     CancelSource running_;
     bool quit_ = false;
     bool busy_ = false;

@@ -72,6 +72,7 @@
 #include "fission/ui/file_controller.h"
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/handle_controller.h"
+#include "fission/ui/import_controller.h"
 #include "fission/ui/language.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/placement_controller.h"
@@ -353,8 +354,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::DistanceController* distances, fission::ui::AlignController* align,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
-                 fission::ui::Preferences* preferences, const QString& actions,
-                 std::function<void()> done) {
+                 fission::ui::ImportController* importer, fission::ui::Preferences* preferences,
+                 const QString& actions, std::function<void()> done) {
     // All steps are timers counted from now. They are precise timers: a coarse one (Qt's
     // default above 2 s) may fire up to 5 % late, so a key could come after the check that
     // follows it.
@@ -370,6 +371,18 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // wait:3000 - nothing happens for so many milliseconds (a file chosen from outside,
             // e.g. by a browser test, needs that time).
             delay += std::clamp(action.mid(colon + 1).trimmed().toInt(), 0, 60000);
+            continue;
+        }
+        if (kind == QLatin1String("import")) {
+            // import:/path/picture.png - as if the file had been chosen in the dialog.
+            const QString file = action.mid(colon + 1);
+            delay += 350;
+            scheduleAction(delay, viewport, [importer, file] {
+                if (!importer->importFrom(QUrl::fromLocalFile(file))) {
+                    qWarning().noquote() << QStringLiteral("%1 could not be imported").arg(file);
+                    g_simulationFailure = 6;
+                }
+            });
             continue;
         }
         if (kind == QLatin1String("expect")) {
@@ -1836,12 +1849,22 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
-        if (kind == QLatin1String("set")) { // set:style,boldItalic - words of the chosen step
+        if (kind == QLatin1String("set")) {
+            // set:style,boldItalic - a word of the chosen step; set:pointSpacing,1 - a value of it
             const QStringList pair = action.mid(colon + 1).split(QLatin1Char(','));
             delay += 350;
             if (pair.size() == 2 && model != nullptr) {
                 scheduleAction(delay, viewport, [model, pair] {
-                    model->setStepText(model->currentStep(), pair[0], pair[1]);
+                    const QVariantList values = model->stepValues();
+                    const bool number =
+                        std::any_of(values.begin(), values.end(), [&pair](const QVariant& entry) {
+                            return entry.toMap()["name"].toString() == pair[0];
+                        });
+                    if (number) {
+                        model->setStepValue(model->currentStep(), pair[0], pair[1]);
+                    } else {
+                        model->setStepText(model->currentStep(), pair[0], pair[1]);
+                    }
                 });
             }
             continue;

@@ -1140,6 +1140,30 @@
         <translation>Strg+Alt+P</translation>
     </message>
     <message>
+        <source>Relief from picture…</source>
+        <translation>Relief aus Bild…</translation>
+    </message>
+    <message>
+        <source>Turns a picture into a body: bright places stand out, dark ones lie low. Flat, curved, as a cylinder or as a dome.</source>
+        <translation>Macht aus einem Bild einen Körper: Helle Stellen stehen hervor, dunkle liegen tief. Eben, gebogen, als Zylinder oder als Kuppel.</translation>
+    </message>
+    <message>
+        <source>Choose a picture, then its width and shape. Thickness, contrast and frame can be changed afterwards in the right column.</source>
+        <translation>Wähle ein Bild, dann Breite und Form. Dicke, Kontrast und Rahmen änderst du danach in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophanie aus Bild…</translation>
+    </message>
+    <message>
+        <source>Turns a photo into a thin plate or lampshade that shows the picture when light shines through it.</source>
+        <translation>Macht aus einem Foto eine dünne Platte oder einen Lampenschirm. Scheint Licht hindurch, sieht man das Bild.</translation>
+    </message>
+    <message>
+        <source>Choose a photo, then its width and shape. Print it upright in white, with fine layers.</source>
+        <translation>Wähle ein Foto, dann Breite und Form. Drucke es stehend in Weiß, mit feinen Schichten.</translation>
+    </message>
+    <message>
         <source>Kaleidoscope</source>
         <translation>Kaleidoskop</translation>
     </message>
@@ -1677,10 +1701,6 @@
 <context>
     <name>ImageImportCard</name>
     <message>
-        <source>Trace a picture</source>
-        <translation>Bild nachzeichnen</translation>
-    </message>
-    <message>
         <source>Outline preview</source>
         <translation>Vorschau des Umrisses</translation>
     </message>
@@ -1722,6 +1742,62 @@
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Import a picture</source>
+        <translation>Bild importieren</translation>
+    </message>
+    <message>
+        <source>What the picture becomes</source>
+        <translation>Was aus dem Bild wird</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Kontur</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Lithophane</source>
+        <translation>Lithophanie</translation>
+    </message>
+    <message>
+        <source>The picture</source>
+        <translation>Das Bild</translation>
+    </message>
+    <message>
+        <source>Shape of the relief</source>
+        <translation>Form des Reliefs</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Eben</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Gebogen</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Zylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Kuppel</translation>
+    </message>
+    <message>
+        <source>Diameter inside</source>
+        <translation>Durchmesser innen</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.</source>
+        <translation>Helle Stellen stehen hervor, dunkle liegen tief. Die Höhe folgt dem Seitenverhältnis des Bildes. Alles lässt sich danach in der rechten Spalte ändern.</translation>
+    </message>
+    <message>
+        <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
+        <translation>Gegen das Licht gehalten zeigt der Druck das Bild: Dunkle Stellen werden dick, helle dünn. Alles lässt sich danach in der rechten Spalte ändern.</translation>
     </message>
 </context>
 <context>
@@ -3700,6 +3776,54 @@
         <translation>Rechte Spalte zeigen (%1)</translation>
     </message>
     <message>
+        <source>Relief from picture…</source>
+        <translation>Relief aus Bild…</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophanie aus Bild…</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Bild auswählen</translation>
+    </message>
+    <message>
+        <source>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Thinnest</source>
+        <translation>Dünnste Stelle</translation>
+    </message>
+    <message>
+        <source>Thickest</source>
+        <translation>Dickste Stelle</translation>
+    </message>
+    <message>
+        <source>Frame width</source>
+        <translation>Rahmenbreite</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Kontrast</translation>
+    </message>
+    <message>
+        <source>Middle tones</source>
+        <translation>Mitteltöne</translation>
+    </message>
+    <message>
+        <source>Point spacing</source>
+        <translation>Punktabstand</translation>
+    </message>
+    <message>
+        <source>Relief changed</source>
+        <translation>Relief geändert</translation>
+    </message>
+    <message>
         <source>Kaleidoscope</source>
         <translation>Kaleidoskop</translation>
     </message>
@@ -4724,6 +4848,30 @@
         <translation>Ein Bereich mit Loch kann noch nicht entlang eines Pfads gezogen werden. Wähle einen Bereich ohne Loch.</translation>
     </message>
     <message>
+        <source>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>Dieses Relief ist so groß, dass seine Punkte %1 mm auseinander liegen, sonst würde die Datei zu groß. Mach es kleiner, wenn du feinere Einzelheiten willst.</translation>
+    </message>
+    <message>
+        <source>The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.</source>
+        <translation>Das Bild passt nicht um diese Biegung. Nimm einen Radius von mindestens %1 mm oder mach es schmaler.</translation>
+    </message>
+    <message>
+        <source>“Thinnest” cannot be negative.</source>
+        <translation>„Dünnste Stelle“ darf nicht negativ sein.</translation>
+    </message>
+    <message>
+        <source>“Thickest” must be bigger than zero and at least as much as “Thinnest”.</source>
+        <translation>„Dickste Stelle“ muss größer als null und mindestens so groß wie „Dünnste Stelle“ sein.</translation>
+    </message>
+    <message>
+        <source>The frame leaves no room for the picture. Make it narrower, or 0 for no frame.</source>
+        <translation>Der Rahmen lässt keinen Platz für das Bild. Mach ihn schmaler, oder 0 für keinen Rahmen.</translation>
+    </message>
+    <message>
+        <source>Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.</source>
+        <translation>Von diesem Relief bleibt nichts übrig: Jede Stelle hat die Dicke 0. Erhöhe „Dünnste Stelle“ oder vertausche hell und dunkel.</translation>
+    </message>
+    <message>
         <source>This version is damaged and cannot be opened. Your project is unchanged.</source>
         <translation>Diese Version ist beschädigt und lässt sich nicht öffnen. Dein Projekt ist unverändert.</translation>
     </message>
@@ -4790,6 +4938,10 @@
     <message>
         <source>Mirroring needs an exact body.</source>
         <translation>Spiegeln braucht einen exakten Körper.</translation>
+    </message>
+    <message>
+        <source>The kaleidoscope needs an exact body.</source>
+        <translation>Das Kaleidoskop braucht einen präzisen Körper.</translation>
     </message>
     <message>
         <source>Tip: put a cylinder there and choose “As hole”.</source>
@@ -5439,6 +5591,22 @@
     <message>
         <source>Swept an area along a path into a body</source>
         <translation>Bereich entlang eines Pfads zu einem Körper gezogen</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, radius %2 mm</source>
+        <translation>Lithophanie aus „%1“, Radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, radius %2 mm</source>
+        <translation>Relief aus „%1“, Radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, %2 mm wide</source>
+        <translation>Lithophanie aus „%1“, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, %2 mm wide</source>
+        <translation>Relief aus „%1“, %2 mm breit</translation>
     </message>
     <message>
         <source>Kaleidoscope with %1 segments</source>
@@ -6114,6 +6282,30 @@
     <message>
         <source>Ctrl+Alt+P</source>
         <translation>Strg+Alt+P</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Eben</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Gebogen</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Zylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Kuppel</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Dark is thick</source>
+        <translation>Dunkel ist dick</translation>
     </message>
     <message>
         <source>Kaleidoscope</source>
