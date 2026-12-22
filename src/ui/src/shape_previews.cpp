@@ -15,6 +15,7 @@
 
 #include "fission/core/document.h"
 #include "fission/core/feature_type.h"
+#include "fission/core/generator.h"
 #include "fission/core/recompute.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/error.h"
@@ -38,8 +39,10 @@ QColor colorOf(const QString& type) {
         {QStringLiteral("wedge"), {236, 128, 52}},
         {QStringLiteral("star"), {242, 183, 56}},
         {QStringLiteral("text"), {214, 66, 56}},
+        {QStringLiteral("starGenerator"), {242, 183, 56}},
+        {QStringLiteral("gear"), {150, 156, 166}},
     };
-    const auto found = colors.find(type);
+    const auto found = colors.find(type.left(type.indexOf(QLatin1Char('@'))));
     return found != colors.end() ? found->second : QColor(150, 156, 166);
 }
 
@@ -274,7 +277,9 @@ geo::TriangleMesh ShapePreviews::meshOf(const QString& type) {
         // The same way the document makes it: a step of that type with its default values.
         core::FeatureRegistry registry;
         features::registerBuiltinFeatures(registry);
-        const core::FeatureType* featureType = registry.find(type.toStdString());
+        // "gear@2": the third tile of the gallery of that generator (AP-4.8).
+        const qsizetype at = type.indexOf(QLatin1Char('@'));
+        const core::FeatureType* featureType = registry.find(type.left(at).toStdString());
         if (featureType != nullptr) {
             core::Document document;
             core::FeatureDraft draft = core::defaultDraft(*featureType);
@@ -282,6 +287,17 @@ geo::TriangleMesh ShapePreviews::meshOf(const QString& type) {
                 draft.texts["text"] = "Aa"; // two letters read better on a tile than "Text"
                 draft.params["size"].expression = "16";
                 draft.params["height"].expression = "5";
+            }
+            if (const auto* generator = dynamic_cast<const core::GeneratorType*>(featureType);
+                generator != nullptr && at >= 0) {
+                const auto variants = generator->galleryVariants();
+                const auto wanted = static_cast<std::size_t>(type.mid(at + 1).toUInt());
+                if (wanted < variants.size()) {
+                    for (const auto& [name, value] : variants[wanted]) {
+                        draft.params[name].expression =
+                            QString::number(value, 'g', 10).toStdString();
+                    }
+                }
             }
             document.addFeature(std::move(draft));
             core::RecomputeCache cache;

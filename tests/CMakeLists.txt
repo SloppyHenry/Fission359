@@ -995,6 +995,12 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_share PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 900 RUN_SERIAL TRUE)
+  # AP-4.8: the generators of the group "Decorate": star (flow C, step 1) and gear, gallery, dice.
+  add_test(NAME app_generators
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_generators.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_generators PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"

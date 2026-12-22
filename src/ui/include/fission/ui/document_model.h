@@ -25,6 +25,7 @@
 #include "fission/core/element_names.h"
 #include "fission/core/expression.h"
 #include "fission/core/feature_type.h"
+#include "fission/core/generator.h"
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
 #include "fission/geo/kernel.h"
@@ -894,6 +895,14 @@ public:
     /// default 0.2 mm when 0 or less). Empty when a face or the kind is unknown.
     /// The standard play of the printer profile in use (mm per side), used by `applyFit`.
     Q_INVOKABLE double printerClearance() const;
+    /// The step `index` as a generator (AP-4.8): { valid, type, variants (how many tiles),
+    /// limits: [{ name, min, max, step, whole, toggle, choices, active }] }.
+    Q_INVOKABLE QVariantMap generatorInfo(int index) const;
+    /// Throws the dice for the values of a generator, inside its limits: one step in the history.
+    /// `seed` < 0: a new one every time.
+    Q_INVOKABLE bool surpriseStep(int index, qint64 seed = -1);
+    /// Takes over the values of a tile of the gallery: one step in the history.
+    Q_INVOKABLE bool applyGeneratorVariant(int index, int variant);
     Q_INVOKABLE QString applyFit(const QString& bodyId, const QVariantList& faceNumbers,
                                  const QString& kind, double clearance);
     /// Adds the calibration part (AP-3.3): a plate with five holes of 10 mm plus 0.10 ... 0.30 mm
@@ -1024,6 +1033,8 @@ public:
     /// `commitChange` is one step in the history ("Box made larger to 150 %"); `cancelChange`
     /// takes it back. False when the step has no sizes or no place.
     Q_INVOKABLE bool beginScale();
+    /// Has the current step sizes that can grow together? A gear has not (AP-4.8).
+    bool canScale() const;
     /// Would the shape still be possible with every size times `factor` (from where `beginScale`
     /// started; checked without geometry)? Sizes stay between `kSmallestSize` and `kLargestSize`.
     bool acceptsScale(double factor) const;
@@ -1080,6 +1091,13 @@ signals:
     void sceneReady(std::shared_ptr<const fission::render::RenderScene> scene);
 
 private:
+    /// The step `index` and its type, if it is a generator.
+    std::pair<const core::Feature*, const core::GeneratorType*> generatorAt(int index) const;
+    /// The values of a step as they are worked out now, its defaults where there are none.
+    core::ResolvedParams generatorParams(const core::Feature& step,
+                                         const core::GeneratorType& type) const;
+    bool setGeneratorValues(core::FeatureId id, const core::GeneratorValues& values,
+                            const char* historyKey);
     QString addHelperDatum(const char* typeName, const QString& bodyId, int faceNumber,
                            const char* faceMode);
     void onEngineEvent(const core::RecomputeEvent& event);

@@ -119,6 +119,11 @@ Rectangle {
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
     readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
     readonly property bool isThread: threadSizeText !== undefined
+    // A generator (AP-4.8): see `DocumentModel.generatorInfo` and GeneratorPanel.
+    property var generator: ({ valid: false })
+    readonly property bool isGenerator: generator.valid === true
+    signal variantChosen(int index)
+    signal surpriseRequested
     // Hole pattern and grip grooves (AP-4.7): chosen in a gallery, like in the group "Decorate".
     signal seedRolled
     readonly property var holePatternText: stepTexts.find(t => t.name === "pattern")
@@ -567,6 +572,24 @@ Rectangle {
                             onClicked: root.combineRequested(modelData.id)
                         }
                     }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isGenerator
+                heading: qsTr("Suggestions")
+
+                GeneratorPanel {
+                    objectName: "generatorPanel"
+                    width: parent.width
+                    generator: root.generator
+                    valueNamed: name => root.valueNamed(name)
+                    onValueCommitted: (name, text) => root.valueCommitted(name, text)
+                    onDragStarted: name => root.dragStarted(name)
+                    onDragFinished: accepted => root.dragFinished(accepted)
+                    onSaveMeasureRequested: (name, suggested) => root.saveMeasureRequested(name, suggested)
+                    onVariantChosen: index => root.variantChosen(index)
+                    onSurpriseRequested: root.surpriseRequested()
                 }
             }
 
@@ -1754,11 +1777,11 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.sizeValues.length > 0
+                visible: root.showsStep && !root.isGenerator && root.sizeValues.length > 0
                 heading: qsTr("Size")
 
                 Repeater {
-                    model: root.sizeNames
+                    model: root.isGenerator ? [] : root.sizeNames
 
                     delegate: NumberField {
                         id: sizeField
