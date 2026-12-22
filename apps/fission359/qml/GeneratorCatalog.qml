@@ -33,7 +33,12 @@ QtObject {
           tip: qsTr("A hollow ball for the tree in two halves that are plugged together, with a hole for the thread."),
           hint: qsTr("Print both halves as they lie, then plug or glue them together."),
           synonyms: { de: ["christbaumkugel", "weihnachtskugel", "kugel", "baumschmuck", "weihnachten", "christbaumschmuck", "generator"],
-                      en: ["bauble", "christmas ball", "ornament", "ball", "tree", "christmas", "generator"] } }
+                      en: ["bauble", "christmas ball", "ornament", "ball", "tree", "christmas", "generator"] } },
+        { type: "snowflake", name: qsTr("Snowflake"), icon: "snowflake",
+          tip: qsTr("A flake with six equal arms. Every pattern number gives another one."),
+          hint: qsTr("Every pattern number is another flake; “Surprise me” finds new ones."),
+          synonyms: { de: ["schneeflocke", "flocke", "eiskristall", "kristall", "winter", "weihnachten", "schnee", "generator"],
+                      en: ["snowflake", "flake", "ice crystal", "crystal", "winter", "christmas", "snow", "generator"] } }
     ]
 
     function find(type) {

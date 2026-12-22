@@ -62,6 +62,8 @@ anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: d
 12. **Vase:** Typ `vase`, vier Breiten (Fuß, Bauch bei 40 %, Hals bei 78 %, Rand der Höhe) mit weichem Verlauf ohne Überschwingen. Eine Breite darf sich nur so weit von der
    vorigen entfernen, dass keine flachen Dächer entstehen; Drehung höchstens so, dass Kanten 45° neigen. „Hohl“ aus = voller Körper für den Vasenmodus des Slicers.
 13. **Christbaumkugel:** Typ `bauble`, immer zwei Hälften mit der offenen Seite nach unten; Steckrand 2 mm hoch, halbe Wandstärke, Spiel „einrasten“.
+14. **Schneeflocke:** Typ `snowflake`. Der Umriss wird direkt berechnet, ohne Vereinigung; Äste und Zweige halten Abstand durch ihre Längen. Die Anzahl gezogener Zufallszahlen
+   je Ast ist fest: dieselbe Muster-Nummer bleibt dieselbe Flocke. Wer das ändert, erhöht `version()`.
 
 ## Haltepunkte
 1. **Generator = ein Feature-Typ je Generator** (Empfehlung), mit Grenzen je Wert (min/max) im Typ; Galerie zeigt 6 Varianten (Seed/Werte variiert).

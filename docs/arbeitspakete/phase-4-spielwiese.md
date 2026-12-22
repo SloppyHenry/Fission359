@@ -119,7 +119,7 @@
 ---
 
 ### AP-4.8 Generatoren („Zauberformen“)
-**Status:** in Arbeit (Teile a Gerüst, b Stern, c Zahnrad, d Box mit Deckel, e Vase, g Christbaumkugel 2026-12-22; f wartet auf AP-4.4, i offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9
+**Status:** in Arbeit (Teile a Gerüst, b Stern, c Zahnrad, d Box mit Deckel, e Vase, g Christbaumkugel, h Schneeflocke 2026-12-22; f wartet auf AP-4.4, i offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9
 **Bauanleitung:** [anleitungen/AP-4.8.md](anleitungen/AP-4.8.md)
 
 **Umfang:**

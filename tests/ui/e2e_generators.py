@@ -124,8 +124,12 @@ with tempfile.TemporaryDirectory() as data:
     check(vase["corners"] == 12 and vase["twist"] == 45, "the tile gave %s" % vase)
     bauble = alone("bauble", "window-generator-bauble.png", "clickitem:generatorVariant_2;", bodies=2)
     check(bauble["rings"] == 3, "the tile gave %s" % bauble)
+    flake = alone("snowflake", "window-generator-snowflake.png",
+                  "clickitem:generatorVariant_2;clickitem:generatorSurprise;expectundo:surprise;menu:undo;")
+    check(flake["seed"] == 12, "undo left %s" % flake)
+
     run(data, "window-generator-words.png",
         "search:schiebedeckel,generator.boxWithLid;search:blumenvase,generator.vase;"
-        "search:christbaumkugel,generator.bauble", language="de")
+        "search:christbaumkugel,generator.bauble;search:eiskristall,generator.snowflake;search:schneeflocke,generator.snowflake", language="de")
 
 print("OK")

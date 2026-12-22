@@ -46,6 +46,5 @@ in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).
 
 `v11/starGenerator.fission` (6 points) and `v11/gear.fission` (24 teeth, module 1) are the first
 files with a step of a generator (AP-4.8); all other values are the defaults. The same for
-`v11/boxWithLid.fission` (sliding lid, two bodies),
-`v11/vase.fission` (6 corners),
-`v11/bauble.fission` (2 rings, two bodies).
+`v11/boxWithLid.fission` (sliding lid, two bodies), `v11/vase.fission` (6 corners),
+`v11/bauble.fission` (2 rings, two bodies) and `v11/snowflake.fission` (pattern number 12).

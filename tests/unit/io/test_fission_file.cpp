@@ -415,8 +415,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate and knurl (AP-4.7), deform (AP-4.3),
-    // starGenerator, gear, boxWithLid, vase, bauble (AP-4.8)
-    const std::size_t newer = 22;
+    // starGenerator, gear, boxWithLid, vase, bauble, snowflake (AP-4.8)
+    const std::size_t newer = 23;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -606,7 +606,8 @@ TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixt
                                             {"gear", "teeth", "24"},
                                             {"boxWithLid", "sliding", "1"},
                                             {"vase", "corners", "6"},
-                                            {"bauble", "rings", "2"}}) {
+                                            {"bauble", "rings", "2"},
+                                            {"snowflake", "seed", "12"}}) {
         const fs::path target = fixtureFolder("v11") / (std::string(type) + ".fission");
         if (fs::exists(target)) {
             continue;
@@ -628,7 +629,8 @@ TEST_CASE("the version 11 fixture files with generators still open", "[fission-f
                                                {"gear", 26.0, 6.0},
                                                {"boxWithLid", 50.0, 35.0},
                                                {"vase", 80.0 * std::sqrt(0.75), 120.0},
-                                               {"bauble", 60.0, 30.0 + 1.0 + 3.0 + 1.8}}) {
+                                               {"bauble", 60.0, 30.0 + 1.0 + 3.0 + 1.8},
+                                               {"snowflake", 80.0, 3.0}}) {
         CAPTURE(type);
         OpenResult opened = open(fixtureFolder("v11") / (std::string(type) + ".fission"));
         REQUIRE(opened.document);

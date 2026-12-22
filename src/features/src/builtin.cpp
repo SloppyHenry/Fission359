@@ -49,6 +49,7 @@ std::unique_ptr<const core::FeatureType> makeGearType();
 std::unique_ptr<const core::FeatureType> makeBoxWithLidType();
 std::unique_ptr<const core::FeatureType> makeVaseType();
 std::unique_ptr<const core::FeatureType> makeBaubleType();
+std::unique_ptr<const core::FeatureType> makeSnowflakeType();
 } // namespace detail
 
 void registerBuiltinFeatures(core::FeatureRegistry& registry) {
@@ -93,6 +94,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeBoxWithLidType());
     registry.add(detail::makeVaseType());
     registry.add(detail::makeBaubleType());
+    registry.add(detail::makeSnowflakeType());
 }
 
 } // namespace fission::features

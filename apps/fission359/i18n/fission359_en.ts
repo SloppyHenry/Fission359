@@ -1994,6 +1994,14 @@
         <source>Snowflake</source>
         <translation>Snowflake</translation>
     </message>
+    <message>
+        <source>A flake with six equal arms. Every pattern number gives another one.</source>
+        <translation>A flake with six equal arms. Every pattern number gives another one.</translation>
+    </message>
+    <message>
+        <source>Every pattern number is another flake; “Surprise me” finds new ones.</source>
+        <translation>Every pattern number is another flake; “Surprise me” finds new ones.</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4628,6 +4636,10 @@
         <source>Hole for the thread</source>
         <translation>Hole for the thread</translation>
     </message>
+    <message>
+        <source>Branches</source>
+        <translation>Branches</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6788,6 +6800,10 @@
     <message>
         <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
         <translation>Bauble %1 mm across, wall %2 mm, in two halves</translation>
+    </message>
+    <message>
+        <source>Snowflake number %1, %2 mm across, height %3 mm</source>
+        <translation>Snowflake number %1, %2 mm across, height %3 mm</translation>
     </message>
 </context>
 <context>

@@ -1994,6 +1994,14 @@
         <source>Snowflake</source>
         <translation>Schneeflocke</translation>
     </message>
+    <message>
+        <source>A flake with six equal arms. Every pattern number gives another one.</source>
+        <translation>Eine Flocke mit sechs gleichen Armen. Jede Muster-Nummer ergibt eine andere.</translation>
+    </message>
+    <message>
+        <source>Every pattern number is another flake; “Surprise me” finds new ones.</source>
+        <translation>Jede Muster-Nummer ist eine andere Flocke; „Überrasch mich“ findet neue.</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4628,6 +4636,10 @@
         <source>Hole for the thread</source>
         <translation>Loch für den Faden</translation>
     </message>
+    <message>
+        <source>Branches</source>
+        <translation>Äste</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6788,6 +6800,10 @@
     <message>
         <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
         <translation>Christbaumkugel %1 mm, Wand %2 mm, in zwei Hälften</translation>
+    </message>
+    <message>
+        <source>Snowflake number %1, %2 mm across, height %3 mm</source>
+        <translation>Schneeflocke Nummer %1, %2 mm groß, Höhe %3 mm</translation>
     </message>
 </context>
 <context>

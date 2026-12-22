@@ -44,6 +44,7 @@ QColor colorOf(const QString& type) {
         {QStringLiteral("boxWithLid"), {70, 136, 206}},
         {QStringLiteral("vase"), {52, 166, 160}},
         {QStringLiteral("bauble"), {214, 66, 56}},
+        {QStringLiteral("snowflake"), {116, 176, 222}},
     };
     const auto found = colors.find(type.left(type.indexOf(QLatin1Char('@'))));
     return found != colors.end() ? found->second : QColor(150, 156, 166);
