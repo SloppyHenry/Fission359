@@ -1694,7 +1694,7 @@ Window {
 
     function askImport() {
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.stl,.obj,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
             importDialog.open()
         }
@@ -1777,12 +1777,12 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
+        nameFilters: [qsTr("STEP, IGES, STL, OBJ, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, STL, OBJ, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]

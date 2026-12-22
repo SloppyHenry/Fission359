@@ -556,8 +556,9 @@ int main(int argc, char* argv[]) {
     fission::services::PrinterProfiles printerProfiles(
         dataFolder.isEmpty() ? fission::services::PrinterProfiles::defaultUserFolder()
                              : dataFolder + QStringLiteral("/printers"));
-    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver,
-                                             fission::geo::mesh::makeMeshKernel());
+    const std::shared_ptr<const fission::geo::MeshKernel> meshKernel =
+        fission::geo::mesh::makeMeshKernel();
+    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver, meshKernel);
     documentModel.setPrinterProfiles(&printerProfiles);
     documentModel.setNumbers(&numbers);
     documentModel.addDemoBox();
@@ -586,7 +587,7 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Exporter", &exporter);
     fission::ui::SlicerController slicers(&documentModel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Slicers", &slicers);
-    fission::ui::ImportController importer(&documentModel, kernel);
+    fission::ui::ImportController importer(&documentModel, kernel, nullptr, meshKernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Importer", &importer);
     FileOpenFilter fileOpenFilter;
     app.installEventFilter(&fileOpenFilter);
@@ -845,6 +846,7 @@ int main(int argc, char* argv[]) {
     fission::ui::FileController* const filesController = &files;
     fission::ui::Preferences* const preferencesPointer = &preferences;
     fission::ui::ExportController* const exporterPointer = &exporter;
+    fission::ui::ImportController* const importerPointer = &importer;
     if (!options.smokeTestPath.isEmpty()) {
         // Wait for the first frame and a moment more (animations, fonts), then grab the window.
         const QString path = options.smokeTestPath;
@@ -855,7 +857,8 @@ int main(int argc, char* argv[]) {
         auto grab = [window, viewport, placementController, &documentModel, handleController,
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
-                     exporterPointer, preferencesPointer, path, simulate, started] {
+                     exporterPointer, importerPointer, preferencesPointer, path, simulate,
+                     started] {
             if (*started) {
                 return; // the first frame can be reported more than once
             }
@@ -877,7 +880,7 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, preferencesPointer, simulate, shoot);
+                            exporterPointer, importerPointer, preferencesPointer, simulate, shoot);
             } else {
                 shoot();
             }

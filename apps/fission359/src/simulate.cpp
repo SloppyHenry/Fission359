@@ -72,6 +72,7 @@
 #include "fission/ui/file_controller.h"
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/handle_controller.h"
+#include "fission/ui/import_controller.h"
 #include "fission/ui/language.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/placement_controller.h"
@@ -353,8 +354,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::DistanceController* distances, fission::ui::AlignController* align,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
-                 fission::ui::Preferences* preferences, const QString& actions,
-                 std::function<void()> done) {
+                 fission::ui::ImportController* importer, fission::ui::Preferences* preferences,
+                 const QString& actions, std::function<void()> done) {
     // All steps are timers counted from now. They are precise timers: a coarse one (Qt's
     // default above 2 s) may fire up to 5 % late, so a key could come after the check that
     // follows it.
@@ -1662,6 +1663,33 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 if (!ok) {
                     qWarning().noquote()
                         << QStringLiteral("the action %1 did not work").arg(action);
+                    g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("import")) {
+            // import:/path/file.stl - what choosing that file in the import dialog does; the next
+            // action waits for the answer. import:/path/file.stl,meshOpen - it must be this code.
+            const QStringList spec = action.mid(colon + 1).trimmed().split(QLatin1Char(','));
+            delay += 600;
+            scheduleAction(delay, viewport, [importer, spec] {
+                QString code = QStringLiteral("none");
+                QEventLoop wait;
+                const QMetaObject::Connection answered =
+                    QObject::connect(importer, &fission::ui::ImportController::finished, &wait,
+                                     [&](const QString& result) {
+                                         code = result;
+                                         wait.quit();
+                                     });
+                QTimer::singleShot(30000, &wait, &QEventLoop::quit);
+                if (importer->importFrom(QUrl::fromLocalFile(spec.value(0)))) {
+                    wait.exec();
+                }
+                QObject::disconnect(answered);
+                if (code != spec.value(1)) {
+                    qWarning().noquote() << QStringLiteral("importing %1 gave the code \"%2\"")
+                                                .arg(spec.value(0), code);
                     g_simulationFailure = 6;
                 }
             });

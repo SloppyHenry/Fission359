@@ -208,6 +208,21 @@ public:
     /// added.
     QString addImportedFile(const QString& fileName, std::vector<std::uint8_t> bytes, bool iges,
                             const std::vector<ImportedBodyInfo>& bodies);
+    /// One body of a mesh file that was read (AP-4.1c).
+    struct ImportedMeshInfo {
+        std::string name;
+        std::optional<core::Color> color;
+        std::vector<std::uint8_t> file; ///< As `geo::encodeMeshFile` writes it.
+        geo::Bounds box;                ///< Round the body, in millimetres of the file.
+    };
+    /// Embeds the bodies of a mesh file and adds one free-form step for each, as one step of the
+    /// history. They keep their places to one another; together they stand on the print bed, in its
+    /// middle. Returns the names of the embedded meshes, empty when nothing was added.
+    QStringList addImportedMeshes(const QString& fileName, std::vector<ImportedMeshInfo> bodies);
+    /// Puts right the unit of embedded meshes ("mm", "cm", "in", "m" or "um"), as one step of the
+    /// history: the bodies become larger or smaller about the middle of the bed, with the point
+    /// they turn about; a place that was typed as a formula is kept. False when nothing changed.
+    bool setMeshUnit(const QStringList& assets, const QString& unit);
     /// Puts right the unit of an embedded file (25.4 for "it was inches"): every step that reads
     /// it gets the factor, as one step of the history. False when no step reads that file.
     bool setImportUnitFactor(const QString& asset, double factor);

@@ -356,8 +356,8 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, an STL or OBJ model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm, ein STL- oder OBJ-Modell aus dem Netz, eine SVG- oder DXF-Zeichnung als Skizze herein oder zeichnet ein Bild in Umrisse nach.</translation>
     </message>
     <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
@@ -3016,8 +3016,8 @@
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
-        <translation>STEP-, IGES-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+        <source>STEP, IGES, STL, OBJ, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP-, IGES-, STL-, OBJ-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -4196,16 +4196,16 @@
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>Diese Art von Datei lässt sich nicht importieren. Fission359 liest STEP-, IGES-, STL-, OBJ-, SVG- und DXF-Dateien und Bilder (PNG, JPG).</translation>
     </message>
     <message>
         <source>No outline was found in the picture. Try another threshold.</source>
         <translation>Im Bild wurde kein Umriss gefunden. Probiere eine andere Schwelle.</translation>
     </message>
     <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
-        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei oder ein Bild?</translation>
+        <source>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</source>
+        <translation>Diese Datei ließ sich nicht lesen. Sie ist beschädigt oder unvollständig, oder ihr Inhalt passt nicht zur Endung. Lade sie am besten noch einmal.</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -4714,6 +4714,46 @@
     <message>
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
+    </message>
+    <message>
+        <source>It was metres</source>
+        <translation>Es waren Meter</translation>
+    </message>
+    <message>
+        <source>Make it 1000 times smaller</source>
+        <translation>1000-mal kleiner machen</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>So lassen</translation>
+    </message>
+    <message>
+        <source>This body has gaps in its surface, so inside and outside cannot be told apart. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>Dieser Körper hat Lücken in der Oberfläche, deshalb ist nicht klar, was innen und was außen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</translation>
+    </message>
+    <message>
+        <source>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</source>
+        <translation>Diese Datei ist zu groß: Fission359 liest Modelle mit bis zu 10 Millionen Dreiecken. Tipp: Vereinfache sie mit dem Programm, aus dem sie kommt.</translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Import abgebrochen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 × %3 mm</source>
+        <translation>%1 × %2 × %3 mm</translation>
+    </message>
+    <message>
+        <source>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</source>
+        <translation>Das ist nur %1 groß. Waren das Zoll oder Meter? In der Datei steht es nicht, angenommen wurden Millimeter.</translation>
+    </message>
+    <message>
+        <source>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</source>
+        <translation>Das ist %1 groß. Für einen Druck ist das sehr viel. In der Datei steht keine Einheit, angenommen wurden Millimeter.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei oder ein Bild?</translation>
     </message>
 </context>
 <context>

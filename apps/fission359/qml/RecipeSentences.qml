@@ -193,7 +193,7 @@ QtObject {
             return qsTr("Imported from “%1”, part %2").arg(step.texts.asset).arg(n(v[0]))
         }
         if (step.type === "importMesh") {
-            return qsTr("Free-form body from “%1”").arg(step.texts.asset)
+            return qsTr("Free-form body from “%1”").arg(step.texts.asset.replace(/\.fmesh$/, ""))
         }
         if (step.type === "sketch") {
             return qsTr("Sketch")

@@ -138,7 +138,7 @@ TEST_CASE("import: files that cannot be used leave the project as it was", "[imp
     Session session;
 
     SECTION("a kind of file that is not known") {
-        CHECK_FALSE(session.importer.importFrom(QUrl::fromLocalFile(folder.filePath("a.stl"))));
+        CHECK_FALSE(session.importer.importFrom(QUrl::fromLocalFile(folder.filePath("a.blend"))));
         CHECK(session.code == QStringLiteral("unsupported"));
     }
     SECTION("a file that is not there") {

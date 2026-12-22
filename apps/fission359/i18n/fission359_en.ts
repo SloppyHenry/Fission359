@@ -356,8 +356,8 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, an STL or OBJ model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, an STL or OBJ model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
     </message>
     <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
@@ -3016,8 +3016,8 @@
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
-        <translation>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+        <source>STEP, IGES, STL, OBJ, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP, IGES, STL, OBJ, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -4196,16 +4196,16 @@
         <translation>That divides by zero.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, SVG and DXF files and pictures (PNG, JPG).</translation>
     </message>
     <message>
         <source>No outline was found in the picture. Try another threshold.</source>
         <translation>No outline was found in the picture. Try another threshold.</translation>
     </message>
     <message>
-        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
-        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
+        <source>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</source>
+        <translation>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -4714,6 +4714,46 @@
     <message>
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tip: do it before the bodies are combined (step %1).</translation>
+    </message>
+    <message>
+        <source>It was metres</source>
+        <translation>It was metres</translation>
+    </message>
+    <message>
+        <source>Make it 1000 times smaller</source>
+        <translation>Make it 1000 times smaller</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Keep it</translation>
+    </message>
+    <message>
+        <source>This body has gaps in its surface, so inside and outside cannot be told apart. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>This body has gaps in its surface, so inside and outside cannot be told apart. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</translation>
+    </message>
+    <message>
+        <source>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</source>
+        <translation>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Import cancelled. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 × %3 mm</source>
+        <translation>%1 × %2 × %3 mm</translation>
+    </message>
+    <message>
+        <source>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</source>
+        <translation>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</translation>
+    </message>
+    <message>
+        <source>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</source>
+        <translation>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</translation>
+    </message>
+    <message>
+        <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
+        <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
     </message>
 </context>
 <context>

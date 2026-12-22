@@ -69,7 +69,7 @@ Item {
 
         function onFinished(code, fileName, bodies, notes) {
             if (code !== "") {
-                root.showNotice(root.catalog.importNotice(code))
+                root.showNotice(root.catalog.importNotice(code, notes.count))
                 return
             }
             if (notes.sketch) {
@@ -80,7 +80,7 @@ Item {
             }
             const notice = root.catalog.importedNotice(notes)
             if (notice.card) {
-                root.showNotice(notice, notes.asset)
+                root.showNotice(notice, notes.mesh ? notes.assets : notes.asset)
             } else {
                 root.hintRequested(qsTr("%n body(ies) imported.", "", bodies))
             }
@@ -98,8 +98,14 @@ Item {
                 Files.openPath(payload, true)
             } else if (id === "saveas") {
                 root.saveAsRequested()
-            } else if (id === "inches") {
+            } else if (id === "inches" && typeof payload === "string") {
                 Importer.setInches(payload)
+            } else if (id === "inches") { // the bodies of a mesh file, by the names of their meshes
+                Importer.setMeshUnit(payload, "in")
+            } else if (id === "metres") {
+                Importer.setMeshUnit(payload, "m")
+            } else if (id === "smaller") {
+                Importer.setMeshUnit(payload, "um")
             }
         }
     }
