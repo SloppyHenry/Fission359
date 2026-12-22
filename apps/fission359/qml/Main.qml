@@ -207,19 +207,18 @@ Window {
             { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
             { separator: true },
             { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
-            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
+            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+            { id: "deform", text: qsTr("Deform"), enabled: root.chosenBodies.length === 1, submenu: [
+                { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.waves", text: qsTr("Waves"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.bumps", text: qsTr("Roughen"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
+            ] }
         ].map(entry => root.withFreeFormReason(entry)) },
-        { title: qsTr("Deform"), items: [
-            { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.waves", text: qsTr("Waves"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.bumps", text: qsTr("Roughen"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
-            { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
-            { separator: true },
-            { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
-        ] },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
             { id: "prevtab", text: qsTr("Previous tab"), shortcut: isMac ? "⌃⇧⇥" : qsTr("Ctrl+Shift+Tab"), enabled: Files.tabs.length > 1 },
