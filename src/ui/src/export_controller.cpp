@@ -151,6 +151,10 @@ void ExportController::cancel() {
     m_cancel->store(true);
 }
 
+void ExportController::setFilaments(int count) {
+    m_filaments = count;
+}
+
 void ExportController::setPlateBed(double bedX, double bedY) {
     m_plateX = bedX;
     m_plateY = bedY;
@@ -215,8 +219,11 @@ bool ExportController::start(const QString& format, const QString& quality,
     const double plateX = m_plateX;
     const double plateY = m_plateY;
     m_plateX = m_plateY = 0.0; // asked for once
+    // A printer with several colours (an AMS: 4) has that many filaments; one with a single
+    // nozzle has no limit (the colours are then changed by hand, or at heights).
+    const std::size_t maxFilaments = m_filaments > 1 ? static_cast<std::size_t>(m_filaments) : 0;
     m_pool.start([this, bodies = std::move(bodies), labels = std::move(labels), params, changes,
-                  kind, path, cancel = m_cancel, kernel = m_kernel, plateX, plateY] {
+                  kind, path, cancel = m_cancel, kernel = m_kernel, plateX, plateY, maxFilaments] {
         const auto finish = [this, path](const QString& code, int count) {
             QMetaObject::invokeMethod(
                 this,
@@ -259,8 +266,9 @@ bool ExportController::start(const QString& format, const QString& quality,
                 return;
             }
             try {
-                meshes.push_back(
-                    {labels[i], bodies[i].color, kernel->tessellate(bodies[i].solid, params)});
+                meshes.push_back({labels[i], bodies[i].color,
+                                  kernel->tessellate(bodies[i].solid, params),
+                                  bodies[i].faceColors});
             } catch (const geo::GeometryError&) {
                 finish(QStringLiteral("needsHelp"), 0); // no kernel text reaches the person
                 return;
@@ -280,9 +288,10 @@ bool ExportController::start(const QString& format, const QString& quality,
         if (plateX > 0.0 && plateY > 0.0) {
             io::arrangeOnPlates(meshes, plateX, plateY);
         }
-        const bool ok = kind == QLatin1String("stl")   ? io::exportStl(meshes, target)
-                        : kind == QLatin1String("obj") ? io::exportObj(meshes, target)
-                                                       : io::export3mf(meshes, target, changes);
+        const bool ok = kind == QLatin1String("stl") ? io::exportStl(meshes, target)
+                        : kind == QLatin1String("obj")
+                            ? io::exportObj(meshes, target)
+                            : io::export3mf(meshes, target, changes, maxFilaments);
         finish(ok ? QString() : QStringLiteral("cannotWrite"),
                ok ? static_cast<int>(meshes.size()) : 0);
     });
