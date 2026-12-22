@@ -56,13 +56,13 @@ class FileController : public QObject {
     /// saved.
     Q_PROPERTY(QVariantList tabs READ tabs NOTIFY tabsChanged)
     Q_PROPERTY(int currentTab READ currentTab NOTIFY currentTabChanged)
-    /// Full paths, newest first, files that are gone left out.
     /// The earlier versions in the file of this project, newest first (AP-5.7a): [{ number,
     /// savedAt (date), steps, bodies, preview (a picture as a data URL or "") }]. Read from the
     /// file by `refreshVersions`.
     Q_PROPERTY(QVariantList versions READ versions NOTIFY versionsChanged)
     /// How many versions in the file are damaged and therefore not in `versions`.
     Q_PROPERTY(int damagedVersions READ damagedVersions NOTIFY versionsChanged)
+    /// Full paths, newest first, files that are gone left out.
     Q_PROPERTY(QStringList recentFiles READ recentFiles NOTIFY recentFilesChanged)
 
 public:
