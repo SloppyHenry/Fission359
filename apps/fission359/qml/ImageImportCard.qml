@@ -79,7 +79,7 @@ Float {
         Rectangle {
             width: parent.width
             height: root.imageWidth > 0 ? Math.min(220, width * root.imageHeight / root.imageWidth) : 120
-            color: Theme.bg
+            color: Theme.field
             border.width: 1
             border.color: Theme.line
 

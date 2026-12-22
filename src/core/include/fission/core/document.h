@@ -90,6 +90,15 @@ struct Color {
     bool operator==(const Color&) const = default;
 };
 
+/// The colour of one face of a body (AP-3.4a). The face is named by its name (`ElementNames`),
+/// not by its number, so the colour stays on the face when the body changes.
+struct FaceColor {
+    std::string face;
+    Color color;
+
+    bool operator==(const FaceColor&) const = default;
+};
+
 /// What is left of the steps: a body the person sees, names and colours. Its geometry is a
 /// result of the recompute, not part of the document.
 struct Body {
@@ -102,6 +111,8 @@ struct Body {
     bool hole = false;
     BodyKind kind = BodyKind::precise;
     FeatureId createdBy;
+    /// Colours of single faces that differ from `color`, one entry per face, sorted by face name.
+    std::vector<FaceColor> faceColors;
     /// Bodies this hole must not cut although it touches them (the person took them off the label
     /// "cuts out: ..."). Named by the body they were when the hole met them, see `reconcileCuts`.
     std::vector<BodyId> cutExceptions;
@@ -345,6 +356,9 @@ public:
     const Body* findBody(const BodyId& id) const;
     bool setBodyName(const BodyId& id, std::string name);
     bool setBodyColor(const BodyId& id, Color color);
+    /// Colours one face of a body (AP-3.4a); `std::nullopt` takes the colour off again (the face
+    /// has the colour of the body). False when the body or the face name is not there.
+    bool setFaceColor(const BodyId& id, const std::string& face, std::optional<Color> color);
     bool setBodyVisible(const BodyId& id, bool visible);
     bool setBodyHole(const BodyId& id, bool hole);
     bool setBodyCutExceptions(const BodyId& id, std::vector<BodyId> exceptions);
