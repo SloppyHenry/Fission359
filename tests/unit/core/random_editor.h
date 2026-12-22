@@ -36,7 +36,7 @@ public:
         const auto& features = document.features();
         const auto& bodies = document.bodies();
         const auto& parameters = document.parameters();
-        switch (pick(22)) {
+        switch (pick(23)) {
         case 0:
         case 1: { // add (sometimes in the middle, sometimes working on an earlier body)
             FeatureDraft draft = boxDraft(std::to_string(pick(50)));
@@ -115,6 +115,14 @@ public:
                                            "M" + std::to_string(pick(3)));
             }
             break;
+        case 22: { // an earlier version comes back: this document, a little different
+            Document version = document;
+            version.title = "Version " + std::to_string(pick(5));
+            version.addFeature(boxDraft());
+            DocumentSettings settings = document.settings();
+            return makeRestoreVersion(std::move(version), std::move(settings),
+                                      "2026-12-01T12:00:00Z");
+        }
         case 15: // rename everywhere (formulas follow); a name taken by another is refused
             if (!parameters.empty()) {
                 return makeRenameMeasureEverywhere(parameters[pick(parameters.size())].name,

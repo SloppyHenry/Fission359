@@ -89,6 +89,34 @@ CommandDescription bodyLabel(const Document& document, const BodyId& id, std::st
     return description;
 }
 
+class RestoreVersionCommand final : public Command {
+public:
+    RestoreVersionCommand(Document version, DocumentSettings current, std::string saved)
+        : other_(std::move(version)), current_(std::move(current)), saved_(std::move(saved)) {}
+
+    ApplyResult apply(Document& document) override {
+        if (current_) {
+            document.setSettings(*current_);
+            current_.reset();
+        }
+        exchange(document);
+        return ApplyResult::applied;
+    }
+    void revert(Document& document) override { exchange(document); }
+    CommandDescription describe() const override { return {"restoreVersion", {{"saved", saved_}}}; }
+
+private:
+    void exchange(Document& document) {
+        const std::uint64_t next = document.revision() + 1;
+        std::swap(document, other_);
+        document.raiseRevisionTo(next); // results of the other one are never taken for this one's
+    }
+
+    Document other_; ///< The state that is not shown: the version, or after `apply` the one before.
+    std::optional<DocumentSettings> current_;
+    std::string saved_;
+};
+
 class RemoveFeatureCommand final : public Command {
 public:
     explicit RemoveFeatureCommand(FeatureId id) : id_(std::move(id)) {}
@@ -732,6 +760,12 @@ std::unique_ptr<Command> makeSetBodyCutExceptions(BodyId id, std::vector<BodyId>
         [id](const Document& document, const std::vector<BodyId>&) {
             return bodyLabel(document, id, "cutTargets");
         });
+}
+
+std::unique_ptr<Command> makeRestoreVersion(Document version, DocumentSettings current,
+                                            std::string saved) {
+    return std::make_unique<RestoreVersionCommand>(std::move(version), std::move(current),
+                                                   std::move(saved));
 }
 
 std::unique_ptr<Command> makeAddParameter(Parameter parameter) {

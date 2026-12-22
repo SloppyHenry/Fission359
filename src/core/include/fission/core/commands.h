@@ -183,6 +183,13 @@ std::unique_ptr<Command> makeSetBodyHole(BodyId id, bool hole);
 /// Sets the bodies a hole must not cut (the choices of the label "cuts out: ...").
 std::unique_ptr<Command> makeSetBodyCutExceptions(BodyId id, std::vector<BodyId> exceptions);
 
+/// Puts `version`, an earlier saved state, in place of the whole document (AP-5.7a); undo brings
+/// everything back. `current` are the settings the document has now (the interface keeps the
+/// palette outside of the document, so they are handed in for the way back). Description key
+/// `restoreVersion`, value `saved`: when that version was saved.
+std::unique_ptr<Command> makeRestoreVersion(Document version, DocumentSettings current,
+                                            std::string saved);
+
 // Named measures
 std::unique_ptr<Command> makeAddParameter(Parameter parameter);
 std::unique_ptr<Command> makeRemoveParameter(std::string name);
