@@ -33,10 +33,9 @@ Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1
 | **c3** | Testkatalog 20 STL-Dateien mit `expected.json` | S |
 | **d** | Export freier Körper, STEP-Hinweis, UI-Test Remix (STL → Loch → Undo) | S |
 
-**Stand (2026-12-22):** a, b1 bis b3 und c1 bis c3 sind gebaut; offen ist d.
+**Stand (2026-12-22):** alle Teile a bis d sind gebaut.
 
 **Aus b2/b3 für die folgenden Teile:**
-- **d:** Export, Druck-Prüfung und Schnittansicht lesen noch `solid` und können freie Körper nicht; der Export meldet das als Fehler.
 - **Muster, Spiegeln und Teilen** nehmen freie Körper noch nicht an und sind ausgegraut mit Begründung.
 - „Bereiche“ (Dreiecksgruppen mit Herkunft) fehlen noch; erst nötig, wenn Farben je Bereich oder deren Auswahl gebraucht werden.
 - Beispieldatei für Tests: `tests/fixtures/files/v8/free_body.fission`; Fenster-Tests `app_free_body*`.
@@ -54,6 +53,15 @@ Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1
 - **Große Netze:** Messung mit `fission_unit_tests "[.performance]"` (498.000 Dreiecke): Import 1,8 s im Hintergrund, Oberfläche beim Ziehen
   eines Lochs höchstens 47 ms am Stück beschäftigt. Offen: das Ergebnis des Schnitts braucht dort etwa 0,3 bis 0,5 s je Stellung.
 - **Fenster-Tests:** `import:/pfad/datei.stl[,code]` in `--simulate`; `app_import_mesh_*`.
+
+**Aus d für folgende Pakete:**
+- `DocumentModel::ExportBody` ist der eine Weg nach außen: `isFree()`, `triangles(kernel, params)` und `bounds(kernel)` gelten für beide
+  Arten. Wer `solid` direkt liest, muss vorher `isFree()` fragen. In QML: `DocumentModel.isFreeForm(id)`.
+- **STEP** lässt freie Körper aus. Die Export-Karte nennt sie vorher und bietet „Alle als 3MF exportieren…“ an.
+- **Druckcheck:** Freie Körper werden mit `PrintLimits::weldMm` = 1e-6 geprüft; mit der üblichen Schweißweite sähen feine Dreiecke wie Lücken aus.
+- **Schnittansicht:** `MeshKernel::section` liefert die Schnittfläche; die Darstellung selbst ist unverändert.
+- **Geht nicht, mit Begründung in der Karte:** einzelne Flächen, Kanten und Ecken messen, Umriss (SVG/DXF), Last an einer Fläche.
+- **Fenster-Tests:** `app_remix`, `app_export_step_free_form`, `app_free_body_views`; `samevolume:` in `--simulate`.
 
 ## Festlegungen (2026-12-03)
 1. **Haltepunkt 1 bestätigt:** `geo::MeshBody` als zweiter, undurchsichtiger Körpertyp (intern `manifold::Manifold`), Ergebnis eines Schritts ist `std::variant<Solid, MeshBody>`;
@@ -98,7 +106,7 @@ Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1
    davon ≥ 5 kaputt; erwartetes Ergebnis je Datei (importiert | repariert | abgelehnt mit Code) in `expected.json`.
 
 ## Teil 4.1d – Export und Remix-Ablauf
-Export STL/3MF freier Körper direkt; STEP: als Netz mit Hinweis vorher (UX §6). UI-Test für den Remix-Fall: STL importieren, Zylinder „Als Loch“,
+Export STL/3MF/OBJ freier Körper direkt; STEP: ohne freie Körper, mit Hinweis vorher und Ausweg 3MF (UX §6). UI-Test für den Remix-Fall: STL importieren, Zylinder „Als Loch“,
 Ergebnis frei, Volumen plausibel, Undo (Akzeptanzkriterium 2).
 
 ## Abnahme
