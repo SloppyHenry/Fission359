@@ -105,9 +105,11 @@ Item {
     /// The explanation under the field of the value bubble while the typed text is wrong.
     readonly property string bubbleProblem: bubble.typing ? input.problem : ""
 
-    // The value of a handle as its label shows it: an angle in degrees, anything else a length.
+    // The value of a handle as its label shows it: an angle in degrees, a count as it is, anything
+    // else a length.
     function shownValue(handle, value) {
-        return handle && handle.kind === "angle" ? Numbers.format(value, 1) + "°"
+        return handle && handle.whole === true ? Numbers.format(value, 0)
+             : handle && handle.kind === "angle" ? Numbers.format(value, 1) + "°"
                                                  : Numbers.formatLength(value, 2)
     }
 
@@ -438,7 +440,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 property bool pendingEdit: false
                 Accessible.name: bubble.handle ? root.labelFor(bubble.handle.parameter) : ""
-                kind: bubble.handle && bubble.handle.kind === "angle" ? "angle" : "length"
+                kind: bubble.handle && bubble.handle.whole === true ? "plain"
+                    : bubble.handle && bubble.handle.kind === "angle" ? "angle" : "length"
 
                 onTextEdited: {
                     pendingEdit = true

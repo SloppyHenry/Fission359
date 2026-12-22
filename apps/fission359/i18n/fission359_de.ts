@@ -1123,6 +1123,18 @@
         <source>Ctrl+Alt+P</source>
         <translation>Strg+Alt+P</translation>
     </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoskop</translation>
+    </message>
+    <message>
+        <source>Repeats the chosen bodies all round an axis, mirrored if you like: snowflakes, mandalas, rosettes. Each body is joined with its copies. It works on the bodies you chose, not on ones you build later.</source>
+        <translation>Wiederholt die gewählten Körper rund um eine Achse, auf Wunsch gespiegelt: Schneeflocken, Mandalas, Rosetten. Jeder Körper wird mit seinen Kopien verbunden. Es wirkt auf die gewählten Körper, nicht auf später gebaute.</translation>
+    </message>
+    <message>
+        <source>Choose one or more bodies, then drag the arrow or type the number of segments.</source>
+        <translation>Wähle einen oder mehrere Körper, dann zieh am Pfeil oder tippe die Zahl der Segmente.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3639,6 +3651,22 @@
         <source>Show the right column (%1)</source>
         <translation>Rechte Spalte zeigen (%1)</translation>
     </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoskop</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope added</source>
+        <translation>Kaleidoskop hinzugefügt</translation>
+    </message>
+    <message>
+        <source>These bodies cannot be repeated: one may already be part of another body.</source>
+        <translation>Diese Körper lassen sich nicht wiederholen: Einer gehört vielleicht schon zu einem anderen Körper.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel.</source>
+        <translation>Kaleidoskop erstellt. Zieh am Pfeil oder tippe eine andere Zahl; „Gespiegelt“ steht rechts im Bereich.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5276,6 +5304,14 @@
         <source>Swept an area along a path into a body</source>
         <translation>Bereich entlang eines Pfads zu einem Körper gezogen</translation>
     </message>
+    <message>
+        <source>Kaleidoscope with %1 segments</source>
+        <translation>Kaleidoskop mit %1 Segmenten</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope with %1 segments, mirrored</source>
+        <translation>Kaleidoskop mit %1 Segmenten, gespiegelt</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -5923,6 +5959,14 @@
         <source>Ctrl+Alt+P</source>
         <translation>Strg+Alt+P</translation>
     </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoskop</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Gespiegelt</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -6198,6 +6242,18 @@
     <message>
         <source>Ways to draw %1</source>
         <translation>Zeichenarten für %1</translation>
+    </message>
+    <message>
+        <source>Number of segments</source>
+        <translation>Zahl der Segmente</translation>
+    </message>
+    <message>
+        <source>Centre, across</source>
+        <translation>Mitte, quer</translation>
+    </message>
+    <message>
+        <source>Centre, up</source>
+        <translation>Mitte, hoch</translation>
     </message>
 </context>
 <context>
@@ -6557,8 +6613,8 @@
         <translation>Schalter: Du zeichnest in einem Segment, alle anderen folgen sofort, um die Mitte gedreht (auf Wunsch auch gespiegelt). Für Mandalas und Schneeflocken. Was du außerhalb des ersten Segments zeichnest, wird hineingedreht. Die Kopien lassen sich nicht ändern, nur das Original.</translation>
     </message>
     <message>
-        <source>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</source>
-        <translation>Kaleidoskop ist an: Zeichne im ersten Segment, die anderen folgen. Drücke die Taste noch einmal, um es auszuschalten.</translation>
+        <source>Kaleidoscope is on: draw from border to border of the first segment, the others follow. With no tool on, drag the dot to move the centre.</source>
+        <translation>Kaleidoskop ist an: Zeichne im ersten Segment von Grenze zu Grenze, die anderen folgen. Ohne Werkzeug verschiebst du am Punkt die Mitte.</translation>
     </message>
     <message>
         <source>3 segments</source>

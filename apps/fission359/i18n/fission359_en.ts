@@ -1123,6 +1123,18 @@
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Repeats the chosen bodies all round an axis, mirrored if you like: snowflakes, mandalas, rosettes. Each body is joined with its copies. It works on the bodies you chose, not on ones you build later.</source>
+        <translation>Repeats the chosen bodies all round an axis, mirrored if you like: snowflakes, mandalas, rosettes. Each body is joined with its copies. It works on the bodies you chose, not on ones you build later.</translation>
+    </message>
+    <message>
+        <source>Choose one or more bodies, then drag the arrow or type the number of segments.</source>
+        <translation>Choose one or more bodies, then drag the arrow or type the number of segments.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -3639,6 +3651,22 @@
         <source>Show the right column (%1)</source>
         <translation>Show the right column (%1)</translation>
     </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope added</source>
+        <translation>Kaleidoscope added</translation>
+    </message>
+    <message>
+        <source>These bodies cannot be repeated: one may already be part of another body.</source>
+        <translation>These bodies cannot be repeated: one may already be part of another body.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel.</source>
+        <translation>Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5276,6 +5304,14 @@
         <source>Swept an area along a path into a body</source>
         <translation>Swept an area along a path into a body</translation>
     </message>
+    <message>
+        <source>Kaleidoscope with %1 segments</source>
+        <translation>Kaleidoscope with %1 segments</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope with %1 segments, mirrored</source>
+        <translation>Kaleidoscope with %1 segments, mirrored</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -5923,6 +5959,14 @@
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Mirrored</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -6198,6 +6242,18 @@
     <message>
         <source>Ways to draw %1</source>
         <translation>Ways to draw %1</translation>
+    </message>
+    <message>
+        <source>Number of segments</source>
+        <translation>Number of segments</translation>
+    </message>
+    <message>
+        <source>Centre, across</source>
+        <translation>Centre, across</translation>
+    </message>
+    <message>
+        <source>Centre, up</source>
+        <translation>Centre, up</translation>
     </message>
 </context>
 <context>
@@ -6557,8 +6613,8 @@
         <translation>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</translation>
     </message>
     <message>
-        <source>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</source>
-        <translation>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</translation>
+        <source>Kaleidoscope is on: draw from border to border of the first segment, the others follow. With no tool on, drag the dot to move the centre.</source>
+        <translation>Kaleidoscope is on: draw from border to border of the first segment, the others follow. With no tool on, drag the dot to move the centre.</translation>
     </message>
     <message>
         <source>3 segments</source>

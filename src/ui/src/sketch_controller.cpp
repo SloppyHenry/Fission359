@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 #include "fission/core/kaleidoscope.h"
 #include "fission/core/selection.h"
@@ -255,6 +256,8 @@ QString kindName(interaction::SketchSnapKind kind) {
         return QStringLiteral("point");
     case interaction::SketchSnapKind::middle:
         return QStringLiteral("middle");
+    case interaction::SketchSnapKind::border:
+        return QStringLiteral("border");
     case interaction::SketchSnapKind::alignment:
         return QStringLiteral("alignment");
     case interaction::SketchSnapKind::grid:
@@ -397,6 +400,7 @@ void SketchController::beginOn(const QString& stepId) {
 }
 
 void SketchController::leave(bool removeIfEmpty) {
+    m_centreDragBefore.reset();
     if (m_kaleido) {
         m_kaleido.reset();
         emit kaleidoscopeChanged();
@@ -465,6 +469,15 @@ void SketchController::finish() {
 
 void SketchController::escape() {
     if (m_mode == Mode::idle) {
+        return;
+    }
+    if (m_centreDragBefore) { // the centre of the kaleidoscope goes back, nothing is changed
+        m_kaleido = std::exchange(m_centreDragBefore, std::nullopt);
+        emit kaleidoscopeChanged();
+        refresh();
+        if (m_viewport != nullptr) {
+            m_viewport->setDrawDrag(false);
+        }
         return;
     }
     if (m_pointDrag) { // AP-2.2c4: Esc during a drag puts everything back, nothing is changed
@@ -579,6 +592,7 @@ void SketchController::onModelChanged() {
     {
         const auto mode = m_model->sketchKaleidoscope(m_step);
         if (mode != m_kaleido) {
+            m_centreDragBefore.reset(); // changed from outside while it was dragged
             m_kaleido = mode;
             if (mode) {
                 m_kaleidoLast = *mode;
@@ -610,7 +624,7 @@ void SketchController::onModelChanged() {
         }
     }
     emit freedomChanged();
-    m_regionWorker.request(m_model->sketchKernelShared(), m_elements);
+    m_regionWorker.request(m_model->sketchKernelShared(), m_elements, m_kaleido);
     m_trimmer.reset(); // the pieces depend on the elements
     if (!m_blocked.empty()) {
         m_blocked.clear();
@@ -709,6 +723,11 @@ void SketchController::pointAt(const interaction::PlaneRay& ray, double pixelsPe
     settings.pixelsPerMillimetre = pixelsPerMillimetre;
     settings.gridStep = interaction::sketchGridStep(baseStep(), pixelsPerMillimetre);
     settings.enabled = !snappingSuppressed();
+    if (m_kaleido && toolActive()) {
+        // on the borders of the first segment curves meet their copies (AP-4.9c)
+        settings.borders = {{m_kaleido->centre, 0.0},
+                            {m_kaleido->centre, core::kaleidoscopeSegmentWidth(*m_kaleido)}};
+    }
     const bool curveDrawn =
         toolActive() && m_tool.kind() == interaction::SketchToolKind::spline && m_tool.busy();
     if (curveDrawn || (copyTool() && m_anchor)) {
@@ -849,11 +868,11 @@ void SketchController::refresh() {
         if (m_kaleido) {
             // the borders of the segments (dashed) and the derived copies, pale (AP-4.9b)
             const core::SketchKaleidoscope& mode = *m_kaleido;
-            const double steps = mode.mirror ? 2.0 * mode.n : static_cast<double>(mode.n);
-            const double width = 2.0 * std::numbers::pi / steps;
+            const int steps = mode.mirror ? 2 * mode.n : mode.n;
+            const double width = core::kaleidoscopeSegmentWidth(mode);
             const double reach = std::max(halfU, halfV) * 1.5;
             const double dash = kDashPixels / std::max(ppm, 1e-6);
-            for (int i = 0; i < static_cast<int>(steps); ++i) {
+            for (int i = 0; i < steps; ++i) {
                 const double angle = i * width;
                 dashed(graphics, m_plane, mode.centre,
                        {mode.centre.u + reach * std::cos(angle),
@@ -862,11 +881,25 @@ void SketchController::refresh() {
             }
             core::SketchData shown;
             shown.elements = m_elements;
+            for (core::SketchElement& element : shown.elements) {
+                if (const auto* curve = curveOf(element)) {
+                    element.points = *curve; // the copies turn the line that is drawn
+                }
+            }
             shown.kaleidoscope = mode;
             QColor pale = m_elementColour;
             pale.setAlphaF(0.4);
             for (const core::SketchElement& copy : core::kaleidoscopeCopies(shown)) {
                 drawElement(graphics, m_plane, copy, ppm, pale, kElementWidth, nullptr);
+            }
+            if (!toolActive()) { // the centre can be taken and moved (AP-4.9e)
+                render::HandleDot centre;
+                centre.centre = at(m_plane, mode.centre.u, mode.centre.v);
+                centre.radius = m_centreDragBefore ? 7.0F : 5.5F;
+                centre.fill = m_draftColour;
+                centre.ring = QColor(255, 255, 255, 230);
+                centre.ringWidth = 1.5F;
+                graphics.dots.push_back(centre);
             }
         }
         for (const core::SketchElement& element : m_elements) {
@@ -1694,7 +1727,8 @@ void SketchController::onPressed(double x, double y) {
 }
 
 void SketchController::onDragged(double x, double y) {
-    if (m_pointDrag && m_viewport != nullptr) { // AP-2.2c4: the drag follows the pointer
+    if ((m_pointDrag || m_centreDragBefore) && m_viewport != nullptr) {
+        // AP-2.2c4: the drag follows the pointer
         const auto ray = m_viewport->rayAt(x, y);
         if (ray) {
             dragTo({{ray->origin.x(), ray->origin.y(), ray->origin.z()},
@@ -1775,6 +1809,30 @@ void SketchController::resetPointDrag() {
 }
 
 void SketchController::pressAt(const interaction::PlaneRay& ray, double pixelsPerMillimetre) {
+    // No tool on: a press on the centre of the kaleidoscope takes it, unless a point of the sketch
+    // that can move is at least as near (AP-4.9e).
+    if (m_mode == Mode::sketching && m_planeReady && !toolActive() && m_kaleido) {
+        if (const auto onPlane = interaction::planePoint(ray, m_plane)) {
+            const auto away = [&](const core::SketchPoint& point) {
+                return std::hypot(point.u - onPlane->u, point.v - onPlane->v);
+            };
+            const double gap = away(m_kaleido->centre);
+            const bool pointNearer =
+                std::ranges::any_of(m_elements, [&](const core::SketchElement& e) {
+                    return !e.link && std::ranges::find(m_movable, e.id) != m_movable.end() &&
+                           std::ranges::any_of(e.points, [&](const core::SketchPoint& point) {
+                               return away(point) <= gap;
+                           });
+                });
+            if (gap < kCatchPixels / std::max(pixelsPerMillimetre, 1e-6) && !pointNearer) {
+                m_centreDragBefore = m_kaleido;
+                if (m_viewport != nullptr) {
+                    m_viewport->setDrawDrag(true);
+                }
+                return;
+            }
+        }
+    }
     // AP-2.2c4: no tool on — a press on a point of the sketch starts a live drag of it.
     if (m_mode == Mode::sketching && m_planeReady && !toolActive() && m_model != nullptr &&
         m_model->sketchSolver() != nullptr) {
@@ -1860,6 +1918,19 @@ void SketchController::pressAt(const interaction::PlaneRay& ray, double pixelsPe
 }
 
 void SketchController::dragTo(const interaction::PlaneRay& ray, double pixelsPerMillimetre) {
+    if (m_centreDragBefore && m_kaleido) { // the copies follow the centre live
+        if (const auto onPlane = interaction::planePoint(ray, m_plane)) {
+            interaction::SketchSnapSettings settings;
+            settings.radiusPixels = kCatchPixels;
+            settings.pixelsPerMillimetre = pixelsPerMillimetre;
+            settings.gridStep = interaction::sketchGridStep(baseStep(), pixelsPerMillimetre);
+            settings.enabled = !snappingSuppressed();
+            m_kaleido->centre = interaction::sketchSnap(*onPlane, m_elements, settings).position;
+            emit kaleidoscopeChanged();
+            refresh();
+        }
+        return;
+    }
     if (m_pointDrag) { // AP-2.2c4: the held points follow the pointer, the sketch is solved live
         const auto onPlane = interaction::planePoint(ray, m_plane);
         if (!onPlane) {
@@ -1899,6 +1970,16 @@ void SketchController::dragTo(const interaction::PlaneRay& ray, double pixelsPer
 
 void SketchController::releaseAt(const interaction::PlaneRay& ray, double pixelsPerMillimetre,
                                  bool alt, bool dragged) {
+    if (m_centreDragBefore) { // letting go makes one undo step
+        const core::SketchPoint to = m_kaleido ? m_kaleido->centre : core::SketchPoint{};
+        m_kaleido = std::exchange(m_centreDragBefore, std::nullopt);
+        if (dragged) {
+            setKaleidoscopeCentre(to.u, to.v);
+        }
+        emit kaleidoscopeChanged();
+        refresh();
+        return;
+    }
     if (m_pointDrag) { // AP-2.2c4: letting go makes one undo step ("Sketch changed")
         interaction::SketchEdit edit;
         if (m_pointDragMoved && dragged) {
@@ -2382,6 +2463,18 @@ bool SketchController::setKaleidoscope(int n, bool mirror) {
     mode.n = n;
     mode.mirror = mirror;
     const bool done = m_model->setSketchKaleidoscope(m_step, mode);
+    refresh();
+    return done;
+}
+
+bool SketchController::setKaleidoscopeCentre(double u, double v) {
+    if (m_mode != Mode::sketching || m_model == nullptr || !m_kaleido || !std::isfinite(u) ||
+        !std::isfinite(v)) {
+        return false;
+    }
+    core::SketchKaleidoscope mode = *m_kaleido;
+    mode.centre = {u, v};
+    const bool done = mode == *m_kaleido || m_model->setSketchKaleidoscope(m_step, mode);
     refresh();
     return done;
 }

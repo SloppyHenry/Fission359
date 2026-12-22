@@ -317,6 +317,9 @@ Rectangle {
         }
         return best
     }
+    // A kaleidoscope of bodies (AP-4.9d): the axis and the switch "Mirrored".
+    readonly property var mirroredText: stepTexts.find(t => t.name === "mirrored")
+    readonly property bool isKaleidoscope: mirroredText !== undefined
     // A pattern (AP-2.8b): a row or a circle of copies, its way or axis, and the copies left out.
     signal patternDirectionChosen(bool circular, int axis, int sign)
     readonly property bool isPattern: stepTexts.some(t => t.name === "skip")
@@ -723,6 +726,31 @@ Rectangle {
                                 .filter((e, i) => i < 6 || e.value === root.revolveAxis)
                                 .map(e => ({ value: e.value, text: root.revolveAxisLabel(e) }))
                     onActivated: value => root.revolveAxisChosen(value)
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isKaleidoscope
+                heading: qsTr("Kaleidoscope")
+
+                Txt {
+                    text: qsTr("Turn about the axis")
+                    color: Theme.fg2
+                }
+
+                Segmented {
+                    objectName: "kaleidoscopeAxis"
+                    accessibleName: qsTr("Turn about the axis")
+                    current: root.patternWay("axisD")
+                    model: [{ value: "x+", text: "X" }, { value: "y+", text: "Y" }, { value: "z+", text: "Z" }]
+                    onActivated: value => root.patternDirectionChosen(true, "xyz".indexOf(value.charAt(0)), 1)
+                }
+
+                Toggle {
+                    objectName: "kaleidoscopeMirrored"
+                    text: qsTr("Mirrored")
+                    checked: root.mirroredText !== undefined && root.mirroredText.value === "yes"
+                    onToggled: root.textCommitted("mirrored", checked ? "yes" : "no")
                 }
             }
 
