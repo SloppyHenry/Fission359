@@ -104,3 +104,9 @@ Wir wählen **Option A**:
 2. **Winkel in 0,1°, Lage aus den gerundeten Winkeln.** So bleiben die Zahlen lesbar, und die Form berührt die Fläche exakt.
 3. **Arbeitsebene bleibt ein Höhenwert.** Das Ablegen an einer Wand setzt sie nicht um.
 4. **⌥ = aufrecht** wie vor 1.6b3.
+
+## Ergänzung 2026-12-23 (AP-3.6d): Der Schritt „Teil platziert“ dreht auch
+
+1. `place` hat `rotX/rotY/rotZ` und den Drehpunkt `anchorX/anchorY/anchorZ`, wie `importMesh` (ADR-0015). Der Drehpunkt ist die Mitte des Kastens um den Körper,
+   gemessen vor dem Verschieben; er wird bei der ersten Drehung geschrieben und nicht angezeigt.
+2. Alte Schritte ohne diese Werte verhalten sich wie vorher (Standardwerte 0), die Formatnummer bleibt.

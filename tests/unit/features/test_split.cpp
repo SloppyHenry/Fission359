@@ -149,3 +149,26 @@ TEST_CASE("split: a part can be moved on its own with a place step", "[split][pl
     CHECK(world.document.consumerOf(world.bodyOf(split, 0)).has_value());
     CHECK_FALSE(world.document.consumerOf(world.bodyOf(split, 1)).has_value());
 }
+
+TEST_CASE("place: turns about its anchor, then every face keeps its name", "[split][place]") {
+    World world;
+    const FeatureId box = world.add(
+        "box", {{"width", "40"}, {"depth", "20"}, {"height", "10"}, {"x", "0"}, {"y", "0"}});
+    const FeatureId placed = world.add(
+        "place", {{"x", "5"}, {"z", "7"}, {"anchorZ", "5"}, {"rotY", "90"}}, {world.bodyOf(box)});
+    const RecomputeResult result = world.run();
+    REQUIRE(result.state(placed)->status == FeatureStatus::ok);
+    CHECK(result.state(placed)->description->key == "place.turned");
+    const BodyResult& body = result.bodies.at(world.bodyOf(placed));
+    const auto report = world.kernel->measure(body.solid);
+    CHECK(report.valid);
+    CHECK(report.volume == Approx(8000.0).epsilon(1e-9));
+    CHECK(report.area == Approx(2 * (40.0 * 20 + 40 * 10 + 20 * 10)).epsilon(1e-9));
+    CHECK(report.faces == 6);
+    // The middle (0, 0, 5) goes to (5, 0, 12); 40 mm stand upright now.
+    CHECK(report.boxMin.x == Approx(0.0).margin(1e-6));
+    CHECK(report.boxMax.x == Approx(10.0).margin(1e-6));
+    CHECK(report.boxMin.z == Approx(-8.0).margin(1e-6));
+    CHECK(report.boxMax.z == Approx(32.0).margin(1e-6));
+    CHECK(namesOf(body) == namesOf(result.bodies.at(world.bodyOf(box))));
+}

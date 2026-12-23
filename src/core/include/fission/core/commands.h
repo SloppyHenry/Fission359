@@ -160,6 +160,10 @@ std::unique_ptr<Command> makeMoveFeature(FeatureId id, std::size_t newIndex);
 /// Sets a value of a step (a number or a formula).
 std::unique_ptr<Command> makeSetFeatureValue(FeatureId id, std::string name,
                                              std::string expression);
+/// The same, also for a step from a file that is older than the value `name`: until now it counted
+/// as `standard`. The caller knows that this kind of step has such a value.
+std::unique_ptr<Command> makeSetFeatureValueOr(FeatureId id, std::string name,
+                                               std::string expression, Value standard);
 /// Sets a word-valued field of a step (the text of a lettering, the name of its font).
 std::unique_ptr<Command> makeSetFeatureText(FeatureId id, std::string name, std::string text);
 /// The same, also for a step from a file that is older than the text `name`: until now it counted

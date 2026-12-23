@@ -81,15 +81,17 @@ OrientationController::OrientationController(DocumentModel* model,
             m_suggestions.clear();
             m_current.clear();
             m_body.clear();
+            m_followers.clear();
             emit loadChanged();
             emit resultChanged();
             emit stateChanged();
         });
         // Bodies changed (also by `apply`): look again so that the cards are true.
         connect(m_model, &DocumentModel::sceneReady, this, [this] {
-            followLoad();
-            if (m_enabled) {
-                run(m_chosen);
+            if (m_applying) {
+                m_missed = true; // `apply` goes on when it knows the body
+            } else {
+                followBodies();
             }
         });
     }
@@ -235,12 +237,59 @@ bool OrientationController::apply(int index) {
         return false;
     }
     const auto& c = m_better[static_cast<std::size_t>(index)];
-    const bool done = m_model->orientBody(m_body, c.rotation, c.down, c.lift);
-    if (m_cannotTurn == done) {
-        m_cannotTurn = !done;
-        emit resultChanged();
+    m_missed = false;
+    m_applying = true;
+    const QString before = m_body;
+    const QString now = m_model->orientBody(before, c.rotation, c.down, c.lift);
+    m_applying = false;
+    if (now.isEmpty()) {
+        return false;
     }
-    return done;
+    if (now != before) {
+        m_followers.emplace_back(before, now); // the turn is a step of its own: another body
+        m_chosen = presentBody(m_chosen);
+    }
+    if (m_missed) {
+        followBodies();
+    }
+    return true;
+}
+
+void OrientationController::followBodies() {
+    m_chosen = presentBody(m_chosen);
+    for (const QString& id :
+         {m_chosen, presentBody(m_body), m_load ? presentBody(m_load->body) : QString()}) {
+        if (m_model->isShownBody(id) && !m_model->isCalculatedBody(id)) {
+            return; // made just now: this comes again when it is calculated
+        }
+    }
+    followLoad();
+    if (m_enabled) {
+        run(m_chosen);
+    }
+}
+
+QString OrientationController::presentBody(const QString& bodyId) const {
+    QString id = bodyId;
+    for (std::size_t tries = 0; tries <= m_followers.size(); ++tries) {
+        if (id.isEmpty() || m_model == nullptr || m_model->isShownBody(id)) {
+            return id;
+        }
+        // Forward to the turned body, or back when that step was undone.
+        const auto next = std::find_if(m_followers.begin(), m_followers.end(), [&](const auto& f) {
+            return f.first == id && m_model->isShownBody(f.second);
+        });
+        const auto last = std::find_if(m_followers.begin(), m_followers.end(),
+                                       [&](const auto& f) { return f.second == id; });
+        if (next != m_followers.end()) {
+            id = next->second;
+        } else if (last != m_followers.end()) {
+            id = last->first;
+        } else {
+            break;
+        }
+    }
+    return m_model->isShownBody(id) ? id : bodyId;
 }
 
 QVariantMap OrientationController::load() const {
@@ -281,6 +330,7 @@ void OrientationController::followLoad() {
     if (!m_load) {
         return;
     }
+    m_load->body = presentBody(m_load->body);
     const int face = m_model != nullptr ? m_model->faceNumberOf(m_load->body, m_load->face) : 0;
     const QVariantMap anchor = face > 0 && m_model->faceIsFlat(m_load->body, face)
                                    ? m_model->faceAnchor(m_load->body, face)

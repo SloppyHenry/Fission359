@@ -359,6 +359,8 @@ public:
     void setLastFeatureNumber(int number) noexcept { lastFeatureNumber_ = number; }
 
     bool setFeatureValue(const FeatureId& id, std::string_view name, std::string expression);
+    /// The same for a value the step may not have yet: a file from before it existed lacks it.
+    bool addFeatureValue(const FeatureId& id, std::string_view name, Value value);
     /// Sets a text of a step; false when the step has no text of that name.
     bool setFeatureText(const FeatureId& id, std::string_view name, std::string text);
     /// The same for a text the step may not have yet: a file from before the text existed lacks it.

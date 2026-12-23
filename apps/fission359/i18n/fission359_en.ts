@@ -6400,10 +6400,6 @@
         <translation>It lies well as it is: none of the other positions is clearly better.</translation>
     </message>
     <message>
-        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
-        <translation>This body cannot be turned here. Turn the step it is made from instead.</translation>
-    </message>
-    <message>
         <source>Lay it this way</source>
         <translation>Lay it this way</translation>
     </message>
@@ -7265,6 +7261,10 @@
     <message>
         <source>Picture “%1” raised on a face, %2 mm wide</source>
         <translation>Picture “%1” raised on a face, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</source>
+        <translation>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</translation>
     </message>
 </context>
 <context>

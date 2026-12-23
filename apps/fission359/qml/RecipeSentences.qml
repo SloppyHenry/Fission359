@@ -246,6 +246,9 @@ QtObject {
         if (step.type === "place" && v.length === 3) {
             return qsTr("Part placed, moved by %1, %2, %3 mm").arg(len(v[0])).arg(len(v[1])).arg(len(v[2]))
         }
+        if (step.type === "place" && v.length === 6) {
+            return qsTr("Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm").arg(n(v[0])).arg(n(v[1])).arg(n(v[2])).arg(len(v[3])).arg(len(v[4])).arg(len(v[5]))
+        }
         if (step.type === "import" && v.length === 1) {
             return qsTr("Imported from “%1”, part %2").arg(step.texts.asset).arg(n(v[0]))
         }

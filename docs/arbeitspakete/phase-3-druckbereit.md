@@ -84,7 +84,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.6 Druckausrichtung vorschlagen
-**Status:** in Arbeit (Teile a–c gebaut: Rechenkern, Karte, Mini-Vorschau, Lastpfeil, 2026-12-23; offen: kombinierte Körper drehen, Abnahme durch die Orchestrierung) · **Größe:** M · **Abhängigkeiten:** AP-3.2
+**Status:** in Arbeit (Teile a–d gebaut: Rechenkern, Karte, Mini-Vorschau, Lastpfeil, „So hinlegen“ für jeden Körper, 2026-12-23; offen: Abnahme durch die Orchestrierung) · **Größe:** M · **Abhängigkeiten:** AP-3.2
 **Bauanleitung:** [anleitungen/AP-3.6.md](anleitungen/AP-3.6.md)
 
 **Umfang:**

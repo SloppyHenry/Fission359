@@ -8,10 +8,12 @@
 
 #include <QCoreApplication>
 #include <QImage>
+#include <QVariantMap>
 
 #include <cmath>
 #include <memory>
 
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/ui/document_model.h"
 #include "fission/ui/orientation_controller.h"
@@ -175,4 +177,189 @@ TEST_CASE("orientation-ui: without a body there is nothing to turn", "[orientati
     orient.run({});
     CHECK(nothing == 1);
     CHECK_FALSE(orient.apply(0));
+}
+
+namespace {
+
+// A body whose last step has no turn of its own, laid down by the first suggestion.
+struct Made {
+    std::shared_ptr<const fission::geo::GeometryKernel> kernel = fission::geo::occt::makeKernel();
+    DocumentModel model;
+    OrientationController orient{&model, kernel};
+
+    Made()
+        : model((application(), kernel), nullptr, nullptr, fission::geo::mesh::makeMeshKernel()) {
+        model.addDemoBox();
+        set(0, "height", "60");
+        set(0, "depth", "10");
+    }
+    void set(int step, const char* name, const char* value) {
+        model.waitForCalculation();
+        REQUIRE(model.setStepValue(step, QString::fromLatin1(name), QString::fromLatin1(value)));
+        model.waitForCalculation();
+    }
+    fission::geo::Bounds bounds(const QString& body) {
+        model.waitForCalculation();
+        const auto found = model.bodyBounds(body);
+        REQUIRE(found.has_value());
+        return *found;
+    }
+    // The only body on show that is no hole.
+    QString shown() {
+        model.waitForCalculation();
+        const auto bodies = model.exportBodies({});
+        REQUIRE(bodies.size() == 1);
+        return QString::fromStdString(bodies.front().id.value);
+    }
+    double volume() {
+        model.waitForCalculation();
+        const auto bodies = model.exportBodies({});
+        REQUIRE(bodies.size() == 1);
+        const auto mesh = bodies.front().triangles(*kernel, {});
+        double sum = 0.0;
+        for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            const auto at = [&](std::size_t k, std::size_t axis) {
+                const auto& p = mesh.positions[mesh.indices[i + k]];
+                return static_cast<double>(axis == 0 ? p.x : axis == 1 ? p.y : p.z);
+            };
+            sum += at(0, 0) * (at(1, 1) * at(2, 2) - at(1, 2) * at(2, 1)) -
+                   at(0, 1) * (at(1, 0) * at(2, 2) - at(1, 2) * at(2, 0)) +
+                   at(0, 2) * (at(1, 0) * at(2, 1) - at(1, 1) * at(2, 0));
+        }
+        return sum / 6.0;
+    }
+    // Lays it down; the result lies on the bed, `flat` mm high, and is one step to undo.
+    QString layDown(double flat) {
+        const QString before = shown();
+        const auto stood = bounds(before);
+        const double held = volume();
+        const int steps = static_cast<int>(model.recipe().size());
+        const int position = model.historyPosition();
+        orient.setEnabled(true);
+        orient.run(before);
+        REQUIRE(orient.waitUntilIdle(20000));
+        REQUIRE_FALSE(orient.suggestions().isEmpty());
+        int nothing = 0; // not even for a moment is there "nothing to turn"
+        const auto told = QObject::connect(&orient, &OrientationController::nothingToTurn,
+                                           [&nothing] { ++nothing; });
+        REQUIRE(orient.apply(0));
+        const QString after = shown();
+        QObject::disconnect(told);
+        CHECK(nothing == 0);
+        CHECK(model.historyPosition() == position + 1);
+        CHECK(model.nextUndo()["key"].toString() == QStringLiteral("orientBody"));
+        CHECK(static_cast<int>(model.recipe().size()) == steps + 1);
+        const auto lies = bounds(after);
+        CHECK(lies.min.z == Approx(0.0).margin(0.02));
+        CHECK(lies.max.z == Approx(flat).margin(0.05));
+        CHECK((lies.min.x + lies.max.x) / 2 ==
+              Approx((stood.min.x + stood.max.x) / 2).margin(0.02));
+        CHECK(volume() == Approx(held).epsilon(1e-3));
+        // The card goes on with the turned body.
+        REQUIRE(orient.waitUntilIdle(20000));
+        CHECK(orient.body() == after);
+        CHECK(orient.current()["height"].toDouble() == Approx(flat).margin(0.05));
+        return after;
+    }
+};
+
+} // namespace
+
+TEST_CASE("orientation-ui: a drilled body is laid down with its hole, name and colours",
+          "[orientation-ui][place]") {
+    Made w;
+    REQUIRE(w.model.setBodiesColor({0}, QStringLiteral("#c03020")));
+    const int pin = w.model.startPlacing("cylinder", true, 0.0, 0.0, 0.0);
+    w.model.finishPlacing();
+    w.set(pin, "radius", "3");
+    w.set(pin, "height", "80");
+    const double drilled = w.volume();
+    CHECK(drilled < 20.0 * 10 * 60 - 1500);
+    const QString upright = w.shown();
+    const int steps = static_cast<int>(w.model.recipe().size());
+
+    const QString lying = w.layDown(10.0);
+    CHECK(lying != upright);
+    CHECK(w.model.exportBodies({}).front().color.red == 0xc0);
+    CHECK(w.model.recipe().last().toMap()["type"].toString() == QStringLiteral("place"));
+
+    // A change before the turn goes on working.
+    w.set(pin, "radius", "2");
+    CHECK(w.volume() > drilled + 700);
+    CHECK(w.bounds(w.shown()).max.z == Approx(10.0).margin(0.05));
+    CHECK(static_cast<int>(w.model.recipe().size()) == steps + 1);
+
+    REQUIRE(w.model.undo());
+    REQUIRE(w.model.undo());
+    CHECK(w.shown() == upright);
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    CHECK(w.orient.body() == upright);
+    CHECK_FALSE(w.orient.suggestions().isEmpty());
+}
+
+TEST_CASE("orientation-ui: a combined body is laid down, and once more by the same step",
+          "[orientation-ui][place]") {
+    Made w;
+    const QString box = w.shown();
+    const int second = w.model.startPlacing("cylinder", false, 0.0, 0.0, 60.0);
+    w.model.finishPlacing();
+    w.set(second, "radius", "4");
+    w.set(second, "height", "20");
+    const QString both =
+        w.model.combineBodies({box, w.model.bodyOfStep(second)}, QStringLiteral("merge"));
+    REQUIRE_FALSE(both.isEmpty());
+    w.layDown(10.0);
+    const int steps = static_cast<int>(w.model.recipe().size());
+
+    // Stood up again by hand, it is laid down by the step that is there now.
+    w.set(steps - 1, "rotX", "0");
+    w.set(steps - 1, "rotY", "0");
+    w.set(steps - 1, "rotZ", "0");
+    const QString upright = w.shown();
+    CHECK(w.bounds(upright).max.z - w.bounds(upright).min.z == Approx(80.0).margin(0.01));
+    w.orient.run(upright);
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    REQUIRE(w.orient.apply(0));
+    CHECK(w.bounds(w.shown()).max.z == Approx(10.0).margin(0.05));
+    CHECK(w.bounds(w.shown()).min.z == Approx(0.0).margin(0.02));
+    CHECK(static_cast<int>(w.model.recipe().size()) == steps);
+}
+
+TEST_CASE("orientation-ui: a free-form body is laid down too", "[orientation-ui][place]") {
+    Made w;
+    REQUIRE_FALSE(w.model.addDeform(w.shown(), QStringLiteral("bend")).isEmpty());
+    w.model.waitForCalculation();
+    const QString body = w.shown();
+    REQUIRE(w.model.isFreeForm(body));
+    w.orient.run(body);
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    REQUIRE_FALSE(w.orient.suggestions().isEmpty());
+    const double flat = w.orient.suggestions().front().toMap()["height"].toDouble();
+    const QString lying = w.layDown(flat);
+    CHECK(w.model.isFreeForm(lying));
+}
+
+TEST_CASE("orientation-ui: the load goes along with a drilled body, and back on undo",
+          "[orientation-ui][place][load]") {
+    Made w;
+    const int pin = w.model.startPlacing("cylinder", true, 0.0, 0.0, 0.0);
+    w.model.finishPlacing();
+    w.set(pin, "radius", "3");
+    w.set(pin, "height", "80");
+    const QString body = w.shown();
+    int top = 0;
+    for (int face = 1; face <= 8; ++face) {
+        top = w.model.faceAnchor(body, face)["dz"].toDouble() > 0.9 ? face : top;
+    }
+    REQUIRE(top > 0);
+    REQUIRE(w.orient.setLoadFromFace(body, top));
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    w.layDown(10.0);
+    REQUIRE(w.orient.hasLoad());
+    CHECK(std::abs(w.orient.load()["dz"].toDouble()) < 1e-3);
+    REQUIRE(w.model.undo());
+    w.model.waitForCalculation();
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    REQUIRE(w.orient.hasLoad());
+    CHECK(w.orient.load()["dz"].toDouble() == Approx(1.0));
 }

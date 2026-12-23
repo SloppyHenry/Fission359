@@ -63,7 +63,7 @@ Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
   Änderung. Zeigt höchstens 3 Vorschläge, die besser als die jetzige Lage sind (Punktzahl > jetzt + 0,05, mindestens ein Grund).
 - `DocumentModel::orientBody`: legt die vorgeschlagene Drehung auf die vorhandene (`R · T`), dreht um die Mitte der Körperbox (ADR-0010) und setzt z so, dass der
   tiefste Punkt auf dem Bett liegt; x und y bleiben. Winkel auf 0,01° gerundet. Ein Undo-Schritt („… für den Druck gedreht“). Körper ohne `rotX/rotY/rotZ`
-  (Ergebnis von Kombinieren) sagen „lässt sich hier nicht drehen“.
+  (Ergebnis von Kombinieren): siehe Stand 3.6d.
 - Karte `OrientationCard.qml` (Ansicht ▸ Druckausrichtung, Gruppe Prüfen, Befehlssuche); ohne Dialog. Last: Fläche wählen, „An dieser Fläche hängt eine Last“ (nur die
   Achse zählt, das Vorzeichen nicht).
 
@@ -76,4 +76,12 @@ Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
 - **Hebelarm:** `loadAt` ist die Stelle der Last. Liegt sie neben dem Schwerpunkt, zählt auch der Arm dorthin als belastet: Auf dem Rücken läge die Last zwar
   in den Schichten, der Arm stünde aber aufrecht und bräche zwischen zwei Schichten. Unter 5 % der Körpergröße zählt der Abstand nicht, ab 10 % voll.
 - Akzeptanztest Wandhalterung (L 60 × 40 × 30 mm, 5 mm stark, zwei Senklöcher): Platz 1 liegt auf der Seite, Grund `stronger`.
-- Offen: Ein Körper, dessen letzter Schritt keine Drehung hat (kombiniert, gebohrt, gerundet), bekommt Vorschläge, lässt sich aber nicht mit „So hinlegen“ drehen.
+
+## Stand 3.6d (2026-12-23)
+- **„So hinlegen“ geht bei jedem Körper.** Hat der letzte Schritt keine eigene Drehung (gebohrt, kombiniert, gerundet, frei geformt), kommt ein Schritt `place`
+  mit der Drehung dazu, ein Undo-Schritt. Name, Farbe und Flächenfarben gehen mit; alles davor bleibt, wie es ist, und wirkt bei Änderungen weiter.
+  Auch ein kombinierter Körper, dessen Teile sich drehen ließen, bekommt diesen Schritt: nur so bleiben die Teile bei späteren Änderungen zueinander richtig.
+- Karte und Last folgen dem Körper zum neuen Schritt und beim Rückgängigmachen zurück.
+- Löcher vor einem drehenden `place`-Schritt gelten als Teil des Körpers: `reconcileCuts` schneidet sie nicht ein zweites Mal.
+- Offen: Die Geisterform eines Lochs steht nach dem Hinlegen weiter dort, wo das Loch vor der Drehung ist. Sie bleibt greifbar und ändert das Loch im
+  gedrehten Körper; schöner wäre, sie läge mit.

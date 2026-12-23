@@ -915,14 +915,32 @@ TEST_CASE("a cut body is made larger as one, its hole with it", "[ui][document-m
     CHECK(f.model->recipe().size() == 3);
 }
 
-TEST_CASE("the parts of a split cannot be turned or made larger yet",
+TEST_CASE("the parts of a split turn about their middle, and cannot be made larger yet",
           "[ui][document-model][split]") {
     Fixture f;
     REQUIRE(f.model->splitBody(f.model->bodyIdAt(0)) >= 0);
     f.model->waitForCalculation();
     f.model->selectStep(2); // the first part: a placing step
     CHECK_FALSE(f.model->beginScale());
-    CHECK_FALSE(f.model->currentTurn().has_value());
+    // The upper or lower half of the box: its own middle, not that of the whole.
+    const auto before = f.model->currentBodyBounds();
+    REQUIRE(before.has_value());
+    const auto centre = f.model->currentTurnCentre();
+    REQUIRE(centre.has_value());
+    CHECK(centre->z == Approx((before->min.z + before->max.z) / 2).margin(1e-3));
+    const int position = f.model->historyPosition();
+    REQUIRE(f.model->beginTurn());
+    REQUIRE(f.model->turnCurrent({0.0, 0.0, 30.0}));
+    REQUIRE(f.model->turnCurrent({0.0, 90.0, 0.0}));
+    f.model->commitChange();
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == position + 1);
+    CHECK(valueOfStep(f, 2, "rotY") == Approx(90.0));
+    const auto after = f.model->currentBodyBounds();
+    REQUIRE(after.has_value());
+    CHECK((after->min.x + after->max.x) == Approx(before->min.x + before->max.x).margin(2e-3));
+    CHECK((after->min.z + after->max.z) == Approx(before->min.z + before->max.z).margin(2e-3));
+    CHECK(after->max.z - after->min.z == Approx(before->max.x - before->min.x).margin(1e-3));
 }
 
 TEST_CASE("holes cut live while they are dragged, and all of it is one step",

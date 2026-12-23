@@ -342,6 +342,19 @@ if(_fission_run_window_tests)
     set_tests_properties(app_orientation_load_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   endforeach()
+  # AP-3.6: a drilled and a combined body have no turn of their own; laid down, they get a step.
+  add_test(NAME app_orientation_drilled
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-drilled.png" --language de --size 1280x800
+            --theme dark --camera=-35,25,330
+            --simulate "recipestep:0;value:height,60;value:depth,10;puthole:cylinder;value:x,0;value:y,0;value:z,-5;value:radius,3;value:height,80;wait:500;menu:selectnone;recipe:box,cylinder,combine;menu:printorientation;wait:2500;clickitem:orientationApply0;wait:3000;expectundo:orientBody;recipe:box,cylinder,combine,place;menu:undo;wait:1500;recipe:box,cylinder,combine;menu:redo;wait:2500;recipe:box,cylinder,combine,place")
+  add_test(NAME app_orientation_combined
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-combined.png" --language de --size 1280x800
+            --theme light --camera=-35,25,330
+            --simulate "recipestep:0;value:height,60;value:depth,10;put:cylinder;value:x,0;value:y,0;value:z,60;value:radius,4;value:height,15;selectall;menu:merge;recipe:box,cylinder,combine;menu:printorientation;wait:2500;clickitem:orientationApply0;wait:3000;expectundo:orientBody;recipe:box,cylinder,combine,place;expecttext:orientationFine,Er liegt schon gut")
+  set_tests_properties(app_orientation_drilled app_orientation_combined PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
