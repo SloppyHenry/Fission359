@@ -137,7 +137,7 @@ void ScaleController::refresh() {
     QVariantList corners;
     QVariantMap bubble;
     render::HandleGraphics graphics;
-    const auto box = m_enabled && m_model != nullptr && m_viewport != nullptr
+    const auto box = m_enabled && m_model != nullptr && m_viewport != nullptr && m_model->canScale()
                          ? shownBox()
                          : std::optional<Box>();
     for (int corner = 0; corner < 4; ++corner) {

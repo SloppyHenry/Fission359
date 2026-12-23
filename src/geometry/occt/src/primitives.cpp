@@ -15,6 +15,7 @@
 #include "fission/geo/occt/solids.h"
 
 #include "occt_build.h"
+#include "profile_body.h"
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
@@ -288,6 +289,8 @@ NamedSolid makeNamedPrimitive(const PrimitiveSpec& spec, Point3d base, const Fon
                     return makeWedge(shape, base);
                 } else if constexpr (std::is_same_v<Shape, TextSpec>) {
                     return makeNamedText(shape, base, fonts);
+                } else if constexpr (std::is_same_v<Shape, ProfileSpec>) {
+                    return makeProfileBody(shape, base);
                 } else {
                     return makeStar(shape, base);
                 }

@@ -119,6 +119,7 @@ TEST_CASE("field: the formula of every shape is the body of the exact kernel",
         CHECK(a.max.z == Approx(b.max.z).margin(0.01));
     }
     CHECK(primitiveField(TextSpec{}, base) == nullptr);
+    CHECK(primitiveField(ProfileSpec{}, base) == nullptr);
 }
 
 TEST_CASE("field: a field never changes faster than the way gone", "[geometry][field]") {

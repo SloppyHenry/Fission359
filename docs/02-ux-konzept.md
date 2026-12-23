@@ -373,6 +373,8 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | – | Akzentfarbe | Accent colour | Die Farbe für Knöpfe und Markierungen, frei wählbar |
 | – | Lotse | Guide | Zeigt in Missionen den nächsten Schritt, ein- und ausschaltbar |
 | – | Fokus | Focus | Blendet die Seitenleisten aus, die 3D-Ansicht wird groß |
+| – | Generator | Generator | Macht aus wenigen Reglern etwas Fertiges (Zierstern, Zahnrad); „Überrasch mich“ würfelt die Werte |
+| Pitch Circle | Teilkreis | Pitch circle | Modul × Zähne; die Achsen zweier Zahnräder stehen je einen halben Teilkreis auseinander |
 | – | Streuen | Scatter | Ein Motiv zufällig über eine Fläche verteilen |
 | Appearance | Material | Material | Woraus ein Filament ist (PLA matt, Silk, PETG …); bestimmt, wie Körper in seiner Farbe aussehen |
 | – | Teilen | Share | Ein Bild oder einen Drehteller der sichtbaren Körper als Datei speichern (nichts wird hochgeladen) |
