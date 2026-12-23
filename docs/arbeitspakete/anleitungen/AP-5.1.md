@@ -41,8 +41,7 @@ Mockup (Lotse „Schritt 1/8“); `docs/06-rueckfragen.md` R17 (kein Geführt/Ex
   der Ziehen-Höhe im Rezept.
 - **Box:** Spiel 0,3 mm und gravierter Deckel mit 8 mm Schrift (die vorgegebenen 10 mm passen nicht jedem Wort). Der Druckcheck
   kommt vor dem Gravieren, denn schmale Stege zwischen Buchstaben meldet er rot.
-- **Ausstechform:** Den Generator gibt es noch nicht (AP-4.5d). Aushöhlen scheitert an
-  vielen durchgezeichneten Konturen. Deshalb wird der dicke Filzstift-Strich selbst zur Wand (15 hoch gezogen), ein Quader wird der Griff.
+- **Ausstechform:** Seit AP-4.5d mit dem Generator: Bild als Ausstechform, Höhe 15, Schneide schärfen, prüfen, drucken.
 
 ## So schreibst du eine Mission
 Eine Datei `apps/fission359/resources/missions/<id>.json` anlegen (am besten eine vorhandene kopieren) und `check_missions.py` laufen lassen.

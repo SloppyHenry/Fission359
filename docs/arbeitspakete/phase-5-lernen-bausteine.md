@@ -24,7 +24,7 @@
 - Fünf Missionen als Datendateien, Lotse mit Hervorhebung, Übersicht auf der Startseite, Einstieg auch über Erststart, Hilfe-Menü und Befehlssuche.
 - Jede Mission wird im Fenster-Test `app_missions` durchgespielt, dazu je ein falscher Weg. Eine Test-Mission läuft nur als Datei.
 - Festlegungen und Format: siehe Bauanleitung.
-- Offen: Aufhänger-Öse im Stern (AP-5.3), Ausstechform-Generator (AP-4.5d), Hilfe-Animationen („Zeig mir wie“, AP-5.2).
+- Offen: Aufhänger-Öse im Stern (AP-5.3), Hilfe-Animationen („Zeig mir wie“, AP-5.2).
 
 ---
 

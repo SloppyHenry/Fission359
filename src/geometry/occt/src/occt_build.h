@@ -49,8 +49,9 @@ inline bool isFinite(const Point3d& point) {
 
 // Results are validated before anybody sees them: an invalid body is an error, not a warning
 // (master prompt, rule 8).
-inline Solid validated(const TopoDS_Shape& shape, const char* what) {
-    if (shape.IsNull() || !BRepCheck_Analyzer(shape).IsValid()) {
+// `parallel` looks at several faces at once: worth it for faces with hundreds of edges.
+inline Solid validated(const TopoDS_Shape& shape, const char* what, bool parallel = false) {
+    if (shape.IsNull() || !BRepCheck_Analyzer(shape, /*GeomControls=*/true, parallel).IsValid()) {
         GeometryError error(GeometryErrorCode::invalidResult,
                             std::string(what) + ": the kernel returned an invalid body");
         if (!shape.IsNull()) {
@@ -80,9 +81,10 @@ inline std::uint32_t faceNumber(const TopoDS_Shape& shape, const TopoDS_Shape& f
 
 // The roles must cover every face exactly once (naming contract, ADR-0003).
 inline NamedSolid withRoles(const TopoDS_Shape& shape, const char* what,
-                            const std::vector<std::pair<std::string, TopoDS_Shape>>& roles) {
+                            const std::vector<std::pair<std::string, TopoDS_Shape>>& roles,
+                            bool parallel = false) {
     NamedSolid result;
-    result.solid = validated(shape, what);
+    result.solid = validated(shape, what, parallel);
     ShapeMap faces;
     TopExp::MapShapes(shape, TopAbs_FACE, faces);
     if (static_cast<std::size_t>(faces.Extent()) != roles.size()) {
@@ -90,7 +92,12 @@ inline NamedSolid withRoles(const TopoDS_Shape& shape, const char* what,
                             std::string(what) + ": not every face got a role");
     }
     for (const auto& [role, face] : roles) {
-        result.faces.push_back({faceNumber(shape, face), role});
+        const int index = faces.FindIndex(face); // counts as `faceNumber` does
+        if (index <= 0) {
+            throw GeometryError(GeometryErrorCode::kernelFailure,
+                                "a primitive face could not be found in its body");
+        }
+        result.faces.push_back({static_cast<std::uint32_t>(index), role});
     }
     return result;
 }

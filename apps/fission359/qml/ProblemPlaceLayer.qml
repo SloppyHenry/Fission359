@@ -15,6 +15,8 @@ Item {
     /// `{ x, y, z }` in mm, or null when the problem has no place.
     property var spot: null
     property string title: ""
+    /// A problem is red, a hint amber.
+    property color tone: Theme.bad
     property string text: ""
 
     // Follows the camera: read its values so that the binding is evaluated again.
@@ -38,7 +40,7 @@ Item {
         radius: 9
         color: "transparent"
         border.width: 2.5
-        border.color: Theme.bad
+        border.color: root.tone
     }
 
     Rectangle {
@@ -51,7 +53,7 @@ Item {
         radius: Theme.radiusFloat
         color: Theme.raise
         border.width: 1
-        border.color: Theme.bad
+        border.color: root.tone
 
         Column {
             id: column

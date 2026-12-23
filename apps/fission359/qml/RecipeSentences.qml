@@ -84,6 +84,9 @@ QtObject {
         if (step.type === "snowflake" && v.length === 3) {
             return qsTr("Snowflake number %1, %2 mm across, height %3 mm").arg(n(v[2])).arg(len(v[0])).arg(len(v[1]))
         }
+        if (step.type === "cookieCutter" && v.length === 3) {
+            return qsTr("Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm").arg(len(v[0])).arg(len(v[1])).arg(len(v[2]))
+        }
         if (step.type === "text" && v.length === 2) {
             const style = step.texts.style
             return style !== undefined && style !== "regular"

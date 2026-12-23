@@ -468,20 +468,51 @@ QVariantMap ImportController::traceOutline(int threshold, bool lightInk, bool ev
     return answer;
 }
 
-bool ImportController::importImage(double widthMm, int threshold, bool lightInk, bool evenOut) {
+bool ImportController::traceFor(double widthMm, int threshold, bool lightInk, bool evenOut,
+                                io::TraceResult& traced) {
     if (m_gray.pixels.empty()) {
         return false;
     }
     if (evenOut && m_grayEvened.pixels.empty()) {
         m_grayEvened = io::evenedOut(m_gray);
     }
-    io::TraceResult traced;
-    const QString name = m_svgName;
     if (!io::traceImage(evenOut ? m_grayEvened : m_gray, optionsOf(threshold, lightInk), widthMm,
                         traced)) {
+        emit finished(QStringLiteral("nothingTraced"), m_svgName, 0, {});
+        return false;
+    }
+    return true;
+}
+
+bool ImportController::importCutter(double widthMm, int threshold, bool lightInk, bool evenOut) {
+    io::TraceResult traced;
+    if (!traceFor(widthMm, threshold, lightInk, evenOut, traced)) {
+        return false;
+    }
+    const QString name = m_svgName;
+    const DocumentModel::ImportedCutters made =
+        m_model->addImportedCutters(name, std::move(m_svgBytes), std::move(traced.sketch));
+    cancelSvg();
+    if (made.asset.isEmpty()) {
         emit finished(QStringLiteral("nothingTraced"), name, 0, {});
         return false;
     }
+    QVariantMap notes;
+    notes[QStringLiteral("asset")] = made.asset;
+    notes[QStringLiteral("skipped")] = 0;
+    notes[QStringLiteral("cutters")] = static_cast<int>(made.made.size());
+    notes[QStringLiteral("left")] = made.left;
+    notes[QStringLiteral("body")] = made.made.front();
+    emit finished(QString(), name, static_cast<int>(made.made.size()), notes);
+    return true;
+}
+
+bool ImportController::importImage(double widthMm, int threshold, bool lightInk, bool evenOut) {
+    io::TraceResult traced;
+    if (!traceFor(widthMm, threshold, lightInk, evenOut, traced)) {
+        return false;
+    }
+    const QString name = m_svgName;
     const QString asset =
         m_model->addImportedSketch(name, std::move(m_svgBytes), std::move(traced.sketch));
     cancelSvg();

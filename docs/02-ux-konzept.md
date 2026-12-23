@@ -377,7 +377,8 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | – | Mission | Mission | Kurze Aufgabe am echten Modell; der Lotse prüft, ob es geklappt hat |
 | – | Lotse | Guide | Zeigt in Missionen den nächsten Schritt, ein- und ausschaltbar |
 | – | Fokus | Focus | Blendet die Seitenleisten aus, die 3D-Ansicht wird groß |
-| – | Generator | Generator | Macht aus wenigen Reglern etwas Fertiges (Zierstern, Zahnrad, Box mit Deckel, Vase, Christbaumkugel, Schneeflocke); „Überrasch mich“ würfelt die Werte |
+| – | Generator | Generator | Macht aus wenigen Reglern etwas Fertiges (Zierstern, Zahnrad, Box mit Deckel, Vase, Christbaumkugel, Schneeflocke, Ausstechform); „Überrasch mich“ würfelt die Werte |
+| – | Ausstechform (Schneide, Rand) | Cookie cutter (blade, rim) | Dünne Wand mit Rand um einen Bereich; die Zeichnung ist so groß wie das Plätzchen |
 | Pitch Circle | Teilkreis | Pitch circle | Modul × Zähne; die Achsen zweier Zahnräder stehen je einen halben Teilkreis auseinander |
 | – | Streuen | Scatter | Ein Motiv zufällig über eine Fläche verteilen |
 | Appearance | Material | Material | Woraus ein Filament ist (PLA matt, Silk, PETG …); bestimmt, wie Körper in seiner Farbe aussehen |
