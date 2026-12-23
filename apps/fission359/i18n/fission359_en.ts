@@ -5125,6 +5125,110 @@
         <source>File added</source>
         <translation>File added</translation>
     </message>
+    <message>
+        <source>Slope of the sides</source>
+        <translation>Slope of the sides</translation>
+    </message>
+    <message>
+        <source>Head diameter</source>
+        <translation>Head diameter</translation>
+    </message>
+    <message>
+        <source>Head depth</source>
+        <translation>Head depth</translation>
+    </message>
+    <message>
+        <source>Nut width</source>
+        <translation>Nut width</translation>
+    </message>
+    <message>
+        <source>Nut depth</source>
+        <translation>Nut depth</translation>
+    </message>
+    <message>
+        <source>Correction</source>
+        <translation>Correction</translation>
+    </message>
+    <message>
+        <source>Peg diameter</source>
+        <translation>Peg diameter</translation>
+    </message>
+    <message>
+        <source>Peg length</source>
+        <translation>Peg length</translation>
+    </message>
+    <message>
+        <source>Number of pegs</source>
+        <translation>Number of pegs</translation>
+    </message>
+    <message>
+        <source>Number of rows</source>
+        <translation>Number of rows</translation>
+    </message>
+    <message>
+        <source>Distance between rows</source>
+        <translation>Distance between rows</translation>
+    </message>
+    <message>
+        <source>Point 1 x</source>
+        <translation>Point 1 x</translation>
+    </message>
+    <message>
+        <source>Point 1 y</source>
+        <translation>Point 1 y</translation>
+    </message>
+    <message>
+        <source>Point 1 z</source>
+        <translation>Point 1 z</translation>
+    </message>
+    <message>
+        <source>Point 2 x</source>
+        <translation>Point 2 x</translation>
+    </message>
+    <message>
+        <source>Point 2 y</source>
+        <translation>Point 2 y</translation>
+    </message>
+    <message>
+        <source>Point 2 z</source>
+        <translation>Point 2 z</translation>
+    </message>
+    <message>
+        <source>Point 3 x</source>
+        <translation>Point 3 x</translation>
+    </message>
+    <message>
+        <source>Point 3 y</source>
+        <translation>Point 3 y</translation>
+    </message>
+    <message>
+        <source>Point 3 z</source>
+        <translation>Point 3 z</translation>
+    </message>
+    <message>
+        <source>Start x</source>
+        <translation>Start x</translation>
+    </message>
+    <message>
+        <source>End x</source>
+        <translation>End x</translation>
+    </message>
+    <message>
+        <source>Start y</source>
+        <translation>Start y</translation>
+    </message>
+    <message>
+        <source>End y</source>
+        <translation>End y</translation>
+    </message>
+    <message>
+        <source>Start z</source>
+        <translation>Start z</translation>
+    </message>
+    <message>
+        <source>End z</source>
+        <translation>End z</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>

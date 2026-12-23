@@ -60,6 +60,7 @@
 #include "fission/ui/theme_tokens.h"
 
 #include "shown_mesh.h"
+#include "step_value_groups.h"
 
 namespace fission::ui {
 
@@ -1756,16 +1757,17 @@ QVariantList DocumentModel::buildStepValues() const {
         // panel (AP-2.6b).
         QVariantMap entry;
         entry[QStringLiteral("name")] = toQString(spec.name);
+        entry[QStringLiteral("labelName")] = toQString(valueLabelName(feature, spec.name));
         const bool turn = spec.name == "rotX" || spec.name == "rotY" || spec.name == "rotZ";
         entry[QStringLiteral("group")] =
             placed || (feature.type == "draft" && spec.name != "angle") ? QStringLiteral("hidden")
             : (spec.name == "x" || spec.name == "y" || spec.name == "z")
                 ? QStringLiteral("position")
-            : turn                              ? QStringLiteral("rotation")
-            : spec.name == "through"            ? QStringLiteral("through")
-            : spec.name == "axis"               ? QStringLiteral("axis")
-            : spec.name == "position"           ? QStringLiteral("cut")
-            : spec.name.rfind("anchor", 0) == 0 ? QStringLiteral("hidden")
+            : turn                                ? QStringLiteral("rotation")
+            : spec.name == "through"              ? QStringLiteral("through")
+            : spec.name == "axis"                 ? QStringLiteral("axis")
+            : spec.name == "position"             ? QStringLiteral("cut")
+            : isInternalValue(feature, spec.name) ? QStringLiteral("hidden")
             : (feature.type == "split" && !connectorShown(feature) &&
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
                 ? QStringLiteral("hidden")

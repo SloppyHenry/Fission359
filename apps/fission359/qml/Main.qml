@@ -3647,6 +3647,32 @@ Window {
         case "bendFrom": return qsTr("Bends from (%)")
         case "bendTo": return qsTr("Bends up to (%)")
         case "taper": return qsTr("Width at the end (%)")
+        case "sideAngle": return qsTr("Slope of the sides")
+        case "headDiameter": return qsTr("Head diameter")
+        case "headDepth": return qsTr("Head depth")
+        case "nutWidth": return qsTr("Nut width")
+        case "nutDepth": return qsTr("Nut depth")
+        case "correction": return qsTr("Correction")
+        case "pegDiameter": return qsTr("Peg diameter")
+        case "pegLength": return qsTr("Peg length")
+        case "pegCount": return qsTr("Number of pegs")
+        case "countB": return qsTr("Number of rows")
+        case "spacingB": return qsTr("Distance between rows")
+        case "p1x": return qsTr("Point 1 x")
+        case "p1y": return qsTr("Point 1 y")
+        case "p1z": return qsTr("Point 1 z")
+        case "p2x": return qsTr("Point 2 x")
+        case "p2y": return qsTr("Point 2 y")
+        case "p2z": return qsTr("Point 2 z")
+        case "p3x": return qsTr("Point 3 x")
+        case "p3y": return qsTr("Point 3 y")
+        case "p3z": return qsTr("Point 3 z")
+        case "ax": return qsTr("Start x")
+        case "ay": return qsTr("Start y")
+        case "az": return qsTr("Start z")
+        case "bx": return qsTr("End x")
+        case "by": return qsTr("End y")
+        case "bz": return qsTr("End z")
         case "waveHeight": return qsTr("Height of the waves")
         case "waveLength": return qsTr("Length of the waves")
         case "bumpHeight": return qsTr("Height of the bumps")
@@ -4133,7 +4159,7 @@ Window {
 
     readonly property var stepValueList: DocumentModel.stepValues.map(value => ({
         name: value.name,
-        label: stepValueLabel(value.name),
+        label: stepValueLabel(value.labelName),
         group: value.group,
         axis: value.axis,
         expression: value.expression,
