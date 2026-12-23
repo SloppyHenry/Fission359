@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="19.403mm" viewBox="0 0 20 19.403">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Tools</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="wrench" category="symbols" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Werkzeug" en="Tools"/>
+<f:keywords de="Schraubenschlüssel, Hammer, Werkstatt, Handwerker" en="spanner, hammer, workshop, craft"/>
+<f:layer id="spanner" de="Schraubenschlüssel" en="Spanner"/>
+<f:layer id="handle" de="Hammerstiel" en="Hammer handle"/>
+<f:layer id="hammer" de="Hammerkopf" en="Hammer head"/>
+</f:motif>
+</metadata>
+<g id="spanner" fill="#9aa4ad">
+<path d="M16.221 18.528C16.742 19.049 17.587 19.049 18.108 18.528L18.112 18.524C18.632 18.003 18.632 17.158 18.112 16.637L11.569 10.095L9.679 11.985ZM9.905 8.431L7.16 5.686C7.373 5.21 7.486 4.69 7.486 4.159C7.486 3.166 7.091 2.214 6.389 1.512C5.687 0.81 4.735 0.416 3.743 0.416C3.31 0.416 2.886 0.491 2.486 0.633L4.826 2.974C4.858 3.006 4.872 3.051 4.863 3.095L4.516 4.828C4.506 4.881 4.464 4.922 4.412 4.932L2.679 5.279C2.635 5.288 2.59 5.274 2.558 5.242L0.217 2.902C0.075 3.302 0 3.726 0 4.159C0 5.151 0.394 6.103 1.096 6.805C1.798 7.507 2.75 7.902 3.743 7.902C4.274 7.902 4.794 7.789 5.27 7.576L8.015 10.321Z"/>
+</g>
+<g id="handle" fill="#bd8450">
+<path d="M0.832 17.505C0.518 17.818 0.518 18.326 0.832 18.639L1.361 19.168C1.674 19.482 2.182 19.482 2.495 19.168L14.972 6.692C15.038 6.626 15.09 6.551 15.128 6.471L13.529 4.872C13.449 4.91 13.374 4.962 13.308 5.028Z"/>
+</g>
+<g id="hammer" fill="#36363c">
+<path d="M13.951 0L11.304 2.647L15.841 7.183L18.866 10.208C19.485 9.302 19.992 8.56 20 7.562C20.009 6.369 19.325 5.545 18.488 4.537Z"/>
+</g>
+</svg>

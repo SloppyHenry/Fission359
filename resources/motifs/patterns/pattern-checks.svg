@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Checks</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-checks" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Karo" en="Checks"/>
+<f:keywords de="Muster, Kachel, Schachbrett, kariert, Zielflagge" en="tile, seamless, chequered, chessboard, gingham"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="stripes" de="Streifen" en="Stripes"/>
+<f:layer id="crossing" de="Kreuzung" en="Crossing"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#f4f2e8">
+<path d="M0 20L20 20L20 0L0 0Z"/>
+</g>
+<g id="stripes" fill="#ee9fb6">
+<path d="M5 20L15 20L15 15L20 15L20 5L15 5L15 0L5 0L5 5L0 5L0 15L5 15Z"/>
+</g>
+<g id="crossing" fill="#c8323c">
+<path d="M5 15L15 15L15 5L5 5Z"/>
+</g>
+</svg>

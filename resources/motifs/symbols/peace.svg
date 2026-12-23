@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="25mm" height="25mm" viewBox="0 0 25 25">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Peace sign</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="peace" category="symbols" min-width="14" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Friedenszeichen" en="Peace sign"/>
+<f:keywords de="Frieden, Hippie, Sechziger" en="hippie, sixties, love"/>
+<f:layer id="sign" de="Zeichen" en="Sign"/>
+</f:motif>
+</metadata>
+<g id="sign" fill="#8864b0">
+<path d="M25 12.5C25 9.185 23.683 6.005 21.339 3.661C18.995 1.317 15.815 0 12.5 0C9.185 0 6.005 1.317 3.661 3.661C1.317 6.005 0 9.185 0 12.5C0 15.815 1.317 18.995 3.661 21.339C6.005 23.683 9.185 25 12.5 25C15.815 25 18.995 23.683 21.339 21.339C23.683 18.995 25 15.815 25 12.5ZM22.606 12.5C22.606 14.881 21.766 17.175 20.25 18.987L13.564 12.07L13.564 2.45C15.853 2.692 18.003 3.711 19.646 5.354C21.542 7.249 22.606 9.82 22.606 12.5ZM18.72 20.465C17.231 21.628 15.445 22.351 13.564 22.55L13.564 15.131ZM11.436 22.55C9.555 22.351 7.769 21.628 6.28 20.465L11.436 15.131ZM4.75 18.987C3.234 17.175 2.394 14.881 2.394 12.5C2.394 9.82 3.458 7.249 5.354 5.354C6.997 3.711 9.147 2.692 11.436 2.45L11.436 12.07Z"/>
+</g>
+</svg>

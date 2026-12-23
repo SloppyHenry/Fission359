@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Chevron</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-chevron" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Zickzack" en="Chevron"/>
+<f:keywords de="Muster, Kachel, Winkel, Streifen, gestreift" en="tile, seamless, zigzag, stripes"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="zigzag" de="Zickzack" en="Zigzag"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#f4f2e8">
+<path d="M0 10L20 10L20 0L0 0Z"/>
+</g>
+<g id="zigzag" fill="#8864b0">
+<path d="M2.5 10L7.5 10L0 2.5L0 7.5ZM12.5 10L17.5 10L20 7.5L20 2.5ZM17.5 0L12.5 0L10 2.5L7.5 0L2.5 0L10 7.5Z"/>
+</g>
+</svg>
