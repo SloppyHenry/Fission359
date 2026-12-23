@@ -67,10 +67,11 @@ Window {
             return standard
         return Math.max(low, Math.min(chosen, Math.floor(width / 3)))
     }
-    readonly property int leftWidth: sidebarsShown
+    // An open kit takes the place of the left bar, and the right one steps aside (AP-5.8).
+    readonly property int leftWidth: Kits.open ? 312 : sidebarsShown
         ? columnWidth(Preferences.leftPanelWidth, narrow ? Theme.leftPanelWidthNarrow : Theme.leftPanelWidth, Preferences.leftPanelMin) : 0
     readonly property int rightOpenWidth: columnWidth(Preferences.rightPanelWidth, narrow ? Theme.rightPanelWidthNarrow : Theme.rightPanelWidth, Preferences.rightPanelMin)
-    readonly property int rightWidth: sidebarsShown ? (rightOpen ? rightOpenWidth : stripWidth) : 0
+    readonly property int rightWidth: sidebarsShown && !Kits.open ? (rightOpen ? rightOpenWidth : stripWidth) : 0
     readonly property string bedText: qsTr("%1 × %2").arg(DocumentModel.bedX).arg(DocumentModel.bedY)
     readonly property string printerTitle: DocumentModel.printerName !== ""
         ? DocumentModel.printerName : qsTr("My printer")
@@ -595,6 +596,7 @@ Window {
             }
             break
         case "part": addPart(command.run.id); break
+        case "kit": startKit(command.run.id); break
         case "menu": run(command.run.id); break
         }
         return true
@@ -1230,6 +1232,34 @@ Window {
             ? Parts.add(key, item.body, item.kind, item.number) : Parts.add(key)
         if (group !== "") {
             partPlaced(group)
+        }
+    }
+
+    // A kit (AP-5.8) begins on a free place, or goes on with the group it made.
+    function startKit(key) {
+        if (Kits.start(key)) {
+            kitOpened()
+        }
+    }
+
+    function openKit(group) {
+        if (Kits.reopen(group)) {
+            kitOpened()
+        }
+    }
+
+    function kitOpened() {
+        Selection.clear()
+        root.flyout = ""
+        root.tool = "select"
+        showHint(qsTr("Choose what you like. Everything stays changeable; undo takes one choice back."))
+    }
+
+    Connections {
+        target: Kits
+
+        function onFailed() {
+            root.showHint(qsTr("This choice does not go with your changes. Nothing was changed."))
         }
     }
 
@@ -2740,12 +2770,18 @@ Window {
         anchors.bottom: statusBar.top
         width: parent.width
 
+        KitPanel {
+            width: root.leftWidth
+            height: parent.height
+            visible: Kits.open
+        }
+
         LeftPanel {
             id: leftPanel
 
             width: root.leftWidth
             height: parent.height
-            visible: root.leftWidth > 0
+            visible: root.leftWidth > 0 && !Kits.open
             documentName: root.documentName
             tab: root.leftTab
             bodies: root.bodyList
@@ -2795,6 +2831,7 @@ Window {
             }
             groups: DocumentModel.groups
             onGroupRenamed: (id, text) => DocumentModel.renameGroup(id, text)
+            onKitRequested: group => root.openKit(group)
             onGroupDissolved: id => DocumentModel.dissolveGroup(id)
             onGroupDeleteRequested: id => root.requestDeletion(DocumentModel.deletionOfGroup(id), true)
             onPartChosen: key => root.addPart(key)
@@ -3143,6 +3180,7 @@ Window {
             ViewOverlay {
                 id: viewOverlay
 
+                onKitRequested: key => root.startKit(key)
                 anchors.fill: parent
                 orthographic: root.orthographic
                 display: root.display
@@ -3243,7 +3281,7 @@ Window {
             z: 5
             x: root.leftWidth - width / 2
             height: parent.height
-            visible: root.leftWidth > 0
+            visible: root.leftWidth > 0 && !Kits.open
             value: root.leftWidth
             low: Preferences.leftPanelMin
             high: Math.min(Preferences.leftPanelMax, Math.floor(root.width / 3))
@@ -3668,6 +3706,8 @@ Window {
         case "addFeature": return qsTr("%1 added").arg(typeLabel(step.type))
         case "nextTip": return qsTr("Put on the nearest tip")
         case "insertPart": return qsTr("%1 put in").arg(step.name)
+        case "startKit": return qsTr("Kit “%1” started").arg(step.name)
+        case "kitOption": return qsTr("%1: %2").arg(step.name).arg(step.value)
         case "addGroup": return qsTr("Steps grouped as “%1”").arg(step.name)
         case "removeGroup": return qsTr("Group “%1” taken apart").arg(step.name)
         case "nameGroup": return qsTr("Group renamed to “%1”").arg(step.name)

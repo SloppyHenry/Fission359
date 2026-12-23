@@ -326,6 +326,8 @@ QVariantList DocumentModel::groups() const {
         entry[QStringLiteral("id")] = QString::fromStdString(group.id.value);
         entry[QStringLiteral("name")] = QString::fromStdString(group.name);
         entry[QStringLiteral("part")] = QString::fromStdString(group.part);
+        entry[QStringLiteral("kit")] =
+            group.kit ? QString::fromStdString(group.kit->kit) : QString();
         std::set<std::size_t> members;
         QVariantList steps;
         for (const core::FeatureId& id : group.steps) {

@@ -1,0 +1,295 @@
+{
+  "kitFormat": 1,
+  "key": "tag",
+  "version": 1,
+  "name": {
+    "de": "Marke",
+    "en": "Tag"
+  },
+  "description": {
+    "de": "Nur für Tests.",
+    "en": "For tests only."
+  },
+  "keywords": {
+    "de": "Marke",
+    "en": "tag"
+  },
+  "picture": "shape:box",
+  "author": "Fission359",
+  "license": "CC0-1.0",
+  "measures": [
+    {
+      "key": "Size",
+      "name": {
+        "de": "Größe",
+        "en": "Size"
+      },
+      "comment": {
+        "de": "Kante",
+        "en": "Edge"
+      },
+      "value": "20",
+      "kind": "length",
+      "min": 10,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "Drill",
+      "name": {
+        "de": "Bohrung",
+        "en": "Drill"
+      },
+      "comment": {
+        "de": "Loch",
+        "en": "Hole"
+      },
+      "value": "4",
+      "kind": "length",
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "texts": [
+    {
+      "key": "word",
+      "label": {
+        "de": "Wort",
+        "en": "Word"
+      },
+      "value": {
+        "de": "Hallo",
+        "en": "Hello"
+      }
+    }
+  ],
+  "start": [
+    {
+      "op": "addStep",
+      "role": "base",
+      "type": "box",
+      "values": {
+        "width": "Size",
+        "depth": "Size",
+        "height": "4"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "drill",
+      "type": "cylinder",
+      "values": {
+        "radius": "Drill / 2",
+        "height": "6",
+        "z": "-1"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "cut",
+      "type": "combine",
+      "texts": {
+        "mode": "subtract"
+      },
+      "inputs": [
+        "body",
+        "drill"
+      ]
+    },
+    {
+      "op": "addStep",
+      "role": "whole",
+      "type": "place",
+      "inputs": [
+        "body"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "key": "form",
+      "name": {
+        "de": "Form",
+        "en": "Form"
+      },
+      "tip": {
+        "de": "Form?",
+        "en": "Form?"
+      },
+      "texts": [],
+      "measures": [
+        "Size"
+      ],
+      "choices": [
+        {
+          "key": "base",
+          "name": {
+            "de": "Grund",
+            "en": "Base"
+          },
+          "default": "square",
+          "options": [
+            {
+              "key": "square",
+              "name": {
+                "de": "Eckig",
+                "en": "Square"
+              },
+              "picture": "shape:box",
+              "do": []
+            },
+            {
+              "key": "thick",
+              "name": {
+                "de": "Dick",
+                "en": "Thick"
+              },
+              "picture": "shape:box",
+              "do": [
+                {
+                  "op": "setValue",
+                  "value": "5",
+                  "role": "base",
+                  "name": "height"
+                }
+              ]
+            },
+            {
+              "key": "disc",
+              "name": {
+                "de": "Scheibe",
+                "en": "Disc"
+              },
+              "picture": "shape:cylinder",
+              "do": [
+                {
+                  "op": "addStep",
+                  "role": "base",
+                  "type": "cylinder",
+                  "values": {
+                    "radius": "Size / 2",
+                    "height": "4"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "more",
+      "name": {
+        "de": "Dazu",
+        "en": "Extras"
+      },
+      "tip": {
+        "de": "Dazu?",
+        "en": "Extras?"
+      },
+      "texts": [
+        "word"
+      ],
+      "measures": [
+        "Drill"
+      ],
+      "choices": [
+        {
+          "key": "hole",
+          "name": {
+            "de": "Loch",
+            "en": "Hole"
+          },
+          "default": "small",
+          "options": [
+            {
+              "key": "small",
+              "name": {
+                "de": "Klein",
+                "en": "Small"
+              },
+              "picture": "icon:hole",
+              "do": [
+                {
+                  "op": "setValue",
+                  "value": "4",
+                  "measure": "Drill"
+                }
+              ]
+            },
+            {
+              "key": "big",
+              "name": {
+                "de": "Groß",
+                "en": "Big"
+              },
+              "picture": "icon:hole",
+              "do": [
+                {
+                  "op": "setValue",
+                  "value": "8",
+                  "measure": "Drill"
+                }
+              ]
+            },
+            {
+              "key": "none",
+              "name": {
+                "de": "Ohne",
+                "en": "None"
+              },
+              "picture": "icon:close",
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "drill"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "colour",
+          "name": {
+            "de": "Farbe",
+            "en": "Colour"
+          },
+          "default": "red",
+          "options": [
+            {
+              "key": "red",
+              "name": {
+                "de": "Rot",
+                "en": "Red"
+              },
+              "picture": "colour:#ff0000",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#ff0000"
+                }
+              ]
+            },
+            {
+              "key": "blue",
+              "name": {
+                "de": "Blau",
+                "en": "Blue"
+              },
+              "picture": "colour:#0000ff",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#0000ff"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

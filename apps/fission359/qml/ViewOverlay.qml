@@ -56,6 +56,7 @@ Item {
     property bool orienting: false
     signal orientationRequested()
     signal flyoutCloseRequested
+    signal kitRequested(string key)
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
     signal combineRequested(string way)
@@ -578,6 +579,7 @@ Item {
         }
         width: Math.min(460, root.width - x - 130)
         onCloseRequested: root.flyoutCloseRequested()
+        onKitRequested: key => root.kitRequested(key)
     }
 
     // --- only rough while something is dragged ------------------------------------------------------

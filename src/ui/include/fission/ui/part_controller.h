@@ -47,6 +47,9 @@ public:
     /// "de" or "en": the names of the parts, and of the measures and groups they bring.
     void setLanguage(const QString& language);
 
+    /// A part of the library; null when there is none with this key.
+    const core::Part* part(const QString& key) const;
+
     QVariantList parts() const;
     QVariantList all() const;
     QString search() const { return m_search; }

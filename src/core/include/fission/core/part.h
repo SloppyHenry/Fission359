@@ -93,6 +93,12 @@ struct PartPlace {
     geo::Point3d at; ///< Without a target: where its origin comes to lie.
 };
 
+/// A part that a kit (AP-5.8) puts into its own group.
+struct PartInKit {
+    std::map<std::string, std::string> values; ///< Formulas for measures of the part.
+    std::size_t position = 0;                  ///< Where in the recipe its steps go.
+};
+
 struct InsertedPart {
     GroupId group;
     std::vector<FeatureId> steps;
@@ -108,5 +114,16 @@ struct InsertedPart {
 std::optional<InsertedPart> insertPart(History& history, const FeatureRegistry& registry,
                                        const Part& part, const PartPlace& place,
                                        const std::string& language);
+
+/// The same for a kit: at a place in the recipe, without a group, and on a body that a later step
+/// uses already (the kit points that step at the new body). No transaction of its own.
+std::optional<InsertedPart> insertPartInKit(History& history, const FeatureRegistry& registry,
+                                            const Part& part, const PartPlace& place,
+                                            const PartInKit& inKit, const std::string& language);
+
+/// A name for a measure that is not in the document yet: "Width", "Width2", ...
+std::string freeMeasureName(const Document& document, const std::string& wanted);
+/// The same for a group: "Sign", "Sign 2", ...
+std::string freeGroupName(const Document& document, const std::string& wanted);
 
 } // namespace fission::core
