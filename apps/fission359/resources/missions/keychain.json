@@ -1,0 +1,354 @@
+{
+  "id": "keychain",
+  "number": 1,
+  "icon": "text",
+  "minutes": 10,
+  "title": {
+    "de": "Dein erster Schlüsselanhänger",
+    "en": "Your first keychain"
+  },
+  "description": {
+    "de": "Ein Schild mit deinem Namen: Formen, Maße, Text, Loch und Farbe.",
+    "en": "A tag with your name: shapes, sizes, text, a hole and colour."
+  },
+  "finished": {
+    "de": "Dein erster Schlüsselanhänger ist fertig. Du kannst jetzt Formen setzen, Maße tippen, Löcher machen und Farben wählen.",
+    "en": "Your first keychain is done. You can now place shapes, type sizes, make holes and choose colours."
+  },
+  "steps": [
+    {
+      "title": {
+        "de": "Ein Quader als Schild",
+        "en": "A box as the tag"
+      },
+      "text": {
+        "de": "Öffne links „Formen“ und zieh einen Quader aufs Druckbett. Ein Klick auf den Quader geht auch.",
+        "en": "Open “Shapes” on the left and drag a box onto the print bed. A click on the box works, too."
+      },
+      "highlight": [
+        "shape_box",
+        "group_shapes"
+      ],
+      "condition": "step(box).exists",
+      "stays": true,
+      "reward": {
+        "de": "Der Quader steht auf dem Druckbett!",
+        "en": "The box stands on the print bed!"
+      },
+      "hint": {
+        "de": "Links steht „Formen“. Der Quader ist die erste Form.",
+        "en": "“Shapes” is on the left. The box is the first shape."
+      },
+      "wrongWay": [
+        {
+          "when": "step(last).exists and not step(box).exists",
+          "text": {
+            "de": "Das ist eine andere Form. Für das Schild brauchst du den Quader.",
+            "en": "That is another shape. The tag needs the box."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Maße tippen",
+        "en": "Type the sizes"
+      },
+      "text": {
+        "de": "Der Quader ist gewählt. Tippe 50, Tabulator, 20, Tabulator, 4 und Enter. Oder trag die Maße rechts ein: Breite 50, Tiefe 20, Höhe 4.",
+        "en": "The box is chosen. Type 50, Tab, 20, Tab, 4 and Enter. Or enter the sizes on the right: width 50, depth 20, height 4."
+      },
+      "highlight": [
+        "field_width",
+        {
+          "step": "box",
+          "at": "right"
+        }
+      ],
+      "condition": "abs(step(box).width - 50) < 0.1 and abs(step(box).depth - 20) < 0.1 and abs(step(box).height - 4) < 0.1",
+      "reward": {
+        "de": "Super, das Schild ist 50 mm breit und 4 mm dick!",
+        "en": "Great, the tag is 50 mm wide and 4 mm thick!"
+      },
+      "hint": {
+        "de": "Klick den Quader an. Dann stehen rechts seine Maße.",
+        "en": "Click the box. Its sizes are on the right then."
+      },
+      "wrongWay": [
+        {
+          "when": "abs(step(box).width - 20) < 0.1 and abs(step(box).depth - 50) < 0.1",
+          "text": {
+            "de": "Breite und Tiefe sind vertauscht. Die Breite ist 50, die Tiefe 20.",
+            "en": "Width and depth are swapped. The width is 50, the depth 20."
+          }
+        },
+        {
+          "when": "abs(step(box).width - 50) < 0.1 and abs(step(box).depth - 20) < 0.1 and step(box).height > 4.1",
+          "text": {
+            "de": "Die Höhe ist noch zu groß. Ein Anhänger ist 4 mm dick.",
+            "en": "It is still too tall. A keychain is 4 mm thick."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ecken abrunden",
+        "en": "Round the corners"
+      },
+      "text": {
+        "de": "Runde Ecken fassen sich gut an. Klick am Schild auf „Senkrechte Kanten abrunden“ und tippe als Radius 4.",
+        "en": "Round corners feel good. Click “Round vertical edges” at the tag and type 4 as the radius."
+      },
+      "highlight": [
+        "context_roundVertical",
+        "field_cornerRadius",
+        "field_radius",
+        {
+          "step": "box",
+          "at": "left"
+        }
+      ],
+      "condition": "step(fillet).radius > 2.9 or step(box).cornerRadius > 2.9",
+      "reward": {
+        "de": "Schön rund. Die Ecken bleiben rund, auch wenn du die Maße änderst.",
+        "en": "Nicely round. The corners stay round even when you change the sizes."
+      },
+      "hint": {
+        "de": "Klick erst das Schild an. Der Knopf steht in der Leiste am Schild.",
+        "en": "Click the tag first. The button is in the bar at the tag."
+      },
+      "wrongWay": [
+        {
+          "when": "step(chamfer).exists and not step(fillet).exists",
+          "text": {
+            "de": "Das ist eine Schräge. Nimm sie zurück und wähle „Senkrechte Kanten abrunden“.",
+            "en": "That is a bevel. Undo it and choose “Round vertical edges”."
+          }
+        },
+        {
+          "when": "step(fillet).radius < 2.5",
+          "text": {
+            "de": "Das ist noch recht eckig. Tippe rechts 4 als Radius.",
+            "en": "That is still rather angular. Type 4 as the radius on the right."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Dein Name",
+        "en": "Your name"
+      },
+      "text": {
+        "de": "Öffne „Formen“ und zieh „Text“ auf die Oberseite des Schilds. Schreib rechts deinen Namen hinein.",
+        "en": "Open “Shapes” and drag “Text” onto the top of the tag. Write your name on the right."
+      },
+      "highlight": [
+        "shape_text",
+        "group_shapes",
+        {
+          "step": "box",
+          "at": "top"
+        }
+      ],
+      "condition": "step(text).text != 'Text' and step(text).text != '' and step(text).bottom > 3.9",
+      "reward": {
+        "de": "Der Name steht auf dem Schild!",
+        "en": "The name is on the tag!"
+      },
+      "hint": {
+        "de": "Text findest du ganz am Ende der Formen.",
+        "en": "Text is at the very end of the shapes."
+      },
+      "wrongWay": [
+        {
+          "when": "step(text).bottom < 3.5",
+          "text": {
+            "de": "Der Text steht nicht auf dem Schild. Zieh ihn auf die Oberseite.",
+            "en": "The text is not on the tag. Drag it onto the top."
+          }
+        },
+        {
+          "when": "step(emboss).exists and not step(text).exists",
+          "text": {
+            "de": "Geprägter Text gehört zum Schild und bekommt dessen Farbe. Nimm hier „Text“ aus den Formen.",
+            "en": "Embossed text is part of the tag and gets its colour. Take “Text” from the shapes here."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ein Loch für den Ring",
+        "en": "A hole for the ring"
+      },
+      "text": {
+        "de": "Öffne „Formen“, schalte „Als Loch“ ein und zieh einen Zylinder an den linken Rand des Schilds.",
+        "en": "Open “Shapes”, switch on “As hole” and drag a cylinder to the left edge of the tag."
+      },
+      "highlight": [
+        "shape_cylinder",
+        "group_shapes",
+        {
+          "step": "box",
+          "at": "left"
+        }
+      ],
+      "condition": "step(cylinder).hole and step(cylinder).left < step(box).left + 25",
+      "stays": true,
+      "reward": {
+        "de": "Das Loch ist sofort ausgeschnitten.",
+        "en": "The hole is cut out at once."
+      },
+      "hint": {
+        "de": "Steht der Zylinder schon da? Klick ihn an und dann auf „Als Loch“.",
+        "en": "Is the cylinder there already? Click it, then “As hole”."
+      },
+      "wrongWay": [
+        {
+          "when": "step(cylinder).exists and not step(cylinder).hole",
+          "text": {
+            "de": "Der Zylinder ist noch ein Teil. Klick an ihm auf „Als Loch“.",
+            "en": "The cylinder is still a part. Click “As hole” at it."
+          }
+        },
+        {
+          "when": "step(cylinder).hole and step(cylinder).left > step(box).left + 25",
+          "text": {
+            "de": "Das Loch sitzt weit weg vom linken Rand. Zieh es nach links.",
+            "en": "The hole is far from the left edge. Drag it to the left."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Das Loch passend machen",
+        "en": "Make the hole fit"
+      },
+      "text": {
+        "de": "Gib dem Loch rechts den Radius 2,5. Klick dann auf den Abstand zum linken Rand und tippe 5.",
+        "en": "Give the hole the radius 2.5 on the right. Then click the distance to the left edge and type 5."
+      },
+      "highlight": [
+        "field_radius",
+        {
+          "step": "cylinder",
+          "at": "top"
+        }
+      ],
+      "condition": "abs(step(cylinder).radius - 2.5) < 0.3 and step(cylinder).left > step(box).left + 1.9 and step(cylinder).left < step(box).left + 8 and step(cylinder).front > step(box).front + 1.9 and step(cylinder).back < step(box).back - 1.9",
+      "reward": {
+        "de": "Genug Rand: Da reißt nichts aus.",
+        "en": "Enough of an edge: nothing will tear out."
+      },
+      "hint": {
+        "de": "Die Abstände siehst du mit dem Werkzeug „Verschieben“.",
+        "en": "You see the distances with the tool “Move”."
+      },
+      "wrongWay": [
+        {
+          "when": "abs(step(cylinder).radius - 5) < 0.1",
+          "text": {
+            "de": "5 mm ist der Durchmesser. Der Radius ist die Hälfte: 2,5.",
+            "en": "5 mm is the diameter. The radius is half of it: 2.5."
+          }
+        },
+        {
+          "when": "abs(step(cylinder).radius - 2.5) < 0.3 and step(cylinder).left <= step(box).left + 1.9",
+          "text": {
+            "de": "Das Loch ist zu nah am Rand. Lass mindestens 2 mm stehen.",
+            "en": "The hole is too close to the edge. Leave at least 2 mm."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Farbe für den Namen",
+        "en": "A colour for the name"
+      },
+      "text": {
+        "de": "Klick den Text an, dann auf „Farbe“, und such dir eine aus.",
+        "en": "Click the text, then “Colour”, and choose one."
+      },
+      "highlight": [
+        "context_color",
+        {
+          "step": "text",
+          "at": "top"
+        }
+      ],
+      "condition": "body(text).colour != '#e9eaec'",
+      "reward": {
+        "de": "So sieht man den Namen gut.",
+        "en": "Now the name is easy to see."
+      },
+      "hint": {
+        "de": "Die Farben stehen auch rechts unter „Farbe“.",
+        "en": "The colours are on the right under “Colour”, too."
+      },
+      "wrongWay": [
+        {
+          "when": "body(box).colour != '#e9eaec' and body(text).colour == '#e9eaec'",
+          "text": {
+            "de": "Jetzt ist das Schild bunt. Klick den Text an und gib ihm auch eine Farbe.",
+            "en": "Now the tag has the colour. Click the text and give it one, too."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Druckcheck",
+        "en": "Print check"
+      },
+      "text": {
+        "de": "Öffne links „Prüfen“ und dann „Druckcheck“. Das Programm sieht nach, ob sich alles drucken lässt.",
+        "en": "Open “Check” on the left, then “Print check”. The program looks whether everything can be printed."
+      },
+      "highlight": [
+        "printCheckLight",
+        "group_check"
+      ],
+      "condition": "card == 'printcheck' and (printcheck.light == 'green' or printcheck.light == 'yellow')",
+      "reward": {
+        "de": "Geprüft! Das kann in den Drucker.",
+        "en": "Checked! This can go to the printer."
+      },
+      "hint": {
+        "de": "Du findest den Druckcheck auch mit der Befehlssuche: tippe „Druckcheck“.",
+        "en": "The command search finds it, too: type “print check”."
+      },
+      "wrongWay": [
+        {
+          "when": "card == 'printcheck' and printcheck.light == 'red'",
+          "text": {
+            "de": "Hier stimmt noch etwas nicht. Klick auf eine Meldung, dann siehst du die Stelle.",
+            "en": "Something is not right yet. Click a message to see the place."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Für den Drucker speichern",
+        "en": "Save it for the printer"
+      },
+      "text": {
+        "de": "Klick oben rechts auf „Exportieren“ und dann auf „Im Slicer öffnen“ oder „Exportieren …“. So kommen beide Farben mit.",
+        "en": "Click “Export” at the top right, then “Open in slicer” or “Export…”. Both colours come along."
+      },
+      "highlight": [
+        "exportStart",
+        "exportButton"
+      ],
+      "condition": "project.exported",
+      "hint": {
+        "de": "„3D-Druck“ und der Dateityp 3MF sind schon richtig eingestellt.",
+        "en": "“3D printing” and the file type 3MF are already right."
+      }
+    }
+  ]
+}

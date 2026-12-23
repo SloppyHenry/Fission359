@@ -1,0 +1,299 @@
+{
+  "id": "christmas-star",
+  "number": 2,
+  "icon": "star",
+  "minutes": 10,
+  "title": {
+    "de": "Ein Stern für den Weihnachtsbaum",
+    "en": "A star for the Christmas tree"
+  },
+  "description": {
+    "de": "Generator, weich verschmelzen und im Rezept ändern: Deko macht Spaß.",
+    "en": "A generator, melting shapes and changing the recipe: decoration is fun."
+  },
+  "finished": {
+    "de": "Dein Stern ist fertig. Mit dem Rezept machst du daraus in Sekunden den nächsten: andere Zacken, andere Größe.",
+    "en": "Your star is done. With the recipe you turn it into the next one in seconds: other points, another size."
+  },
+  "steps": [
+    {
+      "title": {
+        "de": "Der Zierstern",
+        "en": "The ornament star"
+      },
+      "text": {
+        "de": "Öffne links „Deko“ und klick unter „Generatoren“ auf „Zierstern“.",
+        "en": "Open “Decorate” on the left and click “Ornament star” under “Generators”."
+      },
+      "highlight": [
+        "generator_starGenerator",
+        "group_decorate"
+      ],
+      "condition": "step(starGenerator).exists",
+      "stays": true,
+      "reward": {
+        "de": "Da ist er, mit acht Zacken!",
+        "en": "There it is, with eight points!"
+      },
+      "hint": {
+        "de": "Die Generatoren stehen in der Deko ganz unten.",
+        "en": "The generators are at the very end of “Decorate”."
+      },
+      "wrongWay": [
+        {
+          "when": "step(star).exists and not step(starGenerator).exists",
+          "text": {
+            "de": "Das ist der einfache Stern aus den Formen. Der Zierstern steht unter „Deko“.",
+            "en": "That is the plain star of the shapes. The ornament star is under “Decorate”."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Größer machen",
+        "en": "Make it bigger"
+      },
+      "text": {
+        "de": "Trag rechts als Außen-Ø 80 ein. Du kannst auch am Regler ziehen.",
+        "en": "Enter 80 as the outer diameter on the right. You can pull the slider, too."
+      },
+      "highlight": [
+        "field_outerDiameter",
+        {
+          "step": "starGenerator",
+          "at": "right"
+        }
+      ],
+      "condition": "abs(step(starGenerator).outerDiameter - 80) < 0.6",
+      "reward": {
+        "de": "80 mm: Den sieht man auch von weitem.",
+        "en": "80 mm: it can be seen from afar."
+      },
+      "hint": {
+        "de": "Klick den Stern an. Seine Maße stehen rechts.",
+        "en": "Click the star. Its sizes are on the right."
+      },
+      "wrongWay": [
+        {
+          "when": "abs(step(starGenerator).innerDiameter - 80) < 0.6",
+          "text": {
+            "de": "Das war der Innen-Ø. Er sagt, wie tief die Kerben sind. 80 gehört zum Außen-Ø.",
+            "en": "That was the inner diameter. It says how deep the notches are. 80 belongs to the outer one."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Eine Kugel in die Mitte",
+        "en": "A ball in the middle"
+      },
+      "text": {
+        "de": "Öffne „Formen“ und zieh eine Kugel in die Mitte des Sterns. Sie rastet dort ein.",
+        "en": "Open “Shapes” and drag a sphere into the middle of the star. It snaps there."
+      },
+      "highlight": [
+        "shape_sphere",
+        "group_shapes",
+        {
+          "step": "starGenerator",
+          "at": "top"
+        }
+      ],
+      "condition": "step(sphere).exists and abs((step(sphere).left + step(sphere).right) / 2 - (step(starGenerator).left + step(starGenerator).right) / 2) < 6 and abs((step(sphere).front + step(sphere).back) / 2 - (step(starGenerator).front + step(starGenerator).back) / 2) < 6",
+      "stays": true,
+      "reward": {
+        "de": "Sitzt in der Mitte.",
+        "en": "Right in the middle."
+      },
+      "hint": {
+        "de": "Mit dem Werkzeug „Verschieben“ kannst du die Kugel nachrücken.",
+        "en": "With the tool “Move” you can push the sphere into place."
+      },
+      "wrongWay": [
+        {
+          "when": "step(sphere).exists",
+          "text": {
+            "de": "Die Kugel sitzt noch neben der Mitte. Zieh sie auf den Stern.",
+            "en": "The sphere is not in the middle yet. Drag it onto the star."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Weich verschmelzen",
+        "en": "Melt together"
+      },
+      "text": {
+        "de": "Wähle Stern und Kugel: erst den einen anklicken, dann den anderen mit gedrückter Umschalttaste. Dann links „Kombinieren“ und „Weich verschmelzen“.",
+        "en": "Choose the star and the sphere: click one, then the other with Shift held. Then “Combine” on the left and “Melt together”."
+      },
+      "highlight": [
+        "combine_melt",
+        "group_combine",
+        {
+          "step": "sphere",
+          "at": "top"
+        }
+      ],
+      "condition": "step(smoothCombine).exists",
+      "stays": true,
+      "reward": {
+        "de": "Wie aus einem Guss.",
+        "en": "As if made in one piece."
+      },
+      "hint": {
+        "de": "Mit Strg+A (Mac: Cmd+A) wählst du alles auf einmal.",
+        "en": "Ctrl+A (Mac: Cmd+A) chooses everything at once."
+      },
+      "wrongWay": [
+        {
+          "when": "step(combine).exists and not step(smoothCombine).exists",
+          "text": {
+            "de": "Vereint, aber mit harter Kante. Nimm es zurück und wähle „Weich verschmelzen“.",
+            "en": "Merged, but with a hard edge. Undo it and choose “Melt together”."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Noch weicher",
+        "en": "Even softer"
+      },
+      "text": {
+        "de": "Zieh rechts den Regler „Weichheit“ auf 5 oder mehr.",
+        "en": "Pull the slider “Softness” on the right to 5 or more."
+      },
+      "highlight": [
+        "slider_softness",
+        {
+          "step": "smoothCombine",
+          "at": "top"
+        }
+      ],
+      "condition": "step(smoothCombine).softness > 4.9",
+      "reward": {
+        "de": "Der Übergang fließt.",
+        "en": "The transition flows."
+      },
+      "hint": {
+        "de": "Eine Zahl tippen geht auch.",
+        "en": "Typing a number works, too."
+      },
+      "wrongWay": [
+        {
+          "when": "step(smoothCombine).softness < 1",
+          "text": {
+            "de": "Das ist fast eine harte Kante. Mehr Weichheit macht den Übergang runder.",
+            "en": "That is almost a hard edge. More softness makes a rounder transition."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ein Loch für den Faden",
+        "en": "A hole for the thread"
+      },
+      "text": {
+        "de": "Öffne „Formen“, schalte „Als Loch“ ein und zieh einen Zylinder auf eine Zacke. Radius: 1.",
+        "en": "Open “Shapes”, switch on “As hole” and drag a cylinder onto one of the points. Radius: 1."
+      },
+      "highlight": [
+        "shape_cylinder",
+        "field_radius",
+        "group_shapes",
+        {
+          "step": "starGenerator",
+          "at": "back"
+        }
+      ],
+      "condition": "step(cylinder).hole and step(cylinder).radius < 1.6",
+      "reward": {
+        "de": "Da passt ein Faden durch.",
+        "en": "A thread fits through."
+      },
+      "hint": {
+        "de": "Bleib etwas weg von der Spitze, dann hält das Loch.",
+        "en": "Keep away from the very tip, then the hole holds."
+      },
+      "wrongWay": [
+        {
+          "when": "step(cylinder).exists and not step(cylinder).hole",
+          "text": {
+            "de": "Der Zylinder ist noch ein Teil. Klick an ihm auf „Als Loch“.",
+            "en": "The cylinder is still a part. Click “As hole” at it."
+          }
+        },
+        {
+          "when": "step(cylinder).hole and step(cylinder).radius >= 1.6",
+          "text": {
+            "de": "Das Loch ist noch zu groß für eine Zacke. Tippe rechts 1 als Radius.",
+            "en": "The hole is still too big for a point. Type 1 as the radius on the right."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Aus acht Zacken werden sechs",
+        "en": "From eight points to six"
+      },
+      "text": {
+        "de": "Jetzt kommt der Trick: Klick links im Rezept auf den Zierstern und tippe 6 Zacken. Alles danach rechnet das Programm neu.",
+        "en": "Now the trick: click the ornament star in the recipe on the left and type 6 points. The program works out everything after it again."
+      },
+      "highlight": [
+        "field_points",
+        "recipeRow_0"
+      ],
+      "condition": "step(starGenerator).points == 6 and step(smoothCombine).exists",
+      "reward": {
+        "de": "Das ganze Rezept hat mitgemacht!",
+        "en": "The whole recipe went along!"
+      },
+      "hint": {
+        "de": "Das Rezept ist die Liste links unten. Jeder Schritt lässt sich ändern.",
+        "en": "The recipe is the list at the lower left. Every step can be changed."
+      },
+      "wrongWay": [
+        {
+          "when": "step(starGenerator).points < 6",
+          "text": {
+            "de": "Das sind zu wenige Zacken. Tippe 6.",
+            "en": "Those are too few points. Type 6."
+          }
+        },
+        {
+          "when": "step(starGenerator).points > 8",
+          "text": {
+            "de": "Das sind mehr Zacken als vorher. Tippe 6.",
+            "en": "Those are more points than before. Type 6."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Für den Drucker speichern",
+        "en": "Save it for the printer"
+      },
+      "text": {
+        "de": "Klick oben rechts auf „Exportieren“ und dann auf „Im Slicer öffnen“ oder „Exportieren …“.",
+        "en": "Click “Export” at the top right, then “Open in slicer” or “Export…”."
+      },
+      "highlight": [
+        "exportStart",
+        "exportButton"
+      ],
+      "condition": "project.exported",
+      "hint": {
+        "de": "„3D-Druck“ und der Dateityp 3MF sind schon richtig eingestellt.",
+        "en": "“3D printing” and the file type 3MF are already right."
+      }
+    }
+  ]
+}

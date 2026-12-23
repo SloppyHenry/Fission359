@@ -1,0 +1,222 @@
+{
+  "id": "cookie-cutter",
+  "number": 5,
+  "icon": "image",
+  "minutes": 10,
+  "title": {
+    "de": "Ausstechform aus einer Zeichnung",
+    "en": "A cookie cutter from a drawing"
+  },
+  "description": {
+    "de": "Aus einem Foto oder einer Skizze wird eine Form für Plätzchen.",
+    "en": "A photo or a sketch becomes a shape for cookies."
+  },
+  "finished": {
+    "de": "Deine Ausstechform ist fertig. Spül sie vor dem Backen und nimm sie nicht in die Spülmaschine: Viele Kunststoffe werden dort weich.",
+    "en": "Your cookie cutter is done. Wash it before baking, but not in the dishwasher: many plastics get soft there."
+  },
+  "steps": [
+    {
+      "title": {
+        "de": "Deine Zeichnung",
+        "en": "Your drawing"
+      },
+      "text": {
+        "de": "Mal eine Form mit dickem Filzstift, nur den Rand. Zieh ein Foto davon ins Fenster, wähle „Kontur“ und klick auf „Importieren“.",
+        "en": "Draw a shape with a thick felt pen, only its edge. Drag a photo of it into the window, choose “Outline” and click “Import”."
+      },
+      "highlight": [
+        "pictureImport",
+        "group_sketch"
+      ],
+      "condition": "step(sketch).exists",
+      "reward": {
+        "de": "Aus dem Bild ist eine Skizze geworden.",
+        "en": "The picture has become a sketch."
+      },
+      "hint": {
+        "de": "Kein Bild da? Zeichne mit „Skizze“ eine Form und mit „Versetzen“ eine zweite, 2 mm daneben.",
+        "en": "No picture? Draw a shape with “Sketch” and a second one 2 mm next to it with “Offset”."
+      },
+      "hintAfterSeconds": 45,
+      "wrongWay": [
+        {
+          "when": "step(heightmap).exists and not step(sketch).exists",
+          "text": {
+            "de": "Das ist ein Relief. Nimm es zurück und wähle beim Importieren „Kontur“.",
+            "en": "That is a relief. Undo it and choose “Outline” when importing."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Der Strich wird zur Wand",
+        "en": "The stroke becomes the wall"
+      },
+      "text": {
+        "de": "Öffne die Skizze mit einem Doppelklick im Rezept. Klick genau auf den Strich, dann auf „Ziehen“, und tippe 15.",
+        "en": "Open the sketch with a double click in the recipe. Click right on the stroke, then on “Pull”, and type 15."
+      },
+      "highlight": [
+        "sketchPull",
+        "field_distance",
+        "recipeRow_0"
+      ],
+      "condition": "step(extrude).distance > 11.9 and step(extrude).distance < 25.1 and body(extrude).volume < 0.5 * body(extrude).width * body(extrude).depth * body(extrude).height",
+      "stays": true,
+      "reward": {
+        "de": "15 mm hoch: So bleiben die Finger vom Teig weg.",
+        "en": "15 mm tall: your fingers stay off the dough."
+      },
+      "hint": {
+        "de": "Der Strich ist schmal. Dreh am Mausrad, um näher heranzugehen.",
+        "en": "The stroke is narrow. Turn the mouse wheel to come closer."
+      },
+      "hintAfterSeconds": 45,
+      "wrongWay": [
+        {
+          "when": "step(extrude).exists and not (body(extrude).volume < 0.5 * body(extrude).width * body(extrude).depth * body(extrude).height)",
+          "text": {
+            "de": "Das ist die ganze Form, massiv. Nimm es zurück und klick genau auf den Strich.",
+            "en": "That is the whole shape, solid. Undo it and click right on the stroke."
+          }
+        },
+        {
+          "when": "step(extrude).distance < 11.9 and abs(step(extrude).distance - 10) > 0.1",
+          "text": {
+            "de": "Das ist zu flach für einen Teig. Tippe 15.",
+            "en": "That is too low for dough. Type 15."
+          }
+        },
+        {
+          "when": "step(extrude).distance > 25.1",
+          "text": {
+            "de": "So hoch wird die Form wackelig. 15 reicht.",
+            "en": "That tall, the cutter gets wobbly. 15 is enough."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ein Griff",
+        "en": "A handle"
+      },
+      "text": {
+        "de": "Zieh aus „Formen“ einen Quader in die Mitte. Mach ihn 3 hoch und so breit, dass er links und rechts über die Wand ragt.",
+        "en": "Drag a box from “Shapes” into the middle. Make it 3 tall and wide enough to reach over the wall on the left and right."
+      },
+      "highlight": [
+        "shape_box",
+        "group_shapes",
+        {
+          "step": "extrude",
+          "at": "middle"
+        }
+      ],
+      "condition": "step(box).height > 1.9 and step(box).height < 6.1 and body(box).left < body(extrude).left and body(box).right > body(extrude).right",
+      "reward": {
+        "de": "Der Griff hält die Form zusammen.",
+        "en": "The handle keeps the shape together."
+      },
+      "hint": {
+        "de": "Die Breite steht rechts. Liegt der Quader schief, verschieb ihn mit den Pfeilen.",
+        "en": "The width is on the right. Is the box off the middle? Move it with the arrows."
+      },
+      "wrongWay": [
+        {
+          "when": "step(box).height > 6.1",
+          "text": {
+            "de": "So hoch kommt der Griff dem Teig in die Quere. Mach den Quader 3 hoch.",
+            "en": "That tall, the handle gets in the way of the dough. Make the box 3 tall."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ein Stück",
+        "en": "One piece"
+      },
+      "text": {
+        "de": "Wähl beide Körper aus: einen anklicken, den anderen mit Umschalt. Klick dann auf „Vereinen“.",
+        "en": "Choose both bodies: click one, then the other with Shift. Then click “Merge”."
+      },
+      "highlight": [
+        "context_merge",
+        "combine_merge",
+        "group_combine"
+      ],
+      "condition": "step(combine).exists and step(combine).mode == 'merge' and not step(combine).broken and bodies.count == 1",
+      "reward": {
+        "de": "Wand und Griff sind jetzt ein Teil.",
+        "en": "Wall and handle are one part now."
+      },
+      "hint": {
+        "de": "„Vereinen“ findest du auch links unter „Kombinieren“.",
+        "en": "“Merge” is also on the left under “Combine”."
+      },
+      "wrongWay": [
+        {
+          "when": "step(combine).mode == 'subtract'",
+          "text": {
+            "de": "Der Griff wurde ausgeschnitten. Nimm es zurück und klick auf „Vereinen“.",
+            "en": "The handle was cut out. Undo it and click “Merge”."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Druckcheck",
+        "en": "Print check"
+      },
+      "text": {
+        "de": "Öffne links „Prüfen“ und dann „Druckcheck“. Das Programm sieht nach, ob sich alles drucken lässt.",
+        "en": "Open “Check” on the left, then “Print check”. The program looks whether everything can be printed."
+      },
+      "highlight": [
+        "printCheckLight",
+        "group_check"
+      ],
+      "condition": "card == 'printcheck' and (printcheck.light == 'green' or printcheck.light == 'yellow')",
+      "reward": {
+        "de": "Geprüft! Das kann in den Drucker.",
+        "en": "Checked! This can go to the printer."
+      },
+      "hint": {
+        "de": "Du findest den Druckcheck auch mit der Befehlssuche: tippe „Druckcheck“.",
+        "en": "The command search finds it, too: type “print check”."
+      },
+      "wrongWay": [
+        {
+          "when": "card == 'printcheck' and printcheck.light == 'red'",
+          "text": {
+            "de": "Hier stimmt noch etwas nicht. Klick auf eine Meldung, dann siehst du die Stelle.",
+            "en": "Something is not right yet. Click a message to see the place."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Für den Drucker speichern",
+        "en": "Save it for the printer"
+      },
+      "text": {
+        "de": "Klick oben rechts auf „Exportieren“ und dann auf „Im Slicer öffnen“ oder „Exportieren …“.",
+        "en": "Click “Export” at the top right, then “Open in slicer” or “Export…”."
+      },
+      "highlight": [
+        "exportStart",
+        "exportButton"
+      ],
+      "condition": "project.exported",
+      "hint": {
+        "de": "„3D-Druck“ und der Dateityp 3MF sind schon richtig eingestellt.",
+        "en": "“3D printing” and the file type 3MF are already right."
+      }
+    }
+  ]
+}

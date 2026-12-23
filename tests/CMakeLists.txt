@@ -92,6 +92,11 @@ add_test(NAME messages_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_messages.py"
           "${CMAKE_SOURCE_DIR}")
 
+# AP-5.1: every mission speaks both languages, its conditions can be read, what it points at exists.
+add_test(NAME missions_complete
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_missions.py"
+          "${CMAKE_SOURCE_DIR}")
+
 # Pflege P15: every kind of step has a sentence in the recipe.
 add_test(NAME recipe_sentences_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_sentences.py"
@@ -1058,6 +1063,14 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_generators PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # AP-5.1: every mission is played to its end, each with a wrong way; overview, guide off, first run.
+  add_test(NAME app_missions
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_missions.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}"
+            "${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
+            "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/missions" ${_fission_gui_runner})
+  set_tests_properties(app_missions PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 1500 RUN_SERIAL TRUE)
   # AP-3.8: the triangles of the export in the view, and the picture with a typed width.
   add_test(NAME app_export_view
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_export_view.py"
