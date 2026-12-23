@@ -97,6 +97,11 @@ add_test(NAME missions_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_missions.py"
           "${CMAKE_SOURCE_DIR}")
 
+# AP-5.9: every motif says who made it and under which license, and is made of plain areas.
+add_test(NAME motifs_complete
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_motifs.py"
+          "${CMAKE_SOURCE_DIR}")
+
 # Pflege P15: every kind of step has a sentence in the recipe.
 add_test(NAME recipe_sentences_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_sentences.py"
