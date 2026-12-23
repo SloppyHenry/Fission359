@@ -444,14 +444,6 @@
         <translation>Export…</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Choose the file type and how fine the surface should be.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Open in slicer</translation>
     </message>
@@ -1459,6 +1451,14 @@
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</translation>
     </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Choose what the file is for and how fine the surface should be.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1718,10 +1718,6 @@
         <translation>Picture</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Game engines and web or AR models come later.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Change colour at a height</translation>
     </message>
@@ -1852,6 +1848,26 @@
     <message>
         <source>Making the picture…</source>
         <translation>Making the picture…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Game engines</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web and AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>For web pages and for AR on Android phones.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>For AR on iPhone and iPad: open the file there to put the body in your room.</translation>
     </message>
 </context>
 <context>
@@ -5124,6 +5140,14 @@
     <message>
         <source>File added</source>
         <translation>File added</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB files (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ files (*.usdz)</translation>
     </message>
     <message>
         <source>Put on the nearest tip</source>

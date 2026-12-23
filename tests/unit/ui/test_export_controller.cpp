@@ -123,6 +123,51 @@ TEST_CASE("export writes the visible bodies and reports how many", "[export-ui]"
     CHECK(QFile::exists(file + QStringLiteral(".3mf"))); // the ending was added
 }
 
+TEST_CASE("export for games and AR takes the same bodies as STL, and stops when asked",
+          "[export-ui][scene]") {
+    application();
+    Session s;
+    REQUIRE(s.model.addShape(QStringLiteral("cylinder"), true) >= 0); // a hole
+    REQUIRE(s.model.addShape(QStringLiteral("sphere"), false) >= 0);
+    s.model.waitForCalculation();
+    QTemporaryDir folder;
+    const auto run = [&](const char* format, const char* name) {
+        s.code = QStringLiteral("none");
+        s.exporter.start(QLatin1String(format), QStringLiteral("normal"), {},
+                         QUrl::fromLocalFile(folder.filePath(QLatin1String(name))), {});
+        s.waitForAnswer();
+        CHECK(s.code == QString());
+        return s.bodies;
+    };
+    const int inStl = run("stl", "a.stl");
+    CHECK(inStl == 2);               // the box and the sphere
+    CHECK(run("glb", "a") == inStl); // the ending is added
+    CHECK(run("usdz", "a.usdz") == inStl);
+    QFile glb(folder.filePath(QStringLiteral("a.glb")));
+    REQUIRE(glb.open(QIODevice::ReadOnly));
+    CHECK(glb.readAll().startsWith("glTF"));
+    QFile usdz(folder.filePath(QStringLiteral("a.usdz")));
+    REQUIRE(usdz.open(QIODevice::ReadOnly));
+    CHECK(usdz.readAll().startsWith("PK"));
+
+    s.code = QStringLiteral("none");
+    REQUIRE(s.exporter.start(QStringLiteral("glb"), QStringLiteral("fine"), {},
+                             QUrl::fromLocalFile(folder.filePath(QStringLiteral("b.glb"))), {}));
+    s.exporter.cancel();
+    s.waitForAnswer();
+    CHECK(s.code == QStringLiteral("cancelled"));
+    CHECK_FALSE(QFile::exists(folder.filePath(QStringLiteral("b.glb"))));
+
+    s.exporter.estimate(QStringLiteral("glb"), QStringLiteral("normal"), 0.01, 5.0, {});
+    QElapsedTimer clock;
+    clock.start();
+    while (s.exporter.estimatedBytes() < 0.0 && clock.elapsed() < 20000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(s.exporter.estimatedBytes() > 1000.0);
+    CHECK_FALSE(s.exporter.estimateExact());
+}
+
 TEST_CASE("only the chosen bodies, and never holes or hidden bodies", "[export-ui]") {
     application();
     QTemporaryDir folder;

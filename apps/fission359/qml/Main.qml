@@ -2279,6 +2279,8 @@ Window {
             case "stl": return [qsTr("STL files (*.stl)")]
             case "obj": return [qsTr("OBJ files (*.obj)")]
             case "step": return [qsTr("STEP files (*.step *.stp)")]
+            case "glb": return [qsTr("GLB files (*.glb)")]
+            case "usdz": return [qsTr("USDZ files (*.usdz)")]
             case "svg": return [qsTr("SVG files (*.svg)")]
             case "dxf": return [qsTr("DXF files (*.dxf)")]
             case "png": return [qsTr("PNG pictures (*.png)")]
