@@ -15,14 +15,13 @@
 #include "fission/core/generator.h"
 #include "fission/geo/kernel.h"
 
+#include "../time_budget.h"
+
 namespace fission::tests {
 
 inline constexpr std::uint64_t kGeneratorSeed = 20261222;
-#if defined(__SANITIZE_ADDRESS__)
-inline constexpr int kGeneratorThrows = 10; // ten times slower, and here it is about the memory
-#else
-inline constexpr int kGeneratorThrows = 100;
-#endif
+// With the memory checker it is about the memory, not about every size.
+inline constexpr int kGeneratorThrows = fission::test::kMemoryChecked ? 10 : 100;
 
 /// The bodies one step of a generator makes, in their order, with the kernel that made them.
 struct Generated {
