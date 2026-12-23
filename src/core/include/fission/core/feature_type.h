@@ -18,6 +18,7 @@
 #include "fission/geo/field.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
+#include "fission/geo/pattern.h"
 #include "fission/geo/rotation.h"
 #include "fission/geo/sketch_solver.h"
 
@@ -400,6 +401,11 @@ public:
     /// point it is turned about (ADR-0010). The default fits a body that stands on the plane z,
     /// centred on (x, y), with a value `height`; a type with another shape says so.
     virtual geo::Point3d bodyCentre(const ResolvedParams& params) const;
+
+    /// What the step does to the body it takes in, if all it does is move and turn it (`place`).
+    virtual std::optional<geo::Transform3> movement(const ResolvedParams&) const {
+        return std::nullopt;
+    }
 
     /// The turn of the body: the values `rotX`, `rotY`, `rotZ` (degrees), none for a type that
     /// has no such values.

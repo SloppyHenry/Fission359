@@ -58,6 +58,8 @@
 #include "fission/ui/numbers.h"
 #include "fission/ui/theme_tokens.h"
 
+#include "shown_mesh.h"
+
 namespace fission::ui {
 
 namespace {
@@ -234,7 +236,7 @@ DocumentModel::DocumentModel(std::shared_ptr<const geo::GeometryKernel> kernel,
                              QObject* parent, std::shared_ptr<const geo::SketchSolver> sketchSolver,
                              std::shared_ptr<const geo::MeshKernel> meshKernel)
     : QObject(parent), m_kernel(std::move(kernel)), m_sketchSolver(std::move(sketchSolver)),
-      m_meshKernel(std::move(meshKernel)) {
+      m_meshKernel(std::move(meshKernel)), m_shownMeshes(std::make_unique<ShownMeshes>()) {
     features::registerBuiltinFeatures(m_registry);
     for (auto& type : extraTypes) {
         m_registry.add(std::move(type));
@@ -811,6 +813,7 @@ DocumentModel::DocumentSlot DocumentModel::emptySlot(double unitMillimetres) con
 
 DocumentModel::DocumentSlot DocumentModel::exchange(DocumentSlot incoming) {
     m_liveCutTimer.stop();
+    m_heldPlace.reset();
     DocumentSlot outgoing;
     outgoing.d = std::make_unique<DocumentSlot::Impl>();
     const std::uint64_t floor = m_history.document().revision() + 1;
@@ -1180,6 +1183,7 @@ void DocumentModel::rebuildScene() {
             }
         }
         const std::lock_guard lock(m_meshMutex);
+        m_shownMeshes->begin();
         for (const core::Body& body : m_history.document().bodies()) {
             const auto made = m_result->bodies.find(body.id);
             BodyPart part = partOf(m_history.document(), m_result.get(), body);
@@ -1238,8 +1242,14 @@ void DocumentModel::rebuildScene() {
             } else if (!m_activeSketch.empty()) {
                 drawn.color.setAlpha(kPaleAlpha); // pale while a sketch is drawn
             }
+            if (part.toolGhost) { // where its cut is now
+                if (const core::ShownPlace place = shownPlace(body.id); place.moved()) {
+                    m_shownMeshes->put(drawn, place.move);
+                }
+            }
             scene->bodies.push_back(std::move(drawn));
         }
+        m_shownMeshes->end();
         // What a step could not make: red and see-through next to the last good result.
         for (const core::FeatureState& state : m_result->features) {
             if (state.failedPreview == nullptr || state.status != core::FeatureStatus::error) {
@@ -1496,7 +1506,7 @@ void DocumentModel::rebuildLists() {
     }
     m_stepValues = buildStepValues();
     m_stepTexts = buildStepTexts();
-    m_stepHandles = buildStepHandles();
+    m_stepHandles = shownHandles(buildStepHandles());
     rebuildMeasures();
 
     emit recipeChanged();
@@ -2089,7 +2099,7 @@ void DocumentModel::selectStep(int index) {
     m_currentFeature = next >= 0 ? features[static_cast<std::size_t>(next)].id : core::FeatureId{};
     m_stepValues = buildStepValues();
     m_stepTexts = buildStepTexts();
-    m_stepHandles = buildStepHandles();
+    m_stepHandles = shownHandles(buildStepHandles());
     emit currentStepChanged();
     emit stepValuesChanged();
 }
@@ -3085,6 +3095,7 @@ bool DocumentModel::goToHistory(int position) {
 
 void DocumentModel::beginChange(const QString& field) {
     m_changeStartRevision = m_history.document().revision();
+    holdCurrentPlace();
     m_history.beginTransaction({"setValue", {{"field", field.toStdString()}}});
     m_dragging = true;
     m_changeStartMode.clear();
@@ -3106,15 +3117,17 @@ void DocumentModel::scheduleLiveCuts() {
 void DocumentModel::liveCuts() {
     // Inside the open step of the drag, so that all of it stays one step to undo; never alone.
     if (m_history.inTransaction() && hasCuttingParts() &&
-        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get())) {
+        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get(),
+                            {true, m_heldPlace})) {
         documentChanged();
     }
 }
 
 void DocumentModel::finishTransaction() {
     m_liveCutTimer.stop();
-    const bool cut =
-        core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache, m_meshKernel.get());
+    const bool cut = core::reconcileCuts(m_history, m_registry, *m_kernel, m_cutCache,
+                                         m_meshKernel.get(), {false, m_heldPlace});
+    m_heldPlace.reset();
     m_history.commitTransaction();
     m_dragging = m_dragging && m_history.inTransaction();
     if (cut) {
@@ -3211,6 +3224,7 @@ bool DocumentModel::reseatFresh() {
 void DocumentModel::cancelChange() {
     m_liveCutTimer.stop();
     m_history.cancelTransaction();
+    m_heldPlace.reset();
     m_dragging = false;
     documentChanged();
 }
@@ -3255,6 +3269,7 @@ bool DocumentModel::beginMove() {
             label.values["name"] = body->name;
         }
     }
+    holdCurrentPlace();
     m_history.beginTransaction(std::move(label));
     m_dragging = true;
     return true;
@@ -3436,6 +3451,7 @@ bool DocumentModel::beginTurn() {
         }
     }
     const core::FeatureId turned = feature.id;
+    holdCurrentPlace();
     m_history.beginTransaction(std::move(label));
     anchorPlace(turned);
     m_dragging = true;
@@ -3625,6 +3641,7 @@ bool DocumentModel::beginScale() {
             label.values["name"] = body->name;
         }
     }
+    holdCurrentPlace();
     m_history.beginTransaction(std::move(label));
     m_dragging = true;
     return true;
@@ -4094,9 +4111,7 @@ const core::Body* DocumentModel::findBody(const QString& bodyId) const {
 
 std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) const {
     const core::Body* body = findBody(bodyId);
-    const core::Feature* feature =
-        body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
-    return feature != nullptr ? boundsOfFeature(*feature) : std::nullopt;
+    return body != nullptr ? shownBounds(body->id) : std::nullopt;
 }
 
 bool DocumentModel::isFreeForm(const QString& bodyId) const {
@@ -4235,8 +4250,32 @@ bool DocumentModel::moveBodiesBy(
     };
     std::vector<Mover> movers;
     std::set<std::string> done;
-    for (const auto& [bodyId, delta] : moves) {
+    // Holes that are shown with a body that was laid down come after the bodies: what moves that
+    // body takes them along already.
+    auto ordered = moves;
+    std::stable_partition(ordered.begin(), ordered.end(), [this](const auto& move) {
+        const core::Body* body = findBody(move.first);
+        return body == nullptr || !shownPlace(body->id).moved();
+    });
+    for (auto& [bodyId, delta] : ordered) {
         const core::Body* body = findBody(bodyId);
+        if (const core::ShownPlace place =
+                body != nullptr ? shownPlace(body->id) : core::ShownPlace{};
+            place.moved()) {
+            for (const Mover& mover : movers) {
+                if (mover.id == place.steps.back()) {
+                    for (std::size_t axis = 0; axis < 3; ++axis) {
+                        delta[axis] -= mover.delta[axis];
+                    }
+                }
+            }
+            const geo::Point3d own =
+                geo::applyToDirection(core::inverseOf(place.move), {delta[0], delta[1], delta[2]});
+            delta = {own.x, own.y, own.z};
+            for (double& along : delta) {
+                along = std::abs(along) < 1e-9 ? 0.0 : along;
+            }
+        }
         const core::Feature* feature =
             body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
         // A step that makes several bodies would move them all: left alone.
@@ -4433,7 +4472,10 @@ bool DocumentModel::seatBodyOnFace(const QString& bodyId, const geo::Point3d& po
             *angle = found->second.value;
         }
     }
-    const geo::Seat seat = geo::seatOnFace(point, normal, centre, hint);
+    const geo::Transform3 back = core::inverseOf(shownPlace(body->id).move);
+    const geo::Seat seat =
+        geo::seatOnFace(geo::apply(back, point), geo::applyToDirection(back, normal), centre, hint);
+    holdPlace(body->id);
     core::CommandDescription label{"seatBody", {{"type", feature->type}}};
     if (!body->name.empty()) {
         label.values["name"] = body->name;
@@ -10546,13 +10588,16 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
     try {
         const geo::FaceAnchor spot =
             m_kernel->faceAnchor(made->second.solid, static_cast<std::uint32_t>(number));
+        const geo::Transform3 place = shownPlace(body->id).move;
+        const geo::Point3d point = geo::apply(place, spot.point);
+        const geo::Point3d way = geo::applyToDirection(place, spot.way);
         anchor[QStringLiteral("valid")] = true;
-        anchor[QStringLiteral("x")] = spot.point.x;
-        anchor[QStringLiteral("y")] = spot.point.y;
-        anchor[QStringLiteral("z")] = spot.point.z;
-        anchor[QStringLiteral("dx")] = spot.way.x;
-        anchor[QStringLiteral("dy")] = spot.way.y;
-        anchor[QStringLiteral("dz")] = spot.way.z;
+        anchor[QStringLiteral("x")] = point.x;
+        anchor[QStringLiteral("y")] = point.y;
+        anchor[QStringLiteral("z")] = point.z;
+        anchor[QStringLiteral("dx")] = way.x;
+        anchor[QStringLiteral("dy")] = way.y;
+        anchor[QStringLiteral("dz")] = way.z;
         // A basic shape keeps its measure dots; the arrow is for every other body.
         const core::Feature* maker = m_history.document().findFeature(body->createdBy);
         const std::string type = maker != nullptr ? maker->type : std::string();

@@ -98,3 +98,8 @@ Beim Bauen haben sich Einzelheiten ergeben, die vom ersten Text abweichen oder i
 6. **Verbraucht, abgeleitet:** ein Schritt, der nichts liefert (Fehler), verbraucht nichts: Die Körper bleiben in der Ansicht, der Schritt nennt
    das Problem. `keepTools = yes` lässt Ausschneider als Körper stehen.
 7. **Fuzzy:** nicht eingebaut. „Bündig machen“ als angebotene Lösung bleibt offen.
+
+## Ergänzung (2026-12-23, AP-3.6e)
+Wird ein Körper nach dem Schnitt mit einem `place`-Schritt bewegt oder gedreht, zeigt die Ansicht das Loch dort, wo sein Schnitt jetzt ist (Anzeige-Lage,
+nicht gespeichert). Ein so gezeigtes Loch schneidet nur den Körper, zu dem es gehört. Verlässt es ihn, bekommt sein Schritt im selben Undo-Schritt die
+gezeigte Lage.

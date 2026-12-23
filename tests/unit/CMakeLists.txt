@@ -180,6 +180,7 @@ set(_app_tests
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
+  ui/test_shown_holes.cpp
   ui/test_scale.cpp
   ui/test_free_bodies.cpp
   ui/test_distances.cpp

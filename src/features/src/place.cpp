@@ -53,31 +53,16 @@ public:
         const FeatureOutput& part = input.inputs.front();
         const geo::Point3d way{valueOf(input.params, "x"), valueOf(input.params, "y"),
                                valueOf(input.params, "z")};
-        const geo::Angles angles = turnOf(input.params);
         const geo::Point3d centre = bodyCentre(input.params);
         if (part.isFree()) {
             if (context.meshKernel == nullptr) {
                 throw geo::GeometryError(geo::GeometryErrorCode::kernelFailure,
                                          "place: there is no mesh kernel");
             }
-            geo::Transform3 move;
-            move.t = way;
-            if (!angles.isZero()) {
-                const geo::Matrix3 turn = geo::rotationOf(angles);
-                for (std::size_t row = 0; row < 3; ++row) {
-                    for (std::size_t column = 0; column < 3; ++column) {
-                        move.r[row][column] = turn.m[row][column];
-                    }
-                }
-                // First moved, then turned about `centre`.
-                const geo::Point3d moved =
-                    turn.apply({way.x - centre.x, way.y - centre.y, way.z - centre.z});
-                move.t = {centre.x + moved.x, centre.y + moved.y, centre.z + moved.z};
-            }
             FeatureResult result;
             FeatureOutput output;
             output.body = input.feature.outputs.at(0);
-            output.mesh = context.meshKernel->transformed(part.mesh, move);
+            output.mesh = context.meshKernel->transformed(part.mesh, *movement(input.params));
             result.outputs.push_back(std::move(output));
             return result;
         }
@@ -103,6 +88,27 @@ public:
         return {valueOf(params, "x") + valueOf(params, "anchorX"),
                 valueOf(params, "y") + valueOf(params, "anchorY"),
                 valueOf(params, "z") + valueOf(params, "anchorZ")};
+    }
+
+    // First moved, then turned about `bodyCentre`.
+    std::optional<geo::Transform3> movement(const ResolvedParams& params) const override {
+        const geo::Point3d way{valueOf(params, "x"), valueOf(params, "y"), valueOf(params, "z")};
+        const geo::Angles angles = turnOf(params);
+        geo::Transform3 move;
+        move.t = way;
+        if (!angles.isZero()) {
+            const geo::Matrix3 turn = geo::rotationOf(angles);
+            for (std::size_t row = 0; row < 3; ++row) {
+                for (std::size_t column = 0; column < 3; ++column) {
+                    move.r[row][column] = turn.m[row][column];
+                }
+            }
+            const geo::Point3d centre = bodyCentre(params);
+            const geo::Point3d moved =
+                turn.apply({way.x - centre.x, way.y - centre.y, way.z - centre.z});
+            move.t = {centre.x + moved.x, centre.y + moved.y, centre.z + moved.z};
+        }
+        return move;
     }
 
     bool passesOnNames() const override { return true; }

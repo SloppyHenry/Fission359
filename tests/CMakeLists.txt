@@ -353,7 +353,13 @@ if(_fission_run_window_tests)
             --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-combined.png" --language de --size 1280x800
             --theme light --camera=-35,25,330
             --simulate "recipestep:0;value:height,60;value:depth,10;put:cylinder;value:x,0;value:y,0;value:z,60;value:radius,4;value:height,15;selectall;menu:merge;recipe:box,cylinder,combine;menu:printorientation;wait:2500;clickitem:orientationApply0;wait:3000;expectundo:orientBody;recipe:box,cylinder,combine,place;expecttext:orientationFine,Er liegt schon gut")
-  set_tests_properties(app_orientation_drilled app_orientation_combined PROPERTIES
+  # AP-3.6e: the hole of the body that was laid down lies with it; its arrow moves it as seen.
+  add_test(NAME app_orientation_hole
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-hole.png" --language de --size 1280x800
+            --theme light --camera=-35,25,200
+            --simulate "recipestep:0;value:height,60;value:depth,10;puthole:cylinder;value:x,0;value:y,0;value:z,-5;value:radius,3;value:height,80;wait:500;menu:selectnone;menu:printorientation;wait:2500;clickitem:orientationApply0;wait:3000;clickitem:orientationClose;recipestep:1;expect:x,0;gizmo:x,40,0,10;wait:500;expectundo:moveBody;recipe:box,cylinder,combine,place")
+  set_tests_properties(app_orientation_hole app_orientation_drilled app_orientation_combined PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
@@ -922,12 +928,12 @@ if(_fission_run_window_tests)
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-split-angle.png" --language de --size 1280x800
             --theme dark --camera=35,30,330
-            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;menu:split;recipe:box,box,combine,split,place,place;recipestep:3;clickitem:connectorpegs;wait:1500;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen;value:pegDiameter,6;wait:1500")
+            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;selectall;menu:split;recipe:box,box,combine,split,place,place;recipestep:3;clickitem:connectorpegs;wait:1500;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen;value:pegDiameter,6;wait:1500")
   add_test(NAME app_split_angle_hint
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-split-angle-hint.png" --language de --size 1280x800
             --theme light --camera=35,30,330
-            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;menu:split;recipestep:3;clickitem:connectorpegs;wait:1000;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen")
+            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;selectall;menu:split;recipestep:3;clickitem:connectorpegs;wait:1000;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen")
   set_tests_properties(app_split_angle app_split_angle_hint PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-1.7e: one body is split through the menu Body: the cut, and one placing step per part.

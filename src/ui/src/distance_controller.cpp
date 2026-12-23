@@ -118,7 +118,7 @@ std::optional<interaction::Box3> DistanceController::moverBox() {
     if (!m_following) {
         const auto result = m_model->result();
         if (result != m_boundsResult || m_model->currentStep() != m_boundsStep) {
-            m_bounds = m_model->currentBodyBounds();
+            m_bounds = m_model->currentShownBounds();
             m_boundsResult = result;
             m_boundsStep = m_model->currentStep();
         }
@@ -269,17 +269,12 @@ bool DistanceController::setDistance(int index, double millimetres) {
     }
     const auto move =
         interaction::offsetForDistance(gaps[static_cast<std::size_t>(index)], millimetres);
-    const auto position = m_model->currentPosition();
-    if (!move || !position) {
+    if (!move || !m_model->currentPosition()) {
         return false;
     }
     // Only the value that changes is written (a formula in the other one stays).
-    std::array<std::optional<double>, 3> target;
-    for (std::size_t axis = 0; axis < 3; ++axis) {
-        if ((*move)[axis] != 0.0) {
-            target[axis] = (*position)[axis] + (*move)[axis];
-        }
-    }
+    const std::array<std::optional<double>, 3> target =
+        m_model->positionAfterShownMove({(*move)[0], (*move)[1], (*move)[2]});
     if (!target[0] && !target[1] && !target[2]) {
         return true; // it is where it was asked to be
     }

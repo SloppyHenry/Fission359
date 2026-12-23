@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 
+#include "fission/geo/pattern.h"
 #include "fission/interaction/drag.h"
 #include "fission/render/scene_renderer.h"
 #include "fission/ui/document_model.h"
@@ -182,7 +183,10 @@ private:
     Box m_box;
 
     // The move in progress.
-    std::array<double, 3> m_startPosition{}; ///< the position values when it began
+    std::array<double, 3> m_startPosition{}; ///< the position when it began, where it is shown
+    std::array<double, 3> m_startValues{};   ///< the position values of the step then
+    geo::Transform3 m_place;                 ///< from the values to where it is shown
+    std::array<bool, 3> m_written{};         ///< the values this move has changed
     QVector3D m_startAnchor;                 ///< where the gizmo sat when it began
     std::array<double, 3> m_offset{};        ///< how far it has moved (mm)
     double m_pixelsPerMillimetre = 1.0;
