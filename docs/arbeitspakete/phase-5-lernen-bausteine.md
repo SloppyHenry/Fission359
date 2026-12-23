@@ -42,7 +42,7 @@
 ---
 
 ### AP-5.3 Bausteine-Bibliothek
-**Status:** in Arbeit (Teile a und b gebaut, c und d offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
+**Status:** in Arbeit (Teile a, b und c gebaut, d offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
 **Bauanleitung:** [anleitungen/AP-5.3.md](anleitungen/AP-5.3.md)
 
 **Umfang:**
@@ -56,7 +56,9 @@
 
 > **Teile a und b (2026-12-23):** Gruppen im Rezept, Schritt `dock`, Dateiformat 12, `.fissionpart`; Aufhänger-Öse, Schraubenlöcher und
 > Füße in der Bibliothek, Ziehen mit Einrasten an Spitzen, Kanten und Flächen. Entscheidungen: [ADR-0017](../adr/0017-bausteine-im-rezept.md).
-> **Offen:** weitere Bausteine (c), eigene Bausteine (d); `dock` hat noch keine Griffe in der 3D-Ansicht, Versatz und Drehung werden getippt.
+> **Teil c (2026-12-23):** Scharnier (in einem Stück gedruckt, Spalt aus dem Druckerprofil), Magnettasche, Kabelclip, Wandhaken, Schraubdom
+> für Einschmelzgewinde; Pfeile und Ring zum Verschieben und Drehen eines angedockten Bausteins.
+> **Offen:** eigene Bausteine (d); Schnappverschluss, Griffmulde, Box-Ecken, Logo-Platte.
 
 ---
 
@@ -122,7 +124,7 @@
 Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](../07-baukaesten.md). Die folgenden APs setzen es um.
 
 ### AP-5.8 Baukasten-Engine
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
+**Status:** in Arbeit (Teile a und b mit „Namens- und Türschild“ 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
 **Bauanleitung:** [anleitungen/AP-5.8.md](anleitungen/AP-5.8.md)
 
 **Umfang:**
@@ -136,8 +138,8 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 - Druckerprofil-Bewusstsein: Optionen, die nicht aufs Bett oder zur Düse passen, sind erklärt statt versteckt
 
 **Akzeptanzkriterien:**
-- [ ] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
-- [ ] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
+- [x] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
+- [x] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
 - [ ] Vorschau-Kacheln blockieren nie die UI; die erste Kachel erscheint in < 1 s
 
 ---

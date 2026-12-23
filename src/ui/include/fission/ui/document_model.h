@@ -28,6 +28,7 @@
 #include "fission/core/feature_type.h"
 #include "fission/core/generator.h"
 #include "fission/core/history.h"
+#include "fission/core/kit.h"
 #include "fission/core/part.h"
 #include "fission/core/recompute.h"
 #include "fission/core/shown_place.h"
@@ -531,7 +532,8 @@ public:
 
     // --- parts of the library and groups of the recipe (AP-5.3) ---
     /// The groups in the order they were made: { id, name, part (key, "" for none), steps (their
-    /// places in the recipe), measures (the names of the measures its steps use) }.
+    /// places in the recipe), kit (key, "" for none), measures (the names of the measures its steps
+    /// use) }.
     QVariantList groups() const;
     Q_INVOKABLE bool renameGroup(const QString& id, const QString& name);
     /// Takes the group away; its steps stay.
@@ -566,6 +568,16 @@ public:
     bool shiftPart(const std::map<std::string, double>& values);
     /// The group of the part in hand.
     QString placingGroup() const;
+
+    // --- kits (AP-5.8, document_model_kits.cpp) ---
+    const core::FeatureRegistry& featureTypes() const { return m_registry; }
+    const core::StepGroup* stepGroup(const QString& id) const;
+    std::set<std::string> changedKitRoles(const QString& group) const;
+    core::Lettering letteringOf(const std::string& text, const std::string& font,
+                                const std::string& style) const;
+    /// `core::applyKit` with everything that hangs on a change; one step of the history.
+    core::KitOutcome applyKit(const core::Kit& kit, const core::KitTools& tools,
+                              const core::KitRequest& request, core::CommandDescription label);
 
     // --- putting shapes down (AP-1.5) ---
     /// Starts putting a shape of `type` ("sphere", "box" ...) down at (x, y) on the plane z, as
@@ -1262,6 +1274,9 @@ signals:
     void shapePlaced(int step, const QString& type);
     void workplaneChanged();
     void clipboardChanged();
+    /// A tool was not used on a hole because it would not cut any more: "holeGoesThrough" or
+    /// "holeCannotCut" (`holeNotice` in MessageCatalog.qml).
+    void bodyEditRefused(const QString& code);
     void historyChanged();
     void printerChanged();
     void printersChanged();
@@ -1332,6 +1347,14 @@ private:
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
     void finishTransaction();
+    // Steps that work on a body (document_model_edits.cpp, core/body_edit.h).
+    bool usedUp(const core::BodyId& body) const;
+    // Closes the transaction of a step on `edited`, with the cuts of holes. A hole that cuts and
+    // could not cut any more afterwards: everything is taken back, `bodyEditRefused` says why.
+    bool finishBodyEdit(const std::vector<core::BodyId>& edited);
+    QVariantList dockHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    bool carryOntoPlace(const core::BodyId& from, const std::optional<core::FeatureId>& place);
+    bool resultIsHole(const std::vector<core::BodyId>& bodies, const QString& mode) const;
     /// True when a body is marked as hole or a cut for a hole exists.
     bool hasCuttingParts() const;
     /// Runs one command and the cuts it needs as one step, described by `label`.

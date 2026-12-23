@@ -213,6 +213,10 @@ std::unique_ptr<Command> makeRemoveGroup(GroupId id);
 /// Description key `nameGroup`, values `name` and `value`.
 std::unique_ptr<Command> makeSetGroupName(GroupId id, std::string name);
 
+/// Puts `group` in the place of the one with its id, or adds it (a kit writes its state).
+/// Description key `setGroup`.
+std::unique_ptr<Command> makeSetGroup(StepGroup group);
+
 /// Embeds a file under a name that is still free (`Document::putAsset`); refused when it is taken
 /// by another one. Description key `addAsset`.
 std::unique_ptr<Command> makeAddAsset(std::string name, std::shared_ptr<const Bytes> content);

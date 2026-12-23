@@ -118,6 +118,7 @@ Rectangle {
     // The ones that are folded out: { id: true }.
     property var openGroups: ({})
     signal groupRenamed(string id, string text)
+    signal kitRequested(string group)
     signal groupDissolved(string id)
     signal groupDeleteRequested(string id)
 
@@ -659,6 +660,7 @@ Rectangle {
                                 state: root.groupState(group)
                                 onOpenRequested: open => root.openGroup(group.id, open)
                                 onRenamed: text => root.groupRenamed(group.id, text)
+                                onKitRequested: root.kitRequested(group.id)
                                 onMenuRequested: (x, y) => {
                                     groupMenu.group = group.id
                                     groupMenu.head = groupRow
@@ -860,13 +862,15 @@ Rectangle {
         property string group: ""
         property var head: null
 
-        entries: [
+        entries: (head !== null && head.ofKit ? [{ id: "groupKit", text: qsTr("Open the kit"), icon: "kit" }] : []).concat([
             { id: "groupRename", text: qsTr("Rename"), icon: "pencil" },
             { id: "groupDissolve", text: qsTr("Take group apart"), icon: "folder" },
             { id: "groupDelete", text: qsTr("Delete with its steps"), icon: "x", danger: true }
-        ]
+        ])
         onChosen: id => {
-            if (id === "groupRename") {
+            if (id === "groupKit") {
+                root.kitRequested(group)
+            } else if (id === "groupRename") {
                 head?.startRename()
             } else if (id === "groupDissolve") {
                 root.groupDissolved(group)

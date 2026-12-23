@@ -224,6 +224,23 @@ bool Document::setParameterNameAt(std::size_t index, std::string newName) {
     if (index >= parameters_.size()) {
         return false;
     }
+    // A kit finds its measures again under their new names.
+    const std::string before = foldMeasureName(parameters_[index].name);
+    const auto follow = [&](std::map<std::string, std::string>& measures) {
+        for (auto& [key, name] : measures) {
+            if (foldMeasureName(name) == before) {
+                name = newName;
+            }
+        }
+    };
+    for (StepGroup& group : groups_) {
+        if (group.kit) {
+            follow(group.kit->measures);
+            for (KitRole& role : group.kit->roles) {
+                follow(role.measures);
+            }
+        }
+    }
     parameters_[index].name = std::move(newName);
     touch();
     return true;

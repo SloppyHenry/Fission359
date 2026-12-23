@@ -444,14 +444,6 @@
         <translation>Exportieren …</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Schreibt die Körper als 3MF-, STL-, OBJ- oder STEP-Datei, oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Wähle den Dateityp und wie fein die Oberfläche sein soll.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Im Slicer öffnen</translation>
     </message>
@@ -1452,12 +1444,24 @@
         <translation>Logo prägen …</translation>
     </message>
     <message>
+        <source>Leads you step by step from one choice to the next.</source>
+        <translation>Führt dich Schritt für Schritt von einer Wahl zur nächsten.</translation>
+    </message>
+    <message>
         <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
         <translation>Hebt die gefüllten Formen einer SVG-Datei auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
     </message>
     <message>
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Klicke die Stelle auf einem Körper an, dann wähle eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
+    </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Schreibt die Körper zum Drucken (3MF, STL), für andere Programme (STEP, OBJ), für Spiele, Webseiten und AR (GLB, USDZ) oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Wähle, wofür die Datei ist und wie fein die Oberfläche werden soll.</translation>
     </message>
     <message>
         <source>Cookie cutter</source>
@@ -1521,6 +1525,10 @@
     <message>
         <source>Building block</source>
         <translation>Baustein</translation>
+    </message>
+    <message>
+        <source>Kit</source>
+        <translation>Baukasten</translation>
     </message>
 </context>
 <context>
@@ -1730,10 +1738,6 @@
         <translation>Bild</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Spiel-Engines und Web- oder AR-Modelle kommen später.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Farbe ab einer Höhe wechseln</translation>
     </message>
@@ -1864,6 +1868,26 @@
     <message>
         <source>Making the picture…</source>
         <translation>Das Bild wird gemacht…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Spiele-Programme</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web und AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>Eine GLB-Datei mit Form, Namen und Farben, in Metern. Blender, Godot und Unreal lesen sie; Unity braucht dafür den Zusatz glTFast.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>Für Webseiten und für AR auf Android-Handys.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>Für AR auf iPhone und iPad: Öffne die Datei dort, dann steht der Körper in deinem Zimmer.</translation>
     </message>
 </context>
 <context>
@@ -2568,6 +2592,10 @@
     <message>
         <source>Delete with its steps</source>
         <translation>Mit ihren Schritten löschen</translation>
+    </message>
+    <message>
+        <source>Open the kit</source>
+        <translation>Baukasten öffnen</translation>
     </message>
 </context>
 <context>
@@ -5146,6 +5174,34 @@
         <translation>Datei hinzugefügt</translation>
     </message>
     <message>
+        <source>Choose what you like. Everything stays changeable; undo takes one choice back.</source>
+        <translation>Wähle aus, was dir gefällt. Alles bleibt änderbar, Rückgängig nimmt eine Wahl zurück.</translation>
+    </message>
+    <message>
+        <source>This choice does not go with your changes. Nothing was changed.</source>
+        <translation>Diese Wahl passt nicht zu deinen Änderungen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Kit “%1” started</source>
+        <translation>Baukasten „%1“ angefangen</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB-Dateien (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ-Dateien (*.usdz)</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>An die nächste Spitze setzen</translation>
+    </message>
+    <message>
         <source>Slope of the sides</source>
         <translation>Neigung der Seiten</translation>
     </message>
@@ -6950,6 +7006,14 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>Die Datei im Projekt ist beschädigt. Wähle das Logo neu.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nichts geändert: Dieses Loch geht durch den ganzen Körper, seine Form ist aber kürzer. Mach das Loch lang genug oder schalte „Geht ganz durch“ aus und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nichts geändert: Mit diesem Werkzeug würde das Loch seinen Körper nicht mehr ausschneiden.</translation>
     </message>
     <message>
         <source>Put it at the nearest place</source>
@@ -9214,6 +9278,10 @@
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
+    <message>
+        <source>Kits</source>
+        <translation>Baukästen</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -10697,6 +10765,68 @@
     <message>
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Ziehe ihn auf einen Körper: Er rastet ein, wo er passt. Ein Klick setzt ihn auf die gewählte Fläche oder Kante oder auf einen freien Platz.</translation>
+    </message>
+</context>
+<context>
+    <name>KitPanel</name>
+    <message>
+        <source>Close the kit; everything stays as it is</source>
+        <translation>Baukasten schließen, alles bleibt, wie es ist</translation>
+    </message>
+    <message>
+        <source>Step %1: %2</source>
+        <translation>Schritt %1: %2</translation>
+    </message>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Von dir angepasst</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>Das hast du selbst angepasst.</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself. “%1” would replace your changes.</source>
+        <translation>Das hast du selbst angepasst. „%1“ würde deine Änderungen ersetzen.</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Meins behalten</translation>
+    </message>
+    <message>
+        <source>Take it over</source>
+        <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mehr</translation>
+    </message>
+    <message>
+        <source>Go on freely</source>
+        <translation>Frei weiter</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Weiter</translation>
+    </message>
+</context>
+<context>
+    <name>KitTile</name>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Von dir angepasst</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>Das hast du selbst angepasst.</translation>
     </message>
 </context>
 </TS>

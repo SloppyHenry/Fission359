@@ -10,6 +10,7 @@
 #include <set>
 #include <utility>
 
+#include "fission/core/body_edit.h"
 #include "fission/core/commands.h"
 #include "fission/core/expression.h"
 
@@ -91,18 +92,6 @@ std::string freeName(const Document& document, const std::set<std::string>& take
     return name;
 }
 
-std::string freeGroupName(const Document& document, const std::string& wanted) {
-    const auto used = [&](const std::string& name) {
-        return std::ranges::any_of(document.groups(),
-                                   [&](const StepGroup& group) { return group.name == name; });
-    };
-    std::string name = wanted;
-    for (int n = 2; used(name); ++n) {
-        name = wanted + " " + std::to_string(n);
-    }
-    return name;
-}
-
 std::string written(double value) {
     char buffer[32];
     std::snprintf(buffer, sizeof buffer, "%.10g", std::round(value * 1e4) / 1e4);
@@ -119,25 +108,30 @@ PartDock::On kindOf(const PersistentRef& ref) {
 }
 
 /// The first value of a measure where the part is put.
-std::string firstValue(const PartMeasure& measure, const std::string& own,
-                       const std::optional<PartTarget>& target) {
-    const double size = !target                   ? 0.0
-                        : measure.fit == "along"  ? target->frame.length
-                        : measure.fit == "across" ? target->frame.width
-                                                  : 0.0;
+std::string firstValue(const PartMeasure& measure, const std::string& own, const PartPlace& place) {
+    const std::optional<PartTarget>& target = place.target;
+    const double size = measure.fit == "clearance" ? place.clearance
+                        : !target                  ? 0.0
+                        : measure.fit == "along"   ? target->frame.length
+                        : measure.fit == "across"  ? target->frame.width
+                                                   : 0.0;
     if (!(size > 0.0)) {
         return own;
     }
     const SliderRange& range = measure.range;
-    const double steps = std::floor((size - measure.fitLess - range.min) / range.step + 1e-9);
+    const double exact = (size - measure.fitLess - range.min) / range.step;
+    // On a face it has to fit, so rather less; play is rather more than too little.
+    const double steps =
+        measure.fit == "clearance" ? std::ceil(exact - 1e-9) : std::floor(exact + 1e-9);
     return written(std::clamp(range.min + steps * range.step, range.min, range.max));
 }
 
 class Inserter {
 public:
     Inserter(History& history, const FeatureRegistry& registry, const Part& part,
-             const PartPlace& place, const std::string& language)
-        : history_(history), registry_(registry), part_(part), place_(place), language_(language) {}
+             const PartPlace& place, const std::string& language, const PartInKit* inKit = nullptr)
+        : history_(history), registry_(registry), part_(part), place_(place), language_(language),
+          inKit_(inKit) {}
 
     std::optional<InsertedPart> run() {
         const PartDock* dock = nullptr;
@@ -147,13 +141,16 @@ public:
                 return std::nullopt;
             }
             // A body another step has used up (a hole that cuts already) would be there twice.
-            if (document().consumerOf(place_.target->body)) {
+            if (inKit_ == nullptr && document().consumerOf(place_.target->body)) {
                 return std::nullopt;
             }
         }
         if (!partIsUsable(part_) || !addMeasures() || !addAssets() || !addSteps() ||
             !putInPlace(dock)) {
             return std::nullopt;
+        }
+        if (inKit_ != nullptr) {
+            return out_;
         }
         const std::string name = textIn(part_.info.name, language_);
         if (!history_.execute(makeAddGroup(freeGroupName(document(), name), out_.steps,
@@ -199,9 +196,15 @@ private:
             added.name = names_[i].second;
             added.expression = formula(added.expression);
             if (shown != part_.info.measures.end()) {
-                added.expression = firstValue(*shown, added.expression, place_.target);
+                added.expression = firstValue(*shown, added.expression, place_);
                 added.comment = textIn(shown->comment, language_);
                 added.slider = shown->range;
+                if (inKit_ != nullptr) {
+                    const auto given = inKit_->values.find(shown->name);
+                    if (given != inKit_->values.end()) {
+                        added.expression = given->second;
+                    }
+                }
             }
             if (!history_.execute(makeAddParameter(std::move(added)))) {
                 return false;
@@ -361,25 +364,16 @@ private:
         }
         out_.body = made->outputs.front();
         // The body goes on being the one it was: a hole stays a hole.
-        bool ok = history_.execute(makeSetBodyName(out_.body, before.name)) &&
-                  history_.execute(makeSetBodyColor(out_.body, before.color));
-        if (before.hole) {
-            ok = ok && history_.execute(makeSetBodyHole(out_.body, true));
-        }
-        if (!before.cutExceptions.empty()) {
-            ok = ok && history_.execute(makeSetBodyCutExceptions(out_.body, before.cutExceptions));
-        }
-        if (!before.visible) {
-            ok = ok && history_.execute(makeSetBodyVisible(out_.body, false));
-        }
-        for (const FaceColor& face : before.faceColors) {
-            ok = ok && history_.execute(makeSetFaceColor(out_.body, face.face, face.color));
-        }
-        return ok;
+        return carryBody(history_, before, out_.body);
     }
 
     const Feature* add(FeatureDraft draft) {
-        const auto id = history_.addFeature(std::move(draft));
+        std::optional<std::size_t> position;
+        if (inKit_ != nullptr &&
+            inKit_->position + out_.steps.size() < document().features().size()) {
+            position = inKit_->position + out_.steps.size();
+        }
+        const auto id = history_.addFeature(std::move(draft), position);
         if (!id) {
             return nullptr;
         }
@@ -392,6 +386,7 @@ private:
     const Part& part_;
     const PartPlace& place_;
     const std::string& language_;
+    const PartInKit* inKit_;
     std::vector<std::pair<std::string, std::string>> names_; ///< Of the measures: before, after.
     std::map<std::string, std::string> assets_;
     std::map<FeatureId, FeatureId> steps_;
@@ -401,6 +396,22 @@ private:
 };
 
 } // namespace
+
+std::string freeMeasureName(const Document& document, const std::string& wanted) {
+    return freeName(document, {}, wanted);
+}
+
+std::string freeGroupName(const Document& document, const std::string& wanted) {
+    const auto used = [&](const std::string& name) {
+        return std::ranges::any_of(document.groups(),
+                                   [&](const StepGroup& group) { return group.name == name; });
+    };
+    std::string name = wanted;
+    for (int n = 2; used(name); ++n) {
+        name = wanted + " " + std::to_string(n);
+    }
+    return name;
+}
 
 std::string textIn(const LocalText& text, const std::string& language) {
     for (const std::string& wanted : {language, std::string("en")}) {
@@ -462,6 +473,12 @@ std::optional<InsertedPart> insertPart(History& history, const FeatureRegistry& 
     std::optional<InsertedPart> made = Inserter(history, registry, part, place, language).run();
     history.commitTransaction();
     return made;
+}
+
+std::optional<InsertedPart> insertPartInKit(History& history, const FeatureRegistry& registry,
+                                            const Part& part, const PartPlace& place,
+                                            const PartInKit& inKit, const std::string& language) {
+    return Inserter(history, registry, part, place, language, &inKit).run();
 }
 
 } // namespace fission::core

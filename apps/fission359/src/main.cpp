@@ -70,6 +70,7 @@
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/handle_controller.h"
 #include "fission/ui/import_controller.h"
+#include "fission/ui/kit_controller.h"
 #include "fission/ui/language.h"
 #include "fission/ui/measure_controller.h"
 #include "fission/ui/mission_controller.h"
@@ -718,6 +719,11 @@ int main(int argc, char* argv[]) {
     QObject::connect(&language, &fission::ui::Language::codeChanged, &partLibrary,
                      [&] { partLibrary.setLanguage(language.code()); });
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Parts", &partLibrary);
+    fission::ui::KitController kits(&documentModel, &partLibrary);
+    kits.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &kits,
+                     [&] { kits.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Kits", &kits);
     fission::ui::HandleController handles(&documentModel);
     handles.setStyle(preferences.handleStyle());
     QObject::connect(&preferences, &fission::ui::Preferences::handleStyleChanged, &handles,

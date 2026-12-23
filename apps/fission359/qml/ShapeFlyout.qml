@@ -18,13 +18,14 @@ Float {
     readonly property alias catalog: shapeCatalog
     readonly property bool dragging: dragState.active
     signal closeRequested
+    signal kitRequested(string key)
 
     readonly property int gap: 6
     readonly property int columns: Math.max(1, Math.floor((width - 28 + gap) / (80 + gap)))
     readonly property real tileWidth: (width - 28 - (columns - 1) * gap) / columns
     readonly property int rows: Math.ceil(shapeCatalog.shapes.length / columns)
 
-    height: 14 + header.height + 12 + rows * 98 + (rows - 1) * gap + 14
+    height: 14 + header.height + 12 + rows * 98 + (rows - 1) * gap + (kits.visible ? kits.height + 12 : 0) + 14
     z: 5
 
     ShapeCatalog {
@@ -113,6 +114,44 @@ Float {
                 iconName: "x"
                 tip: qsTr("Close")
                 onClicked: root.closeRequested()
+            }
+        }
+
+        // Whole objects, chosen together step by step (AP-5.8).
+        Column {
+            id: kits
+
+            anchors.bottom: parent.bottom
+            width: parent.width
+            visible: Kits.all.length > 0
+            spacing: 8
+
+            Txt {
+                text: qsTr("Kits")
+                color: Theme.fg
+                font.weight: Font.DemiBold
+                elide: Text.ElideNone
+            }
+
+            Flow {
+                width: parent.width
+                spacing: root.gap
+
+                Repeater {
+                    model: Kits.all
+
+                    delegate: KitTile {
+                        required property var modelData
+
+                        objectName: "kit_" + modelData.key
+                        width: Math.min(kits.width, 2 * root.tileWidth + root.gap)
+                        text: modelData.name
+                        tip: modelData.description
+                        picture: modelData.picture
+                        Accessible.role: Accessible.Button
+                        onClicked: root.kitRequested(modelData.key)
+                    }
+                }
             }
         }
 

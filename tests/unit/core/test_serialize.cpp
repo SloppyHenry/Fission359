@@ -723,7 +723,7 @@ TEST_CASE("the face colour command colours, takes the colour off, and undoes",
 // --- filaments with a name and a material (format 11, AP-5.5) ---------------------------------
 
 TEST_CASE("filaments: name and material survive the file", "[serialize][filament]") {
-    CHECK(currentFormatVersion == 12);
+    CHECK(currentFormatVersion == 13);
     Document document(3);
     DocumentSettings settings;
     settings.palette = {

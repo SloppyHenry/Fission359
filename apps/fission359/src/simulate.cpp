@@ -1412,19 +1412,26 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             checkAfter(delay, viewport, model, [window, name] { expectTooltipCard(window, name); });
             continue;
         }
-        if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem")) {
+        if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem") ||
+            kind == QLatin1String("doubleclickitem")) {
             // clickitem:menu_rename - a click on the item of the interface with that object name
-            // (rightclickitem: the right button): real mouse events through the window.
+            // (rightclickitem: the right button; doubleclickitem: twice): real mouse events through
+            // the window.
             const QString name = action.mid(colon + 1).trimmed();
             const Qt::MouseButton button =
-                kind == QLatin1String("clickitem") ? Qt::LeftButton : Qt::RightButton;
+                kind == QLatin1String("rightclickitem") ? Qt::RightButton : Qt::LeftButton;
             // A step changed just before may still be calculated: what the click is aimed at (a
             // problem badge, its way out) only exists after that.
             delay += 350;
             scheduleAction(delay, viewport,
                            [viewport, model] { whenCalculatedInOrder(viewport, model, [] {}); });
-            for (const QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
-                delay += type == QEvent::MouseButtonPress ? 350 : 60;
+            std::vector<QEvent::Type> events{QEvent::MouseButtonPress, QEvent::MouseButtonRelease};
+            if (kind == QLatin1String("doubleclickitem")) {
+                events.insert(events.end(), {QEvent::MouseButtonPress, QEvent::MouseButtonRelease});
+            }
+            delay += 290;
+            for (const QEvent::Type type : events) {
+                delay += 60;
                 scheduleAction(delay, viewport, [window, name, type, button] {
                     std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
                         if (item->objectName() == name && item->isVisible() && item->isEnabled()) {

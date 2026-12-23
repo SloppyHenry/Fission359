@@ -34,6 +34,8 @@ struct CutMoment {
 ///  - a hole that left a body it cut is taken out of that cut (a cut without holes goes away,
 ///    and what used it as input uses the body it cut again);
 ///  - a hole that does not cut any more because it is no longer marked as hole leaves its cuts;
+///  - a hole that another step works on is replaced in its cuts by what that step makes of it
+///    (body_edit.h);
 ///  - a hole that touches a body it does not cut yet gets a new cut step after the hole's own.
 ///
 /// A hole shown elsewhere than its step puts it (the body it cuts was laid down after the cut,
@@ -56,6 +58,9 @@ struct CutTarget {
     BodyId root; ///< The body it started as: what `Body::cutExceptions` names.
     bool cutNow = false;
 };
+
+/// The body it started as (`CutTarget::root`): cuts, merges and turns are looked through.
+BodyId cutRootOf(const Document& document, const BodyId& body);
 
 /// The bodies `hole` touches (and cuts, or would cut if it were not taken off the list), in the
 /// order of the document. Empty for a body that is no hole.

@@ -140,11 +140,11 @@ QtObject {
                       en: ["against the light", "backlight", "light through", "lithophane preview", "lamp on", "glow"] },
           run: { kind: "menu", id: "againstlight" } },
         { id: "menu.export", group: "file", name: qsTr("Export…"),
-          tip: qsTr("Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF."),
-          hint: qsTr("Choose the file type and how fine the surface should be."),
+          tip: qsTr("Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF."),
+          hint: qsTr("Choose what the file is for and how fine the surface should be."),
           shortcut: primaryKey + "E",
-          synonyms: { de: ["exportieren", "stl", "3mf", "drucken", "slicer", "ausgeben", "step", "obj", "svg", "dxf", "laser", "qualität", "dreiecke", "dateigröße", "genauigkeit", "png", "bild", "screenshot", "netz", "vorschau", "dreiecke zeigen", "durchsichtig"],
-                      en: ["export", "print", "stl", "3mf", "slicer", "output", "step", "obj", "svg", "dxf", "laser", "quality", "triangles", "file size", "resolution", "png", "picture", "screenshot", "mesh", "preview", "show triangles", "transparent"] },
+          synonyms: { de: ["exportieren", "stl", "3mf", "drucken", "slicer", "ausgeben", "step", "obj", "svg", "dxf", "laser", "qualität", "dreiecke", "dateigröße", "genauigkeit", "png", "bild", "screenshot", "netz", "vorschau", "dreiecke zeigen", "durchsichtig", "glb", "gltf", "usdz", "usd", "blender", "unity", "unreal", "godot", "spiel", "spiele", "webseite", "ar", "augmented reality", "iphone", "ipad", "android"],
+                      en: ["export", "print", "stl", "3mf", "slicer", "output", "step", "obj", "svg", "dxf", "laser", "quality", "triangles", "file size", "resolution", "png", "picture", "screenshot", "mesh", "preview", "show triangles", "transparent", "glb", "gltf", "usdz", "usd", "blender", "unity", "unreal", "godot", "game", "game engine", "website", "ar", "augmented reality", "iphone", "ipad", "android"] },
           run: { kind: "menu", id: "export" } },
         { id: "menu.shareimage", group: "file", name: qsTr("Share a picture…"),
           tip: qsTr("Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles."),
@@ -685,6 +685,12 @@ QtObject {
         hint: qsTr("Choose a face or an edge first to put it there, or drag it from the library."),
         shortcut: "", synonyms: part.synonyms, run: { kind: "part", id: part.key } }))
 
+    // The kits (AP-5.8); their words come from the files.
+    readonly property var kitCommands: Kits.all.map(kit => ({
+        id: "kit." + kit.key, group: "kit", name: kit.name, icon: "kit",
+        tip: kit.description, hint: qsTr("Leads you step by step from one choice to the next."),
+        shortcut: "", synonyms: kit.synonyms, run: { kind: "kit", id: kit.key } }))
+
     // The drawing tools of the sketch mode; they run only while a sketch is open (needs "sketch").
     readonly property var sketchCommands: sketchTools === null ? [] : sketchTools.tools.map(tool => ({
         id: "sketch." + tool.id, group: "tool", name: tool.name, tip: tool.tip, hint: tool.hint,
@@ -738,7 +744,7 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, [cutterCommand], partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, [cutterCommand], partCommands, kitCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

@@ -7,6 +7,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <map>
@@ -136,7 +137,7 @@ TEST_CASE("the parts of the library are complete", "[parts]") {
         }
         ++count;
     }
-    CHECK(count == 3);
+    CHECK(count == 8);
 }
 
 TEST_CASE("the hanging loop is valid over its whole range", "[parts][golden]") {
@@ -213,4 +214,170 @@ TEST_CASE("the feet are valid over their whole range", "[parts][golden]") {
                                                           {"Rows", 2}});
     CHECK(touching.valid);
     CHECK(touching.volume == Approx(4 * foot(20, 5)).epsilon(1e-6));
+}
+
+namespace {
+
+// How far apart the leaves of the hinge are, with the movable one turned by `degrees`.
+double hingeGap(World& world, const Part& part, double leaf, double thickness, double degrees) {
+    const auto result = recompute(part.document, world.registry, *world.kernel, world.cache);
+    REQUIRE(result);
+    const auto& leaves = part.document.features().back().inputs;
+    REQUIRE(leaves.size() == 2);
+    const geo::Solid& fixed = result->bodies.at(leaves[0]).solid;
+    geo::NamedSolid moving{result->bodies.at(leaves[1]).solid, {}};
+    for (const BodyFace& face : result->bodies.at(leaves[1]).faces) {
+        moving.faces.push_back({face.faceId, face.name});
+    }
+    if (degrees != 0.0) {
+        moving = world.kernel->rotate(moving, {0, thickness, leaf}, {degrees, 0, 0});
+    }
+    double least = 1e9;
+    const auto count = [&](const geo::Solid& solid) {
+        return static_cast<std::uint32_t>(world.kernel->measure(solid).faces);
+    };
+    for (std::uint32_t a = 1; a <= count(fixed); ++a) {
+        for (std::uint32_t b = 1; b <= count(moving.solid); ++b) {
+            const auto apart = world.kernel->measureElements(
+                {{fixed, geo::ElementKind::face, a}, {moving.solid, geo::ElementKind::face, b}});
+            least = std::min(least, apart.distance.value_or(1e9));
+        }
+    }
+    return least;
+}
+
+} // namespace
+
+TEST_CASE("the hinge moves and is valid over its whole range", "[parts][golden]") {
+    World world;
+    Part part = partOf("hinge");
+    const geo::SolidReport plain = world.report(part, {});
+    CHECK(plain.solids == 2);
+    CHECK(plain.boxMin.z == Approx(0).margin(1e-6));
+    CHECK(plain.boxMax.z == Approx(36));
+    CHECK(plain.boxMin.y == Approx(0).margin(1e-6));
+    CHECK(plain.boxMax.y == Approx(6));
+    CHECK(plain.boxMax.x == Approx(20));
+    CHECK(hingeGap(world, part, 18, 3, 0) == Approx(0.3).epsilon(1e-3));
+    // Open to one side, up to right angles and beyond: nothing gets in the way.
+    for (const double degrees : {-45.0, -90.0, -135.0}) {
+        INFO(degrees);
+        CHECK(hingeGap(world, part, 18, 3, degrees) == Approx(0.3).epsilon(1e-3));
+    }
+    world.corners(part, {"Width", "Leaf", "Thickness", "Gap"},
+                  [&](const Sizes& s, const geo::SolidReport& report) {
+                      CHECK(report.solids == 2);
+                      CHECK(hingeGap(world, part, s.at("Leaf"), s.at("Thickness"), 0) >=
+                            s.at("Gap") - 1e-6);
+                  });
+    // The gap comes from the printer: its play and a little more, never less.
+    const auto shown = std::find_if(part.info.measures.begin(), part.info.measures.end(),
+                                    [](const PartMeasure& m) { return m.name == "Gap"; });
+    REQUIRE(shown != part.info.measures.end());
+    CHECK(shown->fit == "clearance");
+    for (const double play : {0.1, 0.2, 0.35, 0.5}) {
+        History history;
+        PartPlace place;
+        place.clearance = play;
+        const auto made = insertPart(history, world.registry, part, place, "en");
+        REQUIRE(made);
+        const auto index = history.document().indexOfParameter("Hinge_gap");
+        REQUIRE(index);
+        const double gap = std::stod(history.document().parameters()[*index].expression);
+        CHECK(gap >= play);
+        CHECK(gap <= play + 0.1 + 1e-9);
+    }
+}
+
+TEST_CASE("the magnet pocket is valid over its whole range", "[parts][golden]") {
+    World world;
+    Part part = partOf("magnetPocket");
+    const auto volume = [](double diameter, double height, double play) {
+        const double r = diameter / 2 + play;
+        return kPi * r * r * (height + play);
+    };
+    const geo::SolidReport plain = world.report(part, {});
+    CHECK(plain.volume == Approx(volume(8, 3, 0.2)).epsilon(1e-6));
+    CHECK(plain.boxMax.z == Approx(0).margin(1e-6));
+    CHECK(plain.boxMin.z == Approx(-3.2));
+    world.corners(
+        part, {"Diameter", "Height", "Play"}, [&](const Sizes& s, const geo::SolidReport& report) {
+            CHECK(report.volume ==
+                  Approx(volume(s.at("Diameter"), s.at("Height"), s.at("Play"))).epsilon(1e-6));
+        });
+}
+
+TEST_CASE("the cable clip is valid over its whole range", "[parts][golden]") {
+    World world;
+    Part part = partOf("cableClip");
+    const auto volume = [](double cable, double wall, double length) {
+        const double inner = cable / 2;
+        const double outer = inner + wall;
+        const double middle = inner + 1.5 * wall;
+        constexpr int kStrips = 200000;
+        double area = kPi * (outer * outer - inner * inner);
+        for (int i = 0; i < kStrips; ++i) {
+            const double foot = outer / 2 * (i + 0.5) / kStrips;
+            area += outer / kStrips * (middle - std::sqrt(outer * outer - foot * foot));
+            const double gap = 0.35 * cable * (i + 0.5) / kStrips;
+            area -= 0.7 * cable / kStrips *
+                    (std::sqrt(outer * outer - gap * gap) - std::sqrt(inner * inner - gap * gap));
+        }
+        return area * length;
+    };
+    const geo::SolidReport plain = world.report(part, {});
+    CHECK(plain.volume == Approx(volume(6, 2, 8)).epsilon(1e-5));
+    CHECK(plain.boxMin.z == Approx(0).margin(1e-6));
+    CHECK(plain.boxMax.x == Approx(4));
+    CHECK(plain.boxMax.y == Approx(5));
+    world.corners(
+        part, {"Cable", "Wall", "Length"}, [&](const Sizes& s, const geo::SolidReport& report) {
+            CHECK(report.solids == 1);
+            CHECK(report.volume ==
+                  Approx(volume(s.at("Cable"), s.at("Wall"), s.at("Length"))).epsilon(1e-5));
+        });
+}
+
+TEST_CASE("the wall hook is valid over its whole range", "[parts][golden]") {
+    World world;
+    Part part = partOf("wallHook");
+    const auto volume = [](double width, double depth, double thickness, double lip) {
+        // The arm, the lip above it and what the support shows below it.
+        return width * ((depth + thickness) * thickness + thickness * lip + depth * thickness / 3);
+    };
+    const geo::SolidReport plain = world.report(part, {});
+    CHECK(plain.volume == Approx(volume(12, 20, 5, 8)).epsilon(1e-6));
+    CHECK(plain.boxMin.z == Approx(0).margin(1e-6));
+    CHECK(plain.boxMax.z == Approx(25));
+    CHECK(plain.boxMin.y == Approx(-5));
+    CHECK(plain.boxMax.y == Approx(13));
+    world.corners(part, {"Width", "Depth", "Thickness", "Lip"},
+                  [&](const Sizes& s, const geo::SolidReport& report) {
+                      CHECK(report.solids == 1);
+                      CHECK(report.volume == Approx(volume(s.at("Width"), s.at("Depth"),
+                                                           s.at("Thickness"), s.at("Lip")))
+                                                 .epsilon(1e-6));
+                  });
+}
+
+TEST_CASE("the screw boss is valid over its whole range", "[parts][golden]") {
+    World world;
+    Part part = partOf("screwBoss");
+    const auto volume = [](double hole, double wall, double height) {
+        const double r = hole / 2;
+        const double top = r + 0.5;
+        return kPi * ((r + wall) * (r + wall) * height - r * r * (height - 1.5) -
+                      0.5 / 3 * (r * r + r * top + top * top));
+    };
+    const geo::SolidReport plain = world.report(part, {});
+    CHECK(plain.volume == Approx(volume(4, 2, 8)).epsilon(1e-6));
+    CHECK(plain.boxMin.z == Approx(0).margin(1e-6));
+    CHECK(plain.boxMax.z == Approx(8));
+    CHECK(plain.boxMax.x == Approx(4));
+    world.corners(
+        part, {"Hole", "Wall", "Height"}, [&](const Sizes& s, const geo::SolidReport& report) {
+            CHECK(report.solids == 1);
+            CHECK(report.volume ==
+                  Approx(volume(s.at("Hole"), s.at("Wall"), s.at("Height"))).epsilon(1e-6));
+        });
 }

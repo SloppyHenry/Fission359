@@ -685,6 +685,13 @@ QtObject {
         }
     }
 
+    /// Why a tool left a hole as it was (`DocumentModel.bodyEditRefused`): shown as a hint line.
+    function holeNotice(code) {
+        return code === "holeGoesThrough"
+                ? qsTr("Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.")
+                : qsTr("Nothing was changed: with this tool the hole would not cut its body any more.")
+    }
+
     /// What the badge "free-form" means (AP-4.1, UX §6).
     readonly property string freeFormTip: qsTr("This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.")
 
