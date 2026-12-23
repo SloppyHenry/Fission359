@@ -41,6 +41,10 @@ QColor colorOf(const QString& type) {
         {QStringLiteral("text"), {214, 66, 56}},
         {QStringLiteral("starGenerator"), {242, 183, 56}},
         {QStringLiteral("gear"), {150, 156, 166}},
+        {QStringLiteral("boxWithLid"), {70, 136, 206}},
+        {QStringLiteral("vase"), {52, 166, 160}},
+        {QStringLiteral("bauble"), {214, 66, 56}},
+        {QStringLiteral("snowflake"), {116, 176, 222}},
     };
     const auto found = colors.find(type.left(type.indexOf(QLatin1Char('@'))));
     return found != colors.end() ? found->second : QColor(150, 156, 166);
@@ -53,6 +57,27 @@ struct Vec {
 Vec cross(const Vec& a, const Vec& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
+// `more` beside what `mesh` has already; its points and faces get numbers of their own.
+void appendMesh(geo::TriangleMesh& mesh, const geo::TriangleMesh& more) {
+    const auto points = static_cast<std::uint32_t>(mesh.positions.size());
+    const std::uint32_t faces =
+        mesh.faceIds.empty() ? 0 : *std::max_element(mesh.faceIds.begin(), mesh.faceIds.end());
+    mesh.positions.insert(mesh.positions.end(), more.positions.begin(), more.positions.end());
+    mesh.normals.insert(mesh.normals.end(), more.normals.begin(), more.normals.end());
+    for (const std::uint32_t index : more.indices) {
+        mesh.indices.push_back(index + points);
+    }
+    for (const std::uint32_t face : more.faceIds) {
+        mesh.faceIds.push_back(face + faces);
+    }
+    for (geo::EdgePolyline edge : more.edges) {
+        for (std::uint32_t& face : edge.faces) {
+            face += face > 0 ? faces : 0;
+        }
+        mesh.edges.push_back(std::move(edge));
+    }
+}
+
 double dot(const Vec& a, const Vec& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
@@ -302,9 +327,10 @@ geo::TriangleMesh ShapePreviews::meshOf(const QString& type) {
             document.addFeature(std::move(draft));
             core::RecomputeCache cache;
             const auto result = core::recompute(document, registry, *m_kernel, cache);
-            if (result && !result->bodies.empty()) {
-                mesh = m_kernel->tessellate(result->bodies.begin()->second.solid,
-                                            {0.05, 0.2617993877991494});
+            if (result) {
+                for (const auto& [id, body] : result->bodies) { // a box and its lid
+                    appendMesh(mesh, m_kernel->tessellate(body.solid, {0.05, 0.2617993877991494}));
+                }
             }
         }
     } catch (const geo::GeometryError&) {

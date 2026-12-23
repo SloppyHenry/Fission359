@@ -3285,6 +3285,8 @@ Window {
             generator: root.generatorInfo
             onVariantChosen: index => DocumentModel.applyGeneratorVariant(DocumentModel.currentStep, index)
             onSurpriseRequested: root.run("surprise")
+            generatorBehind: { DocumentModel.recipe; return DocumentModel.generatorBehind(DocumentModel.currentStep) }
+            onGeneratorStepRequested: step => DocumentModel.selectStep(step)
             onSeedRolled: DocumentModel.rollSeed(DocumentModel.currentStep)
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
             deformAxes: { DocumentModel.stepTexts; return DocumentModel.deformAxes(DocumentModel.currentStep) }
@@ -3450,6 +3452,17 @@ Window {
         case "module": return qsTr("Module")
         case "teeth": return qsTr("Teeth")
         case "bore": return qsTr("Bore diameter")
+        case "sliding": return qsTr("Sliding lid")
+        case "footDiameter": return qsTr("Foot diameter")
+        case "bellyDiameter": return qsTr("Belly diameter")
+        case "neckDiameter": return qsTr("Neck diameter")
+        case "rimDiameter": return qsTr("Rim diameter")
+        case "corners": return qsTr("Corners (0 = round)")
+        case "fluting": return qsTr("Fluting (%)")
+        case "hollow": return qsTr("Hollow")
+        case "rings": return qsTr("Rings")
+        case "holeDiameter": return qsTr("Hole for the thread")
+        case "branches": return qsTr("Branches")
         case "hubHeight": return qsTr("Height of the hub")
         case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
@@ -3666,6 +3679,10 @@ Window {
         case "text": return "text"
         case "starGenerator": return "star"
         case "gear": return "gear"
+        case "boxWithLid": return "boxlid"
+        case "vase": return "vase"
+        case "bauble": return "bauble"
+        case "snowflake": return "snowflake"
         case "perforate":
         case "knurl":
         case "texture":

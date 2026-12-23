@@ -446,7 +446,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_kaleidoscope
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-kaleidoscope.png" --language en --size 1280x800
-            --camera=35,35,300 --simulate "search:mandala,menu.kaleidoscope;search:schneeflocke,menu.kaleidoscope;selectall;menu:kaleidoscope;recipe:box,kaleidoscope;expectundo:kaleidoscope;grab:count,0,-40,6;least:count,7;clickitem:kaleidoscopeMirrored;recipe:box,kaleidoscope")
+            --camera=35,35,300 --simulate "search:mandala,menu.kaleidoscope;search:rosette,menu.kaleidoscope;selectall;menu:kaleidoscope;recipe:box,kaleidoscope;expectundo:kaleidoscope;grab:count,0,-40,6;least:count,7;clickitem:kaleidoscopeMirrored;recipe:box,kaleidoscope")
   set_tests_properties(app_kaleidoscope PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.9: the menu of the kaleidoscope fits into a small window, down to the last number field.

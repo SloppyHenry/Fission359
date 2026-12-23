@@ -926,6 +926,9 @@ public:
     /// The step `index` as a generator (AP-4.8): { valid, type, variants (how many tiles),
     /// limits: [{ name, min, max, step, whole, toggle, choices, active }] }.
     Q_INVOKABLE QVariantMap generatorInfo(int index) const;
+    /// The generator that made the part the step `index` puts in its place (a box and its lid are
+    /// moved by steps of their own), or -1.
+    Q_INVOKABLE int generatorBehind(int index) const;
     /// Throws the dice for the values of a generator, inside its limits: one step in the history.
     /// `seed` < 0: a new one every time.
     Q_INVOKABLE bool surpriseStep(int index, qint64 seed = -1);

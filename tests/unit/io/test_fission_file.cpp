@@ -417,8 +417,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
-    // starGenerator, gear (AP-4.8)
-    const std::size_t newer = 20;
+    // starGenerator, gear, boxWithLid, vase, bauble, snowflake (AP-4.8)
+    const std::size_t newer = 24;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -666,8 +666,12 @@ TEST_CASE("the version 11 fixture file with a surface structure still opens and 
 TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixtures]") {
     World world;
     fs::create_directories(fixtureFolder("v11"));
-    for (const auto& [type, name, value] :
-         {std::tuple{"starGenerator", "points", "6"}, {"gear", "teeth", "24"}}) {
+    for (const auto& [type, name, value] : {std::tuple{"starGenerator", "points", "6"},
+                                            {"gear", "teeth", "24"},
+                                            {"boxWithLid", "sliding", "1"},
+                                            {"vase", "corners", "6"},
+                                            {"bauble", "rings", "2"},
+                                            {"snowflake", "seed", "12"}}) {
         const fs::path target = fixtureFolder("v11") / (std::string(type) + ".fission");
         if (fs::exists(target)) {
             continue;
@@ -685,8 +689,12 @@ TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixt
 TEST_CASE("the version 11 fixture files with generators still open", "[fission-file][generator]") {
     World world;
     // With the sizes they had when they were written.
-    for (const auto& [type, across, height] :
-         {std::tuple{"starGenerator", 70.0, 6.0}, {"gear", 26.0, 6.0}}) {
+    for (const auto& [type, across, height] : {std::tuple{"starGenerator", 70.0, 6.0},
+                                               {"gear", 26.0, 6.0},
+                                               {"boxWithLid", 50.0, 35.0},
+                                               {"vase", 80.0 * std::sqrt(0.75), 120.0},
+                                               {"bauble", 60.0, 30.0 + 1.0 + 3.0 + 1.8},
+                                               {"snowflake", 80.0, 3.0}}) {
         CAPTURE(type);
         OpenResult opened = open(fixtureFolder("v11") / (std::string(type) + ".fission"));
         REQUIRE(opened.document);
@@ -696,10 +704,16 @@ TEST_CASE("the version 11 fixture files with generators still open", "[fission-f
         RecomputeCache cache;
         const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
         REQUIRE(result.has_value());
-        REQUIRE(result->bodies.size() == 1);
-        const auto report = world.kernel->measure(result->bodies.begin()->second.solid);
+        const auto& outputs = opened.document->features().front().outputs;
+        REQUIRE(result->bodies.size() == outputs.size());
+        CHECK(outputs.size() ==
+              (std::string(type) == "boxWithLid" || std::string(type) == "bauble" ? 2U : 1U));
+        const auto report = world.kernel->measure(result->bodies.at(outputs.front()).solid);
         CHECK(report.valid);
-        CHECK(report.boxMax.y - report.boxMin.y == Approx(across).margin(1e-5));
+        // A twisted or ringed one may stand out a little.
+        const double slack =
+            std::string(type) == "vase" || std::string(type) == "bauble" ? 2.0 : 1e-5;
+        CHECK(report.boxMax.y - report.boxMin.y == Approx(across).margin(slack));
         CHECK(report.boxMax.z - report.boxMin.z == Approx(height).margin(1e-6));
     }
 }

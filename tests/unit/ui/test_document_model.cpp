@@ -1431,3 +1431,30 @@ TEST_CASE("a value out of the limits of a generator goes back to the largest wit
     CHECK(f.step(1)["state"].toString() == "ok");
     CHECK(valuesOf(*f.model).at("bore") == Approx(15.5)); // the foot of the teeth less 1 mm
 }
+
+TEST_CASE("a box and its lid come as one step and are moved one by one",
+          "[ui][document-model][generator]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("boxWithLid", false) == 1);
+    f.model->waitForCalculation();
+    REQUIRE(f.model->recipe().size() == 4); // and a step for each part that puts it in its place
+    for (const int step : {1, 2, 3}) {
+        CHECK(f.step(step)["state"].toString() == "ok");
+    }
+    CHECK(f.model->generatorBehind(1) == -1);
+    CHECK(f.model->generatorBehind(2) == 1);
+    CHECK(f.model->generatorBehind(3) == 1);
+    // One number, two parts.
+    QVariantList parts;
+    for (const QVariant& body : f.model->bodies()) {
+        const QVariantMap entry = body.toMap();
+        if (entry["type"].toString() == "boxWithLid" && !entry["consumed"].toBool()) {
+            CHECK(entry["number"].toInt() == 1);
+            parts << entry["part"];
+        }
+    }
+    CHECK(parts == QVariantList{1, 2});
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->recipe().size() == 1);
+}

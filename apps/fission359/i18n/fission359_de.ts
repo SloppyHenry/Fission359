@@ -1990,6 +1990,54 @@
         <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
         <translation>Zwei Räder passen, wenn ihre Achsen je einen halben Teilkreis voneinander entfernt sind. Wie groß der Teilkreis ist, steht im Rezept.</translation>
     </message>
+    <message>
+        <source>Box with lid</source>
+        <translation>Box mit Deckel</translation>
+    </message>
+    <message>
+        <source>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</source>
+        <translation>Eine Box mit passendem Deckel: zum Aufstecken oder zum Schieben. Stell Außenmaße, Wand und Ecken ein.</translation>
+    </message>
+    <message>
+        <source>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</source>
+        <translation>Box und Deckel liegen druckfertig nebeneinander. Das Spiel kommt von deinem Drucker; „Schiebedeckel“ steht rechts.</translation>
+    </message>
+    <message>
+        <source>Vase</source>
+        <translation>Vase</translation>
+    </message>
+    <message>
+        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
+        <translation>Eine Vase mit weicher Form: Wähle die Breiten, mach sie rund oder eckig und verdrehe sie.</translation>
+    </message>
+    <message>
+        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
+    </message>
+    <message>
+        <source>Bauble</source>
+        <translation>Christbaumkugel</translation>
+    </message>
+    <message>
+        <source>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</source>
+        <translation>Eine hohle Kugel für den Baum in zwei Hälften zum Zusammenstecken, mit einem Loch für den Faden.</translation>
+    </message>
+    <message>
+        <source>Print both halves as they lie, then plug or glue them together.</source>
+        <translation>Druck beide Hälften so, wie sie liegen, und steck oder kleb sie dann zusammen.</translation>
+    </message>
+    <message>
+        <source>Snowflake</source>
+        <translation>Schneeflocke</translation>
+    </message>
+    <message>
+        <source>A flake with six equal arms. Every pattern number gives another one.</source>
+        <translation>Eine Flocke mit sechs gleichen Armen. Jede Muster-Nummer ergibt eine andere.</translation>
+    </message>
+    <message>
+        <source>Every pattern number is another flake; “Surprise me” finds new ones.</source>
+        <translation>Jede Muster-Nummer ist eine andere Flocke; „Überrasch mich“ findet neue.</translation>
+    </message>
 </context>
 <context>
     <name>GeneratorPanel</name>
@@ -4609,6 +4657,50 @@
         <translation>Stellt etwas Fertiges aufs Druckbett; die Werte stellst du rechts ein.</translation>
     </message>
     <message>
+        <source>Sliding lid</source>
+        <translation>Schiebedeckel</translation>
+    </message>
+    <message>
+        <source>Foot diameter</source>
+        <translation>Fuß-Ø</translation>
+    </message>
+    <message>
+        <source>Belly diameter</source>
+        <translation>Bauch-Ø</translation>
+    </message>
+    <message>
+        <source>Neck diameter</source>
+        <translation>Hals-Ø</translation>
+    </message>
+    <message>
+        <source>Rim diameter</source>
+        <translation>Rand-Ø</translation>
+    </message>
+    <message>
+        <source>Corners (0 = round)</source>
+        <translation>Ecken (0 = rund)</translation>
+    </message>
+    <message>
+        <source>Fluting (%)</source>
+        <translation>Rillen (%)</translation>
+    </message>
+    <message>
+        <source>Hollow</source>
+        <translation>Hohl</translation>
+    </message>
+    <message>
+        <source>Rings</source>
+        <translation>Ringe</translation>
+    </message>
+    <message>
+        <source>Hole for the thread</source>
+        <translation>Loch für den Faden</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>Äste</translation>
+    </message>
+    <message>
         <source>Surface structure</source>
         <translation>Oberflächenstruktur</translation>
     </message>
@@ -6870,6 +6962,34 @@
         <translation>Zahnrad mit %1 Zähnen, Modul %2, Teilkreis %3 mm</translation>
     </message>
     <message>
+        <source>Box %1 × %2 × %3 mm with a sliding lid</source>
+        <translation>Box %1 × %2 × %3 mm mit Schiebedeckel</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a lid</source>
+        <translation>Box %1 × %2 × %3 mm mit Deckel</translation>
+    </message>
+    <message>
+        <source>Vase with %1 corners, height %2 mm, %3 mm wide</source>
+        <translation>Vase mit %1 Ecken, Höhe %2 mm, %3 mm breit</translation>
+    </message>
+    <message>
+        <source>Round vase, height %1 mm, %2 mm wide</source>
+        <translation>Runde Vase, Höhe %1 mm, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>%1, for the vase mode</source>
+        <translation>%1, für den Vasenmodus</translation>
+    </message>
+    <message>
+        <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
+        <translation>Christbaumkugel %1 mm, Wand %2 mm, in zwei Hälften</translation>
+    </message>
+    <message>
+        <source>Snowflake number %1, %2 mm across, height %3 mm</source>
+        <translation>Schneeflocke Nummer %1, %2 mm groß, Höhe %3 mm</translation>
+    </message>
+    <message>
         <source>Wood</source>
         <translation>Holz</translation>
     </message>
@@ -7655,6 +7775,14 @@
     <message>
         <source>Suggestions</source>
         <translation>Vorschläge</translation>
+    </message>
+    <message>
+        <source>Sizes</source>
+        <translation>Maße</translation>
+    </message>
+    <message>
+        <source>Change the sizes</source>
+        <translation>Maße ändern</translation>
     </message>
     <message>
         <source>Surface structure</source>
