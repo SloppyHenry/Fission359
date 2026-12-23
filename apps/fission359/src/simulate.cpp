@@ -1988,7 +1988,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         }
         if (kind == QLatin1String("share")) {
             // share:/path/a.png,2,transparent - a picture (2 or 4 times the view; "transparent" or
-            // "neutral");
+            // "neutral"); share:/path/a.png,w1920,transparent - with this width in pixels;
             // share:/path/a.gif - the turntable; share:/path/a.gif,cancel - cancelled while it is
             // being drawn
             const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
@@ -2014,8 +2014,10 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 QTimer::singleShot(120000, &wait, &QEventLoop::quit);
                 const QUrl file = QUrl::fromLocalFile(spec.value(0));
                 const bool started =
-                    spec.value(0).endsWith(QLatin1String(".gif"))
-                        ? share->saveTurntable(file)
+                    spec.value(0).endsWith(QLatin1String(".gif")) ? share->saveTurntable(file)
+                    : spec.value(1).startsWith(QLatin1Char('w'))
+                        ? share->savePictureOfWidth(file, spec.value(1).mid(1).toInt(),
+                                                    spec.value(2) == QLatin1String("transparent"))
                         : share->savePicture(file, spec.value(1).toInt(),
                                              spec.value(2) == QLatin1String("transparent"));
                 if (started) {

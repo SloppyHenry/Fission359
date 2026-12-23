@@ -63,6 +63,11 @@ std::vector<QVector3D> outerPoints(const render::RenderScene& parts, const QVect
     return found;
 }
 
+QSize sizeOfWidth(const Viewport3D& view, int width) {
+    return ShareController::pictureSizeFor({view.width(), view.height()},
+                                           std::max(1, width) / std::max(1.0, view.width()));
+}
+
 std::optional<std::vector<std::uint8_t>> pngOf(const QImage& picture) {
     QByteArray data;
     QBuffer buffer(&data);
@@ -88,7 +93,7 @@ void ShareController::attach(Viewport3D* viewport) {
     m_viewport = viewport;
 }
 
-QSize ShareController::pictureSizeFor(const QSizeF& view, int factor) {
+QSize ShareController::pictureSizeFor(const QSizeF& view, double factor) {
     const double wide = std::max(1.0, view.width()) * factor;
     const double high = std::max(1.0, view.height()) * factor;
     const double shrink = std::min(
@@ -116,6 +121,7 @@ ShareController::partsOf(const std::shared_ptr<const render::RenderScene>& shown
         }
         parts->bodies.push_back(body);
         parts->bodies.back().color.setAlpha(255);
+        parts->bodies.back().net.reset(); // the triangles of an export are a sign of the view
     }
     return parts;
 }
@@ -198,6 +204,17 @@ bool ShareController::savePicture(const QUrl& file, int factor, bool transparent
     const QSize size =
         m_viewport ? pictureSizeFor({m_viewport->width(), m_viewport->height()}, factor) : QSize();
     return start(file, QStringLiteral(".png"), 1, size,
+                 transparent ? std::nullopt : std::optional(kNeutral));
+}
+
+QVariantMap ShareController::pictureSizeOfWidth(int width) const {
+    const QSize size = m_viewport ? sizeOfWidth(*m_viewport, width) : QSize();
+    return {{QStringLiteral("width"), size.width()}, {QStringLiteral("height"), size.height()}};
+}
+
+bool ShareController::savePictureOfWidth(const QUrl& file, int width, bool transparent) {
+    return start(file, QStringLiteral(".png"), 1,
+                 m_viewport ? sizeOfWidth(*m_viewport, width) : QSize(),
                  transparent ? std::nullopt : std::optional(kNeutral));
 }
 

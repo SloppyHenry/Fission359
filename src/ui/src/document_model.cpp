@@ -52,7 +52,6 @@
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
 #include "fission/interaction/sketch_edit.h"
-#include "fission/io/export.h"
 #include "fission/render/detail.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/theme_tokens.h"
@@ -63,24 +62,6 @@ namespace {
 /// A finer tessellation that would need more triangles than this is not used (the view would
 /// get slow); the body keeps its basic mesh.
 constexpr std::size_t kMaxDetailTriangles = 3'000'000;
-
-/// Adds every triangle side as a thin line to the edges of a mesh, so the view draws the net of
-/// the export (AP-3.8b). A side shared by two triangles of a face is drawn once.
-void addNetLines(geo::TriangleMesh& mesh) {
-    std::set<std::pair<std::uint32_t, std::uint32_t>> seen;
-    for (std::size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
-        for (std::size_t k = 0; k < 3; ++k) {
-            const std::uint32_t a = mesh.indices[t + k];
-            const std::uint32_t b = mesh.indices[t + (k + 1) % 3];
-            if (!seen.insert({std::min(a, b), std::max(a, b)}).second) {
-                continue;
-            }
-            geo::EdgePolyline line;
-            line.points = {mesh.positions[a], mesh.positions[b]};
-            mesh.edges.push_back(std::move(line));
-        }
-    }
-}
 } // namespace
 
 namespace {
@@ -571,25 +552,28 @@ void DocumentModel::setDetailLevel(int level) {
     m_detailTimer.start();
 }
 
-void DocumentModel::setExportPreview(bool on, double chordMm, double angleDegrees) {
-    const geo::TessellationParams params = io::customTessellation(chordMm, angleDegrees);
-    if (on == m_previewOn && (!on || (params.chordTolerance == m_previewChord &&
-                                      params.angleTolerance == m_previewAngle))) {
+void DocumentModel::setExportNets(std::map<core::BodyId, ExportNet> nets) {
+    if (nets.empty() && m_exportNets.empty()) {
         return;
     }
-    m_previewOn = on;
-    m_previewChord = params.chordTolerance;
-    m_previewAngle = params.angleTolerance;
-    m_detailTimer.start();
+    m_exportNets = std::move(nets);
+    m_netsPale = false;
+    ++m_netSerial;
+    rebuildScene();
+}
+
+void DocumentModel::fadeExportNets() {
+    if (!m_netsPale && !m_exportNets.empty()) {
+        m_netsPale = true;
+        rebuildScene();
+    }
 }
 
 void DocumentModel::startDetailJob() {
     // A newer wish replaces a running job: the job looks at the generation between bodies.
     const std::uint64_t generation = ++m_detailGeneration;
     m_detailCurrent->store(generation);
-    const bool preview = m_previewOn;
-    const geo::TessellationParams previewParams{m_previewChord, m_previewAngle};
-    const int level = preview ? std::max(m_detailLevel, 1) : m_detailLevel;
+    const int level = m_detailLevel;
     if (level == 0 || !m_result) {
         // Back to the basic meshes: nothing to calculate, they are still in the cache.
         applyDetail(generation, 0, {});
@@ -609,8 +593,7 @@ void DocumentModel::startDetailJob() {
     }
     const auto kernel = m_kernel;
     const auto current = m_detailCurrent;
-    m_detailPool.start([this, kernel, current, generation, level, preview, previewParams,
-                        work = std::move(work)] {
+    m_detailPool.start([this, kernel, current, generation, level, work = std::move(work)] {
         std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> meshes;
         for (const Work& item : work) {
             if (current->load() != generation) {
@@ -619,16 +602,11 @@ void DocumentModel::startDetailJob() {
             try {
                 // Finer with the zoom, coarser for a big body (render::kRelativeChord).
                 const geo::TessellationParams params =
-                    preview ? previewParams
-                            : render::tessellationForDetail(level,
-                                                            kernel->bounds(item.solid).diagonal());
-                geo::TriangleMesh made = kernel->tessellate(item.solid, params);
-                if (preview) {
-                    addNetLines(made);
-                }
-                auto mesh = std::make_shared<const geo::TriangleMesh>(std::move(made));
+                    render::tessellationForDetail(level, kernel->bounds(item.solid).diagonal());
+                auto mesh = std::make_shared<const geo::TriangleMesh>(
+                    kernel->tessellate(item.solid, params));
                 // A body that would need too many triangles keeps its basic mesh.
-                if (preview || mesh->triangleCount() <= kMaxDetailTriangles) {
+                if (mesh->triangleCount() <= kMaxDetailTriangles) {
                     meshes.emplace(item.key, std::move(mesh));
                 }
             } catch (const geo::GeometryError& error) {
@@ -655,10 +633,6 @@ void DocumentModel::applyDetail(
     }
     m_detailMeshes = std::move(meshes);
     m_shownDetailLevel = m_detailMeshes.empty() ? 0 : level;
-    m_shownPreview = m_previewOn && !m_detailMeshes.empty();
-    if (m_shownPreview) {
-        ++m_previewSerial; // other values give other meshes at the same level
-    }
     rebuildScene();
 }
 
@@ -734,6 +708,13 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result->second.isFree()) {
             item.mesh = result->second.mesh;
             item.meshKernel = m_meshKernel;
+        }
+        item.shapeKey = meshKey(result->second);
+        {
+            const std::lock_guard lock(m_meshMutex);
+            if (const auto shown = m_meshes.find(item.shapeKey); shown != m_meshes.end()) {
+                item.shown = shown->second;
+            }
         }
         found.push_back(std::move(item));
     }
@@ -1105,6 +1086,8 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         for (auto it = m_detailMeshes.begin(); it != m_detailMeshes.end();) {
             it = alive.contains(it->first) ? std::next(it) : m_detailMeshes.erase(it);
         }
+        std::erase_if(m_exportNets,
+                      [&alive](const auto& net) { return !alive.contains(net.second.shape); });
     }
     if (m_numbers != nullptr) {
         m_numbers->setNamedMeasures(namedMeasureValues());
@@ -1159,11 +1142,18 @@ void DocumentModel::rebuildScene() {
             const auto fine = m_detailMeshes.find(key);
             if (fine != m_detailMeshes.end()) {
                 drawn.mesh = fine->second;
-                drawn.meshVersion = key * 16 + static_cast<std::uint64_t>(m_shownDetailLevel) +
-                                    (m_shownPreview ? m_previewSerial << 48 : 0);
+                drawn.meshVersion = key * 16 + static_cast<std::uint64_t>(m_shownDetailLevel);
             } else {
                 drawn.mesh = mesh->second;
                 drawn.meshVersion = key * 16;
+            }
+            // The triangles of the export, but never those of a shape that is no more.
+            if (const auto net = m_exportNets.find(body.id);
+                net != m_exportNets.end() && net->second.shape == key) {
+                drawn.mesh = net->second.mesh;
+                drawn.meshVersion = key * 16 + (m_netSerial << 48U);
+                drawn.net = net->second.lines;
+                drawn.netPale = m_netsPale;
             }
             drawn.color = QColor(body.color.red, body.color.green, body.color.blue);
             for (const auto& [face, color] : faceColorsByNumber(body)) {

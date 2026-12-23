@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <map>
 #include <utility>
 
 #include "fission/geo/error.h"
@@ -16,6 +17,7 @@
 #include "fission/io/drawing.h"
 #include "fission/io/export.h"
 #include "fission/ui/document_model.h"
+#include "fission/ui/export_net.h"
 
 namespace fission::ui {
 
@@ -81,6 +83,34 @@ void ExportController::setEstimate(double triangles, double bytes, bool exact) {
     emit estimateChanged();
 }
 
+void ExportController::setShowNet(bool show) {
+    if (m_showNet == show) {
+        return;
+    }
+    m_showNet = show;
+    if (!show) {
+        m_netKey.clear();
+        m_netTooLarge = false;
+        m_model->setExportNets({});
+    }
+    emit showNetChanged();
+}
+
+void ExportController::stopEstimate() {
+    m_estimateRun->fetch_add(1);
+    m_runningKey.clear();
+    m_estimateKey.clear();
+    m_netKey.clear();
+    m_netTooLarge = false;
+    m_counted.clear();
+    m_model->setExportNets({});
+    if (m_estimating) {
+        m_estimating = false;
+        emit estimatingChanged();
+    }
+    setEstimate(-1.0, -1.0, false);
+}
+
 void ExportController::estimate(const QString& format, const QString& quality, double chordMm,
                                 double angleDegrees, const QStringList& onlyIds) {
     if (format == QLatin1String("step") || format == QLatin1String("svg") ||
@@ -89,64 +119,83 @@ void ExportController::estimate(const QString& format, const QString& quality, d
         return;
     }
     std::vector<DocumentModel::ExportBody> bodies = m_model->exportBodies(onlyIds);
-    const geo::TessellationParams params = paramsOf(quality, chordMm, angleDegrees);
-    // The key says what was asked: same format, values and bodies give the same answer.
-    QString key = format + QLatin1Char('|') + QString::number(params.chordTolerance, 'g', 9) +
-                  QLatin1Char('|') + QString::number(params.angleTolerance, 'g', 9);
-    for (const DocumentModel::ExportBody& body : bodies) {
-        key += QLatin1Char('|') + QString::fromStdString(body.id.value);
-    }
-    // The same body can have another shape by now: the shapes themselves are compared too.
-    std::vector<std::pair<geo::Solid, geo::MeshBody>> shapes;
-    shapes.reserve(bodies.size());
-    for (const DocumentModel::ExportBody& body : bodies) {
-        shapes.emplace_back(body.solid, body.mesh);
-    }
-    const bool sameShapes = std::equal(shapes.begin(), shapes.end(), m_estimatedShapes.begin(),
-                                       m_estimatedShapes.end(), [](const auto& a, const auto& b) {
-                                           return a.first.data() == b.first.data() &&
-                                                  a.second.data() == b.second.data();
-                                       });
-    if (key == m_estimateKey && sameShapes && !m_estimating) {
-        return;
-    }
-    const int run = m_estimateRun->fetch_add(1) + 1; // a newer call stops the older one
     if (bodies.empty() ||
         std::any_of(bodies.begin(), bodies.end(), [](const auto& body) { return body.stale; })) {
-        m_estimateKey.clear();
-        m_estimatedShapes.clear();
-        setEstimate(-1.0, -1.0, false);
-        if (m_estimating) {
-            m_estimating = false;
-            emit estimatingChanged();
-        }
+        stopEstimate();
         return;
     }
+    const geo::TessellationParams params = paramsOf(quality, chordMm, angleDegrees);
+    // The key says what was asked: the same values and shapes give the same triangles.
+    QString meshKey = QString::number(params.chordTolerance, 'g', 9) + QLatin1Char('|') +
+                      QString::number(params.angleTolerance, 'g', 9);
+    for (const DocumentModel::ExportBody& body : bodies) {
+        meshKey += QLatin1Char('|') + QString::fromStdString(body.id.value) + QLatin1Char('=') +
+                   QString::number(body.shapeKey);
+    }
+    const QString key = format + QLatin1Char('|') + meshKey;
+    const bool makeNet = m_showNet && m_netKey != meshKey;
+    const QString runningKey = makeNet ? key + QLatin1String("|net") : key;
+    if (m_estimating ? runningKey == m_runningKey : key == m_estimateKey && !makeNet) {
+        return;
+    }
+    if (makeNet) {
+        m_model->fadeExportNets(); // what is shown belongs to other values
+    }
+    const int run = m_estimateRun->fetch_add(1) + 1; // a newer call stops the older one
+    m_runningKey = runningKey;
     if (!m_estimating) {
         m_estimating = true;
         emit estimatingChanged();
     }
-    m_estimatePool.start([this, bodies = std::move(bodies), shapes = std::move(shapes), params,
-                          format, key, run, counter = m_estimateRun, kernel = m_kernel] {
+    m_estimatePool.start([this, bodies = std::move(bodies), known = m_counted, params, format, key,
+                          meshKey, makeNet, run, counter = m_estimateRun, kernel = m_kernel] {
+        std::vector<Counted> counted;
         std::uint64_t triangles = 0;
         for (const DocumentModel::ExportBody& body : bodies) {
             if (counter->load() != run) {
                 return; // replaced by a newer estimate, which reports itself
             }
+            if (body.isFree()) {
+                triangles += body.mesh.triangleCount();
+                continue;
+            }
+            const auto same = std::find_if(known.begin(), known.end(), [&](const Counted& entry) {
+                return entry.shape == body.shapeKey &&
+                       entry.params.chordTolerance == params.chordTolerance &&
+                       entry.params.angleTolerance == params.angleTolerance;
+            });
+            if (same != known.end()) {
+                counted.push_back(*same);
+            } else {
+                try {
+                    counted.push_back({body.shapeKey, params,
+                                       std::make_shared<const geo::TriangleMesh>(
+                                           body.triangles(*kernel, params))});
+                } catch (const geo::GeometryError&) {
+                    failEstimate(run);
+                    return;
+                }
+            }
+            triangles += counted.back().mesh->triangleCount();
+        }
+        std::map<core::BodyId, ExportNet> nets;
+        const bool tooLarge = makeNet && triangles > kMostNetTriangles;
+        auto next = counted.begin();
+        for (const DocumentModel::ExportBody& body : bodies) {
+            if (!makeNet || tooLarge) {
+                break;
+            }
+            if (counter->load() != run) {
+                return;
+            }
             try {
-                triangles += body.isFree() ? body.mesh.triangleCount()
-                                           : body.triangles(*kernel, params).triangleCount();
+                const std::shared_ptr<const geo::TriangleMesh> file =
+                    body.isFree()
+                        ? std::make_shared<const geo::TriangleMesh>(body.triangles(*kernel, params))
+                        : (next++)->mesh;
+                nets.emplace(body.id, exportNetOf(body.shapeKey, *file, body.shown.get()));
             } catch (const geo::GeometryError&) {
-                QMetaObject::invokeMethod(
-                    this,
-                    [this, run] {
-                        if (m_estimateRun->load() == run) {
-                            m_estimating = false;
-                            emit estimatingChanged();
-                            setEstimate(-1.0, -1.0, false);
-                        }
-                    },
-                    Qt::QueuedConnection);
+                failEstimate(run);
                 return;
             }
         }
@@ -157,18 +206,35 @@ void ExportController::estimate(const QString& format, const QString& quality, d
                                         : io::estimate3mfSize(triangles);
         QMetaObject::invokeMethod(
             this,
-            [this, run, key, shapes, triangles, bytes, exact] {
+            [this, run, key, meshKey, makeNet, tooLarge, counted = std::move(counted),
+             nets = std::move(nets), triangles, bytes, exact]() mutable {
                 if (m_estimateRun->load() != run) {
                     return;
                 }
                 m_estimateKey = key;
-                m_estimatedShapes = shapes;
+                m_counted = std::move(counted);
+                if (makeNet && m_showNet) {
+                    m_netKey = meshKey;
+                    m_netTooLarge = tooLarge;
+                    m_model->setExportNets(std::move(nets));
+                }
                 m_estimating = false;
                 emit estimatingChanged();
                 setEstimate(static_cast<double>(triangles), static_cast<double>(bytes), exact);
             },
             Qt::QueuedConnection);
     });
+}
+
+void ExportController::failEstimate(int run) {
+    QMetaObject::invokeMethod(
+        this,
+        [this, run] {
+            if (m_estimateRun->load() == run) {
+                stopEstimate();
+            }
+        },
+        Qt::QueuedConnection);
 }
 
 void ExportController::cancel() {

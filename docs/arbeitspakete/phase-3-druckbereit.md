@@ -110,7 +110,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.8 Exportqualität und Vorschau
-**Status:** in Arbeit (Teil 1: Benutzerdefiniert, Dreiecke/Dateigröße, STL-Hinweis; offen: Netz-Vorschau) · **Größe:** S · **Abhängigkeiten:** AP-1.10
+**Status:** gebaut (Qualität, Dreiecke/Dateigröße, Netz-Vorschau, Bild als PNG); offen: Probedruck · **Größe:** S · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.8.md](anleitungen/AP-3.8.md)
 
 **Umfang:**
@@ -119,3 +119,17 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 
 **Akzeptanzkriterien:**
 - [ ] Zylinder Ø 5 mm hat in „Normal“ sichtbar runde Löcher im Druck (Sehnenfehler ≤ 0,01 mm)
+
+---
+
+### AP-3.9 glTF und USDZ
+**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-3.8, AP-3.4 (Farben)
+**Bauanleitung:** [anleitungen/AP-3.9.md](anleitungen/AP-3.9.md)
+
+**Umfang:**
+- Export als glTF/GLB (Spiele-Programme, Webseiten) und USDZ (AR auf iPhone und iPad), mit Farben und Materialien (R20)
+- ADR vor dem Bau: Bibliothek oder eigener Schreiber, Lizenzen; kein FBX-SDK
+
+**Akzeptanzkriterien:**
+- [ ] Eine GLB-Datei besteht den glTF-Validator ohne Fehler, Maße und Farben stimmen
+- [ ] Eine USDZ-Datei öffnet sich in der Vorschau von iOS in der richtigen Größe

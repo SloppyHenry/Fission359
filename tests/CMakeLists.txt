@@ -1024,6 +1024,12 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_generators PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # AP-3.8: the triangles of the export in the view, and the picture with a typed width.
+  add_test(NAME app_export_view
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_export_view.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_export_view PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
   # The tooltip cards (rule 10) show their title and their sentence, of a tile and of a tool: once
   # they had shrunk to a dot.
   add_test(NAME app_tooltip_cards

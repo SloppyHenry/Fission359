@@ -22,8 +22,20 @@ AP-1.10 (Export STL/3MF).
 - **Teil 1 (diese Lieferung):** Qualität „Benutzerdefiniert“ (Abweichung 0,001–1 mm, Winkel 1–30°, außerhalb wird begrenzt), Dreiecksanzahl und
   Dateigröße im Hintergrund (`ExportController::estimate`, abbrechbar durch neuere Anfrage, gleiche Werte rechnen nicht neu), STL-Größe exakt
   `84 + 50 × Dreiecke`, 3MF/OBJ ungefähr („etwa“), STL-Hinweis „immer mm“. Die Seite bleibt die kleine Export-Karte.
-- **Noch offen (Folgepaket):** Vorschau mit Netz-Overlay in der 3D-Ansicht (Renderer mit Export-Netz füttern), Zweck-Seite nach R20 (Haltepunkt 1),
-  PNG-Export.
+
+## Festlegungen (2026-12-23)
+- **Zweck-Seite:** wird nicht gebaut, die kleine Karte bleibt. glTF und USDZ: [AP-3.9](AP-3.9.md).
+- **„Dreiecke zeigen“:** Die Ansicht zeigt die Dreiecke, die `ExportController::estimate` gezählt hat (`ExportBody::triangles`, dieselbe Funktion wie
+  beim Schreiben), eben schattiert und mit Netzlinien (`exportNetOf`). Ein anderes Format, weniger Körper oder das Einschalten rechnen nicht neu.
+  Kanten und Ecken bleiben die des Bildschirm-Netzes, Auswählen geht weiter.
+- **Veraltet:** Bei einer anderen Qualität werden die Linien blass, bis das neue Netz da ist. Hat der Körper eine andere Form, verschwindet sein altes
+  Netz sofort (`shapeKey`), denn es würde an der falschen Stelle liegen. Karte zu: Netz weg, Rechnung abgebrochen.
+- **Grenze:** Über 1,5 Millionen Dreiecke werden nicht gezeigt, die Karte sagt es; der Export geht trotzdem.
+- **Bild (PNG):** derselbe Weg wie „Teilen“ (`ShareController::savePictureOfWidth`): nur die sichtbaren Körper, ohne Druckbett und Griffe. Breite
+  eintippbar (16 bis 8192, Standard 1920), die Höhe folgt der Ansicht; mehr als 16 Millionen Pixel gibt es nicht, die Karte nennt die Größe vorher.
+
+## Offen
+Probedruck des Zylinders Ø 5 mm in „Normal“ (Abnahme).
 
 ## Schritte
 1. Export-Seite nach Mockup (Assistent: Zweck → Format → Qualität → Speichern), nicht modal (Seite/Panel).

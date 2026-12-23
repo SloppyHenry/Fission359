@@ -94,6 +94,11 @@ struct OverlayParams {
 };
 static_assert(sizeof(OverlayParams) == 64 + 32);
 
+// The net of an export (AP-3.8).
+constexpr int kNetLightBelow = 90; // grey value 0 - 255
+constexpr float kNetAlpha = 0.6F;
+constexpr float kPaleNetAlpha = 0.15F;
+
 QShader loadShader(const char* name) {
     QFile file(QStringLiteral(":/fission/render/shaders/%1.qsb").arg(QLatin1String(name)));
     if (!file.open(QIODevice::ReadOnly)) {
@@ -572,6 +577,8 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
             gpu.lineVertexCount = edgeLines.size();
             ++m_lastStats.uploaded;
         }
+        uploadNet(updates, body, gpu);
+        m_lastStats.netVertices += gpu.netVertexCount;
         if (gpu.vertices) {
             boundsMin = QVector3D(std::min(boundsMin.x(), gpu.boundsMin.x()),
                                   std::min(boundsMin.y(), gpu.boundsMin.y()),
@@ -1221,6 +1228,13 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
             cb->setVertexInput(0, 1, &input);
             cb->draw(static_cast<quint32>(body->lineVertexCount));
         }
+        for (const GpuBody* body : m_drawOrder) {
+            if (body->netLines) {
+                const QRhiCommandBuffer::VertexInput input(body->netLines.get(), 0);
+                cb->setVertexInput(0, 1, &input);
+                cb->draw(static_cast<quint32>(body->netVertexCount));
+            }
+        }
     }
     drawHighlights(cb);
     drawHandles(cb);
@@ -1306,6 +1320,32 @@ void SceneRenderer::createPickResources() {
         0, QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage,
         m_overlayUniforms.get(), sizeof(OverlayParams))});
     m_overlaySrb->create();
+}
+
+void SceneRenderer::uploadNet(QRhiResourceUpdateBatch* updates, const RenderBody& body,
+                              GpuBody& gpu) {
+    if (gpu.net == body.net && gpu.netPale == body.netPale) {
+        return;
+    }
+    gpu.net = body.net;
+    gpu.netPale = body.netPale;
+    gpu.netLines.reset();
+    gpu.netVertexCount = 0;
+    if (!body.net || body.net->empty()) {
+        return;
+    }
+    // Seen on every body: dark lines on a light one, light lines on a dark one.
+    const bool dark = qGray(body.color.rgb()) < kNetLightBelow;
+    const QColor color = dark ? QColor(255, 255, 255) : QColor(10, 11, 13);
+    std::vector<FlatVertex> vertices;
+    vertices.reserve(body.net->size());
+    for (const geo::Point3f& p : *body.net) {
+        vertices.push_back(
+            flatVertex(p.x, p.y, p.z, color, body.netPale ? kPaleNetAlpha : kNetAlpha));
+    }
+    gpu.netLines = makeVertexBuffer(updates, vertices.data(), vertices.size() * sizeof(FlatVertex),
+                                    QRhiBuffer::VertexBuffer);
+    gpu.netVertexCount = vertices.size();
 }
 
 void SceneRenderer::buildPickBuffers(QRhiResourceUpdateBatch* updates,

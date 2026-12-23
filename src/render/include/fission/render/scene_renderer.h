@@ -181,10 +181,11 @@ public:
 
     /// What the last `upload` did with the bodies: only changed ones are sent to the GPU.
     struct UploadStats {
-        int uploaded = 0;         ///< new or changed bodies
-        int kept = 0;             ///< unchanged bodies whose buffers stayed as they were
-        int removed = 0;          ///< bodies that are gone
-        bool heightFrame = false; ///< the frame of the build volume is there (AP-3.1)
+        int uploaded = 0;            ///< new or changed bodies
+        int kept = 0;                ///< unchanged bodies whose buffers stayed as they were
+        int removed = 0;             ///< bodies that are gone
+        bool heightFrame = false;    ///< the frame of the build volume is there (AP-3.1)
+        std::size_t netVertices = 0; ///< ends of the lines of all nets (AP-3.8)
     };
     UploadStats lastUploadStats() const { return m_lastStats; }
 
@@ -267,6 +268,11 @@ private:
         std::unique_ptr<QRhiBuffer> cornerPick;  ///< a small square per corner
         std::size_t edgePickCount = 0;
         std::size_t cornerPickCount = 0;
+        // --- the net of an export (AP-3.8) ---
+        std::shared_ptr<const std::vector<geo::Point3f>> net;
+        bool netPale = false;
+        std::unique_ptr<QRhiBuffer> netLines;
+        std::size_t netVertexCount = 0;
         /// Where the triangles of each face are in the index buffer, sorted by face.
         struct FaceRun {
             std::uint32_t face = 0;
@@ -283,6 +289,8 @@ private:
         std::vector<IndexRun> solidRuns;
         std::vector<IndexRun> clearRuns;
     };
+    /// Sends the lines of the net if it is another one, or pale now.
+    void uploadNet(QRhiResourceUpdateBatch* updates, const RenderBody& body, GpuBody& gpu);
     /// A body drawn see-through (a hole): its colour is not opaque.
     static bool isGhost(const GpuBody& body) { return body.color.alpha() < 255; }
     /// A body of clear filament (AP-5.5).
