@@ -155,6 +155,24 @@ Rectangle {
     readonly property var twistByText: stepTexts.find(t => t.name === "twistBy")
     readonly property bool isDeform: twistByText !== undefined
     readonly property bool isTwist: isDeform && stepTexts.some(t => t.name === "kind" && t.value === "twist")
+    // Melting together (AP-4.2): the way is chosen here, the softness has a slider.
+    readonly property var softnessValue: stepValues.find(v => v.group === "soft")
+    readonly property bool isMelt: softnessValue !== undefined
+    // Right after melting the slider is what comes next: it is scrolled into view (the facts of the
+    // body above it fill a small window). They appear only once the body is calculated and push the
+    // slider down again, so the panel follows until someone scrolls or takes the slider.
+    property bool followsMelt: false
+    function showMelt() {
+        followsMelt = true
+        meltScroll.restart()
+    }
+    Timer {
+        id: meltScroll
+
+        interval: 50 // the sections of the new step are laid out by then
+        onTriggered: if (root.followsMelt && meltSection.visible)
+            scroller.contentY = Math.max(0, Math.min(meltSection.y, scroller.contentHeight - scroller.height))
+    }
     // A fit step (AP-3.3): the kind of fit is chosen with buttons.
     readonly property var fitKindText: stepTexts.find(t => t.name === "fitKind")
     readonly property bool isFit: fitKindText !== undefined
@@ -513,6 +531,8 @@ Rectangle {
     }
 
     Flickable {
+        id: scroller
+
         anchors.top: tabs.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -520,6 +540,7 @@ Rectangle {
         contentHeight: content.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        onMovementStarted: root.followsMelt = false
 
         Column {
             id: content
@@ -556,7 +577,7 @@ Rectangle {
                 visible: root.tab === "object" && root.mode === "bodies" && root.canCombine
                 heading: qsTr("Combine")
 
-                Row {
+                Flow {
                     width: parent.width
                     spacing: 8
 
@@ -897,6 +918,104 @@ Rectangle {
                     current: root.isTwist ? root.twistByText.value : "total"
                     model: [{ value: "total", text: qsTr("Whole angle") }, { value: "perLength", text: qsTr("For each mm") }]
                     onActivated: value => root.deformWordChosen("twistBy", value)
+                }
+            }
+
+            Section {
+                id: meltSection
+
+                visible: root.showsStep && root.isMelt
+                onVisibleChanged: meltScroll.restart()
+                onYChanged: meltScroll.restart()
+                heading: qsTr("Melt together")
+
+                Segmented {
+                    objectName: "meltMode"
+                    accessibleName: qsTr("What happens to the bodies")
+                    current: root.isMelt ? (root.stepTexts.find(t => t.name === "mode")?.value ?? "union") : "union"
+                    model: [{ value: "union", text: qsTr("Merge") }, { value: "subtract", text: qsTr("Subtract") }, { value: "intersect", text: qsTr("Overlap") }]
+                    onActivated: value => root.textCommitted("mode", value)
+                }
+
+                NumberField {
+                    id: softnessField
+
+                    objectName: "field_softness"
+                    width: parent.width
+                    label: root.isMelt ? root.valueNamed("softness").label : ""
+                    kind: "length"
+                    unit: Numbers.unit
+                    invalid: root.isMelt && root.softnessValue.error
+                    onTextCommitted: text => root.valueCommitted("softness", text)
+                    saveName: label
+                    onSaveAsMeasureRequested: name => root.saveMeasureRequested("softness", name)
+                    draggable: true
+                    onDragStarted: root.dragStarted("softness")
+                    onDragFinished: accepted => root.dragFinished(accepted)
+
+                    Binding {
+                        target: softnessField
+                        property: "value"
+                        value: root.isMelt ? root.softnessValue.value : 0
+                    }
+
+                    Binding {
+                        target: softnessField
+                        property: "expression"
+                        value: root.isMelt ? root.softnessValue.expression : ""
+                    }
+                }
+
+                SliderBar {
+                    id: softnessSlider
+
+                    objectName: "slider_softness"
+                    width: parent.width
+                    from: 0
+                    to: 20
+                    stepSize: 0.5
+                    snapMode: Slider.SnapAlways
+                    Accessible.name: softnessField.label
+                    // One pull is one step to undo; the arrow keys change it at once.
+                    onPressedChanged: {
+                        root.followsMelt = false
+                        pressed ? root.dragStarted("softness") : root.dragFinished(true)
+                    }
+                    onMoved: {
+                        wanted = value
+                        root.valueCommitted("softness", value.toFixed(1))
+                    }
+
+                    // Until the body is calculated the knob stays where it was put.
+                    property real wanted: NaN
+
+                    Connections {
+                        target: DocumentModel
+                        function onCalculatingChanged() {
+                            if (!DocumentModel.calculating && !softnessSlider.pressed) {
+                                softnessSlider.wanted = NaN
+                            }
+                        }
+                    }
+
+                    Binding {
+                        target: softnessSlider
+                        property: "value"
+                        value: !isNaN(softnessSlider.wanted) ? softnessSlider.wanted
+                                                             : root.isMelt ? root.softnessValue.value : 0
+                        when: !softnessSlider.pressed
+                        restoreMode: Binding.RestoreNone
+                    }
+                }
+
+                Txt {
+                    objectName: "meltHint"
+                    width: parent.width
+                    text: root.isMelt && root.reliefHint !== "" ? root.reliefHint
+                        : qsTr("The bodies flow into each other this far from where they meet. 0 combines them sharply.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
             }
 

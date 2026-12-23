@@ -35,6 +35,7 @@ Float {
             delegate: ToolButton3D {
                 required property var modelData
 
+                objectName: "combine_" + modelData.id
                 text: modelData.label
                 width: 96
                 iconName: modelData.icon

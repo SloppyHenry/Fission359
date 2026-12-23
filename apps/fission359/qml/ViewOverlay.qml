@@ -511,6 +511,25 @@ Item {
         onCloseRequested: root.flyoutCloseRequested()
     }
 
+    // --- only rough while something is dragged ------------------------------------------------------
+    Float {
+        objectName: "roughLabel"
+        visible: DocumentModel.rough
+        width: roughText.implicitWidth + 20
+        height: 28
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 14
+
+        Txt {
+            id: roughText
+
+            anchors.centerIn: parent
+            text: qsTr("Preview")
+            color: Theme.fg2
+        }
+    }
+
     // --- the ways to combine, next to their button in the palette ----------------------------------
     CombineFlyout {
         id: combineFlyout

@@ -190,6 +190,7 @@ Window {
                 { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
                 { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
                 { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
+                { id: "melt", text: qsTr("Melt together"), enabled: root.chosenBodies.length >= 2 },
                 { separator: true },
                 { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
                 { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 }
@@ -870,7 +871,8 @@ Window {
         case "draft": draftChosen(); break
         case "merge":
         case "subtract":
-        case "overlap": combine(id); break
+        case "overlap":
+        case "melt": combine(id); break
         case "hole": {
             const holeNow = !root.chosenAreHoles
             for (const index of root.chosenBodyIndexes) {
@@ -1473,13 +1475,19 @@ Window {
             run("split") // says why when the body is free-form
             return
         }
-        const made = DocumentModel.combineBodies(root.chosenBodies, way)
+        const made = way === "melt" ? DocumentModel.meltBodies(root.chosenBodies, "union")
+                                    : DocumentModel.combineBodies(root.chosenBodies, way)
         if (made === "") {
             showHint(qsTr("Choose two or more bodies that are not part of another body yet."))
             return
         }
         root.flyout = ""
         Selection.chooseBodies([made])
+        if (way === "melt") {
+            root.tool = "size" // the arrow for the softness is shown by this tool
+            rightPanel.showMelt()
+            showHint(qsTr("Melted together into a free-form body. Pull the arrow or the slider for the softness."))
+        }
     }
 
     function changeWords(name, text) {
@@ -3305,6 +3313,7 @@ Window {
         if (type === "mirror") { return qsTr("Mirror") }
         if (type === "kaleidoscope") { return qsTr("Kaleidoscope") }
         if (type === "deform") { return qsTr("Deforming") }
+        if (type === "smoothCombine") { return qsTr("Melting together") }
         if (type === "place") { return qsTr("Placing") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "heightmap") { return qsTr("Relief") }
@@ -3325,6 +3334,8 @@ Window {
         case "minThickness": return qsTr("Thinnest")
         case "maxThickness": return qsTr("Thickest")
         case "frameWidth": return qsTr("Frame width")
+        case "softness": return qsTr("Softness")
+        case "fineness": return qsTr("Fineness (smaller is finer)")
         case "contrast": return qsTr("Contrast")
         case "gamma": return qsTr("Middle tones")
         case "pointSpacing": return qsTr("Point spacing")
@@ -3479,6 +3490,7 @@ Window {
             case "distort": return qsTr("Body distorted")
             default: return qsTr("Body twisted")
             }
+        case "meltBodies": return qsTr("%n body(ies) melted together", "", Number(step.count))
         case "changeDeform": return qsTr("Deforming changed")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
@@ -3596,6 +3608,7 @@ Window {
         case "knurl":
         case "heightmap": return "sparkle"
         case "deform": return "twist"
+        case "smoothCombine": return "melt"
         default: return "cube"
         }
     }

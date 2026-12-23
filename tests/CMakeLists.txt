@@ -1044,6 +1044,23 @@ if(_fission_run_window_tests)
             --simulate "selectall;menu:deform.bend;recipe:box,deform;expect:bend,45;clickitem:segment_x;wait:500;set:bend,60;expect:bend,60")
   set_tests_properties(app_deform_bend PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # Ablauf C, steps 1, 2 and 6 (AP-4.2): star and ball are melted together, the slider makes them
+  # softer, and with 6 instead of 8 points everything is calculated again.
+  add_test(NAME app_flow_c_melt
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-flow-c-melt.png" --language de --size 1280x800
+            --camera=20,40,200
+            --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,35;value:innerRadius,17.5;value:height,6;value:x,0;value:y,0;put:sphere;value:radius,10;value:x,0;value:y,0;value:z,-4;recipe:star,sphere;selectall;flyout:combine;clickitem:combine_melt;recipe:star,sphere,smoothCombine;expect:softness,2;wait:1500;pullitem:slider_softness,-20,0,5;least:softness,3;menu:undo;expect:softness,2;menu:redo;least:softness,3;step:0;value:points,6;expect:points,6;wait:2500;step:2;least:softness,3;recipe:star,sphere,smoothCombine;wait:1500")
+  set_tests_properties(app_flow_c_melt PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # ... a soft cut, in English, for its picture.
+  add_test(NAME app_melt_subtract
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-melt-subtract.png" --language en --size 1280x800
+            --camera=20,40,120
+            --simulate "put:sphere;value:x,10;value:y,-10;value:z,10;selectall;menu:melt;recipe:box,sphere,smoothCombine;expect:softness,2;wait:1000;clickitem:segment_subtract;wait:1000;value:softness,4;expect:softness,4;wait:1500")
+  set_tests_properties(app_melt_subtract PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # Ablauf D step 7 (rule 11): "Distort" on a body with a hole asks first, and nothing has changed
   # until it is confirmed; "Stretch instead" changes nothing either and offers the faces to pull.
   add_test(NAME app_flow_d_distort

@@ -178,6 +178,7 @@ set(_app_tests
   ui/test_kaleidoscope_ui.cpp
   ui/test_face_decor_ui.cpp
   ui/test_deform_ui.cpp
+  ui/test_melt_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp
   interaction/test_snap.cpp
