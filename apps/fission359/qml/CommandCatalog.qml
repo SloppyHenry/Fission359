@@ -741,7 +741,8 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, kitCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    // Where two fit a text equally well the first one wins: a tool or a kit before a building block.
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, kitCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, partCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

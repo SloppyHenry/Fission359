@@ -1545,7 +1545,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         if (kind == QLatin1String("pullitem")) {
             // pullitem:regionGripKnob,0,-60,6 - press the middle of the item with that object name
             // (it may show up only a moment later), pull it 0 x -60 view pixels in 6 moves, let go
-            // (real mouse events, as for grab). The press waits until the item is shown.
+            // (real mouse events, as for grab). The press waits until the item is shown; further
+            // down in a list it is scrolled to first.
             const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
             const QString name = spec.value(0).trimmed();
             const int steps = spec.size() >= 4 ? std::max(1, spec[3].toInt()) : 6;
@@ -1567,8 +1568,9 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     if (item == nullptr) {
                         return QPointF();
                     }
-                    return viewport->mapFromScene(
-                        item->mapToScene(QPointF(item->width() / 2, item->height() / 2)));
+                    const QPointF middle(item->width() / 2, item->height() / 2);
+                    scrollTo(item, middle);
+                    return viewport->mapFromScene(item->mapToScene(middle));
                 },
                 QPointF(spec.value(1).toDouble(), spec.value(2).toDouble()), steps, false, model);
             continue;

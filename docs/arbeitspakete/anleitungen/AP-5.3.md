@@ -80,6 +80,11 @@ AP-2.9 (Maße), AP-2.10 (Verweise: Andocken ist ein Verweis), AP-1.10 (Dateiform
 - **Offen:** Der Eckwinkel dockt an eine Fläche. An einer Innenkante sitzt er erst, wenn das Andocken innere von äußeren Kanten unterscheidet.
 - **Offen:** Haken und Raste haben eigene Maße; gleich bleiben sie nur, wenn man in die Raste die Namen der Hakenmaße einträgt.
 
+- **Reihenfolge der Kacheln:** nach Häufigkeit (`rankOf` in `part_controller.cpp`), Öse, Schraubenlöcher und Füße zuerst. Ein neuer
+  Baustein wird dort eingetragen, sonst steht er am Ende.
+- **Suchwörter:** Ein Baustein nimmt keinem Werkzeug oder Baukasten den ersten Platz der Befehlssuche; bei Gleichstand steht er dahinter
+  (geprüft in `test_command_search.cpp` für die Bausteine aus Teil e).
+
 Kategorien in der Bibliothek lohnen sich, sobald die Kacheln nicht mehr auf einen Blick zu sehen sind; bis dahin genügt die Suche.
 
 ## So ist es gebaut (d)

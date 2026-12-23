@@ -242,6 +242,7 @@ target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_PARTS_DIR="${CMAKE_SOURCE_DIR}/resources/parts"
   FISSION_MOTIFS_DIR="${CMAKE_SOURCE_DIR}/resources/motifs"
   FISSION_APP_MISSIONS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
+  FISSION_APP_QML_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/qml"
   FISSION_KITS_DIR="${CMAKE_SOURCE_DIR}/resources/kits"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")

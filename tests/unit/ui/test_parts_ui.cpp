@@ -112,6 +112,13 @@ TEST_CASE("parts ui: the library lists its parts and finds them by their words",
     PartsWorld f("box");
     CHECK(f.parts->all().size() == 13);
     CHECK(f.parts->parts().size() == 13);
+    // What is needed most stands first; every one of the library has its place.
+    QStringList keys;
+    for (const QVariant& part : f.parts->parts()) {
+        keys << part.toMap().value("key").toString();
+    }
+    CHECK(keys.mid(0, 3) == QStringList{"eyelet", "screwHoles", "feet"});
+    CHECK(keys.mid(11) == QStringList{"snapHook", "snapCatch"});
     f.parts->setSearch(QStringLiteral("aufhänger-"));
     REQUIRE(f.parts->parts().size() == 1);
     const QVariantMap tile = f.parts->parts().first().toMap();

@@ -503,7 +503,7 @@ TEST_CASE("a measure that is worked out comes without a slider", "[parts]") {
     CHECK_FALSE(real->comment.empty());
 }
 
-TEST_CASE("the finger pull is valid over its whole range", "[parts][golden]") {
+TEST_CASE("the finger recess is valid over its whole range", "[parts][golden]") {
     World world;
     Part part = partOf("gripRecess");
     const auto volume = [](double width, double opening, double depth) {

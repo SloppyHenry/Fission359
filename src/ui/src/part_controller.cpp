@@ -10,7 +10,9 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <string_view>
 
 #include "fission/io/part_file.h"
 #include "fission/render/picking.h"
@@ -43,6 +45,16 @@ QString wordsIn(const core::LocalText& text, const QString& language) {
     return QString::fromStdString(core::textIn(text, language.toStdString()));
 }
 
+// Where a part of the library is listed: what is needed most comes first and is seen without
+// scrolling, special ones last. One that is not named here follows after them.
+std::size_t rankOf(const std::string& key) {
+    constexpr std::array<std::string_view, 13> kOrder{
+        "eyelet",        "screwHoles",   "feet",      "hinge",      "cableClip",
+        "wallHook",      "magnetPocket", "screwBoss", "gripRecess", "logoPlate",
+        "cornerBracket", "snapHook",     "snapCatch"};
+    return static_cast<std::size_t>(std::ranges::find(kOrder, key) - kOrder.begin());
+}
+
 } // namespace
 
 PartController::PartController(DocumentModel* model, QObject* parent)
@@ -62,6 +74,8 @@ PartController::PartController(DocumentModel* model, QObject* parent)
             qWarning() << "a part of the library cannot be read:" << name;
         }
     }
+    std::ranges::stable_sort(m_entries, {},
+                             [](const Entry& entry) { return rankOf(entry.part.info.key); });
     if (m_model != nullptr) {
         // Esc of the view, another shape, another document: the part is no longer in hand.
         connect(m_model, &DocumentModel::placingChanged, this, [this] {

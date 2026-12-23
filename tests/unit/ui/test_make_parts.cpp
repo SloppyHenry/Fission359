@@ -515,8 +515,8 @@ TEST_CASE("write the parts of the library", "[.generate-parts]") {
                       "liegend: Stehend brechen sie zwischen den Schichten."},
                {"en", "Two springy arms that snap into a snap catch. Print them lying down: "
                       "standing up they break between the layers."}},
-              {{"de", "Schnappverschluss Schnapper Clip Verschluss Deckel einrasten Haken Klick"},
-               {"en", "snap fit clip closure lid latch hook click"}},
+              {{"de", "Schnappverschluss Schnapper Verschluss Deckel einrasten Haken Klick"},
+               {"en", "closure lid latch hook click"}},
               PartUse::merge);
     snapMeasures(snapHook, {{"de", "Haken_Breite"}, {"en", "Snap_width"}},
                  {{"de", "Haken_Länge"}, {"en", "Snap_length"}},
@@ -548,8 +548,8 @@ TEST_CASE("write the parts of the library", "[.generate-parts]") {
                       "darunter Material."},
                {"en", "The hole the snap hook catches in. It needs material around and below "
                       "it."}},
-              {{"de", "Schnappverschluss Gegenstück Raste Loch Verschluss Deckel einrasten Klick"},
-               {"en", "snap fit counterpart catch hole closure lid latch click"}},
+              {{"de", "Schnappverschluss Raste Verschluss Deckel einrasten Klick"},
+               {"en", "counterpart catch closure lid latch click"}},
               PartUse::subtract);
     snapMeasures(snapCatch, {{"de", "Raste_Breite"}, {"en", "Catch_width"}},
                  {{"de", "Raste_Länge"}, {"en", "Catch_length"}},
@@ -584,13 +584,13 @@ TEST_CASE("write the parts of the library", "[.generate-parts]") {
 
     // A pocket that leads down behind the face, for the fingers. On an upright face +Y points up;
     // what hangs over is never flatter than 45 degrees, upright or lying.
-    Part grip = named("gripRecess", 5311, {{"de", "Griffmulde"}, {"en", "Finger pull"}},
+    Part grip = named("gripRecess", 5311, {{"de", "Griffmulde"}, {"en", "Finger recess"}},
                       {{"de", "Eine Vertiefung zum Aufziehen einer Schublade oder eines Deckels. "
                               "Die Finger greifen hinter den unteren Rand."},
                        {"en", "A recess to pull a drawer or a lid open. The fingers reach behind "
                               "its lower rim."}},
-                      {{"de", "Griff Mulde Schublade Deckel Tür ziehen aufziehen Vertiefung"},
-                       {"en", "grip handle recess drawer lid door pull"}},
+                      {{"de", "Griff Mulde Schublade Deckel Tür aufziehen Vertiefung"},
+                       {"en", "handle recess drawer lid door"}},
                       PartUse::subtract);
     shop.measure(
         grip, "Width", "50", {{"de", "Muldenbreite"}, {"en", "Pull_width"}},
@@ -637,8 +637,8 @@ TEST_CASE("write the parts of the library", "[.generate-parts]") {
                       "eigener Körper."},
                {"en", "Strengthens a corner: a bracket with a web and four screw holes, as a "
                       "body of its own."}},
-              {{"de", "Box Ecke Winkel Eckverbinder verstärken Regal Schraube Kiste"},
-               {"en", "box corner angle bracket brace reinforce shelf screw crate"}},
+              {{"de", "Box Ecke Eckverbinder verstärken Regal Kiste"},
+               {"en", "box corner bracket brace reinforce shelf crate"}},
               PartUse::separate);
     shop.measure(bracket, "Width", "40", {{"de", "Winkelbreite"}, {"en", "Bracket_width"}},
                  {{"de", "Breite entlang der Ecke"}, {"en", "Width along the corner"}},
@@ -697,8 +697,8 @@ TEST_CASE("write the parts of the library", "[.generate-parts]") {
                                "mit zwei Schraubenlöchern."},
                         {"en", "A plate with rounded corners for text or a logo, with two screw "
                                "holes if you like."}},
-                       {{"de", "Logo Platte Schild Text Plakette Namensschild Träger"},
-                        {"en", "logo plate sign text badge name tag carrier"}},
+                       {{"de", "Logo Platte Schild Emblem Plakette Träger"},
+                        {"en", "logo plate sign emblem badge carrier"}},
                        PartUse::merge);
     shop.measure(plate, "Width", "80", {{"de", "Plattenbreite"}, {"en", "Plate_width"}},
                  {{"de", "Breite der Platte"}, {"en", "Width of the plate"}}, {30, 250, 1});
