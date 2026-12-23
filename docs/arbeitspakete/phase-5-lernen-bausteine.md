@@ -7,7 +7,7 @@
 ---
 
 ### AP-5.1 Missions-Engine und erste Missionen
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-1.12
+**Status:** erledigt · **Größe:** L · **Abhängigkeiten:** AP-1.12
 **Bauanleitung:** [anleitungen/AP-5.1.md](anleitungen/AP-5.1.md)
 
 **Umfang:**
@@ -17,8 +17,14 @@
 - Mission bricht nicht, wenn Nutzer abweichen. Bei falschem Weg folgt ein sanfter Hinweis, kein Blockieren
 
 **Akzeptanzkriterien:**
-- [ ] Eine neue Mission lässt sich ohne Code-Änderung hinzufügen
-- [ ] Automatisierter Test spielt jede Mission per Skript durch
+- [x] Eine neue Mission lässt sich ohne Code-Änderung hinzufügen
+- [x] Automatisierter Test spielt jede Mission per Skript durch
+
+**Abschlussvermerk (2026-12-23):**
+- Fünf Missionen als Datendateien, Lotse mit Hervorhebung, Übersicht auf der Startseite, Einstieg auch über Erststart, Hilfe-Menü und Befehlssuche.
+- Jede Mission wird im Fenster-Test `app_missions` durchgespielt, dazu je ein falscher Weg. Eine Test-Mission läuft nur als Datei.
+- Festlegungen und Format: siehe Bauanleitung.
+- Offen: Aufhänger-Öse im Stern (AP-5.3), Ausstechform-Generator (AP-4.5d), Hilfe-Animationen („Zeig mir wie“, AP-5.2).
 
 ---
 

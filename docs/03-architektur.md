@@ -80,7 +80,7 @@ Feature
 ```
 
 - **Feature-Typen sind Plugins** mit einer festen Schnittstelle: `validate()`, `execute(inputs, params, ctx) → Result`, `describe() → Rezept-Satz`, `handles() → Griff-Definitionen`. So lassen sich neue Werkzeuge sauber ergänzen (siehe AP-1.1).
-- **Werte sind immer Ausdrücke.** `40` ist der einfachste Ausdruck. Der Ausdrucksparser kennt Einheiten, Grundrechenarten, `min`, `max`, `round`, `sin`, `cos` und `sqrt`, akzeptiert Komma und Punkt als Dezimaltrenner und meldet Zyklen.
+- **Werte sind immer Ausdrücke.** `40` ist der einfachste Ausdruck. Der Ausdrucksparser kennt Einheiten, Grundrechenarten, `min`, `max`, `round`, `sin`, `cos`, `sqrt` und `abs`, akzeptiert Komma und Punkt als Dezimaltrenner und meldet Zyklen.
 
 ### 3.3 Recompute-Engine
 - Topologische Sortierung des Feature-Graphen; geänderte Features und alle nachfolgenden werden als *dirty* markiert.
