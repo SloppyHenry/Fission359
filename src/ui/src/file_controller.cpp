@@ -60,6 +60,8 @@ QString codeOf(io::FileProblemCode code) {
         return QStringLiteral("newerFormat");
     case io::FileProblemCode::notAPart:
         return QStringLiteral("notAPart");
+    case io::FileProblemCode::tooLarge:
+        return QStringLiteral("partTooLarge");
     }
     return QStringLiteral("cannotRead");
 }

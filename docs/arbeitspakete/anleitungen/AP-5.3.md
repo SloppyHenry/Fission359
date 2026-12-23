@@ -21,7 +21,7 @@ AP-2.9 (Maße), AP-2.10 (Verweise: Andocken ist ein Verweis), AP-1.10 (Dateiform
 | **a** | Gruppen im Dokument, Schritt `dock`, Spitzen, Format `.fissionpart`, Einfügen | gebaut |
 | **b** | Aufhänger-Öse, Schraubenlöcher, Füße; Bibliothek mit Suche, Ziehen und Einrasten; Gruppen im Rezept | gebaut |
 | **c** | Scharnier (Print-in-Place), Magnettasche, Kabelclip, Wandhaken, Schraubdom für Einschmelzgewinde; Griffe für `dock` | gebaut |
-| **d** | Eigene Bausteine: aus einer Auswahl speichern, Benutzerordner, als Datei teilen und öffnen | offen |
+| **d** | Eigene Bausteine: aus einer Auswahl speichern, Benutzerordner, als Datei teilen und öffnen | gebaut |
 
 ## Festlegungen (ADR-0017)
 1. Ein Baustein wird beim Einfügen zu einer **Rezept-Gruppe gewöhnlicher Schritte** plus einem Schritt `dock`. Nichts ist eingekapselt.
@@ -35,6 +35,15 @@ AP-2.9 (Maße), AP-2.10 (Verweise: Andocken ist ein Verweis), AP-1.10 (Dateiform
    auf seinen Schieber-Schritt gerundet und nie darunter, solange sein Bereich das zulässt. Danach ist es ein gewöhnliches Maß.
 7. **Griffe von `dock`:** zwei Pfeile (`along`, `across`) außerhalb des Bausteins und ein Ring (`turn`). `away` bleibt ein Zahlenfeld,
    denn ein abgehobener Baustein hält nicht.
+
+8. **Eigener Baustein:** genau die Schritte, aus denen **ein** Körper entsteht, samt Dateien und Maßen. Hängt einer an etwas außerhalb
+   (Hilfsebene, anderer Körper, fremde Skizzenkante), wird abgelehnt und der Schritt genannt; es gibt keine halben Bausteine.
+9. **Freigegebene Maße:** höchstens 8. Bereich aus dem Schieber, sonst halber bis doppelter Wert. Jedes Ende wird beim Speichern
+   gerechnet und bei Bedarf nach innen geholt; die Karte nennt danach, was kleiner wurde oder fest bleibt.
+10. **Nur gleich ist gut genug:** Der fertige Baustein muss Volumen und Größe des Originals haben, sonst wird er nicht gespeichert.
+11. **Andockpunkt:** Mitte der gewählten ebenen Fläche, sonst der Unterseite. Der Schritt am Ende, der sie auf den Ursprung legt, folgt den
+    freigegebenen Maßen. Angeboten werden Fläche und Kante, keine Spitzen. Freie Körper bleiben „einzeln“.
+12. **Ohne Lizenz und Autor**, solange die Person nichts einträgt. Die Kennung ist zufällig.
 
 ## So ist es gebaut (a bis c)
 - **Kern:** `core/docking.h` (Spitzen finden, Lage am Ziel), `core/part.h` (`Part`, `insertPart`), Schritt in `features/src/dock.cpp`,
@@ -57,11 +66,14 @@ AP-2.9 (Maße), AP-2.10 (Verweise: Andocken ist ein Verweis), AP-1.10 (Dateiform
 **Noch nicht gebaut** (nach Bedarf, gleicher Weg): Schnappverschluss, Griffmulde, Box-Ecken, Logo-Platte. Kategorien in der Bibliothek
 lohnen sich, sobald die Kacheln nicht mehr auf einen Blick zu sehen sind; bis dahin genügt die Suche.
 
-## Schritte Teil d
-1. Auswahl (Körper oder Schritte) ▸ „Als Baustein speichern“: Maße freigeben (Liste mit Häkchen), Andockpunkt wählen (Fläche oder Kante),
-   Name. Schritte, die auf Körper außerhalb der Auswahl verweisen, mit Erklärung ablehnen.
-2. Speichern in den Benutzerordner (hinter `src/services/`), Anzeige neben den mitgelieferten.
-3. `.fissionpart` hineinziehen oder öffnen: Meldungen aus dem Katalog gibt es schon (`notAPart`). Roundtrip-Test.
+## So ist es gebaut (d)
+- **Kern:** `core/part_from_body.h`: `partOutlook` (schnell: was geht mit, was steht im Weg, welche Maße) und `makePart` (langsam, abbrechbar,
+  im Hintergrund).
+- **Ordner:** `services/part_store.h`, eine Datei je Baustein in `parts` der Programmdaten. Was da liegt, wird nie überschrieben, auch
+  Unlesbares nicht; Löschen gibt den Inhalt zurück, damit „Rückgängig“ geht.
+- **Oberfläche:** `ui/own_parts_controller.h` (in QML `MyParts`), `OwnPartCard.qml`, Abschnitt „Meine Bausteine“ in `LeftPanel.qml`.
+- **Fremde Dateien:** Grenzen in `io/part_file.h`, geprüft vor dem Auspacken. Gleicher Inhalt wird nicht doppelt aufgenommen; dieselbe
+  Kennung mit anderem Inhalt bekommt eine neue Kennung und einen Namenszusatz.
 
 ## Tests
 Öse an Sternspitze, Stern ändern (Radius) → Öse folgt (Lage gemessen); Scharnier Print-in-Place: Spalt ≥ Spiel aus Profil; jeder mitgelieferte Baustein

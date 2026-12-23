@@ -12,7 +12,9 @@ problem must reach nothing but the "copy details" report (`problemReport` in doc
 The codes of problems with files (`FileController::fileProblem`) and with exporting
 (`ExportController::finished`) are read from the C++ sources and must be in `fileEntries` and
 `exportEntries` and have a sentence in `fileText` / `exportText`; the same for importing
-(`ImportController::finished`, `importEntries`, `importText`).
+(`ImportController::finished`, `importEntries`, `importText`). Those of the building blocks of one's
+own (`OwnPartsController`) are in `fileEntries` and `fileText`, the reasons why a body cannot become
+one in `partNotice`.
 Usage: check_messages.py <repository root>
 """
 
@@ -89,6 +91,11 @@ file_source = (root / "src/ui/src/file_controller.cpp").read_text(encoding="utf-
 code_of = re.search(r"QString codeOf\(.*?\n\}", file_source, re.S)
 file_codes = set(re.findall(r'return QStringLiteral\("([a-zA-Z]+)"\)', code_of.group(0) if code_of else ""))
 file_codes |= set(re.findall(r'fileProblem\(QStringLiteral\("([a-zA-Z]+)"\)', file_source))
+own_source = (root / "src/ui/src/own_parts_controller.cpp").read_text(encoding="utf-8")
+part_code_of = re.search(r"QString codeOf\(.*?\n\}", own_source, re.S)
+part_codes = set(re.findall(r'return QStringLiteral\("([a-zA-Z]+)"\)', part_code_of.group(0) if part_code_of else "")) - {"cancelled"}
+own_openings = re.findall(r"emit problem\((.*?)\);", own_source, re.S)
+file_codes |= {code for call in own_openings for code in re.findall(r'QStringLiteral\("([a-zA-Z]+)"\)', call)}
 export_source = (root / "src/ui/src/export_controller.cpp").read_text(encoding="utf-8")
 export_codes = set(re.findall(r'(?:finish|finished)\([^;]*?QStringLiteral\("([a-zA-Z]+)"\)', export_source))
 
@@ -114,6 +121,13 @@ for label, found, table, text in (
     for code in keys:
         if code not in found:
             problems.append(f"MessageCatalog.qml: {code} in {table} is not a {label} code of the program")
+
+part_text = function_body(catalogue, "partNotice")
+if not part_codes:
+    problems.append("no reasons found why a body cannot become a building block")
+for code in sorted(part_codes):
+    if f'case "{code}"' not in part_text:
+        problems.append(f"MessageCatalog.qml: partNotice has no sentence for {code}")
 
 if problems or not codes:
     print("\n".join(problems) or "no codes found")

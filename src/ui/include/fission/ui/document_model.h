@@ -884,6 +884,8 @@ public:
     const geo::SketchSolver* sketchSolver() const { return m_sketchSolver.get(); }
     /// The kernel, for the sketch tools that need crossings (trim, extend).
     const geo::GeometryKernel& sketchKernel() const { return *m_kernel; }
+    /// For free-form bodies; may be null.
+    const geo::MeshKernel* meshKernel() const { return m_meshKernel.get(); }
     /// The same kernel to be kept by a worker thread (the kernel does no state of its own).
     std::shared_ptr<const geo::GeometryKernel> sketchKernelShared() const { return m_kernel; }
 

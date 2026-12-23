@@ -92,6 +92,12 @@ std::map<std::string, std::string> texts(const Json& object, const char* key) {
     return all;
 }
 
+bool textsFit(const core::LocalText& text) {
+    return text.size() <= 50 && std::ranges::all_of(text, [](const auto& entry) {
+               return entry.first.size() <= 100 && entry.second.size() <= kMaxPartText;
+           });
+}
+
 OpenPartResult partFrom(OpenResult opened) {
     OpenPartResult result;
     if (!opened.document || !opened.problems.empty()) {
@@ -104,6 +110,10 @@ OpenPartResult partFrom(OpenResult opened) {
     if (info) {
         core::Part part{std::move(*info), std::move(*opened.document),
                         std::move(opened.previewPng)};
+        if (!partFits(part)) {
+            result.problem = FileProblem{FileProblemCode::tooLarge};
+            return result;
+        }
         if (core::partIsUsable(part)) {
             result.part = std::move(part);
             return result;
@@ -118,6 +128,28 @@ OpenPartResult partFrom(OpenResult opened) {
 }
 
 } // namespace
+
+bool partFits(const core::Part& part) {
+    const core::PartInfo& info = part.info;
+    std::uint64_t bytes = part.previewPng.size();
+    for (const std::string& name : part.document.usedAssetNames()) {
+        const auto asset = part.document.assets().find(name);
+        bytes += asset == part.document.assets().end() ? 0 : asset->second->size();
+    }
+    return bytes <= kMaxPartFileBytes / 2 && part.document.features().size() <= kMaxPartSteps &&
+           part.document.parameters().size() <= kMaxPartMeasures &&
+           info.measures.size() <= kMaxShownMeasures && info.docks.size() <= kMaxPartDocks &&
+           info.key.size() <= 100 && info.author.size() <= kMaxPartText &&
+           info.license.size() <= kMaxPartText && textsFit(info.name) &&
+           textsFit(info.description) && textsFit(info.keywords) &&
+           std::ranges::all_of(info.measures,
+                               [](const core::PartMeasure& measure) {
+                                   return textsFit(measure.label) && textsFit(measure.comment);
+                               }) &&
+           std::ranges::all_of(info.docks, [](const PartDock& dock) {
+               return dock.on.size() <= 3 && dock.anchor.size() <= 100 && textsFit(dock.values);
+           });
+}
 
 std::string partToJson(const core::PartInfo& info) {
     Json measures = Json::array();
@@ -210,11 +242,18 @@ SaveResult savePart(const core::Part& part, const std::filesystem::path& path,
 }
 
 OpenPartResult openPart(const std::filesystem::path& path) {
-    return partFrom(open(path));
+    std::error_code unknown;
+    const std::uintmax_t size = std::filesystem::file_size(path, unknown);
+    if (!unknown && size > kMaxPartFileBytes) {
+        OpenPartResult result;
+        result.problem = FileProblem{FileProblemCode::tooLarge};
+        return result;
+    }
+    return partFrom(open(path, {.maxBytes = kMaxPartContentBytes}));
 }
 
 OpenPartResult openPart(const std::vector<std::uint8_t>& bytes) {
-    return partFrom(open(bytes));
+    return partFrom(open(bytes, {.maxBytes = kMaxPartContentBytes}));
 }
 
 } // namespace fission::io

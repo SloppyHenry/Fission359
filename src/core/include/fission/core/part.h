@@ -58,7 +58,7 @@ struct PartInfo {
     LocalText description; ///< One sentence.
     LocalText keywords;    ///< Other words for it, separated by spaces.
     std::string author;
-    std::string license; ///< SPDX identifier.
+    std::string license; ///< SPDX identifier; empty = not told.
     PartUse use = PartUse::merge;
     std::vector<PartMeasure> measures;
     std::vector<PartDock> docks;
@@ -74,7 +74,7 @@ struct Part {
 
 /// The body the part is: the only one no other step uses. nullopt when there is not exactly one.
 std::optional<BodyId> bodyOf(const Document& document);
-/// Whether the part can be used: it has a name, a licence, one body, and its measures are there
+/// Whether the part can be used: it has a name, one body, and its measures are there
 /// with sensible limits.
 bool partIsUsable(const Part& part);
 /// How the part stands on an element of this kind; null when it does not go there.

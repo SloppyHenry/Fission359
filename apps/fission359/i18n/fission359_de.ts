@@ -1463,6 +1463,18 @@
         <source>Choose what the file is for and how fine the surface should be.</source>
         <translation>Wähle, wofür die Datei ist und wie fein die Oberfläche werden soll.</translation>
     </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Als Baustein speichern …</translation>
+    </message>
+    <message>
+        <source>Keeps the chosen body in “My building blocks”, with the measures you want to change later.</source>
+        <translation>Legt den gewählten Körper unter „Meine Bausteine“ ab, mit den Maßen, die du später ändern willst.</translation>
+    </message>
+    <message>
+        <source>Choose its name, its measures and the side it stands on.</source>
+        <translation>Wähle seinen Namen, seine Maße und die Seite, die ansitzt.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -2576,6 +2588,18 @@
     <message>
         <source>Open the kit</source>
         <translation>Baukasten öffnen</translation>
+    </message>
+    <message>
+        <source>My building blocks</source>
+        <translation>Meine Bausteine</translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Als Baustein speichern …</translation>
+    </message>
+    <message>
+        <source>Save as a file…</source>
+        <translation>Als Datei speichern …</translation>
     </message>
 </context>
 <context>
@@ -5182,6 +5206,74 @@
         <translation>An die nächste Spitze setzen</translation>
     </message>
     <message>
+        <source>Save as building block…</source>
+        <translation>Als Baustein speichern …</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes. Esc leaves it in the library.</source>
+        <translation>Klicke dahin, wo der Baustein sitzen soll. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the building block will stand on. Esc cancels.</source>
+        <translation>Klicke die ebene Fläche an, mit der der Baustein ansitzt. Esc bricht ab.</translation>
+    </message>
+    <message>
+        <source>This is no flat face of the body. Click a flat one.</source>
+        <translation>Das ist keine ebene Fläche des Körpers. Klicke eine ebene an.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this tip. Esc leaves it in the library.</source>
+        <translation>Ein Klick setzt ihn an diese Spitze. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this edge. Esc leaves it in the library.</source>
+        <translation>Ein Klick setzt ihn an diese Kante. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this face; it catches in the middle. Esc leaves it in the library.</source>
+        <translation>Ein Klick setzt ihn auf diese Fläche; in der Mitte rastet er ein. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes: on a body or here by itself. Esc leaves it in the library.</source>
+        <translation>Klicke dahin, wo der Baustein sitzen soll: auf einen Körper oder hier für sich. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Stopped. Nothing was saved.</source>
+        <translation>Abgebrochen. Nichts wurde gespeichert.</translation>
+    </message>
+    <message>
+        <source>Saved in “My building blocks”. Drag it onto a body to use it.</source>
+        <translation>Unter „Meine Bausteine“ gespeichert. Ziehe ihn auf einen Körper, um ihn zu benutzen.</translation>
+    </message>
+    <message>
+        <source>The range of %1 was made smaller: beyond it the shape does not work.</source>
+        <translation>Der Bereich von %1 wurde verkleinert: Darüber hinaus geht die Form nicht.</translation>
+    </message>
+    <message>
+        <source>%1 stays fixed: the shape does not work with other values.</source>
+        <translation>%1 bleibt fest: Mit anderen Werten geht die Form nicht.</translation>
+    </message>
+    <message>
+        <source>“%1” was deleted from your building blocks. What you made with it stays.</source>
+        <translation>„%1“ wurde aus deinen Bausteinen gelöscht. Was du damit gebaut hast, bleibt.</translation>
+    </message>
+    <message>
+        <source>Save building block as a file</source>
+        <translation>Baustein als Datei speichern</translation>
+    </message>
+    <message>
+        <source>Building blocks (*.fissionpart)</source>
+        <translation>Bausteine (*.fissionpart)</translation>
+    </message>
+    <message>
+        <source>Building block saved as a file. Whoever opens it finds it in “My building blocks”.</source>
+        <translation>Baustein als Datei gespeichert. Wer sie öffnet, findet ihn unter „Meine Bausteine“.</translation>
+    </message>
+    <message>
+        <source>Fission359 files (*.fission *.fissionpart)</source>
+        <translation>Fission359-Dateien (*.fission *.fissionpart)</translation>
+    </message>
+    <message>
         <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
         <translation>Du hast jeden Schritt festgehalten oder selbst angepasst: Für den Würfel bleibt nichts übrig.</translation>
     </message>
@@ -6871,6 +6963,62 @@
     <message>
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
+    </message>
+    <message>
+        <source>This building block was made with a newer Fission359 and cannot be read by this version.</source>
+        <translation>Dieser Baustein stammt aus einem neueren Fission359 und kann mit dieser Version nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>This building block is damaged: it does not match what was saved. It was not taken in.</source>
+        <translation>Dieser Baustein ist beschädigt: Er passt nicht zu dem, was gespeichert wurde. Er wurde nicht aufgenommen.</translation>
+    </message>
+    <message>
+        <source>This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.</source>
+        <translation>Dieser Baustein ist zu groß: höchstens 64 MB, 500 Schritte und Texte von üblicher Länge.</translation>
+    </message>
+    <message>
+        <source>The building block could not be saved. Your project is unchanged. Is the disk full?</source>
+        <translation>Der Baustein konnte nicht gespeichert werden. Dein Projekt ist unverändert. Ist die Festplatte voll?</translation>
+    </message>
+    <message>
+        <source>The building block could not be deleted. It is still there.</source>
+        <translation>Der Baustein konnte nicht gelöscht werden. Er ist noch da.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?</source>
+        <translation>Die Datei konnte nicht gespeichert werden. Der Baustein ist weiter in der Bibliothek. Ist der Ordner beschreibbar und die Festplatte nicht voll?</translation>
+    </message>
+    <message>
+        <source>A step of this body needs help. Put that right first, then save it.</source>
+        <translation>Ein Schritt dieses Körpers braucht Hilfe. Bring das zuerst in Ordnung, dann speichere ihn.</translation>
+    </message>
+    <message>
+        <source>This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.</source>
+        <translation>Dieser Körper liegt auf einer Hilfe, die nur zu diesem Projekt gehört. Lege ihn zuerst auf eine seiner eigenen Flächen oder auf die Grundebene.</translation>
+    </message>
+    <message>
+        <source>This body holds on to another body that would not come along. Combine the two, or put this one down by itself.</source>
+        <translation>Dieser Körper sitzt an einem anderen, der nicht mitkäme. Kombiniere die beiden oder setze diesen für sich hin.</translation>
+    </message>
+    <message>
+        <source>The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.</source>
+        <translation>Die Skizze liegt auf einem anderen Körper oder übernimmt dessen Kanten. Lege sie zuerst auf eine andere Ebene oder löse die Verknüpfung.</translation>
+    </message>
+    <message>
+        <source>The steps of this body make more than one body. A building block is one body: combine them first.</source>
+        <translation>Die Schritte dieses Körpers ergeben mehr als einen Körper. Ein Baustein ist ein Körper: Kombiniere sie zuerst.</translation>
+    </message>
+    <message>
+        <source>This body has no flat side to stand on here. Choose a flat face in the view.</source>
+        <translation>Hier hat dieser Körper keine ebene Seite zum Ansitzen. Wähle eine ebene Fläche in der Ansicht.</translation>
+    </message>
+    <message>
+        <source>By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.</source>
+        <translation>Für sich allein käme dieser Körper nicht gleich heraus, deshalb wurde er nicht gespeichert. Etwas darin hängt vom Rest des Projekts ab.</translation>
+    </message>
+    <message>
+        <source>There is no body to save any more.</source>
+        <translation>Es gibt keinen Körper mehr zum Speichern.</translation>
     </message>
 </context>
 <context>
@@ -10527,6 +10675,14 @@
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Ziehe ihn auf einen Körper: Er rastet ein, wo er passt. Ein Klick setzt ihn auf die gewählte Fläche oder Kante oder auf einen freien Platz.</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>A right click renames, deletes or saves it as a file.</source>
+        <translation>Ein Rechtsklick benennt ihn um, löscht ihn oder speichert ihn als Datei.</translation>
+    </message>
 </context>
 <context>
     <name>KitCombinations</name>
@@ -10691,6 +10847,105 @@
     <message>
         <source>You have adapted this yourself.</source>
         <translation>Das hast du selbst angepasst.</translation>
+    </message>
+</context>
+<context>
+    <name>OwnPartCard</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+    <message>
+        <source>Save as building block</source>
+        <translation>Als Baustein speichern</translation>
+    </message>
+    <message>
+        <source>The step in the way: “%1”.</source>
+        <translation>Der Schritt, der im Weg steht: „%1“.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Changeable measures</source>
+        <translation>Änderbare Maße</translation>
+    </message>
+    <message>
+        <source>%1 (%2 to %3)</source>
+        <translation>%1 (%2 bis %3)</translation>
+    </message>
+    <message>
+        <source>That is as many as a building block can have.</source>
+        <translation>Mehr kann ein Baustein nicht haben.</translation>
+    </message>
+    <message>
+        <source>They get a slider later. Both ends are calculated when you save.</source>
+        <translation>Sie bekommen später einen Schieber. Beide Enden werden beim Speichern durchgerechnet.</translation>
+    </message>
+    <message>
+        <source>This body is free-form: as a building block it is a body of its own and cannot be merged or cut out.</source>
+        <translation>Dieser Körper ist frei geformt: Als Baustein bleibt er ein eigener Körper und kann nicht vereint oder ausgeschnitten werden.</translation>
+    </message>
+    <message>
+        <source>The side it stands on</source>
+        <translation>Die Seite, die ansitzt</translation>
+    </message>
+    <message>
+        <source>Click a flat face …</source>
+        <translation>Ebene Fläche anklicken …</translation>
+    </message>
+    <message>
+        <source>Choose in the view</source>
+        <translation>In der Ansicht wählen</translation>
+    </message>
+    <message>
+        <source>Underside</source>
+        <translation>Unterseite</translation>
+    </message>
+    <message>
+        <source>The face you clicked. Its middle goes where you put the building block.</source>
+        <translation>Die angeklickte Fläche. Ihre Mitte kommt dahin, wo du den Baustein ansetzt.</translation>
+    </message>
+    <message>
+        <source>The underside. Its middle goes where you put the building block.</source>
+        <translation>Die Unterseite. Ihre Mitte kommt dahin, wo du den Baustein ansetzt.</translation>
+    </message>
+    <message>
+        <source>Made by (only if you want it in the file)</source>
+        <translation>Von (nur wenn es in der Datei stehen soll)</translation>
+    </message>
+    <message>
+        <source>Calculating both ends of every measure …</source>
+        <translation>Beide Enden jedes Maßes werden durchgerechnet …</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>When it is put on a body</source>
+        <translation>Beim Ansetzen an einen Körper</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Vereinen</translation>
+    </message>
+    <message>
+        <source>Cut out</source>
+        <translation>Ausschneiden</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Einzeln</translation>
     </message>
 </context>
 </TS>

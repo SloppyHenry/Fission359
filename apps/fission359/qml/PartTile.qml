@@ -17,6 +17,18 @@ FocusScope {
     signal dragged(real x, real y)
     signal dropped
     signal dragCancelled
+    /// One of the person's own: it can be renamed, deleted and saved as a file.
+    property bool own: false
+    property bool menuOpen: false
+    signal menuRequested(real x, real y)
+    signal renamed(string text)
+
+    function startRename() {
+        nameInput.text = root.part.name
+        nameInput.visible = true
+        nameInput.forceActiveFocus()
+        nameInput.selectAll()
+    }
 
     objectName: "part_" + part.key
     height: 112
@@ -50,6 +62,7 @@ FocusScope {
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 84
+            visible: !nameInput.visible
             width: parent.width - 8
             horizontalAlignment: Text.AlignHCenter
             text: root.part.name
@@ -104,11 +117,41 @@ FocusScope {
         }
     }
 
+    TextInput {
+        id: nameInput
+
+        objectName: "partNameInput"
+        visible: false
+        x: 6
+        y: 84
+        width: parent.width - 12
+        horizontalAlignment: Text.AlignHCenter
+        color: Theme.fg
+        font.family: Theme.fontFamilies[0]
+        font.pixelSize: Theme.fontSizeSmall
+        selectionColor: Theme.accent
+        selectedTextColor: Theme.accentFg
+        clip: true
+        Accessible.name: qsTr("Name")
+        onAccepted: {
+            visible = false
+            root.renamed(text)
+        }
+        Keys.onEscapePressed: visible = false
+        onActiveFocusChanged: if (!activeFocus && visible) { visible = false }
+    }
+
+    TapHandler {
+        enabled: root.own
+        acceptedButtons: Qt.RightButton
+        onTapped: point => root.menuRequested(point.position.x, point.position.y)
+    }
+
     TooltipCard {
-        visible: area.containsMouse && !area.pressed && !root.dragging
+        visible: !nameInput.visible && !root.menuOpen && area.containsMouse && !area.pressed && !root.dragging
         x: 0
         y: root.height + 6
         title: root.part.name
-        sentence: root.part.description + " " + qsTr("Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.")
+        sentence: (root.part.description !== "" ? root.part.description + " " : "") + qsTr("Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.") + (root.own ? " " + qsTr("A right click renames, deletes or saves it as a file.") : "")
     }
 }

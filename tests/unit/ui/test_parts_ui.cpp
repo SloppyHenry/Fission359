@@ -127,6 +127,37 @@ TEST_CASE("parts ui: the library lists its parts and finds them by their words",
     }
 }
 
+TEST_CASE("parts ui: a part waits for the bodies instead of going elsewhere", "[ui][parts][dock]") {
+    PartsWorld f("box");
+    f.set(0, "width", "60");
+    f.set(0, "depth", "60");
+    f.set(0, "height", "10");
+    f.settle();
+    const QPointF at = f.viewport.project(0, 0, 10);
+    // The box is being calculated anew while the part comes into the view.
+    f.set(0, "width", "70");
+    REQUIRE(f.model->calculating());
+    CHECK_FALSE(f.parts->dragTo(kEyelet, at.x(), at.y()));
+    CHECK(f.parts->waiting());
+    CHECK_FALSE(f.parts->active());
+    CHECK(f.parts->add(kEyelet, f.model->bodyIdAt(0), "face", 1).isEmpty());
+    CHECK_FALSE(f.parts->waiting());
+    CHECK_FALSE(f.parts->dragTo(kEyelet, at.x(), at.y()));
+    CHECK(f.model->recipe().size() == 1);
+    f.settle(); // now it is there, without another move of the pointer
+    CHECK_FALSE(f.parts->waiting());
+    CHECK(f.parts->target() == "face");
+    CHECK_FALSE(f.parts->drop().isEmpty());
+    // Let go too early, nothing is put down.
+    f.settle();
+    const auto steps = f.model->recipe().size();
+    f.set(0, "width", "80");
+    f.parts->dragTo(kEyelet, at.x(), at.y());
+    CHECK(f.parts->drop().isEmpty());
+    f.settle();
+    CHECK(f.model->recipe().size() == steps);
+}
+
 TEST_CASE("parts ui: a loop catches on a tip, is one undo, and stays there", "[ui][parts][dock]") {
     PartsWorld f("star");
     const int before = f.model->historyPosition();

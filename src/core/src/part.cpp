@@ -107,8 +107,8 @@ PartDock::On kindOf(const PersistentRef& ref) {
     return ref.kind == ElementKind::edge ? PartDock::On::edge : PartDock::On::face;
 }
 
-/// The first value of a measure where the part is put.
-std::string firstValue(const PartMeasure& measure, const std::string& own, const PartPlace& place) {
+/// The first value of a measure where the part is put (mm); nullopt for the value of the part.
+std::optional<double> firstValue(const PartMeasure& measure, const PartPlace& place) {
     const std::optional<PartTarget>& target = place.target;
     const double size = measure.fit == "clearance" ? place.clearance
                         : !target                  ? 0.0
@@ -116,14 +116,14 @@ std::string firstValue(const PartMeasure& measure, const std::string& own, const
                         : measure.fit == "across"  ? target->frame.width
                                                    : 0.0;
     if (!(size > 0.0)) {
-        return own;
+        return std::nullopt;
     }
     const SliderRange& range = measure.range;
     const double exact = (size - measure.fitLess - range.min) / range.step;
     // On a face it has to fit, so rather less; play is rather more than too little.
     const double steps =
         measure.fit == "clearance" ? std::ceil(exact - 1e-9) : std::floor(exact + 1e-9);
-    return written(std::clamp(range.min + steps * range.step, range.min, range.max));
+    return std::clamp(range.min + steps * range.step, range.min, range.max);
 }
 
 class Inserter {
@@ -131,7 +131,8 @@ public:
     Inserter(History& history, const FeatureRegistry& registry, const Part& part,
              const PartPlace& place, const std::string& language, const PartInKit* inKit = nullptr)
         : history_(history), registry_(registry), part_(part), place_(place), language_(language),
-          inKit_(inKit) {}
+          inKit_(inKit),
+          partMeasures_(resolveMeasures(part.document.measureDefinitions(), partUnit())) {}
 
     std::optional<InsertedPart> run() {
         const PartDock* dock = nullptr;
@@ -164,7 +165,15 @@ public:
 private:
     const Document& document() const { return history_.document(); }
 
-    std::string formula(std::string text) const {
+    double partUnit() const { return part_.document.settings().defaultUnitMillimetres; }
+    double unit() const { return document().settings().defaultUnitMillimetres; }
+
+    /// A formula of the part, for this document: its measures by their new names, and the units
+    /// written out when the two documents count in different ones.
+    std::string formula(std::string text, QuantityKind kind) const {
+        if (partUnit() != unit()) {
+            text = withUnitsWritten(text, {kind, partUnit(), partMeasures_.lookup()});
+        }
         // In two rounds, so that a new name is never taken for an old one.
         for (std::size_t i = 0; i < names_.size(); ++i) {
             text = renameInExpression(text, names_[i].first, between(i));
@@ -173,6 +182,11 @@ private:
             text = renameInExpression(text, between(i), names_[i].second);
         }
         return text;
+    }
+    /// Millimetres as a formula of this document.
+    std::string millimetres(double value) const {
+        const std::string text = written(value);
+        return unit() == 1.0 || text == "0" ? text : text + " mm";
     }
     static std::string between(std::size_t i) { return "part_measure_" + std::to_string(i) + "_"; }
 
@@ -194,9 +208,11 @@ private:
             const auto shown =
                 std::ranges::find(part_.info.measures, added.name, &PartMeasure::name);
             added.name = names_[i].second;
-            added.expression = formula(added.expression);
+            added.expression = formula(added.expression, added.kind);
             if (shown != part_.info.measures.end()) {
-                added.expression = firstValue(*shown, added.expression, place_);
+                if (const auto fitting = firstValue(*shown, place_)) {
+                    added.expression = millimetres(*fitting);
+                }
                 added.comment = textIn(shown->comment, language_);
                 added.slider = shown->range;
                 if (inKit_ != nullptr) {
@@ -247,7 +263,7 @@ private:
             draft.label = step.label;
             draft.params = step.params;
             for (auto& [name, value] : draft.params) {
-                value.expression = formula(value.expression);
+                value.expression = formula(value.expression, value.kind);
             }
             draft.texts = step.texts;
             for (auto& [name, text] : draft.texts) {
@@ -277,7 +293,9 @@ private:
             draft.sketch = step.sketch;
             if (draft.sketch) {
                 for (SketchMeasure& measure : draft.sketch->measures) {
-                    measure.value.expression = formula(measure.value.expression);
+                    measure.value.expression = formula(
+                        measure.value.expression,
+                        measure.kind == "angle" ? QuantityKind::angle : QuantityKind::length);
                 }
             }
             const Feature* added = add(std::move(draft));
@@ -306,9 +324,9 @@ private:
         FeatureDraft draft = defaultDraft(*type);
         draft.inputs = {out_.body};
         if (dock == nullptr) {
-            draft.params.at("x").expression = written(place_.at.x);
-            draft.params.at("y").expression = written(place_.at.y);
-            draft.params.at("z").expression = written(place_.at.z);
+            draft.params.at("x").expression = millimetres(place_.at.x);
+            draft.params.at("y").expression = millimetres(place_.at.y);
+            draft.params.at("z").expression = millimetres(place_.at.z);
         } else {
             const PartTarget& target = *place_.target;
             draft.inputs.push_back(target.body);
@@ -319,12 +337,13 @@ private:
                 if (found == draft.params.end()) {
                     return false;
                 }
-                found->second.expression = formula(text);
+                found->second.expression = formula(text, found->second.kind);
             }
             const auto shift = [&](const char* name, double by) {
                 if (std::abs(by) > 1e-6) {
                     std::string& text = draft.params.at(name).expression;
-                    text = text == "0" ? written(by) : "(" + text + ") + (" + written(by) + ")";
+                    text = text == "0" ? millimetres(by)
+                                       : "(" + text + ") + (" + millimetres(by) + ")";
                 }
             };
             shift("along", target.along);
@@ -337,6 +356,9 @@ private:
         out_.placed = placed->id;
         out_.body = placed->outputs.front();
         const std::string name = textIn(part_.info.name, language_);
+        if (!keepColours()) {
+            return false;
+        }
         if (dock == nullptr) {
             // A part that cuts is a hole wherever it stands (rule 13).
             return history_.execute(makeSetBodyName(out_.body, name)) &&
@@ -367,6 +389,14 @@ private:
         return carryBody(history_, before, out_.body);
     }
 
+    /// The colour the part was given, for as long as it is a body of its own.
+    bool keepColours() {
+        const Body* own = part_.document.findBody(*bodyOf(part_.document));
+        const Body* now = document().findBody(out_.body);
+        return own == nullptr || now == nullptr || own->color == now->color ||
+               history_.execute(makeSetBodyColor(out_.body, own->color));
+    }
+
     const Feature* add(FeatureDraft draft) {
         std::optional<std::size_t> position;
         if (inKit_ != nullptr &&
@@ -387,6 +417,7 @@ private:
     const PartPlace& place_;
     const std::string& language_;
     const PartInKit* inKit_;
+    MeasureResolution partMeasures_;
     std::vector<std::pair<std::string, std::string>> names_; ///< Of the measures: before, after.
     std::map<std::string, std::string> assets_;
     std::map<FeatureId, FeatureId> steps_;
@@ -438,9 +469,8 @@ std::optional<BodyId> bodyOf(const Document& document) {
 
 bool partIsUsable(const Part& part) {
     const PartInfo& info = part.info;
-    if (info.key.empty() || info.version < 1 || info.license.empty() ||
-        textIn(info.name, "en").empty() || info.docks.empty() || !bodyOf(part.document) ||
-        part.document.rollback()) {
+    if (info.key.empty() || info.version < 1 || textIn(info.name, "en").empty() ||
+        info.docks.empty() || !bodyOf(part.document) || part.document.rollback()) {
         return false;
     }
     std::set<std::string> seen;

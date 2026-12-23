@@ -191,10 +191,13 @@ std::vector<DocumentModel::DockSpot> DocumentModel::edgesOfFace(const QString& b
 double DocumentModel::lowestOf(const core::Part& part) const {
     try {
         core::RecomputeCache cache;
-        const auto result = core::recompute(part.document, m_registry, *m_kernel, cache);
+        const auto result = core::recompute(part.document, m_registry, *m_kernel, cache, {},
+                                            m_sketchSolver.get(), m_meshKernel.get());
         const auto body = core::bodyOf(part.document);
         if (result && body && result->bodies.contains(*body)) {
-            return m_kernel->exactBounds(result->bodies.at(*body).solid).min.z;
+            const core::BodyResult& made = result->bodies.at(*body);
+            return made.isFree() ? m_meshKernel->bounds(made.mesh).min.z
+                                 : m_kernel->exactBounds(made.solid).min.z;
         }
     } catch (const geo::GeometryError&) {
         return 0.0;

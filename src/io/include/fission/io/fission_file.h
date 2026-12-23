@@ -25,6 +25,7 @@ enum class FileProblemCode {
     documentUnreadable, ///< `document.json` is not usable; `documentProblems` says why.
     newerFormat,        ///< Saved by a newer program; opened as far as understood.
     notAPart,           ///< A `.fissionpart` file without a usable description of the part.
+    tooLarge,           ///< Larger than a file of its kind may be (`OpenOptions::maxBytes`).
 };
 
 struct FileProblem {
@@ -91,6 +92,9 @@ struct OpenOptions {
     /// Open although a checksum does not match, when the document can be read (the person
     /// chose "Open anyway").
     bool openDamaged = false;
+    /// The most bytes the content may take when it is unpacked; 0 = no limit. Looked at before
+    /// anything is unpacked, for files that come from somebody else.
+    std::uint64_t maxBytes = 0;
 };
 
 /// What the manifest says.

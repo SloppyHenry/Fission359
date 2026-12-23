@@ -2,7 +2,7 @@
 
 - **Status:** angenommen
 - **Datum:** 2026-12-23
-- **Arbeitspaket:** AP-5.3 (Teile a bis c)
+- **Arbeitspaket:** AP-5.3 (Teile a bis d)
 
 ## Kontext
 Ein Baustein ist ein Fertigteil mit wenigen freigegebenen Maßen, das an einem Körper sitzt und ihm folgt (Aufhänger-Öse an einer
@@ -34,6 +34,10 @@ Sternspitze). Er soll sich nach dem Einfügen ganz ändern lassen (Regel 3) und 
 
 - **Spiel** (Ergänzung zu Teil c): Ein Maß mit `fit: "clearance"` startet mit dem Spiel des Druckerprofils statt mit einer festen Zahl. Es
   bleibt danach stehen, wie jedes Maß; ein anderes Druckerprofil ändert fertige Teile nicht von selbst.
+
+- **Eigene Bausteine** (Ergänzung zu Teil d): Ein Baustein aus einem Körper ist ein eigenes kleines Dokument mit genau dessen Schritten und
+  einem Verschiebe-/Drehschritt am Ende, der die gewählte Seite auf den Ursprung legt. Das Format bleibt Fassung 1; Lizenz und Autor
+  dürfen leer sein.
 
 ## Konsequenzen
 - Ein eingefügter Baustein hängt nicht mehr an seiner Datei: Eine neue Fassung ändert alte Projekte nicht.

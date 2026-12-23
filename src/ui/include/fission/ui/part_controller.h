@@ -31,6 +31,8 @@ class PartController : public QObject {
     Q_OBJECT
     /// { key, name, description, picture (a data URL) } in the language of the program.
     Q_PROPERTY(QVariantList parts READ parts NOTIFY partsChanged)
+    /// The person's own (AP-5.3d), the same way.
+    Q_PROPERTY(QVariantList own READ own NOTIFY partsChanged)
     /// All of them, whatever is searched for, with `synonyms` { de: [], en: [] } (command search).
     Q_PROPERTY(QVariantList all READ all NOTIFY languageChanged)
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY partsChanged)
@@ -39,6 +41,9 @@ class PartController : public QObject {
     /// Where the part in hand is now: "tip", "edge", "face", "ground", "round" (a surface it
     /// cannot go on), "freeForm" (a body without exact faces); "" when none is in hand.
     Q_PROPERTY(QString target READ target NOTIFY targetChanged)
+    /// The bodies are still being calculated: where the part goes cannot be told yet. It is shown
+    /// as soon as they are there.
+    Q_PROPERTY(bool waiting READ waiting NOTIFY targetChanged)
 
 public:
     explicit PartController(DocumentModel* model, QObject* parent = nullptr);
@@ -50,12 +55,17 @@ public:
     /// A part of the library; null when there is none with this key.
     const core::Part* part(const QString& key) const;
 
+    /// Replaces the person's own parts. One in hand is put back first.
+    void setOwn(std::vector<core::Part> parts);
+
     QVariantList parts() const;
+    QVariantList own() const;
     QVariantList all() const;
     QString search() const { return m_search; }
     void setSearch(const QString& text);
     bool active() const { return m_key.has_value(); }
     QString target() const { return m_target; }
+    bool waiting() const { return m_waiting.has_value(); }
 
     /// How near the pointer has to be to catch (pixels of the view).
     static constexpr double kTipReach = 28.0;
@@ -92,6 +102,7 @@ private:
     };
 
     QVariantMap describe(const core::Part& part) const;
+    QVariantList found(const std::vector<Entry>& entries) const;
     Entry* find(const QString& key);
     void beginDrag(const QString& key);
     void endDrag();
@@ -104,6 +115,7 @@ private:
     QPointer<DocumentModel> m_model;
     QPointer<Viewport3D> m_viewport;
     std::vector<Entry> m_entries;
+    std::vector<Entry> m_own;
     QString m_language = QStringLiteral("en");
     QString m_search;
 
@@ -112,6 +124,13 @@ private:
     QString m_target;
     bool m_putting = false; ///< The model is being changed by this controller.
     std::optional<Choice> m_current;
+    struct Waiting {
+        QString key;
+        QPointF at;
+    };
+    std::optional<Waiting> m_waiting;
+    bool settled() const;
+    void wait(std::optional<Waiting> waiting);
     std::unique_ptr<render::RenderScene> m_scene;
     std::vector<Spot> m_tips;
     std::map<std::pair<QString, int>, std::optional<Spot>> m_faces;

@@ -107,6 +107,12 @@ Rectangle {
     signal partDragged(var part, real x, real y)
     signal partDropped
     signal partDragCancelled
+    // The person's own building blocks (AP-5.3d).
+    signal ownPartRequested(string body)
+    signal ownPartOfGroupRequested(string group)
+    signal ownPartRenamed(string key, string text)
+    signal ownPartDeleted(string key)
+    signal ownPartFileRequested(string key, string name)
 
     onTabChanged: {
         search.text = ""
@@ -326,6 +332,8 @@ Rectangle {
                 }
 
                 Repeater {
+                    id: bodyRows
+
                     // The rows stay when only a value of a body changes (a choice changes
                     // `chosen`): a row that is rebuilt between the two clicks of a double click
                     // could not be renamed. So the model is the number of bodies.
@@ -356,6 +364,13 @@ Rectangle {
                         onClicked: extend => root.bodyChosen(index, extend)
                         onRenamed: text => root.bodyRenamed(index, text)
                         onHovered: on => root.bodyHovered(index, on)
+                        onMenuRequested: (x, y) => {
+                            bodyMenu.body = index
+                            const spot = mapToItem(root, x, y)
+                            bodyMenu.x = Math.min(spot.x, root.width - bodyMenu.width - 8)
+                            bodyMenu.y = spot.y + 4
+                            bodyMenu.open()
+                        }
                         onSwatchClicked: (x, y) => {
                             colorPopup.body = index
                             const spot = mapToItem(root, x, y)
@@ -391,9 +406,67 @@ Rectangle {
                 }
             }
 
+            // the person's own building blocks (AP-5.3d)
+            Txt {
+                visible: root.tab === "library" && Parts.own.length > 0
+                text: qsTr("My building blocks")
+                color: Theme.fg3
+                font.weight: Font.DemiBold
+                font.pixelSize: Theme.fontSizeSmall
+            }
+
+            Grid {
+                visible: root.tab === "library" && Parts.own.length > 0
+                columns: 2
+                spacing: 6
+                width: parent.width
+
+                Repeater {
+                    id: ownTiles
+
+                    model: Parts.own
+
+                    delegate: Item {
+                        id: ownTile
+
+                        required property var modelData
+                        required property int index
+
+                        function startRename() { tile.startRename() }
+
+                        objectName: "ownPart_" + index
+                        width: (listColumn.width - 6) / 2
+                        height: tile.height
+
+                        PartTile {
+                            id: tile
+
+                            width: parent.width
+                            own: true
+                            menuOpen: partMenu.opened && partMenu.index === ownTile.index
+                            part: ownTile.modelData
+                            onChosen: root.partChosen(ownTile.modelData.key)
+                            onDragged: (x, y) => root.partDragged(ownTile.modelData, x, y)
+                            onDropped: root.partDropped()
+                            onDragCancelled: root.partDragCancelled()
+                            onRenamed: text => root.ownPartRenamed(ownTile.modelData.key, text)
+                            onMenuRequested: (x, y) => {
+                                partMenu.key = ownTile.modelData.key
+                                partMenu.name = ownTile.modelData.name
+                                partMenu.index = ownTile.index
+                                const spot = tile.mapToItem(root, x, y)
+                                partMenu.x = Math.max(8, Math.min(spot.x, root.width - partMenu.width - 8))
+                                partMenu.y = spot.y + 4
+                                partMenu.open()
+                            }
+                        }
+                    }
+                }
+            }
+
             // the building blocks (AP-5.3)
             Txt {
-                visible: root.tab === "library"
+                visible: root.tab === "library" && (Parts.parts.length > 0 || Parts.own.length === 0)
                 text: qsTr("Building blocks")
                 color: Theme.fg3
                 font.weight: Font.DemiBold
@@ -425,7 +498,7 @@ Rectangle {
             Txt {
                 visible: root.tab === "library"
                 width: parent.width
-                text: Parts.parts.length === 0
+                text: Parts.parts.length + Parts.own.length === 0
                     ? qsTr("No building block fits this word.")
                     : qsTr("Drag a building block onto a body, or click it. It becomes ordinary steps in the recipe: everything stays changeable.")
                 color: Theme.fg4
@@ -857,6 +930,47 @@ Rectangle {
                                      problemTitle: "", problem: "", problemActions: [], problemField: "" })
 
     RowMenu {
+        id: bodyMenu
+
+        property int body: -1
+
+        entries: [
+            { id: "bodyRename", text: qsTr("Rename"), icon: "pencil" },
+            { id: "bodySavePart", text: qsTr("Save as building block…"), icon: "kit" }
+        ]
+        onChosen: id => {
+            if (id === "bodyRename") {
+                bodyRows.itemAt(body)?.startRename()
+            } else {
+                root.ownPartRequested(DocumentModel.bodyIdAt(body))
+            }
+        }
+    }
+
+    RowMenu {
+        id: partMenu
+
+        property string key: ""
+        property string name: ""
+        property int index: -1
+
+        entries: [
+            { id: "partRename", text: qsTr("Rename"), icon: "pencil" },
+            { id: "partFile", text: qsTr("Save as a file…"), icon: "folder" },
+            { id: "partDelete", text: qsTr("Delete"), icon: "x", danger: true }
+        ]
+        onChosen: id => {
+            if (id === "partRename") {
+                ownTiles.itemAt(index)?.startRename()
+            } else if (id === "partFile") {
+                root.ownPartFileRequested(key, name)
+            } else {
+                root.ownPartDeleted(key)
+            }
+        }
+    }
+
+    RowMenu {
         id: groupMenu
 
         property string group: ""
@@ -864,6 +978,7 @@ Rectangle {
 
         entries: (head !== null && head.ofKit ? [{ id: "groupKit", text: qsTr("Open the kit"), icon: "kit" }] : []).concat([
             { id: "groupRename", text: qsTr("Rename"), icon: "pencil" },
+            { id: "groupSavePart", text: qsTr("Save as building block…"), icon: "kit" },
             { id: "groupDissolve", text: qsTr("Take group apart"), icon: "folder" },
             { id: "groupDelete", text: qsTr("Delete with its steps"), icon: "x", danger: true }
         ])
@@ -872,6 +987,8 @@ Rectangle {
                 root.kitRequested(group)
             } else if (id === "groupRename") {
                 head?.startRename()
+            } else if (id === "groupSavePart") {
+                root.ownPartOfGroupRequested(group)
             } else if (id === "groupDissolve") {
                 root.groupDissolved(group)
             } else {

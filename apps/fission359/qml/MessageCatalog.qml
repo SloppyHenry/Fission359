@@ -64,6 +64,12 @@ QtObject {
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
         "notAPart": { card: false, buttons: [] },
+        "newerPart": { card: false, buttons: [] },
+        "partDamaged": { card: false, buttons: [] },
+        "partTooLarge": { card: false, buttons: [] },
+        "partNotKept": { card: true, buttons: ["ok"] },
+        "partNotRemoved": { card: true, buttons: ["ok"] },
+        "partNotSaved": { card: true, buttons: ["ok"] },
         "documentUnreadable": { card: false, buttons: [] },
         "versionUnreadable": { card: false, buttons: [] },
         "versionsNotRemoved": { card: false, buttons: [] },
@@ -177,6 +183,18 @@ QtObject {
             return qsTr("This is not a Fission359 file.")
         case "notAPart":
             return qsTr("This is not a building block, or it comes from a newer Fission359.")
+        case "newerPart":
+            return qsTr("This building block was made with a newer Fission359 and cannot be read by this version.")
+        case "partDamaged":
+            return qsTr("This building block is damaged: it does not match what was saved. It was not taken in.")
+        case "partTooLarge":
+            return qsTr("This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.")
+        case "partNotKept":
+            return qsTr("The building block could not be saved. Your project is unchanged. Is the disk full?")
+        case "partNotRemoved":
+            return qsTr("The building block could not be deleted. It is still there.")
+        case "partNotSaved":
+            return qsTr("The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?")
         case "documentUnreadable":
             return qsTr("This file is damaged and could not be opened.")
         case "versionUnreadable":
@@ -186,6 +204,21 @@ QtObject {
         case "cannotRead":
         default:
             return qsTr("The file could not be read.")
+        }
+    }
+
+    /// Why a body cannot be saved as a building block (AP-5.3d), and what helps.
+    function partNotice(code) {
+        switch (code) {
+        case "partBroken": return qsTr("A step of this body needs help. Put that right first, then save it.")
+        case "partHelperPlane": return qsTr("This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.")
+        case "partOnOtherBody": return qsTr("This body holds on to another body that would not come along. Combine the two, or put this one down by itself.")
+        case "partSketchOnOther": return qsTr("The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.")
+        case "partSeveralBodies": return qsTr("The steps of this body make more than one body. A building block is one body: combine them first.")
+        case "partSideGone": return qsTr("This body has no flat side to stand on here. Choose a flat face in the view.")
+        case "partNotTheSame": return qsTr("By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.")
+        case "partNoBody":
+        default: return qsTr("There is no body to save any more.")
         }
     }
 

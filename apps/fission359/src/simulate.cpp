@@ -1110,7 +1110,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             const double wanted = spec.value(1).toDouble();
             delay += 500;
             scheduleAction(delay, viewport, [viewport, model, side, wanted] {
-                whenCalculated(viewport, model, [model, side, wanted] {
+                whenCalculatedInOrder(viewport, model, [model, side, wanted] {
                     const int axis = side.right(1).at(0).unicode() - 'x';
                     const bool least = side.startsWith(QLatin1String("min"));
                     double found = least ? 1e9 : -1e9;
@@ -1959,6 +1959,10 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     ok = files->saveTo(QUrl::fromLocalFile(argument));
                     files->waitForSave();
                     ok = ok && !files->modified();
+                } else if (kind == QLatin1String("open") &&
+                           argument.endsWith(QLatin1String(".fissionpart"))) {
+                    QFileOpenEvent event(argument); // what a double click on the file sends
+                    QCoreApplication::sendEvent(QCoreApplication::instance(), &event);
                 } else if (kind == QLatin1String("open")) { // open:/path/file.fission
                     const QMetaObject::Connection refused = QObject::connect(
                         files, &fission::ui::FileController::fileProblem, files,
