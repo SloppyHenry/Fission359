@@ -87,6 +87,13 @@ Item {
                     : qsTr("Drawing imported as a sketch, %1 × %2 mm.").arg(notes.width.toFixed(1)).arg(notes.height.toFixed(1)))
                 return
             }
+            if (notes.logo) {
+                return // the window chooses the body and says what to do next
+            }
+            if (notes.logoReplaced) {
+                root.hintRequested(qsTr("Logo exchanged. Its width and place stay as they were."))
+                return
+            }
             const notice = root.catalog.importedNotice(notes)
             if (notice.card) {
                 root.showNotice(notice, notes.mesh ? notes.assets : notes.asset)

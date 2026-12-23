@@ -1969,6 +1969,10 @@
         <source>Reading and checking “%1” …</source>
         <translation>„%1“ wird gelesen und geprüft …</translation>
     </message>
+    <message>
+        <source>Logo exchanged. Its width and place stay as they were.</source>
+        <translation>Logo ausgetauscht. Breite und Lage sind geblieben.</translation>
+    </message>
 </context>
 <context>
     <name>FirstRunCard</name>
@@ -4956,6 +4960,10 @@
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
         <translation>Dieser Körper lässt sich nicht von selbst fürs Bett teilen: Es wären sehr viele Schnitte nötig, oder er gehört zu einem anderen Körper.</translation>
+    </message>
+    <message>
+        <source>File exchanged</source>
+        <translation>Datei ausgetauscht</translation>
     </message>
 </context>
 <context>
@@ -8352,6 +8360,10 @@
     <message>
         <source>Click a number here or on the cut in the view to leave that connector out.</source>
         <translation>Klick auf eine Nummer hier oder auf dem Schnitt in der Ansicht, um diesen Verbinder wegzulassen.</translation>
+    </message>
+    <message>
+        <source>Other file…</source>
+        <translation>Andere Datei …</translation>
     </message>
 </context>
 <context>

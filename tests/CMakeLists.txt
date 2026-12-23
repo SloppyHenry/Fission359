@@ -509,7 +509,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_emboss_logo
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo.png" --language de --size 1280x800
-            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;recipe:box,emboss")
+            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;clickitem:otherLogo;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/crown.svg;expecthint:Logo;expectundo:replaceFile;recipe:box,emboss")
   add_test(NAME app_emboss_logo_round
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo-round.png" --language en --size 1280x800

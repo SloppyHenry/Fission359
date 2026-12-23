@@ -941,6 +941,9 @@ public:
     /// becomes a part of the project. It is raised by 0.8 mm. Returns the new body, or "".
     QString embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing, double ratio,
                        const QString& bodyId, int faceNumber, const QVariantList& clicked);
+    /// Another drawing for the logo of a step; its width and place stay. One undo step.
+    bool replaceLogo(const QString& stepId, const QString& fileName,
+                     std::vector<std::uint8_t> drawing);
     /// Whether lettering can stand on the face: a flat or an evenly round one of an exact body.
     Q_INVOKABLE bool takesLettering(const QString& bodyId, int faceNumber) const;
     /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall

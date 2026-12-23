@@ -2012,11 +2012,21 @@ Window {
         }
     }
 
-    // The face the next SVG file goes on as a logo (AP-4.4e), or null: { body, number, clicked }.
+    // The face the next SVG file goes on as a logo (AP-4.4e), or null: { body, number, clicked };
+    // { step } when the logo of a step gets another file.
     property var logoFace: null
 
     function askLogo(body, number, clicked) {
         shell.logoFace = { body: body, number: number, clicked: clicked }
+        shell.chooseLogo()
+    }
+
+    function askOtherLogo(step) {
+        shell.logoFace = { step: step }
+        shell.chooseLogo()
+    }
+
+    function chooseLogo() {
         if (Platform.browser) {
             BrowserFiles.pick(".svg", "import")
         } else {
@@ -2474,7 +2484,11 @@ Window {
             if (shell.logoFace !== null) {
                 const face = shell.logoFace
                 shell.logoFace = null
-                Importer.importLogo(face.body, face.number, face.clicked)
+                if (face.step !== undefined) {
+                    Importer.replaceLogo(face.step)
+                } else {
+                    Importer.importLogo(face.body, face.number, face.clicked)
+                }
                 return
             }
             svgImportCard.open(fileName, widthMm, heightMm)
@@ -3321,6 +3335,10 @@ Window {
             fontStyles: DocumentModel.fontStyles(root.currentFontName)
             onTextCommitted: (name, text) => root.changeWords(name, text)
             wordsStep: DocumentModel.currentStep
+            onOtherLogoRequested: {
+                const step = DocumentModel.recipe[DocumentModel.currentStep]
+                if (step) { shell.askOtherLogo(step.id) }
+            }
             onWordsCommitted: (step, text) => DocumentModel.setStepText(step, "text", text)
             facesChosenForWall: root.facesChosen
             onWallFacesRequested: on => {
@@ -3674,6 +3692,7 @@ Window {
         case "embossText": return qsTr("Text embossed")
         case "engraveText": return qsTr("Text engraved")
         case "embossLogo": return qsTr("Logo embossed")
+        case "replaceFile": return qsTr("File exchanged")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")

@@ -9298,6 +9298,18 @@ QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const Q
                                  {{"mode", engrave ? "engrave" : "emboss"}});
 }
 
+bool DocumentModel::replaceLogo(const QString& stepId, const QString& fileName,
+                                std::vector<std::uint8_t> drawing) {
+    const core::Feature* step = m_history.document().findFeature({stepId.toStdString()});
+    if (step == nullptr || step->type != "emboss" ||
+        !m_history.execute(
+            core::makeReplaceFile(step->id, fileName.toStdString(), std::move(drawing)))) {
+        return false;
+    }
+    documentChanged();
+    return true;
+}
+
 QString DocumentModel::embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing,
                                   double ratio, const QString& bodyId, int faceNumber,
                                   const QVariantList& clicked) {
