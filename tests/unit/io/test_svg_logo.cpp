@@ -101,19 +101,26 @@ TEST_CASE("svg logo: files without a logo are refused with the reason", "[io][sv
 
 // How long a drawing near the limit takes (it is read again with every change of a value).
 TEST_CASE("svg logo: how long a drawing with nearly 3000 curves takes", "[.benchmark]") {
-    std::string shapes;
-    for (int i = 0; i < 740; ++i) {
-        const std::string x = std::to_string(10 * (i % 30));
-        const std::string y = std::to_string(10 * (i / 30));
-        shapes += "<circle cx='" + x + "' cy='" + y + "' r='4'/>";
-    }
-    const std::string text = "<svg xmlns='http://www.w3.org/2000/svg'>" + shapes + "</svg>";
-    const std::vector<std::uint8_t> bytes(text.begin(), text.end());
+    const auto circles = [](int count) {
+        std::string text = "<svg xmlns='http://www.w3.org/2000/svg'>";
+        for (int i = 0; i < count; ++i) {
+            text += "<circle cx='" + std::to_string(10 * (i % 30)) + "' cy='" +
+                    std::to_string(10 * (i / 30)) + "' r='4'/>";
+        }
+        text += "</svg>";
+        return std::vector<std::uint8_t>(text.begin(), text.end());
+    };
     fission::io::SvgLogo logo;
+    int count = 750; // the most that are still taken
+    while (count > 100 &&
+           fission::io::readSvgLogo(circles(count), logo) != fission::io::SvgLogoError::none) {
+        count -= 10;
+    }
+    const std::vector<std::uint8_t> bytes = circles(count);
     const auto start = std::chrono::steady_clock::now();
     for (int i = 0; i < 10; ++i) {
         REQUIRE(fission::io::readSvgLogo(bytes, logo) == fission::io::SvgLogoError::none);
     }
     const std::chrono::duration<double, std::milli> took = std::chrono::steady_clock::now() - start;
-    WARN("one reading: " << took.count() / 10.0 << " ms");
+    WARN("one reading of " << count << " circles: " << took.count() / 10.0 << " ms");
 }

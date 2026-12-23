@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <list>
 #include <memory>
+#include <mutex>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -57,10 +59,49 @@ std::optional<FeatureIssue> outside(const ResolvedParams& params, const char* na
     throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, why, subject);
 }
 
+// Drawings that were read lately, by the content of their file. A drawing near the limit takes
+// about 60 ms, and every change of a value asks for it more than once.
+class LogoShelf {
+public:
+    struct Read {
+        io::SvgLogoError error = io::SvgLogoError::none;
+        io::SvgLogo logo;
+    };
+
+    std::shared_ptr<const Read> read(const core::Bytes& file) {
+        {
+            const std::scoped_lock lock(guard_);
+            for (auto at = books_.begin(); at != books_.end(); ++at) {
+                if (at->file == file) {
+                    books_.splice(books_.begin(), books_, at);
+                    return books_.front().read;
+                }
+            }
+        }
+        auto made = std::make_shared<Read>();
+        made->error = io::readSvgLogo(file, made->logo);
+        const std::scoped_lock lock(guard_);
+        books_.push_front({file, made});
+        if (books_.size() > kKept) {
+            books_.pop_back();
+        }
+        return made;
+    }
+
+private:
+    static constexpr std::size_t kKept = 4;
+    struct Book {
+        core::Bytes file;
+        std::shared_ptr<const Read> read;
+    };
+    std::mutex guard_; // the interface and the calculation both ask
+    std::list<Book> books_;
+};
+
 // The drawing the step raises instead of words; says why when the file has none.
-io::SvgLogo readLogo(const core::Bytes& file) {
-    io::SvgLogo logo;
-    switch (io::readSvgLogo(file, logo)) {
+io::SvgLogo readLogo(LogoShelf& shelf, const core::Bytes& file) {
+    const auto read = shelf.read(file);
+    switch (read->error) {
     case io::SvgLogoError::none:
         break;
     case io::SvgLogoError::unreadable:
@@ -70,7 +111,7 @@ io::SvgLogo readLogo(const core::Bytes& file) {
     case io::SvgLogoError::tooDetailed:
         refuse("emboss: the drawing has too many curves", "logoDetailed");
     }
-    return logo;
+    return read->logo;
 }
 
 class EmbossType final : public FeatureType {
@@ -136,9 +177,9 @@ public:
         if (file == assets.end()) {
             return;
         }
-        io::SvgLogo logo;
-        if (io::readSvgLogo(*file->second, logo) == io::SvgLogoError::none) {
-            params[kLogoRatio] = Quantity{logo.ratio, dimensionOf(QuantityKind::plain)};
+        const auto read = shelf_->read(*file->second);
+        if (read->error == io::SvgLogoError::none) {
+            params[kLogoRatio] = Quantity{read->logo.ratio, dimensionOf(QuantityKind::plain)};
         }
         // A file of the same name can hold another drawing later (import, undo, import again).
         std::uint64_t hash = 14695981039346656037U; // FNV-1a
@@ -190,7 +231,7 @@ public:
             if (context.assets == nullptr || file == context.assets->end()) {
                 refuse("emboss: the drawing is not in the project", "logoUnreadable");
             }
-            logo = readLogo(*file->second);
+            logo = readLogo(*shelf_, *file->second);
         }
         const LetteringPlace place =
             letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"),
@@ -303,6 +344,9 @@ public:
     std::vector<std::string> sizeParameters() const override {
         return {"height", "size", "letterSpacing"};
     }
+
+private:
+    std::unique_ptr<LogoShelf> shelf_ = std::make_unique<LogoShelf>();
 };
 
 } // namespace
