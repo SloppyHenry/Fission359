@@ -199,7 +199,7 @@ VesselOutline outlineOf(const ResolvedParams& p) {
     const double rim = std::max(valueOf(p, "rimDiameter") / 2.0, 1.0);
     const double upwards = (1.0 - kWaveStart) * valueOf(p, "height");
     const double depth =
-        waves > 0 ? std::min({0.04, 0.35 * kPi / (2.0 * waves), 0.125 * upwards / rim}) : 0.0;
+        waves > 0 ? std::min({0.07, 0.35 * kPi / (2.0 * waves), 0.125 * upwards / rim}) : 0.0;
     return {footShape(p), topShape(p), waves, depth, kWaveStart};
 }
 

@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as data:
     check(float(shaped["bellyHeight"]) > 42, "the belly stayed at %s" % shaped["bellyHeight"])
     check(float(shaped["topCorners"]) == 6 and float(shaped["topFluting"]) == 100, "the top is %s" % shaped)
     run(data, "window-generator-vase-waves.png",
-        "step:0;focus:waves;key:Ctrl+A;typetext:8;key:Return;wait:2500", model, *side, language="de", size="1280x1100")
+        "step:0;clickitem:switch_topOwn;focus:waves;key:Ctrl+A;typetext:8;key:Return;wait:5000", model, "--camera=20,35,420", language="de", size="1280x1100")
     run(data, "window-generator-vase-stop.png",
         "step:0;tool:size;grab:bellyDiameter,300,0,10,hold;expecttext:handleStopReason,Weiter geht es nicht",
         model, *side, language="de")
