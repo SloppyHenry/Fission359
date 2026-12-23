@@ -932,15 +932,22 @@ Window {
 
     function splitForPrintOf(body) {
         const tooBig = DocumentModel.exceedsBed(body)
+        const parts = DocumentModel.printPartCount(body)
+        if (tooBig && parts === 0) {
+            showHint(qsTr("This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body."))
+            return
+        }
         if (DocumentModel.splitForPrint(body) < 0) {
             showHint(qsTr("This body cannot be split: it may be part of another body."))
             return
         }
         root.flyout = ""
         root.tool = "size"
-        showHint(tooBig
-            ? qsTr("Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.")
-            : qsTr("Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split."))
+        showHint(!tooBig
+            ? qsTr("Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.")
+            : parts > 2
+            ? qsTr("Split into %n part(s) that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.", "", parts)
+            : qsTr("Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out."))
     }
 
     // Rounds or bevels the chosen edges (all of one body): a new step, shown with its size.
@@ -2900,6 +2907,7 @@ Window {
                 anchors.fill: parent
                 viewport: viewport
                 plane: root.splitPlaneInfo
+                onConnectorToggled: number => rightPanel.toggleConnector(number)
             }
 
             // Where the reference of the step being repaired used to point (dashed).

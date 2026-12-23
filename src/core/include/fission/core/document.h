@@ -361,6 +361,8 @@ public:
     bool setFeatureValue(const FeatureId& id, std::string_view name, std::string expression);
     /// Sets a text of a step; false when the step has no text of that name.
     bool setFeatureText(const FeatureId& id, std::string_view name, std::string text);
+    /// The same for a text the step may not have yet: a file from before the text existed lacks it.
+    bool addFeatureText(const FeatureId& id, std::string_view name, std::string text);
     bool setFeatureLabel(const FeatureId& id, std::string label);
     /// Replaces the bodies a step works on. Refused (false) when one does not exist or is made by
     /// this step or a later one.

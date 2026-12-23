@@ -2424,6 +2424,13 @@
 </context>
 <context>
     <name>Main</name>
+    <message numerus="yes">
+        <source>Split into %n part(s) that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</source>
+        <translation>
+            <numerusform>Split into %n part that fits the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</numerusform>
+            <numerusform>Split into %n parts that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Ctrl+</source>
         <translation>Ctrl+</translation>
@@ -3476,8 +3483,8 @@
         <translation>Click a face, then pick its colour in the right panel.</translation>
     </message>
     <message>
-        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
-        <translation>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</translation>
+        <source>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</source>
+        <translation>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</translation>
     </message>
     <message>
         <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
@@ -4838,6 +4845,10 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Click a flat face first, then choose the picture.</translation>
+    </message>
+    <message>
+        <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
+        <translation>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</translation>
     </message>
 </context>
 <context>
@@ -8063,6 +8074,14 @@
         <source>Sunk in</source>
         <translation>Sunk in</translation>
     </message>
+    <message>
+        <source>Connector %1</source>
+        <translation>Connector %1</translation>
+    </message>
+    <message>
+        <source>Click a number here or on the cut in the view to leave that connector out.</source>
+        <translation>Click a number here or on the cut in the view to leave that connector out.</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -9101,6 +9120,13 @@
     <message>
         <source>Grid step in millimetres</source>
         <translation>Grid step in millimetres</translation>
+    </message>
+</context>
+<context>
+    <name>SplitPlaneLayer</name>
+    <message>
+        <source>Connector %1</source>
+        <translation>Connector %1</translation>
     </message>
 </context>
 <context>

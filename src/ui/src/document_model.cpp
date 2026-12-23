@@ -44,6 +44,7 @@
 #include "fission/features/hole_tables.h"
 #include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
+#include "fission/features/split_connectors.h"
 #include "fission/features/sweep_paths.h"
 #include "fission/features/texture.h"
 #include "fission/geo/error.h"
@@ -1397,6 +1398,33 @@ void DocumentModel::rebuildLists() {
             free ? freeFormSince(m_history.document(), *m_result, body) : 0;
         bodies.push_back(entry);
     }
+    // A part that was split again gives parts with the same number: count them through.
+    std::map<std::tuple<QString, int, QString>, std::vector<qsizetype>> parted;
+    for (qsizetype i = 0; i < bodies.size(); ++i) {
+        const QVariantMap entry = bodies[i].toMap();
+        if (entry[QStringLiteral("part")].toInt() > 0 &&
+            !entry[QStringLiteral("consumed")].toBool()) {
+            parted[{entry[QStringLiteral("type")].toString(),
+                    entry[QStringLiteral("number")].toInt(),
+                    entry[QStringLiteral("name")].toString()}]
+                .push_back(i);
+        }
+    }
+    for (const auto& [origins, places] : parted) {
+        std::set<int> numbers;
+        for (const qsizetype i : places) {
+            numbers.insert(bodies[i].toMap()[QStringLiteral("part")].toInt());
+        }
+        if (numbers.size() == places.size()) {
+            continue;
+        }
+        int next = 0;
+        for (const qsizetype i : places) {
+            QVariantMap entry = bodies[i].toMap();
+            entry[QStringLiteral("part")] = ++next;
+            bodies[i] = entry;
+        }
+    }
     m_bodies = bodies;
 
     // The chosen step is followed by its id: undo may remove or add steps before it.
@@ -1703,8 +1731,8 @@ QVariantList DocumentModel::buildStepTexts() const {
                 ? QStringLiteral("flag")
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
                     spec.name == "threadSize" || spec.name == "fitKind" ||
-                    spec.name == "connector" || feature.type == "heightmap" ||
-                    feature.type == "deform" ||
+                    spec.name == "connector" || spec.name == "without" ||
+                    feature.type == "heightmap" || feature.type == "deform" ||
                     (feature.type == "pattern" && spec.name == "skip") ||
                     (feature.type == "perforate" && spec.name == "pattern") ||
                     spec.name == "align" || spec.name == "knurlStyle" ||
@@ -3543,7 +3571,18 @@ bool DocumentModel::setStepText(int index, const QString& name, const QString& t
     }
     const core::FeatureId id = features[static_cast<std::size_t>(index)].id;
     const std::uint64_t before = m_history.document().revision();
-    if (!m_history.execute(core::makeSetFeatureText(id, name.toStdString(), text.toStdString()))) {
+    // A file from before this kind of step got the text does not have it.
+    const core::FeatureType* type = m_registry.find(features[static_cast<std::size_t>(index)].type);
+    const std::vector<core::TextFieldSpec> specs =
+        type != nullptr ? type->texts() : std::vector<core::TextFieldSpec>{};
+    const auto spec = std::find_if(specs.begin(), specs.end(), [&](const core::TextFieldSpec& one) {
+        return one.name == name.toStdString();
+    });
+    if (!m_history.execute(
+            spec != specs.end()
+                ? core::makeSetFeatureTextOr(id, name.toStdString(), text.toStdString(),
+                                             spec->defaultValue)
+                : core::makeSetFeatureText(id, name.toStdString(), text.toStdString()))) {
         return false;
     }
     if (m_history.document().revision() != before) {
@@ -5490,6 +5529,10 @@ QVariantMap DocumentModel::repairGhost() const {
     return ghost;
 }
 
+namespace {
+constexpr double kPrintPegLength = 8.0; ///< how far a peg reaches into the other part (mm)
+}
+
 QVariantMap DocumentModel::splitPlane() const {
     QVariantMap plane;
     plane[QStringLiteral("valid")] = false;
@@ -5536,6 +5579,36 @@ QVariantMap DocumentModel::splitPlane() const {
     }
     plane[QStringLiteral("valid")] = true;
     plane[QStringLiteral("corners")] = corners;
+    // The connectors, to be left out with a click: { x, y, z, number, on }.
+    const auto connector = step.texts.find("connector");
+    if (connector != step.texts.end() && connector->second != "none") {
+        const auto word = step.texts.find("without");
+        const auto without =
+            features::parseWithout(word != step.texts.end() ? word->second : std::string())
+                .value_or(std::vector<int>{});
+        const int count =
+            std::clamp(static_cast<int>(std::lround(state->params.at("pegCount").value)), 0, 4);
+        QVariantList connectors;
+        for (const features::ConnectorSpot& spot : features::connectorSpots(box, axis, count)) {
+            const int number = static_cast<int>(connectors.size()) + 1;
+            double point[3] = {0.0, 0.0, 0.0};
+            point[axis] = at;
+            point[u] = spot.c1;
+            point[v] = spot.c2;
+            connectors.push_back(
+                QVariantMap{{QStringLiteral("x"), point[0]},
+                            {QStringLiteral("y"), point[1]},
+                            {QStringLiteral("z"), point[2]},
+                            {QStringLiteral("number"), number},
+                            {QStringLiteral("on"),
+                             std::find(without.begin(), without.end(), number) == without.end()}});
+        }
+        plane[QStringLiteral("connectors")] = connectors;
+        plane[QStringLiteral("anchor")] =
+            QVariantMap{{QStringLiteral("x"), axis == 0 ? at : (low[0] + high[0]) / 2.0},
+                        {QStringLiteral("y"), axis == 1 ? at : (low[1] + high[1]) / 2.0},
+                        {QStringLiteral("z"), axis == 2 ? at : (low[2] + high[2]) / 2.0}};
+    }
     return plane;
 }
 
@@ -5581,17 +5654,59 @@ bool DocumentModel::setSplitAxis(int stepIndex, int axis) {
 }
 
 int DocumentModel::splitBody(const QString& bodyId) {
-    return splitBodyWith(bodyId, "none");
-}
-
-int DocumentModel::splitForPrint(const QString& bodyId) {
     const auto box = bodyBounds(bodyId);
     if (!box) {
         return -1;
     }
+    // Across the longest side, in the middle: halving is what most people want first.
+    const double size[3] = {box->max.x - box->min.x, box->max.y - box->min.y,
+                            box->max.z - box->min.z};
+    const double low[3] = {box->min.x, box->min.y, box->min.z};
+    int axis = 0;
+    for (int i = 1; i < 3; ++i) {
+        axis = size[i] > size[axis] + 1e-9 ? i : axis;
+    }
+    const int u = axis == 0 ? 1 : 0;
+    const int v = axis == 2 ? 1 : 2;
+    features::PrintCut cut;
+    cut.axis = axis;
+    cut.position = low[axis] + size[axis] / 2.0;
+    cut.anchor = {low[u] + size[u] / 2.0, low[v] + size[v] / 2.0};
+    return splitBodyWith(bodyId, "none", {cut});
+}
+
+std::vector<features::PrintCut> DocumentModel::printCuts(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    const auto box = bodyBounds(bodyId);
+    if (body == nullptr || !box || !m_result || m_history.document().consumerOf(body->id)) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(body->id);
+    if (made == m_result->bodies.end() || made->second.isFree()) {
+        return {};
+    }
+    const services::PrinterProfile& printer = currentPrinter();
+    try {
+        const geo::Bounds exact = m_kernel->exactBounds(made->second.solid);
+        // Only for the size of the parts: a coarse mesh will do.
+        const geo::TriangleMesh mesh = m_kernel->tessellate(made->second.solid, {0.2, 0.35});
+        return features::planPrintCuts(mesh, exact, {printer.bedX, printer.bedY, printer.bedZ},
+                                       kPrintPegLength, printerClearance())
+            .value_or(std::vector<features::PrintCut>{});
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+}
+
+int DocumentModel::printPartCount(const QString& bodyId) const {
+    const std::size_t cuts = printCuts(bodyId).size();
+    return cuts == 0 ? 0 : static_cast<int>(cuts) + 1;
+}
+
+int DocumentModel::splitForPrint(const QString& bodyId) {
     // Pegs are the way to join parts without glue; the diameter follows the thinnest side of the
-    // cut (a third of it, at most 6 mm), so that the pegs always fit.
-    return splitBodyWith(bodyId, "pegs");
+    // cut, so that the pegs always fit.
+    return splitBodyWith(bodyId, "pegs", printCuts(bodyId));
 }
 
 bool DocumentModel::exceedsBed(const QString& bodyId) const {
@@ -5606,59 +5721,51 @@ bool DocumentModel::exceedsBed(const QString& bodyId) const {
            size[2] > printer.bedZ + 1e-6;
 }
 
-int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& connector) {
+int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& connector,
+                                 const std::vector<features::PrintCut>& cuts) {
     const core::Body* body = findBody(bodyId);
-    const auto box = bodyBounds(bodyId);
-    if (body == nullptr || !box || m_history.document().consumerOf(body->id)) {
+    if (body == nullptr || cuts.empty() || m_history.document().consumerOf(body->id)) {
         return -1;
     }
-    // Across the longest side, in the middle: halving is what most people want first.
-    const double size[3] = {box->max.x - box->min.x, box->max.y - box->min.y,
-                            box->max.z - box->min.z};
-    const double low[3] = {box->min.x, box->min.y, box->min.z};
-    int axis = 0;
-    for (int i = 1; i < 3; ++i) {
-        axis = size[i] > size[axis] + 1e-9 ? i : axis;
-    }
-    const int u = axis == 0 ? 1 : 0;
-    const int v = axis == 2 ? 1 : 2;
     const auto number = [](double value) {
         return core::Value{QString::number(value, 'g', 12).toStdString(),
                            core::QuantityKind::length};
     };
-
-    core::FeatureDraft draft = core::defaultDraft(*m_registry.find("split"));
-    draft.inputs = {body->id};
-    draft.params["axis"] = {std::to_string(axis), core::QuantityKind::plain};
-    draft.params["position"] = number(low[axis] + size[axis] / 2.0);
-    draft.params["anchorU"] = number(low[u] + size[u] / 2.0);
-    draft.params["anchorV"] = number(low[v] + size[v] / 2.0);
-    if (connector != "none") {
-        draft.texts["connector"] = connector;
-        // A third of the thinner side of the cut, at most 6 mm; the play is the printer's.
-        const double thin = std::min(size[u], size[v]);
-        draft.params["pegDiameter"] =
-            number(std::max(2.0, std::min(6.0, std::floor(thin / 3.0 * 2.0) / 2.0)));
-        draft.params["pegLength"] = number(8.0);
-        draft.params["clearance"] = number(printerClearance());
-    }
-
     core::CommandDescription label{connector == "none" ? "splitBody" : "splitForPrint",
                                    {{"name", body->name}}};
     if (const core::Feature* maker = m_history.document().findFeature(body->createdBy)) {
         label.values["type"] = maker->type;
         label.values["number"] = std::to_string(maker->number);
     }
+    std::vector<core::BodyId> parts{body->id};
+    std::optional<core::FeatureId> first;
     m_history.beginTransaction(std::move(label));
-    const auto split = m_history.addFeature(std::move(draft));
-    const core::Feature* step = split ? m_history.document().findFeature(*split) : nullptr;
-    if (step == nullptr || step->outputs.size() != 2) {
-        m_history.cancelTransaction();
-        return -1;
+    for (const features::PrintCut& cut : cuts) {
+        core::FeatureDraft draft = core::defaultDraft(*m_registry.find("split"));
+        draft.inputs = {parts.at(cut.part)};
+        draft.params["axis"] = {std::to_string(cut.axis), core::QuantityKind::plain};
+        draft.params["position"] = number(cut.position);
+        draft.params["anchorU"] = number(cut.anchor[0]);
+        draft.params["anchorV"] = number(cut.anchor[1]);
+        if (connector != "none") {
+            draft.texts["connector"] = connector;
+            draft.params["pegDiameter"] = number(cut.diameter);
+            draft.params["pegLength"] = number(kPrintPegLength);
+            draft.params["pegCount"] = {std::to_string(cut.pegs), core::QuantityKind::plain};
+            draft.params["clearance"] = number(printerClearance()); // the play is the printer's
+        }
+        const auto split = m_history.addFeature(std::move(draft));
+        const core::Feature* step = split ? m_history.document().findFeature(*split) : nullptr;
+        if (step == nullptr || step->outputs.size() != 2) {
+            m_history.cancelTransaction();
+            return -1;
+        }
+        parts[cut.part] = step->outputs[0];
+        parts.insert(parts.begin() + static_cast<std::ptrdiff_t>(cut.part) + 1, step->outputs[1]);
+        first = first ? first : split;
     }
     // Each part gets a step of its own that puts it where it is wanted: a part cannot be moved
     // through the split, which makes two bodies (ADR-0010 point 3).
-    const std::vector<core::BodyId> parts = step->outputs;
     for (const core::BodyId& part : parts) {
         core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
         place.inputs = {part};
@@ -5668,9 +5775,9 @@ int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& conne
         }
     }
     finishTransaction();
-    m_currentFeature = *split;
+    m_currentFeature = *first;
     documentChanged();
-    return stepIndexOf(*split);
+    return stepIndexOf(*first);
 }
 
 QString DocumentModel::combineBodies(const QStringList& bodyIds, const QString& mode) {

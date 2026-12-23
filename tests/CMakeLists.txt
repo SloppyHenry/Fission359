@@ -868,6 +868,17 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "menu:sketch;expectsketch:picking;click:366,341;expectsketch:active;expectsketchplane:face;search:körperkante,sketch.takeover;search:include edge,sketch.takeover;key:U;expectsketchtool:takeover;sketchtake:F1/box/top;expectsketchlinked:4;expectundo:takeOverEdges;menu:undo;expectsketchlinked:0;menu:redo;expectsketchlinked:4;key:Escape;expectsketchtool:;menu:sketchdone;expectsketch:idle;step:0;value:width,30;expectsketchfollow:30,20;recipe:box,sketch")
   set_tests_properties(app_sketch_take_over PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-3.7: a body of 700 mm is cut twice in one undo step; a peg is left out with a click on its
+  # number on the cut, brought back in the panel, and undone.
+  foreach(_theme dark light)
+    add_test(NAME app_split_print_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-split-print-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=35,30,1300
+              --simulate "recipestep:0;value:width,700;value:depth,120;value:height,60;selectall;menu:splitForPrint;wait:800;recipe:box,split,split,place,place,place;expecthint:3 Teile;menu:undo;recipe:box;menu:redo;recipe:box,split,split,place,place,place;recipestep:1;wait:500;clickitem:connectorKnob1;wait:500;expectundo:setText;clickitem:connectorOn1;wait:500;clickitem:connectorKnob2;wait:800")
+    set_tests_properties(app_split_print_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endforeach()
   # AP-1.7e: one body is split through the menu Body: the cut, and one placing step per part.
   add_test(NAME app_split_menu
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

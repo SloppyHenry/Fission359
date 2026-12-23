@@ -184,6 +184,15 @@ Rectangle {
     // A split step (AP-3.7): how the parts are joined is chosen with buttons.
     readonly property var connectorText: stepTexts.find(t => t.name === "connector")
     readonly property bool isSplitConnector: connectorText !== undefined
+    // The connectors left out one by one (numbers from 1).
+    readonly property string withoutText: stepTexts.find(t => t.name === "without")?.value ?? ""
+    readonly property var withoutNumbers: withoutText.split(",").map(t => parseInt(t.trim())).filter(n => !isNaN(n))
+    function toggleConnector(number) {
+        const list = withoutNumbers.filter(n => n !== number)
+        if (list.length === withoutNumbers.length) { list.push(number) }
+        list.sort((a, b) => a - b)
+        textCommitted("without", list.join(", "))
+    }
     readonly property var connectorKinds: [
         { word: "none", label: qsTr("No connector") },
         { word: "pegs", label: qsTr("Pegs") },
@@ -1275,6 +1284,55 @@ Rectangle {
                             }
                         }
                     }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    visible: root.isSplitConnector && root.connectorText.value !== "none"
+
+                    Repeater {
+                        model: Math.max(0, Math.min(4, Math.round(root.valueNamed("pegCount").value)))
+
+                        delegate: AbstractButton {
+                            id: singleConnector
+
+                            required property int index
+                            readonly property bool leftOut: root.withoutNumbers.indexOf(index + 1) >= 0
+
+                            objectName: "connectorOn" + (index + 1)
+                            width: 30
+                            height: 28
+                            checkable: true
+                            checked: !leftOut
+                            hoverEnabled: true
+                            Accessible.name: qsTr("Connector %1").arg(index + 1)
+                            onClicked: root.toggleConnector(index + 1)
+
+                            contentItem: Txt {
+                                text: singleConnector.index + 1
+                                color: singleConnector.leftOut ? Theme.fg3 : Theme.fg
+                                font.strikeout: singleConnector.leftOut
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: singleConnector.leftOut ? Theme.raise : Theme.accentSoft
+                                border.width: 1
+                                border.color: singleConnector.leftOut ? Theme.line2 : Theme.accentLine
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    visible: root.isSplitConnector && root.connectorText.value !== "none"
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("Click a number here or on the cut in the view to leave that connector out.")
                 }
 
                 Flow {
