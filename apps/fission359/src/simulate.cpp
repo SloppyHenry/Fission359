@@ -228,6 +228,29 @@ void scheduleAction(int delay, QObject* context, std::function<void()> step) {
     });
 }
 
+// Waits until `holds`, at most `patience` milliseconds, and then calls `then` with whether it did;
+// later steps of the simulation wait too. For what the interface does a moment after the click: a
+// double click is only told from two single ones when its time is over.
+void waitUntil(QObject* context, std::function<bool()> holds, std::function<void(bool)> then,
+               int patience) {
+    ++g_waitingSteps;
+    const auto look = [context, holds = std::move(holds), then = std::move(then),
+                       patience](const auto& again, int waited) -> void {
+        const bool there = holds();
+        if (!there && waited < patience) {
+            QTimer::singleShot(50, context, [again, waited] { again(again, waited + 50); });
+            return;
+        }
+        if (there && waited > 0) {
+            qInfo("waited %d ms for the interface", waited);
+        }
+        then(there);
+        --g_waitingSteps;
+        drainActions();
+    };
+    look(look, 0);
+}
+
 // The first item of the interface with this object name that is seen, or null.
 QQuickItem* seenItem(QQuickItem* item, const QString& name) {
     if (item->objectName() == name && item->isVisible()) {
@@ -1987,30 +2010,27 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         }
         if (kind == QLatin1String("expecttext")) {
             // expecttext:printCheckSummary,Ready - the text of the item with that object name
-            // holds these words.
+            // holds these words (it may take a moment to appear).
             const QString name = action.mid(colon + 1).section(QLatin1Char(','), 0, 0).trimmed();
             const QString words = action.mid(colon + 1).section(QLatin1Char(','), 1);
             delay += 600;
-            checkAfter(delay, viewport, model, [window, name, words] {
-                std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
-                    if (item->objectName() == name && item->isVisible()) {
-                        return item;
-                    }
-                    for (QQuickItem* child : item->childItems()) {
-                        if (QQuickItem* found = find(child)) {
-                            return found;
-                        }
-                    }
-                    return static_cast<QQuickItem*>(nullptr);
+            checkAfter(delay, viewport, model, [viewport, window, name, words] {
+                const auto shown = [window, name] {
+                    const QQuickItem* item = seenItem(window->contentItem(), name);
+                    return item != nullptr ? item->property("text").toString()
+                                           : QStringLiteral("(no such item)");
                 };
-                const QQuickItem* item = find(window->contentItem());
-                const QString text = item != nullptr ? item->property("text").toString()
-                                                     : QStringLiteral("(no such item)");
-                if (!text.contains(words)) {
-                    qWarning().noquote() << QStringLiteral("expected \"%1\" in %2; found \"%3\"")
-                                                .arg(words, name, text);
-                    g_simulationFailure = 9;
-                }
+                waitUntil(
+                    viewport, [shown, words] { return shown().contains(words); },
+                    [shown, name, words](bool there) {
+                        if (!there) {
+                            qWarning().noquote()
+                                << QStringLiteral("expected \"%1\" in %2; found \"%3\"")
+                                       .arg(words, name, shown());
+                            g_simulationFailure = 9;
+                        }
+                    },
+                    10000);
             });
             continue;
         }
