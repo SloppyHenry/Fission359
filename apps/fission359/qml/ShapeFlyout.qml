@@ -129,6 +129,7 @@ Float {
 
                     required property var modelData
 
+                    objectName: "shape_" + modelData.type
                     width: root.tileWidth
                     height: 98
                     activeFocusOnTab: true

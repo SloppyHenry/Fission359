@@ -12,7 +12,8 @@ set(FISSION_QML_FILES
   qml/LibraryCard.qml qml/Logo.qml qml/MenuStrip.qml qml/NativeMenuBar.qml qml/NavButton.qml
   qml/NumberField.qml qml/ValueInput.qml qml/ValueExplanation.qml qml/ColorField.qml qml/FilamentWords.qml qml/ShareCard.qml qml/ContextBar.qml qml/RecipeRow.qml qml/RowMenu.qml qml/MarkerLine.qml qml/BodyHeader.qml qml/PanelHeader.qml qml/PanelGrip.qml qml/RightPanel.qml qml/Section.qml qml/Segmented.qml
   qml/StatusBar.qml qml/SnapControl.qml qml/ToolButton3D.qml qml/TreeRow.qml qml/Txt.qml qml/ViewCube.qml
-  qml/ViewOverlay.qml qml/ShapeCatalog.qml qml/ShapeFlyout.qml qml/Toggle.qml qml/HandleLayer.qml qml/GizmoLayer.qml qml/RotateLayer.qml qml/ScaleLayer.qml qml/DistanceLayer.qml qml/CutLayer.qml qml/SplitPlaneLayer.qml qml/RepairGhostLayer.qml qml/ProblemPlaceLayer.qml qml/EdgeGripLayer.qml qml/FaceArrowLayer.qml qml/CombineCatalog.qml qml/CombineFlyout.qml qml/CheckFlyout.qml qml/DecorCatalog.qml qml/DecorTile.qml qml/MeasureCard.qml qml/MeasureLayer.qml qml/MeasuresPanel.qml qml/AlignLayer.qml qml/ToolCatalog.qml qml/SketchToolCatalog.qml qml/SketchFlyout.qml qml/SketchLayer.qml qml/SketchMeasureLayer.qml qml/StyleButton.qml qml/WordField.qml qml/LinesField.qml qml/FontField.qml qml/icons.js qml/clearplace.js qml/SectionCard.qml qml/PrintCheckCard.qml qml/OrientationCard.qml qml/SectionGripLayer.qml qml/RegionGripLayer.qml qml/DecorateFlyout.qml qml/DeformAxisLayer.qml qml/GeneratorCatalog.qml qml/GeneratorPanel.qml)
+  qml/ViewOverlay.qml qml/ShapeCatalog.qml qml/ShapeFlyout.qml qml/Toggle.qml qml/HandleLayer.qml qml/GizmoLayer.qml qml/RotateLayer.qml qml/ScaleLayer.qml qml/DistanceLayer.qml qml/CutLayer.qml qml/SplitPlaneLayer.qml qml/RepairGhostLayer.qml qml/ProblemPlaceLayer.qml qml/EdgeGripLayer.qml qml/FaceArrowLayer.qml qml/CombineCatalog.qml qml/CombineFlyout.qml qml/CheckFlyout.qml qml/DecorCatalog.qml qml/DecorTile.qml qml/MeasureCard.qml qml/MeasureLayer.qml qml/MeasuresPanel.qml qml/AlignLayer.qml qml/ToolCatalog.qml qml/SketchToolCatalog.qml qml/SketchFlyout.qml qml/SketchLayer.qml qml/SketchMeasureLayer.qml qml/StyleButton.qml qml/WordField.qml qml/LinesField.qml qml/FontField.qml qml/icons.js qml/clearplace.js qml/SectionCard.qml qml/PrintCheckCard.qml qml/OrientationCard.qml qml/SectionGripLayer.qml qml/RegionGripLayer.qml qml/DecorateFlyout.qml qml/DeformAxisLayer.qml qml/GeneratorCatalog.qml qml/GeneratorPanel.qml
+  qml/MissionGuide.qml qml/MissionPointer.qml qml/MissionTile.qml)
 
 qt_add_qml_module(fission359
   URI Fission359
@@ -42,6 +43,14 @@ qt_add_resources(fission359 "examples"
   BASE resources/examples
   FILES resources/examples/box-with-hole.fission resources/examples/keychain.fission
         resources/examples/star.fission resources/examples/box-with-lid.fission)
+
+# The missions (AP-5.1): a new one is a new file here, nothing else has to change.
+file(GLOB _fission_missions CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+     "${CMAKE_CURRENT_SOURCE_DIR}/resources/missions/*.json")
+qt_add_resources(fission359 "missions"
+  PREFIX "/fission/missions"
+  BASE resources/missions
+  FILES ${_fission_missions})
 
 # Texts are English in the source (qsTr); the German translation is a Qt Linguist file.
 # `cmake --build <dir> --target update_translations` refreshes the .ts files from the sources.

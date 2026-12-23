@@ -79,6 +79,12 @@ Item {
     signal panDragged(real dx, real dy)
     signal zoomRequested(real factor)
 
+    /// Where the guide of the missions lies (AP-5.1).
+    property rect guideRect: Qt.rect(0, 0, 0, 0)
+    /// The galleries that are open: the guide makes room for them.
+    readonly property var galleries: [shapeFlyout, combineFlyout, decorateFlyout, sketchFlyout, checkFlyout]
+        .map(f => f.visible ? Qt.rect(f.x, f.y, f.width, f.height) : Qt.rect(0, 0, 0, 0))
+
     // What floats over the 3D view, as rectangles in its coordinates: labels and value bubbles of
     // the handles keep out from under them (they once hid behind the tool palette).
     readonly property var obstacles: [
@@ -96,7 +102,8 @@ Item {
         sketchBar.visible ? Qt.rect(sketchBar.x, sketchBar.y, sketchBar.width, sketchBar.height)
                           : Qt.rect(0, 0, 0, 0),
         sketchFlyout.visible ? Qt.rect(sketchFlyout.x, sketchFlyout.y, sketchFlyout.width, sketchFlyout.height)
-                             : Qt.rect(0, 0, 0, 0)
+                             : Qt.rect(0, 0, 0, 0),
+        root.guideRect
     ]
 
     // How the mouse does it depends on the style chosen in the View menu.

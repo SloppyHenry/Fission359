@@ -254,6 +254,8 @@ Window {
         ] },
         { title: qsTr("Help"), items: [
             { id: "search", text: qsTr("Command search"), shortcut: primaryKey + "K", nativeShortcut: "Ctrl+K" },
+            { id: "missions", text: qsTr("Missions") },
+            { id: "guide", text: qsTr("Show the guide"), checked: Missions.guideShown },
             { separator: true },
             { id: "about", text: qsTr("About Fission359"), role: "about" }
         ] }
@@ -430,6 +432,54 @@ Window {
             return qsTr("Drag with the middle mouse button to turn the view, with Shift + middle button to move it, scroll to zoom.")
         default:
             return qsTr("Drag with the right mouse button to turn the view, with the middle button to move it, scroll to zoom.")
+        }
+    }
+
+    // ---- missions (AP-5.1) ---------------------------------------------------------------
+    // The mission whose model was exported; a mission that starts over has nothing exported yet.
+    property string exportedMission: ""
+
+    function showMissions() {
+        Missions.guideShown = true
+        root.startOpen = true
+        Qt.callLater(startPage.showMissions)
+    }
+    function startMission(id, again) {
+        const fresh = again || Missions.id !== id
+        if (fresh) { root.exportedMission = "" }
+        if (again ? Missions.restart(id) : Missions.start(id)) {
+            root.startOpen = false
+            root.flyout = ""
+            PrintCheck.enabled = false
+        }
+    }
+
+    Binding {
+        target: Missions
+        property: "interfaceState"
+        value: ({
+            tool: root.tool,
+            flyout: root.flyout,
+            card: root.exportOpen ? "export" : root.shareOpen ? "share" : root.versionsOpen ? "versions"
+                : PrintCheck.enabled ? "printcheck" : PrintOrientation.enabled ? "printorientation"
+                : Measure.enabled ? "measure" : SectionView.enabled ? "section" : "",
+            sketchOpen: Sketch.active,
+            sketchTool: Sketch.tool,
+            light: PrintCheck.enabled && PrintCheck.state === "done" ? PrintCheck.traffic : "",
+            saved: Files.filePath !== "" && !Files.modified,
+            exported: root.exportedMission !== "" && root.exportedMission === Missions.id,
+            busy: Handles.editing || Gizmo.editing || Rotate.editing || Scale.editing || Placement.active,
+            typing: root.typing || handleLayer.typing
+        })
+    }
+    Connections {
+        target: Missions
+
+        function onMissionBroken(title) {
+            root.showHint(qsTr("The mission “%1” has a mistake and was ended. Your model stays as it is.").arg(title))
+        }
+        function onMissionDone() {
+            root.showHint(qsTr("Mission done!"))
         }
     }
 
@@ -714,6 +764,12 @@ Window {
         case "lithophane": shell.askPicture(id, false); break
         case "facerelief": faceReliefChosen(); break
         case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
+        case "missions": showMissions(); break
+        case "guide":
+            Missions.guideShown = !Missions.guideShown
+            missionGuide.folded = false
+            if (Missions.guideShown && !Missions.active) { showMissions() }
+            break
         case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
         case "shareimage":
         case "shareturntable":
@@ -2236,6 +2292,7 @@ Window {
         target: Exporter
 
         function onFinished(code, path, bodies) {
+            if (code === "" && Missions.active) { root.exportedMission = Missions.id }
             if (code === "" && Platform.browser) {
                 const slash = path.lastIndexOf("/")
                 BrowserFiles.download("file://" + path, path.substring(slash + 1))
@@ -2524,6 +2581,7 @@ Window {
         onNewRequested: if (Files.newDocument()) root.startOpen = false
         onOpenRequested: path => { if (Files.openPath(path)) root.startOpen = false }
         onExampleRequested: name => { if (Files.openExample(name)) root.startOpen = false }
+        onMissionRequested: (id, again) => root.startMission(id, again)
     }
 
     FirstRunCard {
@@ -2538,6 +2596,15 @@ Window {
             root.rightTab = "printer"
             root.focusMode = false
         }
+        onMissionRequested: if (Missions.list.length > 0) root.startMission(Missions.list[0].id, false)
+    }
+
+    MissionPointer {
+        anchors.fill: parent
+        z: 14 // below the start page and the cards that lie over the window
+        scope: root.contentItem
+        viewport: viewport
+        busy: Missions.interfaceState.busy === true
     }
 
     CommandPalette {
@@ -3102,6 +3169,18 @@ Window {
                 onOrbitDragged: (dx, dy) => viewport.orbitBy(dx, dy)
                 onPanDragged: (dx, dy) => viewport.panBy(dx, dy)
                 onZoomRequested: factor => viewport.zoomBy(factor)
+                guideRect: missionGuide.place
+            }
+
+            MissionGuide {
+                id: missionGuide
+
+                anchors.fill: parent
+                viewport: viewport
+                blocked: viewOverlay.galleries
+                busy: Missions.interfaceState.busy === true
+                onOverviewRequested: root.showMissions()
+                onHintRequested: text => root.showHint(text)
             }
 
             HistoryPanel {

@@ -624,7 +624,19 @@ QtObject {
           hint: qsTr("Every change is a sentence here."),
           synonyms: { de: ["verlauf", "letzte aktionen", "chronik", "protokoll"],
                       en: ["recent actions", "history", "log", "timeline"] },
-          run: { kind: "menu", id: "history" } }
+          run: { kind: "menu", id: "history" } },
+        { id: "menu.missions", group: "view", name: qsTr("Missions"),
+          tip: qsTr("Short tasks on a real model: the guide shows every step and checks whether it worked."),
+          hint: qsTr("Choose a mission. It starts in a project of its own, your work stays as it is."),
+          synonyms: { de: ["missionen", "mission", "lernen", "anleitung", "tutorial", "einführung", "hilfe", "übung", "erste schritte"],
+                      en: ["missions", "mission", "learn", "tutorial", "lesson", "introduction", "help", "first steps", "getting started"] },
+          run: { kind: "menu", id: "missions" } },
+        { id: "menu.guide", group: "view", name: qsTr("Show the guide"),
+          tip: qsTr("Shows or hides the help of the guide. The tools stay the same."),
+          hint: qsTr("Switched off, a mission still counts what you do."),
+          synonyms: { de: ["lotse", "lotse zeigen", "hinweise", "hilfe ausschalten", "missionskarte"],
+                      en: ["guide", "show guide", "hints", "helper", "mission card"] },
+          run: { kind: "menu", id: "guide" } }
     ]
 
     // What the program will be able to do later. They are listed so that the search finds them
