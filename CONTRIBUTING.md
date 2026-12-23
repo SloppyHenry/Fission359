@@ -56,6 +56,8 @@ A violation makes the build or the tests fail (`tests/layering`, `scripts/tools/
   ```
 
   (use `#` instead of `//` in CMake, shell and Python files). `scripts/test` checks this.
+- **Motifs** (`resources/motifs/`): your own work only, under CC0-1.0 or CC-BY-4.0. Format and steps:
+  [AP-5.9](docs/arbeitspakete/anleitungen/AP-5.9.md); `python3 scripts/tools/check_motifs.py` checks them.
 - **Dependencies:** only GPL-3-compatible licenses (no GPL-2.0-only, nothing proprietary).
   To add one: put it into `vcpkg.json`, allow it for the right layer in
   `cmake/FissionLayers.cmake`, run `python3 scripts/tools/licenses.py check` and

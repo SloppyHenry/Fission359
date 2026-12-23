@@ -143,7 +143,7 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 ---
 
 ### AP-5.9 Motiv-Bibliothek
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-4.4, AP-4.5
+**Status:** in Arbeit (5.9a erledigt, 5.9b/c offen) · **Größe:** L · **Abhängigkeiten:** AP-4.4, AP-4.5
 **Bauanleitung:** [anleitungen/AP-5.9.md](anleitungen/AP-5.9.md)
 
 **Umfang:**
@@ -155,8 +155,13 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 - **Start-Umfang:** ≥ 150 Motive (≥ 50 Weihnachten/Winter), selbst erstellt oder CC0/CC-BY-4.0; Lizenz-Prüfskript in der CI
 
 **Akzeptanzkriterien:**
-- [ ] Jedes mitgelieferte Motiv ist bei seiner Mindestgröße druckbar (automatischer Test)
-- [ ] Jede Motivdatei hat vollständige Lizenz- und Herkunftsangaben (CI-Prüfung)
+- [x] Jedes mitgelieferte Motiv ist bei seiner Mindestgröße druckbar (automatischer Test)
+- [x] Jede Motivdatei hat vollständige Lizenz- und Herkunftsangaben (CI-Prüfung)
+
+**Zwischenstand 5.9a (2026-12-23):** 210 selbst gezeichnete Motive in elf Kategorien (58 Weihnachten und Winter), CC0-1.0, erzeugt von
+`scripts/tools/make_motifs.py`; Prüfskript, Einleser `io/motif.h`, Tests für Druckbarkeit, Ebenen und Prägen. Noch nichts davon ist im Programm zu
+sehen. Beim Prägen von Zeichnungen (AP-4.4e) gelten Umrisse, die fast
+aufeinander liegen, jetzt als einer, und ein erhabenes Ergebnis mit falschem Volumen wird abgelehnt. Format, Messregel und Zuschnitt: Bauanleitung. Offen: Leiste und Platzieren (5.9b), Streuen (5.9c).
 
 ---
 
