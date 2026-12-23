@@ -116,7 +116,11 @@ void sendMouse(QQuickWindow* window, fission::ui::Viewport3D* viewport, QEvent::
 // The queue of steps (see `drainActions`): steps that are due but wait behind a step that waits
 // for the model. A check must not run before them, or it sees the document without the steps
 // written before it (an undo and the choosing of a step after it, for example).
-std::deque<std::function<void()>> g_actionQueue;
+struct DueStep {
+    int planned = 0; // ms after the start of the simulation
+    std::function<void()> run;
+};
+std::deque<DueStep> g_actionQueue;
 int g_waitingSteps = 0;
 
 // Pulls that have been started and are not let go yet. A check waits for them, so that it never
@@ -154,11 +158,35 @@ void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
 // (`whenCalculated`) holds back every later step whose timer is already due: they queue up behind
 // it and run when it has run, otherwise a later `value:` could meet a shape that a waiting `put:`
 // has not made yet, and a check that waits would see what the steps after it have done.
+//
+// Steps that are late keep a distance, too, the planned one up to `kLeastGap`: when the program was
+// busy for a while, all their timers are due at once, and without a pause a button that a click
+// has just brought up is not there yet when the next step looks for it.
 void drainActions() {
-    while (g_waitingSteps == 0 && !g_actionQueue.empty()) {
-        auto step = std::move(g_actionQueue.front());
+    constexpr int kLeastGap = 100; // ms: some frames, also on a busy machine
+    static QElapsedTimer sinceLast;
+    static int lastPlanned = 0;
+    static bool pausing = false;
+    while (g_waitingSteps == 0 && !pausing && !g_actionQueue.empty()) {
+        const int planned = g_actionQueue.front().planned;
+        if (sinceLast.isValid()) {
+            const int gap = std::clamp(planned - lastPlanned, 0, kLeastGap);
+            const int left = gap - static_cast<int>(sinceLast.elapsed());
+            if (left > 0) {
+                pausing = true;
+                QTimer::singleShot(left, Qt::PreciseTimer, qApp, [] {
+                    pausing = false;
+                    drainActions();
+                });
+                return;
+            }
+        }
+        const auto step = std::move(g_actionQueue.front().run);
         g_actionQueue.pop_front();
+        lastPlanned = planned;
+        sinceLast.start(); // a check that is done at once comes back here from inside `step`
         step();
+        sinceLast.start(); // the step may have taken long itself
     }
 }
 
@@ -178,8 +206,8 @@ void whenCalculatedInOrder(QObject* context, fission::ui::DocumentModel* model,
 }
 
 void scheduleAction(int delay, QObject* context, std::function<void()> step) {
-    QTimer::singleShot(delay, Qt::PreciseTimer, context, [step = std::move(step)] {
-        g_actionQueue.push_back(step);
+    QTimer::singleShot(delay, Qt::PreciseTimer, context, [delay, step = std::move(step)] {
+        g_actionQueue.push_back({delay, step});
         drainActions();
     });
 }
