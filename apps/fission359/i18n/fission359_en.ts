@@ -2310,6 +2310,17 @@
     </message>
 </context>
 <context>
+    <name>LoadArrowLayer</name>
+    <message>
+        <source>Turn the load round</source>
+        <translation>Turn the load round</translation>
+    </message>
+    <message>
+        <source>Remove the load</source>
+        <translation>Remove the load</translation>
+    </message>
+</context>
+<context>
     <name>LeftPanel</name>
     <message>
         <source>Bodies</source>
@@ -2461,6 +2472,13 @@
 </context>
 <context>
     <name>Main</name>
+    <message numerus="yes">
+        <source>Split into %n part(s) that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</source>
+        <translation>
+            <numerusform>Split into %n part that fits the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</numerusform>
+            <numerusform>Split into %n parts that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Ctrl+</source>
         <translation>Ctrl+</translation>
@@ -3505,8 +3523,8 @@
         <translation>Click a face, then pick its colour in the right panel.</translation>
     </message>
     <message>
-        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
-        <translation>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</translation>
+        <source>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</source>
+        <translation>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</translation>
     </message>
     <message>
         <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
@@ -4894,6 +4912,10 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Click a flat face first, then choose the picture.</translation>
+    </message>
+    <message>
+        <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
+        <translation>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</translation>
     </message>
 </context>
 <context>
@@ -6454,12 +6476,12 @@
         <translation>Lay it this way</translation>
     </message>
     <message>
-        <source>A load is set: the layers should run along it.</source>
-        <translation>A load is set: the layers should run along it.</translation>
+        <source>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</source>
+        <translation>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</translation>
     </message>
     <message>
-        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
-        <translation>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</translation>
+        <source>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</source>
+        <translation>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</translation>
     </message>
     <message>
         <source>A load hangs on this face</source>
@@ -6476,6 +6498,10 @@
     <message>
         <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
         <translation>A load needs an exact face. This body is free-form, so the suggestions go without one.</translation>
+    </message>
+    <message>
+        <source>The body in this position on the bed</source>
+        <translation>The body in this position on the bed</translation>
     </message>
 </context>
 <context>
@@ -6702,6 +6728,26 @@
     <message>
         <source>Split for printing</source>
         <translation>Split for printing</translation>
+    </message>
+    <message>
+        <source>%1 places begin in mid-air, one of them %2 mm above the bed.</source>
+        <translation>%1 places begin in mid-air, one of them %2 mm above the bed.</translation>
+    </message>
+    <message>
+        <source>Something begins in mid-air here, %1 mm above the bed.</source>
+        <translation>Something begins in mid-air here, %1 mm above the bed.</translation>
+    </message>
+    <message>
+        <source>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</source>
+        <translation>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</translation>
+    </message>
+    <message>
+        <source>Each body fits, all of them together are %1 mm too big for the print bed.</source>
+        <translation>Each body fits, all of them together are %1 mm too big for the print bed.</translation>
+    </message>
+    <message>
+        <source>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</source>
+        <translation>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</translation>
     </message>
 </context>
 <context>
@@ -8139,6 +8185,14 @@
         <source>Sunk in</source>
         <translation>Sunk in</translation>
     </message>
+    <message>
+        <source>Connector %1</source>
+        <translation>Connector %1</translation>
+    </message>
+    <message>
+        <source>Click a number here or on the cut in the view to leave that connector out.</source>
+        <translation>Click a number here or on the cut in the view to leave that connector out.</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -9177,6 +9231,13 @@
     <message>
         <source>Grid step in millimetres</source>
         <translation>Grid step in millimetres</translation>
+    </message>
+</context>
+<context>
+    <name>SplitPlaneLayer</name>
+    <message>
+        <source>Connector %1</source>
+        <translation>Connector %1</translation>
     </message>
 </context>
 <context>

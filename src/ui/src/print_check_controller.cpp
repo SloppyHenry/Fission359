@@ -54,6 +54,8 @@ const char* codeName(analysis::FindingCode code) {
         return "tooLargeForBed";
     case FindingCode::belowBed:
         return "belowBed";
+    case FindingCode::startsInAir:
+        return "startsInAir";
     }
     return "";
 }
@@ -284,6 +286,12 @@ void PrintCheckController::showHeat() {
     }
 }
 
+bool PrintCheckController::exceeds(const Box& box, const analysis::PrintLimits& limits) {
+    const geo::Bounds& b = box.bounds;
+    return b.max.x - b.min.x > limits.bedX + 1e-6 || b.max.y - b.min.y > limits.bedY + 1e-6 ||
+           b.max.z - b.min.z > limits.bedZ + 1e-6;
+}
+
 QVariantMap PrintCheckController::solutionFor(const Row& row, const Result& result) const {
     const auto offer = [](const char* solution, const std::string& body) {
         return QVariantMap{{QStringLiteral("solution"), QString::fromLatin1(solution)},
@@ -309,10 +317,7 @@ QVariantMap PrintCheckController::solutionFor(const Row& row, const Result& resu
     if (row.code == "tooLargeForBed") {
         // Only a body that is too large by itself: several that stand far apart need no cut.
         for (const Box& box : result.boxes) {
-            const geo::Bounds& b = box.bounds;
-            if ((b.max.x - b.min.x > limits.bedX + 1e-6 || b.max.y - b.min.y > limits.bedY + 1e-6 ||
-                 b.max.z - b.min.z > limits.bedZ + 1e-6) &&
-                !m_model->isFreeForm(QString::fromStdString(box.body))) {
+            if (exceeds(box, limits) && !m_model->isFreeForm(QString::fromStdString(box.body))) {
                 return offer("split", box.body);
             }
         }
@@ -505,7 +510,8 @@ void PrintCheckController::run() {
                     // Where the whole model stands is judged on all bodies together, below.
                     if (f.code == analysis::FindingCode::floating ||
                         f.code == analysis::FindingCode::tooLargeForBed ||
-                        f.code == analysis::FindingCode::belowBed) {
+                        f.code == analysis::FindingCode::belowBed ||
+                        f.code == analysis::FindingCode::startsInAir) {
                         continue;
                     }
                     add(f, body.id.value, &mesh);
@@ -553,7 +559,8 @@ void PrintCheckController::run() {
                 for (const auto& f : report->findings) {
                     if (f.code != analysis::FindingCode::floating &&
                         f.code != analysis::FindingCode::tooLargeForBed &&
-                        f.code != analysis::FindingCode::belowBed) {
+                        f.code != analysis::FindingCode::belowBed &&
+                        f.code != analysis::FindingCode::startsInAir) {
                         continue;
                     }
                     std::string where;
@@ -564,10 +571,20 @@ void PrintCheckController::run() {
                             }
                         }
                     }
+                    // Every body fits by itself, only all of them side by side do not: they can be
+                    // arranged when exporting (parts of a split body stay together in the model).
+                    const bool together =
+                        f.code == analysis::FindingCode::tooLargeForBed &&
+                        std::none_of(result->boxes.begin(), result->boxes.end(),
+                                     [&limits](const Box& box) { return exceeds(box, limits); });
                     add(f, where);
-                    if (f.severity == analysis::Severity::error) {
+                    if (together) {
+                        result->rows.back().code = "tooLargeTogether";
+                        result->rows.back().severity = severityName(analysis::Severity::warning);
+                    }
+                    if (f.severity == analysis::Severity::error && !together) {
                         traffic = analysis::Traffic::red;
-                    } else if (f.severity == analysis::Severity::warning &&
+                    } else if ((together || f.severity == analysis::Severity::warning) &&
                                traffic == analysis::Traffic::green) {
                         traffic = analysis::Traffic::yellow;
                     }

@@ -6,6 +6,7 @@
 #include <QImage>
 #include <QQuickImageProvider>
 
+#include <array>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -44,5 +45,11 @@ private:
 /// for the test.
 QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole,
                         const QSize& size);
+
+/// A body lying on a piece of the print bed after a turn (AP-3.6c), drawn the same way. `rotation`
+/// is a 3 x 3 matrix, row by row; only the triangles of `mesh` are needed. Made to run in a
+/// background thread.
+QImage drawOnBedPicture(const geo::TriangleMesh& mesh, const std::array<double, 9>& rotation,
+                        const QColor& color, const QSize& size);
 
 } // namespace fission::ui

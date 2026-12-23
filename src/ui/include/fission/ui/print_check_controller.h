@@ -119,6 +119,7 @@ private:
         std::string body;
         geo::Bounds bounds;
     };
+    static bool exceeds(const Box& box, const analysis::PrintLimits& limits);
     /// What was measured on one body, per triangle of the mesh that was checked.
     struct Checked {
         std::string body;

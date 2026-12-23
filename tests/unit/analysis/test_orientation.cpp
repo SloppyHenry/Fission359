@@ -11,6 +11,9 @@
 #include <vector>
 
 #include "fission/analysis/orientation.h"
+#include "fission/geo/occt/kernel.h"
+#include "fission/geo/primitives.h"
+#include "fission/io/export.h"
 
 using namespace fission::analysis;
 using Catch::Approx;
@@ -115,6 +118,50 @@ TEST_CASE("orientation: the load decides, the layers must lie along it",
     REQUIRE(current != result->end());
     CHECK(current->loadAcross == Approx(1.0));
     CHECK(current->reasons.empty());
+}
+
+TEST_CASE("orientation: the wall bracket is laid on its side, for its strength",
+          "[analysis][orientation][bracket]") {
+    // The bracket of the UX concept (section 15 B): an L of 60 x 40 mm, 5 mm thick and 30 mm wide,
+    // with two countersunk holes of 4 mm in its back. It hangs as it is built: the back against the
+    // wall, the load on the arm.
+    const auto kernel = fission::geo::occt::makeKernel();
+    using fission::geo::BooleanOp;
+    const auto lying = [&](const fission::geo::NamedSolid& solid) { // from +z to +x
+        return kernel->rotate(solid, {0, 0, 0}, fission::geo::Angles{0, 90, 0});
+    };
+    std::vector<fission::geo::NamedSolid> holes;
+    for (const double z : {15.0, 45.0}) {
+        holes.push_back(
+            kernel->translate(lying(kernel->makeCylinder(2.0, 7.0, {0, 0, -1})), {0, 15, z}));
+        holes.push_back(kernel->translate(
+            lying(kernel->makePrimitive(fission::geo::ConeSpec{2.0, 4.5, 2.5}, {0, 0, 2.5})),
+            {0, 15, z}));
+    }
+    const auto angle = kernel->boolean(BooleanOp::merge, kernel->makeBox(5, 30, 60, {0, 0, 0}, 0.0),
+                                       {kernel->makeBox(40, 30, 5, {0, 0, 0}, 0.0)});
+    const auto bracket = kernel->boolean(BooleanOp::subtract, angle, holes);
+    const TriangleMesh mesh = kernel->tessellate(
+        bracket.solid, fission::io::exportTessellation(fission::io::ExportQuality::normal));
+
+    OrientationOptions options;
+    options.load = std::array<double, 3>{0.0, 0.0, -1.0};
+    options.loadAt = std::array<double, 3>{22.5, 15.0, 5.0}; // the middle of the arm's upper face
+    const auto result = suggestOrientations(mesh, options);
+    REQUIRE(result);
+    // On its back the load would lie along the layers too, but the arm would stand upright.
+    for (const auto& c : *result) {
+        if (c.down[0] < -0.99) {
+            CHECK(c.loadAcross > 0.9);
+        }
+    }
+    const auto& top = best(*result);
+    CHECK_FALSE(top.isCurrent);
+    CHECK(std::abs(top.down[1]) > 0.99); // on its side
+    CHECK(top.height == Approx(30.0));
+    CHECK(top.loadAcross == Approx(0.0).margin(1e-9));
+    CHECK(std::find(top.reasons.begin(), top.reasons.end(), OrientationReason::stronger) !=
+          top.reasons.end());
 }
 
 TEST_CASE("orientation: a slanted face is tried as the base", "[analysis][orientation]") {

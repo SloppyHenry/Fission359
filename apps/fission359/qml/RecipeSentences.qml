@@ -123,14 +123,15 @@ QtObject {
         }
         if (step.type === "split" && v.length === 2) {
             const joined = step.texts && step.texts.connector
+            const without = step.texts && step.texts.without ? qsTr(", without %1").arg(step.texts.without) : ""
             if (joined === "pegs") {
-                return qsTr("Split across %1 at %2 mm, joined with pegs").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
+                return qsTr("Split across %1 at %2 mm, joined with pegs").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1])) + without
             }
             if (joined === "dovetail") {
-                return qsTr("Split across %1 at %2 mm, joined with dovetails").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
+                return qsTr("Split across %1 at %2 mm, joined with dovetails").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1])) + without
             }
             if (joined === "pinHoles") {
-                return qsTr("Split across %1 at %2 mm, with holes for pins").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
+                return qsTr("Split across %1 at %2 mm, with holes for pins").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1])) + without
             }
             return qsTr("Split across %1 at %2 mm").arg(["X", "Y", "Z"][Math.round(v[0])]).arg(len(v[1]))
         }

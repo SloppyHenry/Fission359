@@ -18,7 +18,7 @@ AP-3.2 (Überhang-Analyse), AP-1.6 (Drehung im Rezept, ADR-0010).
 |---|---|---|
 | **3.6a** | Rechenkern `suggestOrientations` in `src/analysis/orientation.*` (ohne Qt, abbrechbar), Golden-Tests | gebaut (PR AP-3.6a) |
 | **3.6b** | Hintergrundlauf (`OrientationController`), Karte „Druckausrichtung“ mit Gründen und „So hinlegen“ (ein Undo-Schritt: rotX/rotY/rotZ und z), Last an gewählter Fläche | gebaut (PR AP-3.6b) |
-| **3.6c** | Mini-Vorschau je Vorschlag (kleines Offscreen-Bild), Lösung „Ausrichten“ am Überhang-Fund im Druckcheck, Lastpfeil als Griff in der Ansicht | offen |
+| **3.6c** | Mini-Vorschau je Vorschlag, Lösung „Beste Lage suchen“ am Überhang-Fund im Druckcheck (AP-3.2d), Lastpfeil in der Ansicht | gebaut |
 
 ## Festlegungen (2026-12-03)
 1. **Festigkeit (Haltepunkt 1):** Nur mit angegebener Lastrichtung `L`. Strafe = |L · hoch|: 0 = Last liegt in den Schichten (stark), 1 = quer
@@ -66,4 +66,14 @@ Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
   (Ergebnis von Kombinieren) sagen „lässt sich hier nicht drehen“.
 - Karte `OrientationCard.qml` (Ansicht ▸ Druckausrichtung, Gruppe Prüfen, Befehlssuche); ohne Dialog. Last: Fläche wählen, „An dieser Fläche hängt eine Last“ (nur die
   Achse zählt, das Vorzeichen nicht).
-- Nicht gebaut: Mini-Vorschau, Knopf am Überhang-Fund im Druckcheck, Lastpfeil als Griff (3.6c).
+
+## Stand 3.6c (2026-12-23)
+- **Mini-Vorschau:** `drawOnBedPicture` (in `shape_previews`, reine Software-Zeichnung wie die Formenbilder) zeichnet den Körper in der vorgeschlagenen Lage auf
+  einem Stück Druckbett, im Hintergrundlauf der Vorschläge; das Bild kommt als Daten-URL im Vorschlag mit.
+- **Lastpfeil** (`LoadArrowLayer.qml`): steht an der gewählten Fläche, solange die Karte offen ist. Klick auf den Pfeil dreht ihn um, das kleine × entfernt ihn.
+  Für die Vorschläge zählt nur die Achse. Nur ebene Flächen nehmen eine Last an.
+- Die Last hängt am **Namen der Fläche**: Sie dreht sich mit dem Körper mit und verschwindet mit der Fläche. Sie wird nicht gespeichert.
+- **Hebelarm:** `loadAt` ist die Stelle der Last. Liegt sie neben dem Schwerpunkt, zählt auch der Arm dorthin als belastet: Auf dem Rücken läge die Last zwar
+  in den Schichten, der Arm stünde aber aufrecht und bräche zwischen zwei Schichten. Unter 5 % der Körpergröße zählt der Abstand nicht, ab 10 % voll.
+- Akzeptanztest Wandhalterung (L 60 × 40 × 30 mm, 5 mm stark, zwei Senklöcher): Platz 1 liegt auf der Seite, Grund `stronger`.
+- Offen: Ein Körper, dessen letzter Schritt keine Drehung hat (kombiniert, gebohrt, gerundet), bekommt Vorschläge, lässt sich aber nicht mit „So hinlegen“ drehen.

@@ -317,6 +317,31 @@ if(_fission_run_window_tests)
     set_tests_properties(app_printcheck_solve_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   endforeach()
+  # AP-3.2, AP-3.6c, AP-3.7: from a finding to the finished result, and back with one undo. A bowl on
+  # its round side is laid on its flat one; a box longer than the bed is split.
+  add_test(NAME app_printcheck_orient
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-orient.png" --language de --size 1280x800
+            --theme light --camera=35,30,220
+            --simulate "put:hemisphere;value:rotX,180;menu:printcheck;wait:2500;expecttext:printCheckSummary,mit Warnungen;clickitem:printCheckSolve0;wait:2500;clickitem:orientationApply0;wait:3000;expectundo:orientBody;expecttext:printCheckSummary,Druckbereit;menu:undo;wait:2500;near:rotX,180;expecttext:printCheckSummary,mit Warnungen")
+  add_test(NAME app_printcheck_split
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-split.png" --language de --size 1280x800
+            --theme dark --camera=35,30,600
+            --simulate "recipestep:0;value:width,400;menu:printcheck;wait:2500;expecttext:printCheckSummary,nicht druckbereit;clickitem:printCheckSolve0;wait:3000;recipe:box,split,place,place;expectundo:splitForPrint;expecttext:printCheckSummary,mit Warnungen;menu:undo;wait:2500;recipe:box;expecttext:printCheckSummary,nicht druckbereit;menu:redo;wait:3000;recipe:box,split,place,place")
+  set_tests_properties(app_printcheck_orient app_printcheck_split PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-3.6c: a load on the top face: the arrow stands there, is turned round, taken away and set
+  # again; the suggestions carry a picture. Laid down by the first one, the arrow lies too.
+  foreach(_theme dark light)
+    add_test(NAME app_orientation_load_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-load-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,25,330
+              --simulate "recipestep:0;value:height,60;menu:selectnone;clickmm:0,0,60;menu:printorientation;wait:2500;expecttext:orientationLoadText,Hängt etwas;clickitem:orientationSetLoad;wait:2500;expecttext:orientationLoadText,Der Pfeil;clickitem:loadArrowRemove;expecttext:orientationLoadText,Hängt etwas;clickitem:orientationSetLoad;wait:2500;clickitem:loadArrowFlip;expecttext:orientationLoadText,Der Pfeil;clickitem:orientationApply0;wait:3000;expectundo:orientBody;expecttext:orientationLoadText,Der Pfeil;menu:undo;wait:3000;expecttext:orientationLoadText,Der Pfeil")
+    set_tests_properties(app_orientation_load_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endforeach()
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
@@ -846,6 +871,17 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "menu:sketch;expectsketch:picking;click:366,341;expectsketch:active;expectsketchplane:face;search:körperkante,sketch.takeover;search:include edge,sketch.takeover;key:U;expectsketchtool:takeover;sketchtake:F1/box/top;expectsketchlinked:4;expectundo:takeOverEdges;menu:undo;expectsketchlinked:0;menu:redo;expectsketchlinked:4;key:Escape;expectsketchtool:;menu:sketchdone;expectsketch:idle;step:0;value:width,30;expectsketchfollow:30,20;recipe:box,sketch")
   set_tests_properties(app_sketch_take_over PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-3.7: a body of 700 mm is cut twice in one undo step; a peg is left out with a click on its
+  # number on the cut, brought back in the panel, and undone.
+  foreach(_theme dark light)
+    add_test(NAME app_split_print_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-split-print-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=35,30,1300
+              --simulate "recipestep:0;value:width,700;value:depth,120;value:height,60;selectall;menu:splitForPrint;wait:800;recipe:box,split,split,place,place,place;expecthint:3 Teile;menu:undo;recipe:box;menu:redo;recipe:box,split,split,place,place,place;recipestep:1;wait:500;clickitem:connectorKnob1;wait:500;expectundo:setText;clickitem:connectorOn1;wait:500;clickitem:connectorKnob2;wait:800")
+    set_tests_properties(app_split_print_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endforeach()
   # AP-1.7e: one body is split through the menu Body: the cut, and one placing step per part.
   add_test(NAME app_split_menu
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

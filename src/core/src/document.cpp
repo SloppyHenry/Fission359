@@ -824,6 +824,19 @@ bool Document::setFeatureValue(const FeatureId& id, std::string_view name, std::
     return true;
 }
 
+bool Document::addFeatureText(const FeatureId& id, std::string_view name, std::string text) {
+    Feature* feature = mutableFeature(id);
+    if (feature == nullptr) {
+        return false;
+    }
+    const auto [entry, added] = feature->texts.try_emplace(std::string(name));
+    if (added || entry->second != text) {
+        entry->second = std::move(text);
+        touch();
+    }
+    return true;
+}
+
 bool Document::setFeatureText(const FeatureId& id, std::string_view name, std::string text) {
     Feature* feature = mutableFeature(id);
     if (feature == nullptr) {

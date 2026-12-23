@@ -347,9 +347,48 @@ TEST_CASE("printcheck-ui: only a body that is too large by itself is offered to 
         setValue(w.model, 1, "x", "500");
         w.check.setEnabled(true);
         REQUIRE(w.check.waitUntilIdle(20000));
-        REQUIRE(indexOf(w.check, "tooLargeForBed") >= 0);
-        CHECK(solutionOf(w.check, "tooLargeForBed").isEmpty());
+        CHECK(indexOf(w.check, "tooLargeForBed") == -1); // each of them fits
+        REQUIRE(indexOf(w.check, "tooLargeTogether") >= 0);
+        CHECK(solutionOf(w.check, "tooLargeTogether").isEmpty());
+        CHECK(w.check.traffic() == "yellow");
     }
+}
+
+TEST_CASE("printcheck-ui: a tip that hangs in the air is found, one that stands is not",
+          "[printcheck-ui]") {
+    World w;
+    w.model.addDemoBox();
+    w.model.waitForCalculation();
+    w.check.setEnabled(true);
+    REQUIRE(w.check.waitUntilIdle(20000));
+    CHECK(indexOf(w.check, "startsInAir") == -1);
+    // A roof on a post, and a peg under the roof that ends 10 mm above the bed.
+    setValue(w.model, 0, "width", "10");
+    const auto place = [&](const char* width, const char* height, const char* x, const char* z) {
+        w.model.addShape(QStringLiteral("box"), false);
+        w.model.waitForCalculation();
+        const int step = lastStep(w.model);
+        setValue(w.model, step, "width", width);
+        setValue(w.model, step, "height", height);
+        setValue(w.model, step, "x", x);
+        setValue(w.model, step, "y", "0");
+        setValue(w.model, step, "z", z);
+    };
+    setValue(w.model, 0, "x", "0");
+    setValue(w.model, 0, "y", "0");
+    place("60", "10", "25", "20");
+    place("10", "12", "40", "10");
+    QStringList ids;
+    for (const auto& body : w.model.exportBodies({})) {
+        ids << QString::fromStdString(body.id.value);
+    }
+    REQUIRE_FALSE(w.model.combineBodies(ids, QStringLiteral("merge")).isEmpty());
+    w.model.waitForCalculation();
+    REQUIRE(w.check.waitUntilIdle(20000));
+    REQUIRE(indexOf(w.check, "startsInAir") >= 0);
+    CHECK(std::abs(findingOf(w.check, "startsInAir")[QStringLiteral("value")].toDouble() - 10.0) <
+          0.01);
+    CHECK(w.check.traffic() == "yellow");
 }
 
 TEST_CASE("printcheck-ui: showing a finding that is not there does nothing", "[printcheck-ui]") {

@@ -25,7 +25,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.2 Druckcheck
-**Status:** in Arbeit (alle Teile gebaut: Rechenkern, Karte, Testkatalog, Heatmap, Lösungen; offen: Startpunkte in der Luft, Abnahme durch die Orchestrierung) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
+**Status:** in Arbeit (alle Teile gebaut: Rechenkern, Karte, Testkatalog, Heatmap, Lösungen, Startpunkte in der Luft; abgenommen 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
 **Bauanleitung:** [anleitungen/AP-3.2.md](anleitungen/AP-3.2.md)
 
 **Umfang:**
@@ -84,7 +84,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.6 Druckausrichtung vorschlagen
-**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b offen) · **Größe:** M · **Abhängigkeiten:** AP-3.2
+**Status:** in Arbeit (Teile a–c gebaut: Rechenkern, Karte, Mini-Vorschau, Lastpfeil, 2026-12-23; offen: kombinierte Körper drehen) · **Größe:** M · **Abhängigkeiten:** AP-3.2
 **Bauanleitung:** [anleitungen/AP-3.6.md](anleitungen/AP-3.6.md)
 
 **Umfang:**
@@ -97,7 +97,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.7 Große Modelle teilen
-**Status:** in Arbeit (Zapfen und Stiftlöcher mit Spiel, „Für den Druck teilen“; Schwalbenschwanz, Magnete, Platten-Export, Druckcheck-Vorschlag offen) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
+**Status:** in Arbeit (gebaut: Zapfen, Schwalbenschwanz, Stiftlöcher und Magnete, einzeln weglassbar; so viele Schnitte wie nötig; Vorschlag im Druckcheck; offen: Verbinder nach dem wirklichen Querschnitt, 3MF mit echten Platten) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
 **Bauanleitung:** [anleitungen/AP-3.7.md](anleitungen/AP-3.7.md)
 
 **Umfang:**

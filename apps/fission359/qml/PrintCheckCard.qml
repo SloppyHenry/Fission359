@@ -34,6 +34,10 @@ Float {
         case "bridge": return qsTr("A flat underside of %1 mm² spans open air.").arg(Numbers.format(f.value, 0))
         case "floating": return qsTr("A part floats %1 mm above the bed.").arg(Numbers.format(f.value, 1))
         case "tooLargeForBed": return qsTr("The model is %1 mm too big for the print bed.").arg(Numbers.format(f.value, 1))
+        case "tooLargeTogether": return qsTr("Each body fits, all of them together are %1 mm too big for the print bed.").arg(Numbers.format(f.value, 1))
+        case "startsInAir": return f.count > 1
+            ? qsTr("%1 places begin in mid-air, one of them %2 mm above the bed.").arg(f.count).arg(Numbers.format(f.value, 1))
+            : qsTr("Something begins in mid-air here, %1 mm above the bed.").arg(Numbers.format(f.value, 1))
         case "belowBed": return qsTr("Part of the model is %1 mm below the bed.").arg(Numbers.format(f.value, 1))
         }
         return ""
@@ -52,6 +56,8 @@ Float {
         case "bridge": return qsTr("Short spans work; long ones sag. Add a support or split the part.")
         case "floating": return qsTr("It would be printed in mid-air. Lower it to the bed or onto another part.")
         case "tooLargeForBed": return qsTr("It does not fit your printer. Make it smaller or split it into parts.")
+        case "tooLargeTogether": return qsTr("Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.")
+        case "startsInAir": return qsTr("Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.")
         case "belowBed": return qsTr("The part below the bed would not be printed. Lift the model onto the bed.")
         }
         return ""

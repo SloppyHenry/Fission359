@@ -42,6 +42,9 @@ class OrientationController : public QObject {
     Q_PROPERTY(QVariantMap current READ current NOTIFY resultChanged)
     /// A face was named as carrying a load.
     Q_PROPERTY(bool hasLoad READ hasLoad NOTIFY loadChanged)
+    /// The arrow of the load: { valid, x, y, z (mm, on the face), dx, dy, dz (the way it
+    /// points), outwards }.
+    Q_PROPERTY(QVariantMap load READ load NOTIFY loadChanged)
     /// The body cannot be turned here (it is the result of combining, for example).
     Q_PROPERTY(bool cannotTurn READ cannotTurn NOTIFY resultChanged)
 
@@ -59,6 +62,7 @@ public:
     QVariantList suggestions() const { return m_suggestions; }
     QVariantMap current() const { return m_current; }
     bool hasLoad() const noexcept { return m_load.has_value(); }
+    QVariantMap load() const;
     bool cannotTurn() const noexcept { return m_cannotTurn; }
 
     /// Looks for ways to lay `bodyId` ("" = the first shown body) on the bed.
@@ -66,9 +70,12 @@ public:
     /// Puts the suggestion `index` into effect: the body turns and drops onto the bed. False when
     /// there is no such suggestion or the body cannot be turned.
     Q_INVOKABLE bool apply(int index);
-    /// The face carries a load: the layers should run along its direction. Looks again.
+    /// The flat face carries a load: the layers should run along its direction. Looks again. The
+    /// load stays with the face when the body is turned or changed, and goes when the face does.
     Q_INVOKABLE bool setLoadFromFace(const QString& bodyId, int face);
     Q_INVOKABLE void clearLoad();
+    /// The arrow points the other way. Only the axis counts for the suggestions.
+    Q_INVOKABLE void flipLoad();
     /// For tests: waits for the running calculation.
     bool waitUntilIdle(int milliseconds);
 
@@ -83,8 +90,11 @@ private:
     struct Result {
         std::vector<analysis::OrientationCandidate> better; ///< best first, at most three
         analysis::OrientationCandidate current;
+        std::vector<QString> pictures; ///< one per suggestion, as a data URL
         bool any = false;
     };
+    /// Finds the face of the load again; without it there is no load.
+    void followLoad();
     void finished(std::uint64_t generation, std::shared_ptr<const Result> result);
 
     QPointer<DocumentModel> m_model;
@@ -98,7 +108,14 @@ private:
     bool m_cannotTurn = false;
     QString m_body;
     QString m_chosen; ///< what the person asked for ("" = first body)
-    std::optional<std::array<double, 3>> m_load;
+    struct Load {
+        QString body;
+        QString face; ///< its name
+        bool inwards = false;
+        std::array<double, 3> at{};
+        std::array<double, 3> out{}; ///< the way the face looks
+    };
+    std::optional<Load> m_load;
     std::vector<analysis::OrientationCandidate> m_better;
     QVariantList m_suggestions;
     QVariantMap m_current;

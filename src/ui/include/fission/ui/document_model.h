@@ -28,6 +28,7 @@
 #include "fission/core/generator.h"
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
+#include "fission/features/print_cuts.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
@@ -719,6 +720,10 @@ public:
     /// when nothing changes). At least two profiles stay. False when it cannot be done.
     Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
+    /// The name a face keeps when the body is calculated again, and the number it has now (0: it is
+    /// gone).
+    QString faceNameOf(const QString& bodyId, int faceNumber) const;
+    int faceNumberOf(const QString& bodyId, const QString& name) const;
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Whether the face is a cylinder wall (a pin or a hole).
     Q_INVOKABLE bool faceIsRound(const QString& bodyId, int faceNumber) const;
@@ -1037,10 +1042,14 @@ public:
     /// mesh, sorted; empty for an unknown body.
     Q_INVOKABLE QVariantList edgesOf(const QString& bodyId, const QString& which, int number) const;
     Q_INVOKABLE int splitBody(const QString& bodyId);
-    /// Splits across the longest side in the middle and joins the parts with pegs (AP-3.7): the
-    /// pegs grow out of the first part into the second, which gets holes with the play of the
+    /// Splits as often as it takes for every part to fit the bed of the printer, in one undo step;
+    /// a body that fits is split across its longest side in the middle. Joined with pegs (AP-3.7):
+    /// the pegs grow out of the first part into the second, which gets holes with the play of the
     /// printer. Returns the step like `splitBody`.
     Q_INVOKABLE int splitForPrint(const QString& bodyId);
+    /// Into how many parts `splitForPrint` cuts the body. 0: it cannot say, or it would be too
+    /// many.
+    Q_INVOKABLE int printPartCount(const QString& bodyId) const;
     /// True when the body is larger than the print bed of the printer in use on any side.
     Q_INVOKABLE bool exceedsBed(const QString& bodyId) const;
     Q_INVOKABLE QString combineBodies(const QStringList& bodyIds, const QString& mode);
@@ -1182,7 +1191,9 @@ private:
     /// A step that works on faces of one body (AP-2.4): the faces become references in `slot`,
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
     /// body. One transaction, one undo step. Empty when the body or a face cannot be used.
-    int splitBodyWith(const QString& bodyId, const std::string& connector);
+    int splitBodyWith(const QString& bodyId, const std::string& connector,
+                      const std::vector<features::PrintCut>& cuts);
+    std::vector<features::PrintCut> printCuts(const QString& bodyId) const;
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
