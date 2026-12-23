@@ -16,7 +16,7 @@ Float {
     property string format: "3mf"
     property string quality: "normal"
     property bool onlyChosen: false
-    // "What is the file for?" (R20): print | other | image. Game engines and web/AR come later.
+    // "What is the file for?" (R20): print | other | image | game | web.
     property string purpose: "print"
     property int imageWidth: 1920
     property bool imageTransparent: false
@@ -54,6 +54,10 @@ Float {
     onPurposeChanged: {
         if (purpose === "image") {
             format = "png"
+        } else if (purpose === "game") {
+            format = "glb"
+        } else if (purpose === "web" && format !== "glb" && format !== "usdz") {
+            format = "glb"
         } else if (purpose === "other" && format !== "step" && format !== "obj") {
             format = "step"
         } else if (purpose === "print" && format !== "3mf" && format !== "stl") {
@@ -61,6 +65,9 @@ Float {
         }
     }
     onPreviewChanged: refreshEstimate()
+    /// A scene for games, web pages and AR (AP-3.9): it stands on the ground, not on a print bed.
+    readonly property bool isScene: format === "glb" || format === "usdz"
+    readonly property bool offersOutline: purpose === "print" || purpose === "other"
 
     readonly property bool isOutline: format === "svg" || format === "dxf"
 
@@ -146,26 +153,25 @@ Float {
                 onActivated: value => root.purpose = value
             }
 
-            Txt {
-                width: parent.width
-                text: qsTr("Game engines and web or AR models come later.")
-                color: Theme.fg3
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
+            Segmented { // five purposes do not fit in one row
+                accessibleName: qsTr("What is the file for?")
+                current: root.purpose
+                model: [{ value: "game", text: qsTr("Game engines") }, { value: "web", text: qsTr("Web and AR") }]
+                onActivated: value => root.purpose = value
             }
 
             Txt {
-                visible: root.purpose !== "image"
+                visible: root.purpose !== "image" && root.purpose !== "game"
                 text: qsTr("File type")
                 font.pixelSize: Theme.fontSizeSmall
             }
 
             Segmented {
-                visible: root.purpose !== "image"
+                visible: root.purpose !== "image" && root.purpose !== "game"
                 accessibleName: qsTr("File type")
                 current: root.format
                 model: root.purpose === "print" ? [{ value: "3mf", text: "3MF" }, { value: "stl", text: "STL" }]
+                     : root.purpose === "web" ? [{ value: "glb", text: "GLB" }, { value: "usdz", text: "USDZ" }]
                                                 : [{ value: "step", text: "STEP" }, { value: "obj", text: "OBJ" }]
                 onActivated: value => root.format = value
             }
@@ -281,6 +287,9 @@ Float {
                 text: root.format === "3mf" ? qsTr("Shape and colours, for slicers.")
                     : root.format === "stl" ? qsTr("Shape only. Every program can read it.")
                     : root.format === "obj" ? qsTr("Shape and colours, for 3D programs. The colours go into a second file.")
+                    : root.purpose === "game" ? qsTr("A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.")
+                    : root.format === "glb" ? qsTr("For web pages and for AR on Android phones.")
+                    : root.format === "usdz" ? qsTr("For AR on iPhone and iPad: open the file there to put the body in your room.")
                     : qsTr("The exact shape with names and colours, for other CAD programs.")
                 color: Theme.fg3
                 font.pixelSize: Theme.fontSizeSmall
@@ -315,13 +324,13 @@ Float {
             }
 
             Txt {
-                visible: root.purpose !== "image"
+                visible: root.offersOutline
                 text: qsTr("Outline for a laser cutter")
                 font.pixelSize: Theme.fontSizeSmall
             }
 
             Segmented {
-                visible: root.purpose !== "image" && root.faceChosen && !root.faceFreeForm
+                visible: root.offersOutline && root.faceChosen && !root.faceFreeForm
                 accessibleName: qsTr("Outline for a laser cutter")
                 current: root.format
                 model: [{ value: "svg", text: "SVG" }, { value: "dxf", text: "DXF" }]
@@ -329,7 +338,7 @@ Float {
             }
 
             Txt {
-                visible: root.purpose !== "image"
+                visible: root.offersOutline
                 width: parent.width
                 text: root.faceChosen && root.faceFreeForm ? qsTr("An outline needs an exact flat face. This body is free-form.")
                     : root.faceChosen ? qsTr("The edges of the chosen face, as seen from outside.")
@@ -434,14 +443,14 @@ Float {
             }
 
             Toggle {
-                visible: root.hasMesh
+                visible: root.hasMesh && !root.isScene
                 text: qsTr("Arrange on the print bed")
                 checked: root.arrange
                 onToggled: root.arrange = checked
             }
 
             Txt {
-                visible: root.hasMesh && root.arrange
+                visible: root.hasMesh && !root.isScene && root.arrange
                 width: parent.width
                 text: qsTr("Every body lies flat on the bed of your printer; what does not fit goes onto the next plate, beside the first.")
                 color: Theme.fg3
@@ -469,7 +478,7 @@ Float {
                 text: qsTr("Export…")
                 variant: "primary"
                 enabled: !root.nothingForStep
-                onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees, root.arrange && root.format !== "step")
+                onClicked: root.exportRequested(root.format, root.quality, root.onlyChosen && root.anyChosen, root.chordMm, root.angleDegrees, root.arrange && root.format !== "step" && !root.isScene)
             }
 
             Btn {

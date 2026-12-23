@@ -444,14 +444,6 @@
         <translation>Exportieren …</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Schreibt die Körper als 3MF-, STL-, OBJ- oder STEP-Datei, oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Wähle den Dateityp und wie fein die Oberfläche sein soll.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Im Slicer öffnen</translation>
     </message>
@@ -1435,6 +1427,14 @@
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Klicke die Stelle auf einem Körper an, dann wähle eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
     </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Schreibt die Körper zum Drucken (3MF, STL), für andere Programme (STEP, OBJ), für Spiele, Webseiten und AR (GLB, USDZ) oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Wähle, wofür die Datei ist und wie fein die Oberfläche werden soll.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1694,10 +1694,6 @@
         <translation>Bild</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Spiel-Engines und Web- oder AR-Modelle kommen später.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Farbe ab einer Höhe wechseln</translation>
     </message>
@@ -1828,6 +1824,26 @@
     <message>
         <source>Making the picture…</source>
         <translation>Das Bild wird gemacht…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Spiele-Programme</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web und AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>Eine GLB-Datei mit Form, Namen und Farben, in Metern. Blender, Godot und Unreal lesen sie; Unity braucht dafür den Zusatz glTFast.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>Für Webseiten und für AR auf Android-Handys.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>Für AR auf iPhone und iPad: Öffne die Datei dort, dann steht der Körper in deinem Zimmer.</translation>
     </message>
 </context>
 <context>
@@ -5072,6 +5088,14 @@
     <message>
         <source>File added</source>
         <translation>Datei hinzugefügt</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB-Dateien (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ-Dateien (*.usdz)</translation>
     </message>
 </context>
 <context>
