@@ -319,7 +319,20 @@ bool SelectionController::lookAtChosenFace() {
 void SelectionController::onElementsChanged() {
     // The document was recalculated: what is chosen is looked up again by its name.
     const std::uint64_t before = m_selection.revision();
-    m_selection.reconcile(*m_model->elementNames());
+    auto names = *m_model->elementNames();
+    // A step that never worked out has no body in the result, only a problem (a text typed too big
+    // before its first result was there). Its body stays chosen: the panel must keep the fields
+    // that help. A face or an edge of it cannot be found and is let go.
+    for (const core::SelectionItem& item : m_selection.items()) {
+        const core::Body* body = m_model->document().findBody(item.body);
+        const core::FeatureState* made = body != nullptr && m_model->result() != nullptr
+                                             ? m_model->result()->state(body->createdBy)
+                                             : nullptr;
+        if (made != nullptr && made->issue) {
+            names.try_emplace(item.body);
+        }
+    }
+    m_selection.reconcile(names);
     if (m_selection.revision() != before) {
         choiceChanged();
     } else {

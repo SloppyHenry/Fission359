@@ -17,6 +17,7 @@
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/ui/document_model.h"
+#include "fission/ui/selection_controller.h"
 
 using Catch::Approx;
 using fission::ui::DocumentModel;
@@ -339,4 +340,29 @@ TEST_CASE("text on a face ui: one click puts a text right that has no room",
     REQUIRE(f.model->setStepText(1, "text", QString(200, 'W')));
     f.model->waitForCalculation();
     CHECK_FALSE(f.model->fitText(1));
+}
+
+TEST_CASE("text ui: a text typed too big before its first result keeps the body chosen",
+          "[ui][facedecor]") {
+    DecorWorld f("box");
+    fission::ui::SelectionController selection(f.model.get());
+    const QString made = f.model->embossFace(f.body, f.face("/box/top"), "engrave");
+    REQUIRE_FALSE(made.isEmpty());
+    selection.chooseBodies({made});
+    const int step = f.model->currentStep();
+    REQUIRE(step == f.model->stepOfBody(made));
+    // No earlier result of the step to fall back on.
+    REQUIRE(f.model->setStepValue(step, "size", "500"));
+    f.model->waitForCalculation();
+    const fission::core::BodyId id{made.toStdString()};
+    if (f.model->elementNames()->contains(id)) {
+        WARN("the first result was quicker than the typing: the body shows it");
+    }
+
+    REQUIRE(selection.count() == 1);
+    CHECK(f.model->currentStep() == step); // the panel keeps the field that helps
+    REQUIRE(f.model->setStepValue(f.model->currentStep(), "size", "5"));
+    f.model->waitForCalculation();
+    CHECK(selection.count() == 1);
+    CHECK(f.model->elementNames()->contains(id));
 }
