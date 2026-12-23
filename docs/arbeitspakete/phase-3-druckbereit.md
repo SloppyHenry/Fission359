@@ -25,7 +25,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.2 Druckcheck
-**Status:** in Arbeit (alle Teile gebaut: Rechenkern, Karte, Testkatalog, Heatmap, Lösungen, Startpunkte in der Luft; abgenommen 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
+**Status:** erledigt (2026-12-23, PR #208) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
 **Bauanleitung:** [anleitungen/AP-3.2.md](anleitungen/AP-3.2.md)
 
 **Umfang:**
@@ -110,7 +110,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.8 Exportqualität und Vorschau
-**Status:** gebaut und abgenommen 2026-12-23 (Qualität, Dreiecke/Dateigröße, Netz-Vorschau, Bild als PNG); offen: Probedruck · **Größe:** S · **Abhängigkeiten:** AP-1.10
+**Status:** erledigt (2026-12-23, PR #208); offen: Probedruck · **Größe:** S · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.8.md](anleitungen/AP-3.8.md)
 
 **Umfang:**

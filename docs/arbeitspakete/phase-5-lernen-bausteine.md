@@ -71,7 +71,7 @@
 ---
 
 ### AP-5.5 Materialien, Darstellung und Teilen
-**Status:** gebaut (2026-12-22), Abnahme offen · **Größe:** S · **Abhängigkeiten:** AP-1.3
+**Status:** erledigt (2026-12-23, PR #208) · **Größe:** S · **Abhängigkeiten:** AP-1.3
 **Bauanleitung:** [anleitungen/AP-5.5.md](anleitungen/AP-5.5.md)
 
 **Umfang:**
@@ -94,7 +94,7 @@
 ---
 
 ### AP-5.7 Versionsverlauf („Zeitreise“) und Varianten
-**Status:** gebaut (Teil a Versionsverlauf, Teil b Varianten), Abnahme offen · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** erledigt (2026-12-23, PR #205 und #208) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-5.7.md](anleitungen/AP-5.7.md)
 
 **Umfang:**

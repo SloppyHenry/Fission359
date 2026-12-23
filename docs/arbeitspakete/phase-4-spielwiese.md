@@ -7,7 +7,7 @@
 ---
 
 ### AP-4.1 Freie Körper als vollwertige Körper
-**Status:** gebaut (a bis d), noch nicht zusammengeführt; offen: Nachweis mit echten STL-Dateien · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
+**Status:** erledigt (2026-12-23, PR #204 und #208); offen: Nachweis mit echten STL-Dateien · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
 **Bauanleitung:** [anleitungen/AP-4.1.md](anleitungen/AP-4.1.md)
 
 **Umfang:**
@@ -23,7 +23,7 @@
 ---
 
 ### AP-4.2 Weich verschmelzen („Knete“)
-**Status:** in Arbeit (alle Teile gebaut und abgenommen 2026-12-23; offen: Zeit auf dem Referenzrechner) · **Größe:** XL · **Abhängigkeiten:** AP-4.1
+**Status:** erledigt (2026-12-23, PR #208); offen: Zeit auf dem Referenzrechner · **Größe:** XL · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.2.md](anleitungen/AP-4.2.md)
 
 > Beginnt mit einem Spike: SDF aus Netzen per eigenem BVH + Winding Number **vs.** OpenVDB. Entscheidung per ADR.
@@ -48,7 +48,7 @@
 ---
 
 ### AP-4.3 Verformen
-**Status:** in Arbeit (Teile a bis d gebaut, noch nicht zusammengeführt) · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** erledigt (2026-12-23, PR #208) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.3.md](anleitungen/AP-4.3.md)
 
 **Umfang:**
@@ -109,7 +109,7 @@
 ---
 
 ### AP-4.6 Relief und Lithophanie
-**Status:** in Arbeit (Teile a bis d gebaut; offen: Foto-Vergleich der Vorschau mit einem Druck) · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** erledigt (2026-12-23, PR #207 und #208); offen: Foto-Vergleich der Vorschau mit einem Druck · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.6.md](anleitungen/AP-4.6.md)
 
 **Umfang:**
