@@ -22,3 +22,10 @@ if(_fission_part_files)
     BASE "${PROJECT_SOURCE_DIR}/resources/parts"
     FILES ${_fission_part_files})
 endif()
+
+# The motifs of the library (AP-5.9), written by scripts/tools/make_motifs.py.
+file(GLOB _fission_motif_files CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/resources/motifs/*/*.svg")
+qt_add_resources(fission_ui "motifs"
+  PREFIX "/fission/motifs"
+  BASE "${PROJECT_SOURCE_DIR}/resources/motifs"
+  FILES ${_fission_motif_files} "${PROJECT_SOURCE_DIR}/resources/motifs/index.json")

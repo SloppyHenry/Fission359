@@ -213,6 +213,8 @@ SvgLogoError readSvgLogo(const std::vector<std::uint8_t>& bytes, SvgLogo& out) {
 
     // 2. Closed loops in the middle of the plane, each corner one point.
     const double scale = kWidth / wide;
+    out.middle = {(low.u + high.u) / 2.0, (low.v + high.v) / 2.0};
+    out.perPixel = scale;
     std::vector<Loop> kept;
     for (Loop& loop : loops) {
         std::vector<Cubic> cubics;
