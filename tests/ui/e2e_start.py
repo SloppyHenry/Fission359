@@ -97,8 +97,11 @@ run("keys", "expectfocus:startTile_%s;" % tiles[0][0] + "key:Right;" * position 
     "key:Return;expectfocus:startTarget_christmas_bauble;key:Down;expectfocus:startTarget_christmas_snowflake;"
     "key:Return;recipe:snowflake;expectfocus:!startPage")
 run("keys-escape", "key:Right;" * position + "key:Return;expectfocus:startTarget_christmas_bauble;key:Escape;"
-    "expectfocus:startTile_christmas;key:Left;expectfocus:startTile_%s;key:Down;key:Up;expectfocus:startTile_%s;"
-    "key:Tab;expectfocus:startTile_christmas" % (tiles[position - 1][0], tiles[position - 1][0]))
+    "expectfocus:startTile_christmas;key:Left;expectfocus:startTile_%s;key:Down;key:Up;expectfocus:startTile_%s"
+    % (tiles[position - 1][0], tiles[position - 1][0]))
+# On a Mac, Tab stops at buttons only when the person has turned that on in the system's settings.
+if sys.platform != "darwin":
+    run("keys-tab", "key:Right;" * (position - 1) + "key:Tab;expectfocus:startTile_christmas")
 
 # "Made like this": a copy of its own that is not saved; a kit opens with the bar of its choices.
 run("gallery-model", "clickitem:startExample_mandala-coaster;recipe:cylinder,tube,kaleidoscope,tube,combine;expectmodified:0")
