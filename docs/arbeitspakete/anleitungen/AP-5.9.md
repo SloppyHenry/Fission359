@@ -30,6 +30,27 @@ AP-4.4 (Prägen/Gravieren auf Flächen), AP-4.5 (SVG-Import), AP-3.4 (Farben).
 3. **Streng statt nachsichtig:** `readMotif` nimmt nur dieses Format und gibt sonst einen Grund, nie ein halbes Motiv. Eigene Bilder der Leute kommen
    über den Logo-Import (`svg_logo.h`) herein und werden in 5.9b in Ebenen übersetzt.
 
+### Festlegungen 5.9b
+4. **Ein Schritt `motif`**, ein Undo-Schritt. Die SVG steckt im Projekt; es hängt nie an der Bibliothek. Kein neues Dateiformat (13).
+5. **Arten** (Wort `mode`): `raised` erhaben (Vorgabe), `engraved` vertieft, `through` durchbrochen, `body` eigener Körper. Auf dem Druckbett oder
+   ohne Fläche entsteht immer ein eigener Körper.
+6. **Höhe je Ebene** ab der Fläche (`layer1` … `layer12`, 0 = Vorgabe). Erhaben: unterste 0,6 mm, jede Ebene auf einer anderen 0,4 mm höher, Ebenen
+   nebeneinander gleich hoch. Vertieft: spiegelbildlich, die unterste am tiefsten, die oberste 0,6 mm. Eigener Körper: 2 mm, dann je 0,6 mm.
+   Durchbrochen: die gemeinsame Silhouette geht durch die Wand hinter der Fläche; fallen Stücke heraus, Hinweis mit Anzahl und Ort.
+7. **Farbe je Ebene:** ein Eintrag der Flächenfarben je Ebene, dessen Name auf `/*` endet (`F3/motif/layer2/*`): Er gilt für alle Flächen, deren Name
+   so beginnt, ein Eintrag für eine einzelne Fläche geht vor (`core::paintedFaces`). So stimmen die Farben ohne Rechnung und bleiben bei jeder Größe.
+   Namen: `layer<n>/top|floor|side<k>`; `wall<k>` (äußere Wand einer Vertiefung), `bottom<k>`, `cut<k>/side<m>` tragen die Farbe des Körpers.
+8. **Fläche:** eben und Zylinder präzise (B-Rep), Kugel, Kegel, Freiform und freie Körper als Netz (AP-4.4d). Passt es nicht, dieselbe Meldung mit
+   passender Größe wie bei Text und Logo. Fläche nicht sicher zuzuordnen → „braucht Hilfe“.
+9. **Größe nur proportional:** ein Wert `width`, dazu Drehung und Spiegeln.
+10. **Unter der Mindestbreite** nur ein Hinweis mit der Zahl und „Auf … mm vergrößern“.
+11. **Tempo:** unter 1 s für 90 % der Motive auf ebener Fläche (`library motifs: how long each takes`, von Hand starten).
+12. **Eigene Motive:** SVG über den Logo-Import, je Farbe eine Ebene, neben den eigenen Bausteinen gespeichert (`services/part_store.h`). Autor
+    freiwillig, Vorgabe „eigenes Werk“.
+
+**Offene Reste 5.9b:** Auf Kugel, Kegel, Freiform und freien Körpern bleibt das Motiv einfarbig, weil Netze keine benannten Flächen haben; der Schritt
+sagt es („Auf dieser Fläche bleibt das Motiv einfarbig.“). Oberfläche (Leiste, Platzieren, rechte Seite) und eigene Motive.
+
 ### Format
 ```xml
 <svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="38.283mm" viewBox="0 0 30 38.283">

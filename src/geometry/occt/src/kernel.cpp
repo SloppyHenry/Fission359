@@ -95,6 +95,19 @@ public:
                         bool anywhere) const override {
         return textRoomInArea(area, spec, margin, anywhere, fonts_);
     }
+    NamedSolid relief(const NamedSolid& solid, std::uint32_t faceId,
+                      const ReliefSpec& spec) const override {
+        return reliefNamed(solid, faceId, spec);
+    }
+    NamedSolid reliefBody(const ReliefSpec& spec) const override { return reliefBodyNamed(spec); }
+    NamedSolid cutThrough(const NamedSolid& solid, std::uint32_t faceId,
+                          const ReliefSpec& spec) const override {
+        return cutThroughNamed(solid, faceId, spec);
+    }
+    std::vector<ReliefStep> reliefSteps(const AreaLoops& area,
+                                        const ReliefSpec& spec) const override {
+        return reliefStepsIn(area, spec);
+    }
     NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const override {
         return perforateNamed(solid, spec);
     }

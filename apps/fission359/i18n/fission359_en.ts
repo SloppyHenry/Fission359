@@ -6872,6 +6872,65 @@
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
     </message>
+    <message numerus="yes">
+        <source>The hole cuts the body into %n separate part(s). They fall apart when printed. Make the motif smaller or move it.</source>
+        <translation>
+            <numerusform>The hole leaves %n part. Check whether it is meant that way.</numerusform>
+            <numerusform>The hole cuts the body into %n separate parts. They fall apart when printed. Make the motif smaller or move it.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The finest parts of this motif print well from a width of %1 mm.</source>
+        <translation>The finest parts of this motif print well from a width of %1 mm.</translation>
+    </message>
+    <message>
+        <source>The motif sticks out of the face.</source>
+        <translation>The motif sticks out of the face.</translation>
+    </message>
+    <message>
+        <source>On this surface the motif stays in one colour.</source>
+        <translation>On this surface the motif stays in one colour.</translation>
+    </message>
+    <message>
+        <source>The motif cannot be read.</source>
+        <translation>The motif cannot be read.</translation>
+    </message>
+    <message>
+        <source>The motif is deeper than the wall.</source>
+        <translation>The motif is deeper than the wall.</translation>
+    </message>
+    <message>
+        <source>The motif is too high for this place.</source>
+        <translation>The motif is too high for this place.</translation>
+    </message>
+    <message>
+        <source>Here the motif fits up to a width of %1 mm.</source>
+        <translation>Here the motif fits up to a width of %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the motif has no room. Move it or make it smaller.</source>
+        <translation>At this place the motif has no room. Move it or make it smaller.</translation>
+    </message>
+    <message>
+        <source>The file in the project is damaged. Choose the motif again.</source>
+        <translation>The file in the project is damaged. Choose the motif again.</translation>
+    </message>
+    <message>
+        <source>This motif has more than 12 colours. Choose another one.</source>
+        <translation>This motif has more than 12 colours. Choose another one.</translation>
+    </message>
+    <message>
+        <source>Behind the motif there is a hollow. Make it less deep or move it.</source>
+        <translation>Behind the motif there is a hollow. Make it less deep or move it.</translation>
+    </message>
+    <message>
+        <source>Layer %1 would go through the wall behind the face. Up to %2 mm deep it works.</source>
+        <translation>Layer %1 would go through the wall behind the face. Up to %2 mm deep it works.</translation>
+    </message>
+    <message>
+        <source>Here the parts of layer %1 would run into each other. Up to %2 mm high it works.</source>
+        <translation>Here the parts of layer %1 would run into each other. Up to %2 mm high it works.</translation>
+    </message>
 </context>
 <context>
     <name>MissionGuide</name>
@@ -7902,6 +7961,22 @@
     <message>
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo “%1” embossed, %2 mm high</translation>
+    </message>
+    <message>
+        <source>Motif “%1” engraved, %2 mm wide</source>
+        <translation>Motif “%1” engraved, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Motif “%1” cut through, %2 mm wide</source>
+        <translation>Motif “%1” cut through, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Motif “%1”, %2 mm wide</source>
+        <translation>Motif “%1”, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Motif “%1” raised, %2 mm wide</source>
+        <translation>Motif “%1” raised, %2 mm wide</translation>
     </message>
 </context>
 <context>

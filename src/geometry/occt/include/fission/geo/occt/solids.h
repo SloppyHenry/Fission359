@@ -73,6 +73,11 @@ TextRoom textRoomInArea(const AreaLoops& area, const EmbossSpec& spec, double ma
                         const FontBook& fonts);
 TextRoom textRoomOn(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec, double margin,
                     bool anywhere, const FontBook& fonts);
+/// See `GeometryKernel::relief`, `reliefBody`, `cutThrough` and `reliefSteps`.
+NamedSolid reliefNamed(const NamedSolid& solid, std::uint32_t faceId, const ReliefSpec& spec);
+NamedSolid reliefBodyNamed(const ReliefSpec& spec);
+NamedSolid cutThroughNamed(const NamedSolid& solid, std::uint32_t faceId, const ReliefSpec& spec);
+std::vector<ReliefStep> reliefStepsIn(const AreaLoops& area, const ReliefSpec& spec);
 NamedSolid perforateNamed(const NamedSolid& solid, const PerforateSpec& spec);
 NamedSolid knurlNamed(const NamedSolid& solid, std::uint32_t faceId, const KnurlSpec& spec);
 

@@ -392,6 +392,9 @@ QtObject {
                 && ["size", "outside", "textBend"].indexOf(problem.field) >= 0) {
             extra.push("fitText")
         }
+        if (step && step.type === "motif" && problem.code === "kernelRejected" && problem.field === "outside") {
+            extra.push("fitText")
+        }
         if (problem.code === "kernelResultInvalid" && step && step.type === "combine"
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
@@ -489,8 +492,26 @@ QtObject {
         return notes.join(" ")
     }
 
+    // A motif is narrower than it can be printed, or parts of the body come loose (AP-5.9b).
+    function motifNotes(numbers) {
+        const notes = []
+        if (numbers.looseParts !== undefined) {
+            notes.push(qsTr("The hole cuts the body into %n separate part(s). They fall apart when printed. Make the motif smaller or move it.", "", numbers.looseParts))
+        }
+        if (numbers.oneColour !== undefined) {
+            notes.push(qsTr("On this surface the motif stays in one colour."))
+        }
+        if (numbers.leastWidth !== undefined) {
+            notes.push(qsTr("The finest parts of this motif print well from a width of %1 mm.").arg(mm(numbers.leastWidth)))
+        }
+        return notes.join(" ")
+    }
+
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.type === "motif") {
+            return motifNotes(hint.numbers)
+        }
         if (hint && hint.type === "emboss" && hint.logo) {
             return logoNotes(hint.numbers)
         }
@@ -561,6 +582,18 @@ QtObject {
                 case "structureSize": return qsTr("The structure is too fine.")
                 case "pointSpacing": return qsTr("Too many points.")
                 case "surface": return qsTr("This face cannot take a structure.")
+                }
+            }
+            if (step && step.type === "motif" && problem.code === "kernelRejected") {
+                switch (problem.field) {
+                case "width":
+                case "outside": return qsTr("The motif sticks out of the face.")
+                case "motifUnreadable":
+                case "motifLayers": return qsTr("The motif cannot be read.")
+                }
+                if (problem.field.startsWith("layer")) {
+                    return step.texts && step.texts.mode === "engraved" ? qsTr("The motif is deeper than the wall.")
+                                                                        : qsTr("The motif is too high for this place.")
                 }
             }
             if (step && step.type === "emboss" && problem.code === "kernelRejected") {
@@ -761,6 +794,22 @@ QtObject {
             case "surface": return qsTr("A structure needs a flat or an evenly round face. Choose such a face again.")
             }
         }
+        if (step && step.type === "motif" && problem.code === "kernelRejected") {
+            const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
+            switch (problem.field) {
+            case "width": return qsTr("Here the motif fits up to a width of %1 mm.").arg(most) + leaning(step)
+            case "outside": return qsTr("At this place the motif has no room. Move it or make it smaller.") + leaning(step)
+            case "motifUnreadable": return qsTr("The file in the project is damaged. Choose the motif again.")
+            case "motifLayers": return qsTr("This motif has more than 12 colours. Choose another one.")
+            }
+            if (problem.field.startsWith("layer")) {
+                const engraved = step.texts && step.texts.mode === "engraved"
+                const layer = parseInt(problem.field.slice(5))
+                return most === "" ? qsTr("Behind the motif there is a hollow. Make it less deep or move it.")
+                     : engraved ? qsTr("Layer %1 would go through the wall behind the face. Up to %2 mm deep it works.").arg(layer).arg(most)
+                     : qsTr("Here the parts of layer %1 would run into each other. Up to %2 mm high it works.").arg(layer).arg(most)
+            }
+        }
         if (step && step.type === "emboss" && problem.code === "kernelRejected") {
             const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
             if (isLogo(step)) {
@@ -830,7 +879,7 @@ QtObject {
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
             }
-            if (step && (step.type === "deform" || step.type === "emboss" || step.type === "smoothCombine") && problem.numbers && problem.numbers.highest !== undefined) {
+            if (step && (step.type === "deform" || step.type === "emboss" || step.type === "motif" || step.type === "smoothCombine") && problem.numbers && problem.numbers.highest !== undefined) {
                 return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }

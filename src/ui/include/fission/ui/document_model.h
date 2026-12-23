@@ -12,6 +12,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -1024,6 +1025,14 @@ public:
     /// becomes a part of the project. It is raised by 0.8 mm. Returns the new body, or "".
     QString embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing, double ratio,
                        const QString& bodyId, int faceNumber, const QVariantList& clicked);
+    /// Puts a motif (AP-5.9b), an SVG file that `io::readMotif` takes, on a face of a body
+    /// (`mode`: "raised", "engraved", "through"; `at` as in `embossFace`), or makes a body of it at
+    /// the point `at`: with the mode "body" and whenever there is no body to put it on. The file
+    /// becomes a part of the project, its colours those of the faces of each layer. One undo step.
+    /// Returns the new body, or "" (no such face, no room, or no motif).
+    QString addMotif(const QString& fileName, std::vector<std::uint8_t> drawing,
+                     const QString& mode, const QString& bodyId, int faceNumber,
+                     const QVariantList& at = {});
     /// Another drawing for the logo of a step; its width and place stay. One undo step.
     bool replaceLogo(const QString& stepId, const QString& fileName,
                      std::vector<std::uint8_t> drawing);
@@ -1309,12 +1318,17 @@ private:
         std::string name;
         std::vector<std::uint8_t> bytes;
     };
+    /// What else belongs to the same undo step.
+    using StepExtras = std::function<void(const core::Feature& step, const core::BodyId& body)>;
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
                         bool allowNone = false,
-                        const std::map<std::string, std::string>& texts = {},
-                        ProjectFile file = {});
+                        const std::map<std::string, std::string>& texts = {}, ProjectFile file = {},
+                        const StepExtras& extras = {});
+    /// The colours of the layers, as colours of their faces.
+    void paintMotif(const core::Feature& step, const core::BodyId& body,
+                    const std::vector<core::Color>& layers);
     /// The values of a new lettering step on the face: upright and as large as there is room.
     /// Empty when the face takes none.
     std::optional<std::map<std::string, double>> letteringValues(const QString& bodyId,

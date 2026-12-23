@@ -44,6 +44,7 @@ std::unique_ptr<const core::FeatureType> makePerforateType();
 std::unique_ptr<const core::FeatureType> makeKnurlType();
 std::unique_ptr<const core::FeatureType> makeTextureType();
 std::unique_ptr<const core::FeatureType> makeEmbossType();
+std::unique_ptr<const core::FeatureType> makeMotifType();
 std::unique_ptr<const core::FeatureType> makeExtrudeType();
 std::unique_ptr<const core::FeatureType> makeRevolveType();
 std::unique_ptr<const core::FeatureType> makeSweepType();
@@ -93,6 +94,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeKnurlType());
     registry.add(detail::makeTextureType());
     registry.add(detail::makeEmbossType());
+    registry.add(detail::makeMotifType());
     registry.add(detail::makeExtrudeType());
     registry.add(detail::makeRevolveType());
     registry.add(detail::makeSweepType());

@@ -29,10 +29,12 @@
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
+#include "fission/features/motif_step.h"
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/io/fission_file.h"
 
+#include "../features/motif_sample.h"
 #include "../kit_world.h"
 
 using Catch::Approx;
@@ -371,7 +373,8 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
             type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
             type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
             type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl" ||
-            type == "deform" || type == "texture" || type == "emboss" || type == "smoothCombine") {
+            type == "deform" || type == "texture" || type == "emboss" || type == "smoothCombine" ||
+            type == "motif") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -424,8 +427,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
     // starGenerator, gear, boxWithLid, vase, bauble, snowflake (AP-4.8), emboss (AP-4.4),
-    // smoothCombine (AP-4.2), dock (AP-5.3)
-    const std::size_t newer = 27;
+    // smoothCombine (AP-4.2), dock (AP-5.3), motif (AP-5.9)
+    const std::size_t newer = 28;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -819,6 +822,74 @@ TEST_CASE("the version 11 fixture file with a logo on a face still opens",
     const double ink = (800.0 - 25.0 * 3.14159265358979) * 9.0 / 16.0;
     CHECK(world.kernel->measure(result->bodies.at(step.outputs.front()).solid).volume ==
           Approx(24000.0 + ink).epsilon(1e-6));
+}
+
+// The first file with a motif on a face (AP-5.9; the format stays 13), with the colours of its
+// layers. Written once, never changed.
+TEST_CASE("write the version 13 fixture file with a motif", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v13") / "motif.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture motif v13";
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "60";
+    const BodyId body = document.findFeature(*document.addFeature(std::move(box)))->outputs.front();
+    RecomputeCache cache;
+    const auto made = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(made.has_value());
+    const BodyResult& solid = made->bodies.at(body);
+    const BodyLooks looks = describeBody(solid.faces, world.kernel->signatures(solid.solid));
+    const auto top = std::find_if(looks.faces.begin(), looks.faces.end(),
+                                  [](const NamedLook& f) { return f.name.ends_with("/box/top"); });
+    REQUIRE(top != looks.faces.end());
+    FeatureDraft draft = defaultDraft(*world.registry.find("motif"));
+    draft.inputs = {body};
+    draft.refs["face"] = {
+        *makeRef(looks, ElementKind::face, top->id,
+                 placementOf(document, world.registry, made->features, top->name))};
+    draft.texts["asset"] = document.addAsset("steps.svg", sampleMotif());
+    draft.texts["mode"] = "engraved";
+    draft.texts["nameDe"] = "Stufen";
+    draft.texts["nameEn"] = "Steps";
+    draft.params.at("width").expression = "20 mm";
+    draft.params.at("layer3").expression = "0,5";
+    const Feature& step = *document.findFeature(*document.addFeature(std::move(draft)));
+    const std::string painted = fission::features::motifLayerFaces(step, 1);
+    const BodyId result = step.outputs.front();
+    document.setFaceColor(result, painted, Color{47, 116, 181});
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 13 fixture file with a motif still opens", "[fission-file][motif]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v13") / "motif.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 13);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "motif");
+    CHECK(step.texts.at("asset") == "steps.svg");
+    CHECK(step.texts.at("mode") == "engraved");
+    CHECK(step.texts.at("nameDe") == "Stufen");
+    CHECK(step.params.at("width").expression == "20 mm");
+    CHECK(step.params.at("layer3").expression == "0,5");
+    const Body* body = opened.document->findBody(step.outputs.front());
+    REQUIRE(body->faceColors.size() == 1);
+    CHECK(body->faceColors.front().face == "F2/motif/layer2/*");
+    CHECK(body->faceColors.front().color == Color{47, 116, 181});
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    REQUIRE(result->state(step.id)->status == FeatureStatus::ok);
+    // 60 x 20 x 20 without the motif at half its size.
+    const double cut = (kSampleGround * 1.4 + kSampleMiddle * 1.0 + kSampleTip * 0.5) / 4.0;
+    CHECK(world.kernel->measure(result->bodies.at(step.outputs.front()).solid).volume ==
+          Approx(24000.0 - cut).epsilon(1e-7));
 }
 
 // The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never

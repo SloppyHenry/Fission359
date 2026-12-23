@@ -145,7 +145,7 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 ---
 
 ### AP-5.9 Motiv-Bibliothek
-**Status:** in Arbeit (5.9a erledigt, 5.9b/c offen) · **Größe:** L · **Abhängigkeiten:** AP-4.4, AP-4.5
+**Status:** in Arbeit (5.9a erledigt, 5.9b Schritt 1 (Kern) zur Prüfung, Oberfläche und 5.9c offen) · **Größe:** L · **Abhängigkeiten:** AP-4.4, AP-4.5
 **Bauanleitung:** [anleitungen/AP-5.9.md](anleitungen/AP-5.9.md)
 
 **Umfang:**
