@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <tuple>
 
 #include "fission/core/body_looks.h"
 #include "fission/core/datum_ref.h"
@@ -110,6 +111,22 @@ std::optional<FeatureIssue> resolveSketchMeasures(const Feature& feature,
     return std::nullopt;
 }
 
+// FNV-1a over the names and the faces they belong to.
+std::uint64_t fingerprintOf(const std::vector<BodyFace>& faces) {
+    std::uint64_t hash = 14695981039346656037ULL;
+    const auto add = [&hash](std::uint64_t value) {
+        hash ^= value;
+        hash *= 1099511628211ULL;
+    };
+    for (const BodyFace& face : faces) {
+        for (const char c : face.name) {
+            add(static_cast<unsigned char>(c));
+        }
+        add(0x100U + face.faceId);
+    }
+    return hash;
+}
+
 // Everything that goes into a result, written out. Equal text, equal result.
 std::string cacheKey(const Feature& feature, const FeatureType& type, const ResolvedParams& params,
                      const std::vector<const BodyResult*>& inputs,
@@ -155,6 +172,8 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
         key += std::to_string(input->token);
         key += '.';
         key += std::to_string(input->outputIndex);
+        key += '.';
+        key += std::to_string(input->names);
     }
     if (feature.sketch) {
         key += "\x1f$";
@@ -415,8 +434,9 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
         resolveMeasures(document.measureDefinitions(), document.settings().defaultUnitMillimetres);
     const MeasureLookup lookup = result.measures.lookup();
     ++cache.clock_;
-    // What the bodies look like, for steps that hold references (by result token and output).
-    std::map<std::pair<std::uint64_t, std::size_t>, BodyLooks> looksOfBody;
+    // What the bodies look like, for steps that hold references (by result token, output and
+    // names).
+    std::map<std::tuple<std::uint64_t, std::size_t, std::uint64_t>, BodyLooks> looksOfBody;
 
     using Entry = RecomputeCache::Entry;
     using Output = RecomputeCache::Output;
@@ -439,6 +459,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 body.faces.push_back(
                     {role.faceId, passesOnNames ? role.role : elementName(feature, role.role)});
             }
+            body.names = fingerprintOf(body.faces);
             result.bodies[body.id] = std::move(body);
         }
         if (entry.sketch) {
@@ -624,7 +645,8 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     input < inputBodies.size() ? inputBodies[input] : nullptr;
                 if (target != nullptr) {
                     try {
-                        const auto key = std::make_pair(target->token, target->outputIndex);
+                        const auto key =
+                            std::make_tuple(target->token, target->outputIndex, target->names);
                         auto known = looksOfBody.find(key);
                         if (known == looksOfBody.end()) {
                             known =
