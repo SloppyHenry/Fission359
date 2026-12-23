@@ -92,7 +92,12 @@ inline NamedSolid withRoles(const TopoDS_Shape& shape, const char* what,
                             std::string(what) + ": not every face got a role");
     }
     for (const auto& [role, face] : roles) {
-        result.faces.push_back({faceNumber(shape, face), role});
+        const int index = faces.FindIndex(face); // counts as `faceNumber` does
+        if (index <= 0) {
+            throw GeometryError(GeometryErrorCode::kernelFailure,
+                                "a primitive face could not be found in its body");
+        }
+        result.faces.push_back({static_cast<std::uint32_t>(index), role});
     }
     return result;
 }
