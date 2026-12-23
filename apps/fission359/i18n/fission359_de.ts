@@ -2159,12 +2159,12 @@
         <translation>Vase</translation>
     </message>
     <message>
-        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
-        <translation>Eine Vase mit weicher Form: Wähle die Breiten, mach sie rund oder eckig und verdrehe sie.</translation>
+        <source>A vase with a smooth profile: choose widths and heights, make it round or angular, let it end in waves, and twist it.</source>
+        <translation>Eine Vase mit weichem Verlauf: Breiten und Höhen wählen, rund oder eckig, mit Wellen am Rand, und verdrehen.</translation>
     </message>
     <message>
-        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
-        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
+        <source>Pull the dots at the foot, belly, neck and rim; the ones between them move belly and neck up and down. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand; die Punkte dazwischen schieben Bauch und Hals hoch und runter. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
     </message>
     <message>
         <source>Bauble</source>
@@ -5205,6 +5205,42 @@
         <source>Combination “%1”</source>
         <translation>Kombination „%1“</translation>
     </message>
+    <message>
+        <source>Height of the belly (%)</source>
+        <translation>Höhe des Bauchs (%)</translation>
+    </message>
+    <message>
+        <source>Height of the neck (%)</source>
+        <translation>Höhe des Halses (%)</translation>
+    </message>
+    <message>
+        <source>Another outline at the top</source>
+        <translation>Oben andere Form</translation>
+    </message>
+    <message>
+        <source>Corners at the top (0 = round)</source>
+        <translation>Ecken oben (0 = rund)</translation>
+    </message>
+    <message>
+        <source>Fluting at the top (%)</source>
+        <translation>Riffelung oben (%)</translation>
+    </message>
+    <message>
+        <source>Floor not as thick as the wall</source>
+        <translation>Boden anders als die Wand</translation>
+    </message>
+    <message>
+        <source>Floor thickness</source>
+        <translation>Bodenstärke</translation>
+    </message>
+    <message>
+        <source>Waves at the rim (0 = smooth)</source>
+        <translation>Wellen am Rand (0 = glatt)</translation>
+    </message>
+    <message>
+        <source>Lip, outwards</source>
+        <translation>Lippe nach außen</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6872,6 +6908,34 @@
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
     </message>
+    <message>
+        <source>This is as far as it goes: a vase is 25 to %1 mm wide here.</source>
+        <translation>Weiter geht es nicht: Eine Vase ist hier 25 bis %1 mm breit.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: a vase is 40 to 250 mm high.</source>
+        <translation>Weiter geht es nicht: Eine Vase ist 40 bis 250 mm hoch.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: foot, belly, neck and rim need some way between them for a smooth curve.</source>
+        <translation>Weiter geht es nicht: Fuß, Bauch, Hals und Rand brauchen etwas Abstand für einen weichen Verlauf.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: the twisted edges would lean too much to be printed. Less twist gives room.</source>
+        <translation>Weiter geht es nicht: Die verdrehten Kanten würden zu schräg zum Drucken. Weniger verdrehen schafft Platz.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: from one outline to the other the wall would lean too much to be printed.</source>
+        <translation>Weiter geht es nicht: Von der unteren zur oberen Form würde die Wand zu schräg zum Drucken.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: the wall would lean too much, and the printer would print into thin air. A higher vase gives room.</source>
+        <translation>Weiter geht es nicht: Die Wand würde zu schräg und der Drucker in die Luft drucken. Eine höhere Vase schafft Platz.</translation>
+    </message>
+    <message>
+        <source>This outline does not work at the top: possible are 0, 4, 5, 6, 8, 10, 12, 16 or 20 corners, and the way there must not lean too much. A higher or a narrower vase gives room.</source>
+        <translation>Diese Form geht oben nicht: Möglich sind 0, 4, 5, 6, 8, 10, 12, 16 oder 20 Ecken, und der Übergang darf nicht zu schräg werden. Eine höhere oder schmalere Vase schafft Platz.</translation>
+    </message>
 </context>
 <context>
     <name>MissionGuide</name>
@@ -7902,6 +7966,10 @@
     <message>
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo „%1“ geprägt, %2 mm hoch</translation>
+    </message>
+    <message>
+        <source>Vase that changes its outline, height %1 mm, %2 mm wide</source>
+        <translation>Vase mit wechselnder Form, Höhe %1 mm, %2 mm breit</translation>
     </message>
 </context>
 <context>

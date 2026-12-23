@@ -1630,3 +1630,41 @@ TEST_CASE("the version 13 fixture file with a kit still opens and goes on", "[fi
     CHECK(history.document().features().at(0).type == "box");
     CHECK(history.document().features().at(1).params.at("x").expression == "3");
 }
+
+TEST_CASE("write the version 14 fixture file with a vase", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v14") / "vase.fission";
+    fs::create_directories(fixtureFolder("v14"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture vase v14";
+    FeatureDraft draft = defaultDraft(*world.registry.find("vase"));
+    for (const auto& [name, value] :
+         {std::pair{"bellyHeight", "30"}, std::pair{"neckHeight", "70"}, std::pair{"topOwn", "1"},
+          std::pair{"topCorners", "6"}, std::pair{"topFluting", "50"}, std::pair{"floorOwn", "1"},
+          std::pair{"floor", "3"}, std::pair{"waves", "0"}, std::pair{"lip", "2"}}) {
+        draft.params.at(name).expression = value;
+    }
+    document.addFeature(std::move(draft));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 14 fixture file with a vase still opens", "[fission-file][generator]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v14") / "vase.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 14);
+    CHECK(opened.document->features().front().params.at("lip").expression == "2");
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    REQUIRE(result->bodies.size() == 1);
+    const auto report = world.kernel->measure(result->bodies.begin()->second.solid);
+    CHECK(report.valid);
+    CHECK(report.boxMax.z - report.boxMin.z == Approx(120.0).margin(1e-6));
+}

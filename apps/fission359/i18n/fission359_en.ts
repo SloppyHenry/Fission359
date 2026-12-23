@@ -2159,12 +2159,12 @@
         <translation>Vase</translation>
     </message>
     <message>
-        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
-        <translation>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</translation>
+        <source>A vase with a smooth profile: choose widths and heights, make it round or angular, let it end in waves, and twist it.</source>
+        <translation>A vase with a smooth profile: choose widths and heights, make it round or angular, let it end in waves, and twist it.</translation>
     </message>
     <message>
-        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
-        <translation>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</translation>
+        <source>Pull the dots at the foot, belly, neck and rim; the ones between them move belly and neck up and down. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Pull the dots at the foot, belly, neck and rim; the ones between them move belly and neck up and down. Switch “Hollow” off for the vase mode of your slicer.</translation>
     </message>
     <message>
         <source>Bauble</source>
@@ -5205,6 +5205,42 @@
         <source>Combination “%1”</source>
         <translation>Combination “%1”</translation>
     </message>
+    <message>
+        <source>Height of the belly (%)</source>
+        <translation>Height of the belly (%)</translation>
+    </message>
+    <message>
+        <source>Height of the neck (%)</source>
+        <translation>Height of the neck (%)</translation>
+    </message>
+    <message>
+        <source>Another outline at the top</source>
+        <translation>Another outline at the top</translation>
+    </message>
+    <message>
+        <source>Corners at the top (0 = round)</source>
+        <translation>Corners at the top (0 = round)</translation>
+    </message>
+    <message>
+        <source>Fluting at the top (%)</source>
+        <translation>Fluting at the top (%)</translation>
+    </message>
+    <message>
+        <source>Floor not as thick as the wall</source>
+        <translation>Floor not as thick as the wall</translation>
+    </message>
+    <message>
+        <source>Floor thickness</source>
+        <translation>Floor thickness</translation>
+    </message>
+    <message>
+        <source>Waves at the rim (0 = smooth)</source>
+        <translation>Waves at the rim (0 = smooth)</translation>
+    </message>
+    <message>
+        <source>Lip, outwards</source>
+        <translation>Lip, outwards</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6872,6 +6908,34 @@
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
     </message>
+    <message>
+        <source>This is as far as it goes: a vase is 25 to %1 mm wide here.</source>
+        <translation>This is as far as it goes: a vase is 25 to %1 mm wide here.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: a vase is 40 to 250 mm high.</source>
+        <translation>This is as far as it goes: a vase is 40 to 250 mm high.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: foot, belly, neck and rim need some way between them for a smooth curve.</source>
+        <translation>This is as far as it goes: foot, belly, neck and rim need some way between them for a smooth curve.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: the twisted edges would lean too much to be printed. Less twist gives room.</source>
+        <translation>This is as far as it goes: the twisted edges would lean too much to be printed. Less twist gives room.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: from one outline to the other the wall would lean too much to be printed.</source>
+        <translation>This is as far as it goes: from one outline to the other the wall would lean too much to be printed.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: the wall would lean too much, and the printer would print into thin air. A higher vase gives room.</source>
+        <translation>This is as far as it goes: the wall would lean too much, and the printer would print into thin air. A higher vase gives room.</translation>
+    </message>
+    <message>
+        <source>This outline does not work at the top: possible are 0, 4, 5, 6, 8, 10, 12, 16 or 20 corners, and the way there must not lean too much. A higher or a narrower vase gives room.</source>
+        <translation>This outline does not work at the top: possible are 0, 4, 5, 6, 8, 10, 12, 16 or 20 corners, and the way there must not lean too much. A higher or a narrower vase gives room.</translation>
+    </message>
 </context>
 <context>
     <name>MissionGuide</name>
@@ -7902,6 +7966,10 @@
     <message>
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo “%1” embossed, %2 mm high</translation>
+    </message>
+    <message>
+        <source>Vase that changes its outline, height %1 mm, %2 mm wide</source>
+        <translation>Vase that changes its outline, height %1 mm, %2 mm wide</translation>
     </message>
 </context>
 <context>

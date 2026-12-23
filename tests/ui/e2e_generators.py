@@ -122,6 +122,22 @@ with tempfile.TemporaryDirectory() as data:
 
     vase = alone("vase", "window-generator-vase.png", "clickitem:generatorVariant_2;expectundo:generatorVariant;")
     check(vase["corners"] == 12 and vase["twist"] == 45, "the tile gave %s" % vase)
+    # AP-5.11: belly and neck go up and down on the side of the vase; another outline at the top, waves.
+    # Pulled further than it can be printed, the handle stands and says why.
+    side = ["--camera=20,12,420"]
+    run(data, "window-generator-vase-top.png",
+        "selectall;menu:delete;flyout:decorate;clickitem:generator_vase;tool:size;grab:bellyHeight,0,-30,6;"
+        "expectundo:setValue;clickitem:switch_topOwn;focus:topCorners;key:Ctrl+A;typetext:6;"
+        "focus:topFluting;key:Ctrl+A;typetext:100;focus:waves;key:Ctrl+A;typetext:0;wait:1500;save:%s" % model,
+        *side, language="de", size="1280x1100")
+    shaped = step_of(model, "vase")
+    check(float(shaped["bellyHeight"]) > 42, "the belly stayed at %s" % shaped["bellyHeight"])
+    check(float(shaped["topCorners"]) == 6 and float(shaped["topFluting"]) == 100, "the top is %s" % shaped)
+    run(data, "window-generator-vase-waves.png",
+        "step:0;focus:waves;key:Ctrl+A;typetext:8;key:Return;wait:2500", model, *side, language="de", size="1280x1100")
+    run(data, "window-generator-vase-stop.png",
+        "step:0;tool:size;grab:bellyDiameter,300,0,10,hold;expecttext:handleStopReason,Weiter geht es nicht",
+        model, *side, language="de")
     bauble = alone("bauble", "window-generator-bauble.png", "clickitem:generatorVariant_2;", bodies=2)
     check(bauble["rings"] == 3, "the tile gave %s" % bauble)
     flake = alone("snowflake", "window-generator-snowflake.png",

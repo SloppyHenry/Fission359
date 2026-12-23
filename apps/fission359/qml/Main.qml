@@ -3064,6 +3064,7 @@ Window {
 
                 anchors.fill: parent
                 labelFor: root.stepValueLabel
+                stopReason: parameter => messageCatalog.stopReason(root.generatorInfo, parameter, root.stepValueList)
                 obstacles: viewOverlay.obstacles
                 pullMode: {
                     DocumentModel.stepTexts
@@ -3762,6 +3763,15 @@ Window {
         case "neckDiameter": return qsTr("Neck diameter")
         case "rimDiameter": return qsTr("Rim diameter")
         case "corners": return qsTr("Corners (0 = round)")
+        case "bellyHeight": return qsTr("Height of the belly (%)")
+        case "neckHeight": return qsTr("Height of the neck (%)")
+        case "topOwn": return qsTr("Another outline at the top")
+        case "topCorners": return qsTr("Corners at the top (0 = round)")
+        case "topFluting": return qsTr("Fluting at the top (%)")
+        case "floorOwn": return qsTr("Floor not as thick as the wall")
+        case "floor": return qsTr("Floor thickness")
+        case "waves": return qsTr("Waves at the rim (0 = smooth)")
+        case "lip": return qsTr("Lip, outwards")
         case "fluting": return qsTr("Fluting (%)")
         case "hollow": return qsTr("Hollow")
         case "rings": return qsTr("Rings")

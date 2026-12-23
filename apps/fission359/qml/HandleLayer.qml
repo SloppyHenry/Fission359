@@ -16,6 +16,8 @@ Item {
 
     // The sentence for a value ("Width"): the window knows the words.
     property var labelFor: name => name
+    // Why a value goes no further than its handle stands now, as one sentence ("": nothing to say).
+    property var stopReason: parameter => ""
     // Unit of a value, shown behind it (P23b: the document's unit).
     property string unit: Numbers.unit
     // What floats over the view (tool palette, view cube …): labels keep out from under it.
@@ -326,6 +328,43 @@ Item {
         }
     }
 
+    // Under the label of a handle that is pulled further than the shape allows: why it stands.
+    Rectangle {
+        id: stopNote
+
+        readonly property var handle: Handles.stopped ? root.currentHandle() : null
+        readonly property string sentence: handle ? root.stopReason(handle.parameter) : ""
+        readonly property point at: handle
+            ? ClearPlace.place(handle.chipX, handle.chipY + 22 + height / 2, width, height,
+                               root.obstacles, root.width, root.height, undefined)
+            : Qt.point(0, 0)
+
+        x: at.x - width / 2
+        y: at.y - height / 2
+        width: Math.min(280, stopText.implicitWidth + 20)
+        height: stopText.height + 14
+        radius: Theme.radius
+        color: Theme.panel
+        border.width: 1
+        border.color: Theme.line2
+        visible: sentence !== ""
+        z: 9
+
+        Txt {
+            id: stopText
+
+            objectName: "handleStopReason"
+            x: 10
+            y: 7
+            width: 260
+            text: stopNote.sentence
+            color: Theme.fg
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+    }
+
     // The bubble: the field for the value that is typed, where its label was.
     Rectangle {
         id: bubble
@@ -484,7 +523,8 @@ Item {
             Txt {
                 anchors.verticalCenter: parent.verticalCenter
                 // While dragged, an angle carries its sign for degrees already.
-                text: bubble.handle && bubble.handle.kind === "angle" ? (bubble.typing ? "°" : "")
+                text: bubble.handle && bubble.handle.whole === true ? ""
+                    : bubble.handle && bubble.handle.kind === "angle" ? (bubble.typing ? "°" : "")
                                                                       : root.unit
                 color: Theme.fg4
                 font.pixelSize: Theme.fontSizeSmall

@@ -74,7 +74,9 @@ QtObject {
                 .arg(len(v[0])).arg(len(v[1])).arg(len(v[2]))
         }
         if (step.type === "vase" && v.length === 4) {
-            const shape = v[2] >= 3 ? qsTr("Vase with %1 corners, height %2 mm, %3 mm wide").arg(n(v[2])).arg(len(v[0])).arg(len(v[1]))
+            // -1: the outline at the top is another one than at the foot.
+            const shape = v[2] < 0 ? qsTr("Vase that changes its outline, height %1 mm, %2 mm wide").arg(len(v[0])).arg(len(v[1]))
+                        : v[2] >= 3 ? qsTr("Vase with %1 corners, height %2 mm, %3 mm wide").arg(n(v[2])).arg(len(v[0])).arg(len(v[1]))
                                     : qsTr("Round vase, height %1 mm, %2 mm wide").arg(len(v[0])).arg(len(v[1]))
             return v[3] >= 0.5 ? shape : qsTr("%1, for the vase mode").arg(shape)
         }

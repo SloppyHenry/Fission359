@@ -123,6 +123,49 @@ QtObject {
     }
 
     /// A length in mm as people write it: "3,1" in German, "3.1" in English, no needless zeros.
+    /// Why the handle of `parameter` goes no further (AP-5.11): the first reason that fits, in the
+    /// order in which the step checks them. `generator`: `DocumentModel.generatorInfo`, `values`:
+    /// `DocumentModel.stepValues`.
+    function stopReason(generator, parameter, values) {
+        if (!generator || generator.valid !== true || generator.type !== "vase") {
+            return ""
+        }
+        const limitOf = name => generator.limits.find(limit => limit.name === name)
+        const valueOf = name => {
+            const entry = values.find(value => value.name === name)
+            return entry !== undefined ? entry.value : 0
+        }
+        // A handle rests on whole millimetres, a little before the limit itself.
+        const near = name => {
+            const limit = limitOf(name)
+            return valueOf(name) - limit.min < 1.01 || limit.max - valueOf(name) < 1.01
+        }
+        const value = valueOf(parameter)
+        const widths = ["footDiameter", "bellyDiameter", "neckDiameter", "rimDiameter"]
+        const place = widths.indexOf(parameter)
+        const most = parameter === "footDiameter" ? 150 : 200
+        if (place >= 0 && (value < 26 || value > most - 1)) {
+            return qsTr("This is as far as it goes: a vase is 25 to %1 mm wide here.").arg(most)
+        }
+        if (parameter === "height" && (value < 41 || value > 249)) {
+            return qsTr("This is as far as it goes: a vase is 40 to 250 mm high.")
+        }
+        if ((parameter === "bellyHeight" || parameter === "neckHeight")
+                && (near("neckHeight") || (parameter === "bellyHeight" && near("bellyHeight")))) {
+            return qsTr("This is as far as it goes: foot, belly, neck and rim need some way between them for a smooth curve.")
+        }
+        const steep = place >= 0 ? near(parameter) || (place < 3 && near(widths[place + 1]))
+                                 : widths.slice(1).some(near)
+        const twist = limitOf("twist")
+        if (!steep && twist.active && Math.abs(valueOf("twist")) > 0.9 * twist.max) {
+            return qsTr("This is as far as it goes: the twisted edges would lean too much to be printed. Less twist gives room.")
+        }
+        if (!steep && valueOf("topOwn") >= 0.5) {
+            return qsTr("This is as far as it goes: from one outline to the other the wall would lean too much to be printed.")
+        }
+        return qsTr("This is as far as it goes: the wall would lean too much, and the printer would print into thin air. A higher vase gives room.")
+    }
+
     function mm(value) {
         const text = Number(value).toLocaleString(Qt.locale(), "f", 2)
         const point = Qt.locale().decimalPoint
@@ -837,6 +880,9 @@ QtObject {
             if (problem.numbers && problem.numbers.lowest !== undefined) { // a generator (AP-4.8)
                 if (problem.field === "module") {
                     return qsTr("Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.")
+                }
+                if (problem.field === "topCorners") {
+                    return qsTr("This outline does not work at the top: possible are 0, 4, 5, 6, 8, 10, 12, 16 or 20 corners, and the way there must not lean too much. A higher or a narrower vase gives room.")
                 }
                 const low = problem.numbers.lowest
                 const high = problem.numbers.highest
