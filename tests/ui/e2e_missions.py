@@ -110,8 +110,8 @@ with tempfile.TemporaryDirectory() as data:
             "flyout:decorate;clickitem:generator_boxWithLid", "value:width,70;value:depth,50;value:height,30",
             "clickitem:switch_sliding", "value:clearance,0.3",
             CHECK,
-            "clickitem:printCheckClose;menu:selectnone;menu:view.top;wait:800;clickmm:75,0,3;menu:engraveText;set:text,Nudeln;"
-            "expectguide:zu groß;value:size,8",
+            "clickitem:printCheckClose;menu:selectnone;menu:view.top;wait:800;clickmm:75,0,3;menu:engraveText;value:size,60;"
+            "expectguide:zu groß;set:text,Nudeln;value:size,8",
             "export:%s;wait:1500" % os.path.join(data, "box.3mf")],
         "cookie-cutter": [
             "import:%s;clickitem:segment_outline;clickitem:pictureCutter;wait:1500" % picture,
