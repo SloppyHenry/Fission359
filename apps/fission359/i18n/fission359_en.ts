@@ -6412,6 +6412,22 @@
         <source>%1 %</source>
         <translation>%1 %</translation>
     </message>
+    <message>
+        <source>Set the wall to %1 mm</source>
+        <translation>Set the wall to %1 mm</translation>
+    </message>
+    <message>
+        <source>Drop to bed</source>
+        <translation>Drop to bed</translation>
+    </message>
+    <message>
+        <source>Find the best position</source>
+        <translation>Find the best position</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
 </context>
 <context>
     <name>RecipeRow</name>

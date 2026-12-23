@@ -22,7 +22,7 @@ AP-3.1 (Profilwerte), AP-2.11 (Analyse-Bausteine). Für Lösungen: AP-2.6 (Aush�
 | **3.2b** | Panel „Druckcheck“ (Ampel, Liste, Stelle zeigen), Texte (de/en) in `PrintCheckCard.qml`, Hintergrundlauf nach Änderungen (`PrintCheckController`) | PR AP-3.2b (gebaut) |
 | **3.2b2** | Heatmap (Wandstärke, Überhang) im Renderer, Legende, Schalter „nach jeder Änderung prüfen“ als gespeicherte Einstellung | gebaut |
 | **3.2c** | Testkatalog mit 20 Problemteilen (`test_printcheck_catalog.cpp`) | PR AP-3.2c (gebaut) |
-| **3.2d** | Lösungen (je ein Command), Heatmap-Anbindung der Lösungen | offen |
+| **3.2d** | Lösungen (je ein Command) | gebaut |
 
 ## Festlegungen (2026-12-03)
 1. **Kein Embree**: eigener BVH (binned SAH) mit Strahl- und Paarabfrage; Embree nur per ADR, falls das Budget (500k < 2 s, Release) verfehlt wird.
@@ -79,7 +79,7 @@ where (Punkt), numbers }`.
    Überhang 60°, Brücke, schwebender Körper, zu groß, Kante-an-Kante, dünne Spitze, …) mit erwarteten Funden in `expected.json`. Test vergleicht.
 
 ## Abnahme
-So probierst du es aus: Ablauf A Schritt 7 → alles grün. Aushöhlen mit 0,4 mm → rot, Heatmap zeigt dünne Wand, Lösung setzt 1,2 mm.
+So probierst du es aus: Ablauf A Schritt 7 → alles grün. Aushöhlen mit 0,4 mm → rot, Heatmap zeigt dünne Wand, Lösung setzt die Mindestwand des Druckers (Voreinstellung 0,8 mm) → grün.
 
 ## Nicht tun
 Keine Slicer-Simulation (Schichten, Stützen berechnen). Keine Festigkeitsanalyse (AP-3.6 macht nur eine Heuristik).
@@ -99,7 +99,6 @@ Keine Slicer-Simulation (Schichten, Stützen berechnen). Keine Festigkeitsanalys
 - Gelernt: zusammengefallene Dreiecke (Pol einer Kugel, Spitze eines Kegels) zählen nicht für die Kanten (sonst „nicht-mannigfaltig“ bei jeder runden
   Form); ein Körper ruht auf einem anderen, wenn irgendwo unter seiner untersten Fläche (Raster 8×8) ein anderer liegt; „kleines Detail“ ist gelb.
 - „Kante-an-Kante“ und Körper-an-Körper gelten nur für ein Netz; die Oberfläche prüft jeden Körper einzeln, dort tritt das nicht auf.
-- Offen (3.2d): Lösungen als Commands (Aushöhlen-Stärke, Fase, aufs Bett legen, teilen).
 
 ## Stand 3.2b2 (2026-12-23)
 - Umschalter in der Karte: Aus (Voreinstellung) · Wandstärke · Überhang. Mit der Karte verschwindet die Färbung. Der Umschalter wird nicht gespeichert.
@@ -112,3 +111,15 @@ Keine Slicer-Simulation (Schichten, Stützen berechnen). Keine Festigkeitsanalys
 - **Grenzwerte mit 0,02 mm Spielraum** (`kWallSlack`, `wallClass`), für Funde und Farben gleich: eine Wand genau so dünn wie die Düse ist rot, eine
   Wand genau in Mindeststärke ist grün. Vorher entschied die letzte Nachkommastelle.
 - Ein anderer Drucker macht das Ergebnis veraltet. „Nach jeder Änderung erneut prüfen“ steht in den Einstellungen (`printCheckAutomatic`).
+
+## Stand 3.2d (2026-12-23)
+- Je Fund höchstens **ein** Lösungsknopf, nur wenn die Lösung sicher passt; sonst erklärt die Karte nur. Bei veraltetem Ergebnis ist der Knopf aus.
+  Nach einer Lösung wird immer neu geprüft, auch ohne „nach jeder Änderung“.
+- **Zu dünne Wand** → „Wand auf … setzen“ (Mindestwand des Druckers). Nur wenn genau ein Aushöhlen-Schritt Innenflächen an der dünnen Stelle hat, der
+  Messwert zu seiner Wand passt (± 0,03 mm) und dort eine einfache Zahl steht (keine Formel, kein benanntes Maß).
+- **Schwebend / unter dem Bett** → „Aufs Bett legen“. Nicht bei losen Teilen innerhalb eines Körpers, nicht bei einer Formel in der Höhe und nicht, wenn
+  ein anderer Körper im Weg ist oder den Körper berührt (Vergleich der Hüllquader).
+- **Überhang** → „Beste Lage suchen“ öffnet die Druckausrichtung. **Zu groß** → „Für den Druck teilen“, nur wenn ein Körper allein zu groß ist und
+  exakte Flächen hat.
+- Keine Lösung: offenes Netz, Selbstüberschneidung, Spitze, kleines Detail, Brücke. „Fase statt Überhang“ wurde nicht gebaut: welche Kante gemeint ist,
+  lässt sich nicht sicher bestimmen.

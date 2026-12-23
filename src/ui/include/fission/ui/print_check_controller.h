@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -85,6 +86,10 @@ public:
     Q_INVOKABLE void run();
     /// Takes the camera to finding `index` and marks it. -1 clears the mark.
     Q_INVOKABLE void showFinding(int index);
+    /// Applies the solution of a finding as one step that can be undone, and checks again. False if
+    /// it has none, the result is outdated, or the interface has to start a tool for it ("orient",
+    /// "split").
+    Q_INVOKABLE bool solve(int index);
     /// For tests: waits for the running check, up to `milliseconds`.
     bool waitUntilIdle(int milliseconds);
 
@@ -108,6 +113,11 @@ private:
         std::size_t count = 0;
         double x = 0.0, y = 0.0, z = 0.0;
         std::string body;
+        std::set<std::uint32_t> faces; ///< a thin wall: the faces of the body it lies on
+    };
+    struct Box {
+        std::string body;
+        geo::Bounds bounds;
     };
     /// What was measured on one body, per triangle of the mesh that was checked.
     struct Checked {
@@ -119,12 +129,16 @@ private:
     };
     struct Result {
         std::vector<Checked> bodies;
+        std::vector<Box> boxes; ///< of all bodies that were checked
         analysis::PrintLimits limits;
         std::string traffic;
         std::vector<Row> rows;
     };
     /// Hands the view the colours of the newest result, or none while it is outdated.
     void showHeat();
+    /// The one way out that is offered for a finding: { solution, body, step, parameter, target },
+    /// empty if none is sure to help. solution: "shellThickness", "dropToBed", "orient", "split".
+    QVariantMap solutionFor(const Row& row, const Result& result) const;
     void finished(std::uint64_t generation, std::shared_ptr<const Result> result);
 
     QPointer<DocumentModel> m_model;
@@ -141,6 +155,7 @@ private:
     QString m_traffic = QStringLiteral("green");
     QVariantList m_findings;
     int m_shown = -1;
+    bool m_checkAfterSolving = false;
     std::shared_ptr<const Result> m_result;
     QString m_heat = QStringLiteral("off");
     QVariantList m_heatColors;

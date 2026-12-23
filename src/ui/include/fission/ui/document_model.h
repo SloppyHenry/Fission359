@@ -554,6 +554,19 @@ public:
     /// Lets the bodies fall on the print bed (or lifts them out of it): the lowest point of each
     /// ends at z = 0, its x and y stay. False when all of them stand there already.
     Q_INVOKABLE bool dropToBed(const QStringList& bodyIds);
+    /// `dropToBed` would move this body: all of it, and no formula would be overwritten.
+    bool canDropToBed(const QString& bodyId) const;
+    /// The wall of a "Hollow" step that a thin place belongs to.
+    struct ShellWall {
+        int step = -1; ///< position in the recipe
+        QString parameter;
+        double thickness = 0.0;
+    };
+    /// Which "Hollow" step made the thin place of `bodyId` with these faces and this measured
+    /// thickness. Nothing unless exactly one step fits and its wall is a plain number: a guess
+    /// would change the wrong wall.
+    std::optional<ShellWall>
+    shellWallAt(const QString& bodyId, const std::set<std::uint32_t>& faces, double measured) const;
     /// Lines the bodies up along `axis` (0 = x, 1 = y, 2 = z): `to` is min | centre | max.
     Q_INVOKABLE bool alignBodies(const QStringList& bodyIds, int axis, const QString& to);
     /// Lays the underside of an existing body on a face (AP-1.6b3 for a body that is already

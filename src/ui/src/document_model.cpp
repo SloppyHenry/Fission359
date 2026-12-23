@@ -3888,6 +3888,72 @@ bool DocumentModel::dropToBed(const QStringList& bodyIds) {
     return moveBodiesBy(moves, "dropBody");
 }
 
+bool DocumentModel::canDropToBed(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    const core::Feature* feature =
+        body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
+    if (feature == nullptr || feature->outputs.size() != 1) {
+        return false;
+    }
+    std::vector<const core::Feature*> forms;
+    collectForms(*feature, forms);
+    return !forms.empty() &&
+           std::all_of(forms.begin(), forms.end(), [this](const core::Feature* form) {
+               const auto height = form->params.find("z");
+               return height != form->params.end() && isPlainNumber(height->second.expression) &&
+                      positionOfFeature(*form).has_value();
+           });
+}
+
+std::optional<DocumentModel::ShellWall>
+DocumentModel::shellWallAt(const QString& bodyId, const std::set<std::uint32_t>& faces,
+                           double measured) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result) {
+        return std::nullopt;
+    }
+    const auto made = m_result->bodies.find(body->id);
+    if (made == m_result->bodies.end() || made->second.stale) {
+        return std::nullopt;
+    }
+    const auto& steps = m_history.document().features();
+    std::optional<ShellWall> found;
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        const core::Feature& step = steps[i];
+        if (step.type != "shell" || step.suppressed) {
+            continue;
+        }
+        // Its inner faces carry its name, in whatever body they are now.
+        const std::string inner = core::elementName(step, "inner");
+        const bool here = std::any_of(
+            made->second.faces.begin(), made->second.faces.end(), [&](const core::BodyFace& face) {
+                return faces.contains(face.faceId) && face.name.starts_with(inner);
+            });
+        if (!here) {
+            continue;
+        }
+        if (found) {
+            return std::nullopt; // two hollows meet here
+        }
+        for (const char* name : {"thickness", "wallThickness"}) {
+            const auto given = step.params.find(name);
+            if (given == step.params.end() || !isPlainNumber(given->second.expression)) {
+                continue;
+            }
+            const auto value =
+                core::evaluateExpression(given->second.expression, given->second.kind);
+            if (value && *value > 0.0 && std::abs(*value - measured) <= 0.03) {
+                found = ShellWall{static_cast<int>(i), QString::fromLatin1(name), *value};
+                break;
+            }
+        }
+        if (!found) {
+            return std::nullopt; // thin for another reason
+        }
+    }
+    return found;
+}
+
 bool DocumentModel::alignBodies(const QStringList& bodyIds, int axis, const QString& to) {
     interaction::AlignTo where = interaction::AlignTo::centre;
     if (to == QLatin1String("min")) {

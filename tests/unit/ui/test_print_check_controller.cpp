@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QCoreApplication>
 
+#include <cmath>
 #include <memory>
 
 #include "fission/geo/occt/kernel.h"
@@ -107,6 +108,21 @@ const QVariantList kColors{QColor(Qt::red), QColor(Qt::yellow), QColor(Qt::cyan)
 
 } // namespace
 
+TEST_CASE("printcheck-ui: a change during a check never leaves the old result as the new one",
+          "[printcheck-ui]") {
+    World w;
+    w.check.setAutomatic(false);
+    hollowBox(w.model, "0.4");
+    w.check.setEnabled(true);
+    REQUIRE(w.check.state() == "checking");
+    REQUIRE(
+        w.model.setStepValue(lastStep(w.model), QStringLiteral("thickness"), QStringLiteral("2")));
+    w.model.waitForCalculation();
+    REQUIRE(w.check.waitUntilIdle(20000));
+    // Either measured on the new shape, or marked as old.
+    CHECK((w.check.outdated() || w.check.traffic() == "green"));
+}
+
 TEST_CASE("printcheck-ui: the heat map shows the checked triangles, never on a new shape",
           "[printcheck-ui][heat]") {
     World w;
@@ -180,6 +196,160 @@ TEST_CASE("printcheck-ui: without the automatic an old result keeps no colours",
     REQUIRE(w.check.waitUntilIdle(20000));
     CHECK(view.heatmapShown());
     CHECK(shareOf(w.check, "tooThin") > 70.0);
+}
+
+namespace {
+
+QVariantMap findingOf(const PrintCheckController& check, const char* code) {
+    for (const QVariant& entry : check.findings()) {
+        if (entry.toMap()[QStringLiteral("code")].toString() == QLatin1String(code)) {
+            return entry.toMap();
+        }
+    }
+    return {};
+}
+
+int indexOf(const PrintCheckController& check, const char* code) {
+    for (qsizetype i = 0; i < check.findings().size(); ++i) {
+        if (check.findings()[i].toMap()[QStringLiteral("code")].toString() == QLatin1String(code)) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+QString solutionOf(const PrintCheckController& check, const char* code) {
+    return findingOf(check, code)[QStringLiteral("solution")].toString();
+}
+
+void setValue(DocumentModel& model, int step, const char* name, const char* text) {
+    REQUIRE(model.setStepValue(step, QString::fromLatin1(name), QString::fromLatin1(text)));
+    model.waitForCalculation();
+}
+
+} // namespace
+
+TEST_CASE("printcheck-ui: the wall of a hollow body is set to the safe wall, in one step",
+          "[printcheck-ui][solutions]") {
+    World w;
+    w.check.setAutomatic(false); // the solution checks again all the same
+    hollowBox(w.model, "0.4");
+    w.check.setEnabled(true);
+    REQUIRE(w.check.waitUntilIdle(20000));
+    REQUIRE(w.check.traffic() == "red");
+    REQUIRE(solutionOf(w.check, "thinWall") == "shellThickness");
+    const int step = lastStep(w.model);
+    const auto wall = [&] {
+        return w.model.document()
+            .features()[static_cast<std::size_t>(step)]
+            .params.at("thickness")
+            .expression;
+    };
+
+    REQUIRE(w.check.solve(indexOf(w.check, "thinWall")));
+    CHECK(wall() == "0.8");
+    w.model.waitForCalculation();
+    REQUIRE(w.check.waitUntilIdle(20000));
+    CHECK_FALSE(w.check.outdated());
+    CHECK(w.check.traffic() == "green");
+    CHECK(w.check.findings().isEmpty());
+
+    w.model.undo();
+    w.model.waitForCalculation();
+    CHECK(wall() == "0.4");
+    CHECK(w.check.outdated());
+    CHECK_FALSE(w.check.solve(0)); // nothing is solved from an old list
+}
+
+TEST_CASE("printcheck-ui: no solution for a thin wall that is not surely the hollow's",
+          "[printcheck-ui][solutions]") {
+    World w;
+    SECTION("a thin box has no hollow") {
+        w.model.addDemoBox();
+        w.model.waitForCalculation();
+        setValue(w.model, 0, "height", "0.4");
+    }
+    SECTION("the wall is a formula") {
+        hollowBox(w.model, "0.2+0.2");
+    }
+    w.check.setEnabled(true);
+    REQUIRE(w.check.waitUntilIdle(20000));
+    REQUIRE(indexOf(w.check, "thinWall") >= 0);
+    CHECK(solutionOf(w.check, "thinWall").isEmpty());
+    CHECK_FALSE(w.check.solve(indexOf(w.check, "thinWall")));
+}
+
+TEST_CASE("printcheck-ui: a floating or sunken body is dropped to the bed",
+          "[printcheck-ui][solutions]") {
+    World w;
+    w.model.addDemoBox();
+    w.model.waitForCalculation();
+    const char* code = "floating";
+    SECTION("floating") {
+        setValue(w.model, 0, "z", "5");
+    }
+    SECTION("sunken") {
+        setValue(w.model, 0, "z", "-5");
+        code = "belowBed";
+    }
+    w.check.setEnabled(true);
+    REQUIRE(w.check.waitUntilIdle(20000));
+    REQUIRE(solutionOf(w.check, code) == "dropToBed");
+    REQUIRE(w.check.solve(indexOf(w.check, code)));
+    w.model.waitForCalculation();
+    REQUIRE(w.check.waitUntilIdle(20000));
+    CHECK(w.check.traffic() == "green");
+    w.model.undo();
+    w.model.waitForCalculation();
+    const QString body = QString::fromStdString(w.model.exportBodies({}).front().id.value);
+    CHECK(std::abs(w.model.bodyBounds(body)->min.z) > 4.9);
+}
+
+TEST_CASE("printcheck-ui: a body is not dropped into another, nor over its formula",
+          "[printcheck-ui][solutions]") {
+    World w;
+    w.model.addDemoBox();
+    w.model.waitForCalculation();
+    SECTION("another body is in the way") {
+        w.model.addShape(QStringLiteral("box"), false);
+        w.model.waitForCalculation();
+        for (const char* axis : {"x", "y"}) {
+            setValue(w.model, 0, axis, "0");
+            setValue(w.model, 1, axis, "0");
+        }
+        setValue(w.model, 1, "z", "50");
+    }
+    SECTION("the height is a formula") {
+        setValue(w.model, 0, "z", "2*5");
+    }
+    w.check.setEnabled(true);
+    REQUIRE(w.check.waitUntilIdle(20000));
+    REQUIRE(indexOf(w.check, "floating") >= 0);
+    CHECK(solutionOf(w.check, "floating").isEmpty());
+}
+
+TEST_CASE("printcheck-ui: only a body that is too large by itself is offered to be split",
+          "[printcheck-ui][solutions]") {
+    World w;
+    w.model.addDemoBox();
+    w.model.waitForCalculation();
+    SECTION("one long body") {
+        setValue(w.model, 0, "width", "400");
+        w.check.setEnabled(true);
+        REQUIRE(w.check.waitUntilIdle(20000));
+        CHECK(solutionOf(w.check, "tooLargeForBed") == "split");
+        // The window starts the tool; the check itself changes nothing.
+        CHECK_FALSE(w.check.solve(indexOf(w.check, "tooLargeForBed")));
+    }
+    SECTION("two small ones far apart") {
+        w.model.addShape(QStringLiteral("box"), false);
+        w.model.waitForCalculation();
+        setValue(w.model, 1, "x", "500");
+        w.check.setEnabled(true);
+        REQUIRE(w.check.waitUntilIdle(20000));
+        REQUIRE(indexOf(w.check, "tooLargeForBed") >= 0);
+        CHECK(solutionOf(w.check, "tooLargeForBed").isEmpty());
+    }
 }
 
 TEST_CASE("printcheck-ui: showing a finding that is not there does nothing", "[printcheck-ui]") {

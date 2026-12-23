@@ -11,6 +11,9 @@ Float {
     id: root
 
     signal closeRequested
+    /// Solutions that start a tool of the window.
+    signal orientRequested(string body)
+    signal splitRequested(string body)
 
     /// The card grows with its content up to this height, then the content scrolls.
     property real maxHeight: 520
@@ -65,6 +68,25 @@ Float {
     width: 340
     height: Math.min(content.implicitHeight + footer.height + 44, maxHeight)
     Accessible.name: qsTr("Print check")
+
+    function solutionText(f) {
+        switch (f.solution) {
+        case "shellThickness": return qsTr("Set the wall to %1 mm").arg(Numbers.format(f.target, 2))
+        case "dropToBed": return qsTr("Drop to bed")
+        case "orient": return qsTr("Find the best position")
+        case "split": return qsTr("Split for printing")
+        }
+        return ""
+    }
+
+    function solve(index, f) {
+        if (f.solution === "orient")
+            root.orientRequested(f.body)
+        else if (f.solution === "split")
+            root.splitRequested(f.body)
+        else
+            PrintCheck.solve(index)
+    }
 
     // One line of the legend, with the numbers of the printer.
     function legendText(key) {
@@ -243,10 +265,25 @@ Float {
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
                         }
-                        Btn {
-                            objectName: "printCheckShow" + index
-                            text: qsTr("Show place")
-                            onClicked: PrintCheck.showFinding(PrintCheck.shown === index ? -1 : index)
+                        Flow {
+                            width: parent.width
+                            spacing: 6
+
+                            Btn {
+                                objectName: "printCheckShow" + index
+                                small: true
+                                text: qsTr("Show place")
+                                onClicked: PrintCheck.showFinding(PrintCheck.shown === index ? -1 : index)
+                            }
+                            Btn {
+                                objectName: "printCheckSolve" + index
+                                visible: text !== ""
+                                enabled: !PrintCheck.outdated
+                                small: true
+                                variant: "amber"
+                                text: root.solutionText(modelData)
+                                onClicked: root.solve(index, modelData)
+                            }
                         }
                     }
                 }
