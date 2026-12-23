@@ -23,7 +23,7 @@
 ---
 
 ### AP-4.2 Weich verschmelzen („Knete“)
-**Status:** in Arbeit (S0, a1 und a2 gebaut, noch nicht zusammengeführt; b und c offen) · **Größe:** XL · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (alle Teile gebaut, noch nicht zusammengeführt) · **Größe:** XL · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.2.md](anleitungen/AP-4.2.md)
 
 > Beginnt mit einem Spike: SDF aus Netzen per eigenem BVH + Winding Number **vs.** OpenVDB. Entscheidung per ADR.
@@ -37,7 +37,13 @@
 
 **Akzeptanzkriterien:**
 - [ ] Kugel + Stern (Ablauf C) verschmilzt in < 2 s in Normalqualität
-- [ ] Ergebnis ist immer wasserdicht und druckbar
+- [x] Ergebnis ist immer wasserdicht und druckbar
+
+**Vermerk (2026-12-23):**
+- Schritt `smoothCombine`: weich vereinen, abziehen, überlappen mit Regler und Pfeil „Weichheit“, „Feinheit“ unter ▸ Mehr, grobe Vorschau beim Ziehen. Menü „Körper ▸ Kombinieren“, Palette „Kombinieren“, Befehlssuche.
+- 600 zufällige Kombinationen sind wasserdicht. In 41 davon hängt die Zahl der Teile oder Durchgänge an dünnen Stellen von der Rechenfeinheit ab; dann steht ein Hinweis am Schritt.
+- Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen für Teil b und c“.
+- Offen: die Zeit auf dem Referenzrechner messen; „Aufblasen/Schrumpfen“ und „Glätten“ als Werkzeug (Bonus).
 
 ---
 
