@@ -12,6 +12,9 @@ Item {
 
     property bool orthographic: false
     property string display: "color"       // wire | solid | color
+    property bool lithophane: false        // there is one: it can be held against the light
+    property bool againstLight: false
+    signal againstLightToggled
     property string tool: "move"
     property real cameraYaw: 0
     property real cameraPitch: 0
@@ -56,6 +59,13 @@ Item {
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
     signal combineRequested(string way)
+    /// The groups of tiles in the gallery "Decorate" (see `DecorateFlyout`), the tile that waits
+    /// for a face, and what was chosen.
+    property var decorateGroups: []
+    property string decorateWaiting: ""
+    signal decorateRequested(string group, string id)
+    /// A greyed tile was clicked: this is why it cannot work.
+    signal reasonRequested(string reason)
     signal filterRequested(string filter)
     signal orthographicToggled
     signal displayRequested(string mode)
@@ -75,10 +85,14 @@ Item {
         Qt.rect(displayBar.x, displayBar.y, displayBar.width, displayBar.height),
         Qt.rect(filterBar.x, filterBar.y, filterBar.width, filterBar.height),
         Qt.rect(palette.x, palette.y, palette.width, palette.height),
+        lightBar.visible ? Qt.rect(lightBar.x, lightBar.y, lightBar.width, lightBar.height)
+                         : Qt.rect(0, 0, 0, 0),
         shapeFlyout.visible ? Qt.rect(shapeFlyout.x, shapeFlyout.y, shapeFlyout.width, shapeFlyout.height)
                             : Qt.rect(0, 0, 0, 0),
         Qt.rect(cubeColumn.x, cubeColumn.y, cubeColumn.width, cubeColumn.height),
         Qt.rect(navBar.x, navBar.y, navBar.width, navBar.height),
+        decorateFlyout.visible ? Qt.rect(decorateFlyout.x, decorateFlyout.y, decorateFlyout.width, decorateFlyout.height)
+                            : Qt.rect(0, 0, 0, 0),
         sketchBar.visible ? Qt.rect(sketchBar.x, sketchBar.y, sketchBar.width, sketchBar.height)
                           : Qt.rect(0, 0, 0, 0),
         sketchFlyout.visible ? Qt.rect(sketchFlyout.x, sketchFlyout.y, sketchFlyout.width, sketchFlyout.height)
@@ -320,6 +334,70 @@ Item {
         }
     }
 
+    // --- a lithophane against the light (second row, only when there is one; AP-4.6c) ------------
+    Float {
+        id: lightBar
+
+        visible: root.lithophane && !root.sketchActive && root.flyout === ""
+        x: palette.x + palette.width + 8
+        y: 60
+        width: lightButton.implicitWidth + 6
+        height: 38
+
+        AbstractButton {
+            id: lightButton
+
+            objectName: "againstLight"
+            x: 3
+            y: 4
+            implicitHeight: 30
+            implicitWidth: lightRow.implicitWidth + leftPadding + rightPadding
+            horizontalPadding: 10
+            hoverEnabled: true
+            Accessible.name: qsTr("Against the light")
+            Accessible.checkable: true
+            Accessible.checked: root.againstLight
+            onClicked: root.againstLightToggled()
+
+            contentItem: Row {
+                id: lightRow
+
+                spacing: 7
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "sun"
+                    size: 14
+                    color: root.againstLight || lightButton.hovered ? Theme.fg : Theme.fg3
+                }
+
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Against the light")
+                    font.pixelSize: Theme.fontSizeSmallPlus
+                    font.weight: root.againstLight ? Font.DemiBold : Font.Normal
+                    color: root.againstLight || lightButton.hovered ? Theme.fg : Theme.fg3
+                    elide: Text.ElideNone
+                }
+            }
+
+            background: Rectangle {
+                radius: Theme.radius
+                color: root.againstLight ? Theme.field2 : "transparent"
+
+                Focusring {
+                    visible: lightButton.visualFocus
+                }
+            }
+
+            TooltipCard {
+                visible: lightButton.hovered
+                title: qsTr("Against the light")
+                sentence: qsTr("Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.")
+            }
+        }
+    }
+
     // --- what can be chosen (next to the display bar) -----------------------------------------
     readonly property var filterNames: ({
         all: qsTr("Everything"),
@@ -429,6 +507,7 @@ Item {
                     delegate: ToolButton3D {
                         required property var modelData
 
+                        objectName: "group_" + modelData.id
                         width: paletteColumn.width
                         text: modelData.name
                         iconName: modelData.icon
@@ -465,7 +544,7 @@ Item {
                         { id: "repeat", text: qsTr("Repeat"), icon: "pattern",
                           tip: qsTr("Arrange something several times or mirror it.") },
                         { id: "decorate", text: qsTr("Decorate"), icon: "sparkle",
-                          tip: qsTr("Emboss, engrave, twist, generators.") },
+                          tip: qsTr("Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).") },
                         { id: "check", text: qsTr("Check"), icon: "check",
                           tip: qsTr("Measure, section, print check, weight.") }
                     ]
@@ -473,6 +552,7 @@ Item {
                     delegate: ToolButton3D {
                         required property var modelData
 
+                        objectName: "group_" + modelData.id
                         width: paletteColumn.width
                         text: modelData.text
                         iconName: modelData.icon
@@ -500,6 +580,25 @@ Item {
         onCloseRequested: root.flyoutCloseRequested()
     }
 
+    // --- only rough while something is dragged ------------------------------------------------------
+    Float {
+        objectName: "roughLabel"
+        visible: DocumentModel.rough
+        width: roughText.implicitWidth + 20
+        height: 28
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 14
+
+        Txt {
+            id: roughText
+
+            anchors.centerIn: parent
+            text: qsTr("Preview")
+            color: Theme.fg2
+        }
+    }
+
     // --- the ways to combine, next to their button in the palette ----------------------------------
     CombineFlyout {
         id: combineFlyout
@@ -513,6 +612,24 @@ Item {
             return Math.max(60, Math.min(wanted, root.height - height - 12))
         }
         onWayChosen: way => root.combineRequested(way)
+    }
+
+    // --- the gallery of "Decorate", next to its button in the palette (AP-4.3, AP-4.7) --------------
+    DecorateFlyout {
+        id: decorateFlyout
+
+        visible: root.flyout === "decorate"
+        groups: root.decorateGroups
+        waiting: root.decorateWaiting
+        maximumHeight: root.height - 72
+        x: palette.x + palette.width + 10
+        y: {
+            const button = groupRepeater.itemAt(5)
+            const wanted = button ? button.mapToItem(root, 0, 0).y - 6 : 60
+            return Math.max(60, Math.min(wanted, root.height - height - 12))
+        }
+        onTileChosen: (group, id) => root.decorateRequested(group, id)
+        onReasonRequested: reason => root.reasonRequested(reason)
     }
 
     // --- the drawing tools of "Sketch", next to its button in the palette (AP-2.1c1) -----------------

@@ -60,6 +60,31 @@ struct Parameter {
     bool operator==(const Parameter&) const = default;
 };
 
+/// One set of values for the named measures ("Klein", "Groß"; AP-5.7b): the same model in
+/// another size. Names, kinds, comments and sliders of the measures are the same in all variants.
+struct Variant {
+    std::string name;
+    /// The formulas, one per measure in the order of the measures. Empty for the active variant:
+    /// its formulas are those of the measures themselves, so there is only one truth.
+    std::vector<std::string> expressions;
+
+    bool operator==(const Variant&) const = default;
+};
+
+/// All variants with everything switching between them changes (commands undo with it).
+struct VariantSet {
+    std::vector<Variant> variants;
+    std::optional<std::size_t> active;    ///< Set exactly when there are variants.
+    std::vector<std::string> expressions; ///< The formulas of the measures now.
+
+    bool operator==(const VariantSet&) const = default;
+};
+
+/// True when the variants fit `measures` measures: names set and all different, one of them active
+/// and without formulas of its own, the others with one formula per measure.
+bool variantsFit(const std::vector<Variant>& variants, std::optional<std::size_t> active,
+                 std::size_t measures);
+
 /// One step of the recipe. Everything a step does is described by its type and its values;
 /// nothing is hidden in geometry (rule 3: everything stays changeable).
 struct Feature {
@@ -120,12 +145,23 @@ struct Body {
     bool operator==(const Body&) const = default;
 };
 
+/// What the filament of a palette entry is made of (AP-5.5). It decides how bodies and faces of
+/// that colour look in the view, and is told to the slicer; the shape never depends on it.
+enum class FilamentMaterial { plaMatte, silk, petg, clear, marble, wood };
+
+/// The word of a material in the file and between the layers: "plaMatte", "silk", ...
+const char* materialKey(FilamentMaterial material) noexcept;
+/// The material of a word; nothing for an unknown one.
+std::optional<FilamentMaterial> materialFromKey(std::string_view key) noexcept;
+
 /// One swatch of the project's colour palette that differs from the built-in filament colours,
 /// or an own colour the person added. An empty list means "the built-in palette, unchanged".
 struct PaletteEntry {
     std::string key; ///< "black" ... for a filament colour, "custom" for an own one.
     Color color;
     bool custom = false;
+    std::string name{}; ///< What the person calls the filament ("Red PLA"); empty = not named.
+    FilamentMaterial material = FilamentMaterial::plaMatte;
 
     bool operator==(const PaletteEntry&) const = default;
 };
@@ -148,6 +184,8 @@ struct DocumentParts {
     std::string title;
     DocumentSettings settings;
     std::vector<Parameter> parameters;
+    std::vector<Variant> variants;
+    std::optional<std::size_t> activeVariant;
     std::vector<Feature> features;
     std::vector<Body> bodies;
     int lastFeatureNumber = 0;
@@ -213,7 +251,8 @@ public:
     /// one are never taken for newer ones.
     void raiseRevisionTo(std::uint64_t floor) noexcept { revision_ = std::max(revision_, floor); }
 
-    /// True when both documents hold the same content (title, settings, measures, recipe, bodies).
+    /// True when both documents hold the same content (title, settings, measures, variants,
+    /// recipe, bodies).
     /// Revision and id generator state are not content. Used to prove that undo restores a state.
     bool sameContentAs(const Document& other) const;
 
@@ -232,8 +271,10 @@ public:
     bool removeParameterAt(std::size_t index);
     /// Renames the measure at a position (exact, even when names repeat).
     bool setParameterNameAt(std::size_t index, std::string newName);
-    /// Puts a measure back at a given place (undo of removing it).
-    void insertParameter(std::size_t index, Parameter parameter);
+    /// Puts a measure back at a given place (undo of removing it). `inVariants` are its formulas in
+    /// the variants (`variantExpressionsAt`); without them every variant gets the same formula.
+    void insertParameter(std::size_t index, Parameter parameter,
+                         const std::vector<std::string>& inVariants = {});
     std::vector<MeasureDefinition> measureDefinitions() const;
     /// Changes the comment of the measure at a position.
     bool setParameterCommentAt(std::size_t index, std::string comment);
@@ -244,6 +285,8 @@ public:
     struct MeasureUse {
         std::vector<std::size_t> steps;
         std::vector<std::size_t> measures;
+        /// The variants that are not active and use it in a formula of theirs.
+        std::vector<std::size_t> variants;
     };
     MeasureUse usesOfParameter(std::string_view name) const;
     /// Rewrites every formula of steps and measures that uses `oldName` to use `newName`; returns
@@ -253,9 +296,37 @@ public:
         std::size_t index = 0; ///< Position of the step or of the measure.
         std::string field;     ///< The value of a step.
         std::string before;
+        /// Set for a formula of a variant that is not active.
+        std::optional<std::size_t> variant = std::nullopt;
     };
     std::vector<FormulaEdit> renameInFormulas(std::string_view oldName, std::string_view newName);
     void restoreFormulas(const std::vector<FormulaEdit>& edits);
+
+    // --- variants (AP-5.7b) ----------------------------------------------------------------
+    // Sets of values for the named measures. `parameters()` always shows the active one; what
+    // adds, removes or renames a measure does so in every variant.
+    const std::vector<Variant>& variants() const noexcept { return variants_; }
+    /// Set exactly when there are variants.
+    std::optional<std::size_t> activeVariant() const noexcept { return activeVariant_; }
+    /// Position of a variant by name (case and umlauts do not matter), or nullopt.
+    std::optional<std::size_t> indexOfVariant(std::string_view name) const;
+    /// The measures as they are in one variant, to work out its values.
+    std::vector<MeasureDefinition> measureDefinitions(std::size_t variant) const;
+    /// The formulas of one measure in the variants (empty text for the active one).
+    std::vector<std::string> variantExpressionsAt(std::size_t parameter) const;
+    /// Adds a variant with the values of now and makes it the active one. The first one needs a
+    /// name for the state so far too (`firstName`), which becomes a variant of its own: nothing
+    /// is lost. False when a name is empty or taken.
+    bool addVariant(std::string name, std::string firstName = {});
+    bool renameVariant(std::size_t index, std::string name);
+    /// Removes a variant. For the active one the next one (or the one before) becomes active; the
+    /// last one leaves its values to the measures.
+    bool removeVariant(std::size_t index);
+    /// Puts the values of a variant into the measures and keeps the present ones in theirs.
+    bool activateVariant(std::size_t index);
+    VariantSet variantSet() const;
+    /// Puts everything back (undo). False when it does not fit the measures.
+    bool setVariantSet(VariantSet set);
 
     // --- recipe --------------------------------------------------------------------------
     const std::vector<Feature>& features() const noexcept { return features_; }
@@ -290,6 +361,8 @@ public:
     bool setFeatureValue(const FeatureId& id, std::string_view name, std::string expression);
     /// Sets a text of a step; false when the step has no text of that name.
     bool setFeatureText(const FeatureId& id, std::string_view name, std::string text);
+    /// The same for a text the step may not have yet: a file from before the text existed lacks it.
+    bool addFeatureText(const FeatureId& id, std::string_view name, std::string text);
     bool setFeatureLabel(const FeatureId& id, std::string label);
     /// Replaces the bodies a step works on. Refused (false) when one does not exist or is made by
     /// this step or a later one.
@@ -374,6 +447,8 @@ private:
 
     DocumentSettings settings_;
     std::vector<Parameter> parameters_;
+    std::vector<Variant> variants_;
+    std::optional<std::size_t> activeVariant_;
     std::vector<Feature> features_;
     std::vector<Body> bodies_;
     int lastFeatureNumber_ = 0;

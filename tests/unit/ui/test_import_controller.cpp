@@ -140,7 +140,7 @@ TEST_CASE("import: files that cannot be used leave the project as it was", "[imp
     Session session;
 
     SECTION("a kind of file that is not known") {
-        CHECK_FALSE(session.importer.importFrom(QUrl::fromLocalFile(folder.filePath("a.stl"))));
+        CHECK_FALSE(session.importer.importFrom(QUrl::fromLocalFile(folder.filePath("a.blend"))));
         CHECK(session.code == QStringLiteral("unsupported"));
     }
     SECTION("a file that is not there") {
@@ -513,6 +513,94 @@ TEST_CASE("import: a cylinder takes the diameter inside", "[import-ui][heightmap
     CHECK(session.state() == "ok");
     CHECK_FALSE(session.importer.importRelief(QStringLiteral("relief"), QStringLiteral("flat"),
                                               50.0)); // no picture is waiting any more
+}
+
+TEST_CASE("import: a picture goes onto a face of a body, in one step", "[import-ui][heightmap]") {
+    application();
+    QTemporaryDir folder;
+    PictureSession session;
+    REQUIRE(session.model.addShape(QStringLiteral("box"), false) >= 0);
+    session.model.waitForCalculation();
+    const QString box = session.model.bodyIdAt(0);
+    int top = 0;
+    int wall = 0;
+    for (int face = 1; face <= 6; ++face) {
+        const QVariantMap anchor = session.model.faceAnchor(box, face);
+        if (anchor.value(QStringLiteral("dz")).toDouble() > 0.9) {
+            top = face;
+        } else if (anchor.value(QStringLiteral("dx")).toDouble() > 0.9) {
+            wall = face;
+        }
+    }
+    REQUIRE(top > 0);
+    REQUIRE(wall > 0);
+    const QVariantMap room = session.model.reliefRoom(box, wall);
+    REQUIRE(room.value(QStringLiteral("ok")).toBool());
+    const auto size = session.model.bodyBounds(box);
+    REQUIRE(size.has_value());
+    CHECK(room.value(QStringLiteral("height")).toDouble() == Approx(size->max.z - size->min.z));
+    CHECK_FALSE(session.model.reliefRoom(box, 99).value(QStringLiteral("ok")).toBool());
+
+    const QString path = pictureFile(folder, "coat.png", 120, 60);
+    session.code = QStringLiteral("none");
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    REQUIRE(session.importer.importFaceRelief(box, wall, QStringLiteral("raised"), 10.0));
+    QElapsedTimer clock;
+    clock.start();
+    while (session.code == QLatin1String("none") && clock.elapsed() < 30000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    session.model.waitForCalculation();
+    REQUIRE(session.code.isEmpty());
+    CHECK(session.state() == "ok");
+    const auto& step = session.model.document().features().back();
+    CHECK(step.texts.at("side") == "raised");
+    CHECK_FALSE(step.params.contains("x")); // it has no place of its own: it moves with the body
+    const QString made = session.notes.value(QStringLiteral("body")).toString();
+    const auto after = session.model.bodyBounds(made);
+    REQUIRE(after.has_value());
+    CHECK(after->max.x == Approx(size->max.x + 1.0).margin(0.02));
+    CHECK(after->max.z == Approx(size->max.z));
+
+    // The dots stand on the face and follow it.
+    session.model.selectStep(1);
+    const auto dot = [&session](const char* name) {
+        for (const QVariant& entry : session.model.stepHandles()) {
+            if (entry.toMap().value(QStringLiteral("parameter")).toString() ==
+                QLatin1String(name)) {
+                return entry.toMap();
+            }
+        }
+        return QVariantMap();
+    };
+    CHECK(dot("maxThickness").value(QStringLiteral("x")).toDouble() == Approx(size->max.x + 1.0));
+    CHECK(dot("maxThickness").value(QStringLiteral("dx")).toDouble() == Approx(1.0));
+    CHECK(dot("width").value(QStringLiteral("value")).toDouble() == Approx(10.0));
+    // Upright: the width runs level.
+    CHECK(dot("width").value(QStringLiteral("dz")).toDouble() == Approx(0.0).margin(1e-9));
+    CHECK_FALSE(dot("u").isEmpty());
+    CHECK_FALSE(dot("v").isEmpty());
+    const auto names = [&session] {
+        QStringList list;
+        for (const QVariant& entry : session.model.stepValues()) {
+            if (entry.toMap().value(QStringLiteral("group")).toString() !=
+                QLatin1String("hidden")) {
+                list.push_back(entry.toMap().value(QStringLiteral("name")).toString());
+            }
+        }
+        return list;
+    };
+    CHECK(names().contains(QStringLiteral("minThickness")));
+    CHECK_FALSE(names().contains(QStringLiteral("x")));
+    CHECK_FALSE(names().contains(QStringLiteral("radius")));
+    REQUIRE(session.model.setReliefWord(1, QStringLiteral("side"), QStringLiteral("engraved")));
+    session.model.waitForCalculation();
+    CHECK(session.state() == "ok");
+    CHECK_FALSE(names().contains(QStringLiteral("minThickness")));
+    REQUIRE(session.model.undo());
+    REQUIRE(session.model.undo());
+    CHECK(session.model.document().features().size() == 1);
+    CHECK(session.model.document().assets().empty());
 }
 
 TEST_CASE("import: very big pictures are made smaller, other types become PNG",

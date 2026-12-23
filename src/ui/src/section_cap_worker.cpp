@@ -59,7 +59,9 @@ void SectionCapWorker::start(Job job) {
         for (const Body& body : job.bodies) {
             try {
                 const geo::SectionMesh cut =
-                    job.kernel->sectionMesh(body.solid, job.point, job.normal, kDeflection);
+                    body.meshKernel != nullptr
+                        ? body.meshKernel->section(body.mesh, job.point, job.normal)
+                        : job.kernel->sectionMesh(body.solid, job.point, job.normal, kDeflection);
                 if (cut.empty()) {
                     continue;
                 }

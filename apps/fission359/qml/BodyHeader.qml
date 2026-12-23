@@ -64,6 +64,7 @@ Item {
                 width: Math.min(implicitWidth, parent.width - (badge.visible ? badge.width + 8 : 0)
                                 - (freeBadge.visible ? freeBadge.width + 8 : 0))
                 clip: true
+                autoScroll: activeFocus // a long name shows its beginning
                 readOnly: !root.renamable
                 selectByMouse: true
                 color: Theme.fg

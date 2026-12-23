@@ -108,4 +108,26 @@ ReliefGrid reliefGrid(const BrightPicture& picture, const ReliefSpec& spec, cons
 geo::TriangleSoup reliefTriangles(const ReliefGrid& grid, const ReliefSpec& spec, double ratio,
                                   const core::CancelToken& cancel = {});
 
+/// Where a picture lies on a flat face: its middle on the face, the ways its right and its top
+/// point (along the face), and the way out of the body. All unit vectors, right-handed.
+struct FacePlace {
+    geo::Point3d middle;
+    geo::Point3d right;
+    geo::Point3d top;
+    geo::Point3d out;
+};
+
+/// What is added to a body to raise a flat relief on its face, or (`engraved`) taken away from it
+/// to sink the same relief into it: there the thickest places stay level with the face. The mesh
+/// reaches a hair (`kFaceOverlap`) past the face, so that the two bodies really meet. It is not
+/// yet cut off at the rim of the face. Empty when nothing changes anywhere or when stopped.
+geo::TriangleSoup reliefOnFace(ReliefGrid grid, const ReliefSpec& spec, double ratio, bool engraved,
+                               const FacePlace& place, const core::CancelToken& cancel = {});
+inline constexpr double kFaceOverlap = 0.005; ///< mm
+
+/// The column over (and under) a flat face with its holes: from `below` under it to `above` over
+/// it. `triangles` are those of the face, `out` the way out of the body.
+geo::TriangleSoup columnOverFace(const geo::TriangleSoup& triangles, const geo::Point3d& out,
+                                 double below, double above);
+
 } // namespace fission::features

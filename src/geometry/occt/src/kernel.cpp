@@ -72,6 +72,28 @@ public:
     RoundFace roundFace(const Solid& solid, std::uint32_t faceId) const override {
         return roundFaceOf(solid, faceId);
     }
+    AreaLoops faceLoops(const Solid& solid, std::uint32_t faceId, const SketchFrame& frame,
+                        double deflection) const override {
+        return faceLoopsOf(solid, faceId, frame, deflection);
+    }
+    NamedSolid emboss(const NamedSolid& solid, std::uint32_t faceId,
+                      const EmbossSpec& spec) const override {
+        return embossNamed(solid, faceId, spec, fonts_);
+    }
+    double strokeWidth(const LetteringSpec& spec) const override {
+        return strokeWidthOf(spec, fonts_);
+    }
+    double fittingTextSize(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                           double margin) const override {
+        return fittingTextSizeOn(solid, faceId, spec, margin, fonts_);
+    }
+    NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const override {
+        return perforateNamed(solid, spec);
+    }
+    NamedSolid knurl(const NamedSolid& solid, std::uint32_t faceId,
+                     const KnurlSpec& spec) const override {
+        return knurlNamed(solid, faceId, spec);
+    }
     NamedSolid makeThreadTool(const ThreadToolSpec& spec) const override {
         return makeThreadToolNamed(spec);
     }
@@ -165,6 +187,10 @@ public:
     }
     TriangleSoup triangles(const Solid& solid, const TessellationParams& params) const override {
         return occt::triangles(solid, params);
+    }
+    TriangleSoup faceTriangles(const Solid& solid, const TessellationParams& params,
+                               std::vector<std::uint32_t>& faces) const override {
+        return occt::triangles(solid, params, &faces);
     }
 
     BodySignatures signatures(const Solid& solid) const override { return occt::signatures(solid); }

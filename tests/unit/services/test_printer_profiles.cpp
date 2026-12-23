@@ -60,6 +60,13 @@ TEST_CASE("every shipped printer file is valid", "[services][printer]") {
     CHECK(core->bedZ == 270.0);
     CHECK(core->name() == "Prusa Core One");
     CHECK(profiles.find("nobody") == nullptr);
+    // The heights of the official Voron configuration (position_max of the Z axis).
+    for (const auto& [id, height] :
+         {std::pair{"voron-24-250", 210.0}, {"voron-24-300", 260.0}, {"voron-24-350", 310.0}}) {
+        CAPTURE(id);
+        REQUIRE(profiles.find(id) != nullptr);
+        CHECK(profiles.find(id)->bedZ == height);
+    }
 }
 
 TEST_CASE("the schema file names the fields the checker requires", "[services][printer]") {

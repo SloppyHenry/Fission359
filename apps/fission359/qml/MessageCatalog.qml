@@ -16,7 +16,7 @@ import QtQuick
 // with the numbers of `problem.numbers` in it), and what to do (`actionsFor`). The buttons:
 // "editValue" (shows the values of the step so that the wrong one can be changed), "hideStep"
 // (switches the step off, the rest goes on), "pickAgain" (choose the face or edge again),
-// "useMaximum" (the largest value that works), "makeFlush" (closes tiny gaps when combining) and
+// "useMaximum" (the largest value that works), "useMinimum" (the smallest one), "makeFlush" (closes tiny gaps when combining) and
 // "copyDetails" (for a bug report: only for faults of the program, never sent anywhere).
 // The raw `detail` of a problem is used nowhere here but in "copyDetails" (checked by
 // tests/unit/ui/test_messages.cpp).
@@ -49,6 +49,7 @@ QtObject {
         "importFileEmpty": { actions: ["hideStep"] },
         "pictureEmpty": { actions: ["editValue", "hideStep"] },
         "detailReduced": { actions: [] },
+        "transitionUnsure": { actions: [] },
         "referenceNeedsHelp": { actions: ["pickAgain", "hideStep"] }
     })
 
@@ -73,6 +74,8 @@ QtObject {
         "nothing": { card: false, buttons: [] },
         "needsHelp": { card: true, buttons: ["ok"] },
         "notFlat": { card: false, buttons: [] },
+        "freeForm": { card: false, buttons: [] },
+        "onlyFreeForm": { card: true, buttons: ["ok"] },
         "cannotWrite": { card: true, buttons: ["ok"] }
     })
 
@@ -127,6 +130,9 @@ QtObject {
     function buttonLabel(id) {
         switch (id) {
         case "inches": return qsTr("It was inches")
+        case "metres": return qsTr("It was metres")
+        case "smaller": return qsTr("Make it 1000 times smaller")
+        case "keep": return qsTr("Keep it")
         case "openanyway": return qsTr("Open anyway")
         case "cancel": return qsTr("Cancel")
         case "saveas": return qsTr("Save as…")
@@ -205,34 +211,51 @@ QtObject {
         "cannotRead": { card: false, buttons: [] },
         "unreadable": { card: false, buttons: [] },
         "empty": { card: false, buttons: [] },
-        "nothingTraced": { card: false, buttons: [] }
+        "nothingTraced": { card: false, buttons: [] },
+        "meshOpen": { card: true, buttons: ["ok"] },
+        "meshTangled": { card: true, buttons: ["ok"] },
+        "meshTooLarge": { card: true, buttons: ["ok"] },
+        "cancelled": { card: false, buttons: [] }
     })
 
     /// { card, text, buttons } for an import that did not work (not for the code "").
-    function importNotice(code) {
+    /// `count`: how many places the problem has, for the codes that say it.
+    function importNotice(code, count) {
         const known = importEntries[code] !== undefined
-        return { card: false, text: importText(known ? code : "unreadable"), buttons: [] }
+        const entry = importEntries[known ? code : "unreadable"]
+        return { card: entry.card, text: importText(known ? code : "unreadable", count || 0), buttons: buttonsOf(entry) }
     }
 
-    function importText(code) {
+    function importText(code, count) {
         switch (code) {
         case "unsupported":
-            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).")
+            return qsTr("This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).")
         case "cannotRead":
             return qsTr("The file could not be read. Is it still there?")
         case "nothingTraced":
             return qsTr("No outline was found in the picture. Try another threshold.")
         case "empty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
+        case "meshOpen":
+            return qsTr("The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.", "", count)
+        case "meshTangled":
+            return qsTr("At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.", "", count)
+        case "meshTooLarge":
+            return qsTr("This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.")
+        case "cancelled":
+            return qsTr("Import cancelled. Nothing was changed.")
         case "unreadable":
         default:
-            return qsTr("This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?")
+            return qsTr("This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.")
         }
     }
 
     /// { card, text, buttons } for a good import that has something to say (a repair, parts
     /// left out, an assembly, an unknown unit); `card` is false when it has nothing to say.
     function importedNotice(notes) {
+        if (notes.mesh) {
+            return importedMeshNotice(notes)
+        }
         const lines = []
         if (notes.repaired > 0) {
             lines.push(qsTr("%n body(ies) had small flaws in the file and was repaired.", "", notes.repaired))
@@ -258,6 +281,55 @@ QtObject {
         }
     }
 
+    /// The same for a mesh file: its size may show that the file meant another unit.
+    function importedMeshNotice(notes) {
+        const lines = []
+        const fixes = []
+        if (notes.closedGaps > 0) {
+            fixes.push(qsTr("%n small gap(s) closed", "", notes.closedGaps))
+        }
+        if (notes.turned > 0) {
+            fixes.push(qsTr("%n triangle(s) turned the right way round", "", notes.turned))
+        }
+        if (notes.removed > 0) {
+            fixes.push(qsTr("%n superfluous triangle(s) removed", "", notes.removed))
+        }
+        if (notes.joinedPoints > 0) {
+            fixes.push(qsTr("%n loose point(s) joined", "", notes.joinedPoints))
+        }
+        if (notes.merged > 0) {
+            fixes.push(qsTr("parts that ran through each other made into one in %n body(ies)", "", notes.merged))
+        }
+        if (fixes.length > 0) {
+            lines.push(qsTr("The file had flaws and was repaired: %1.").arg(fixes.join(", ")))
+        }
+        if (notes.leftOut > 0) {
+            lines.push(qsTr("%n body(ies) could not be repaired and was left out.", "", notes.leftOut))
+        }
+        if (notes.skipped > 0) {
+            lines.push(qsTr("%n thing(s) in the file are no solid bodies and were left out.", "", notes.skipped))
+        }
+        if (notes.colorsReduced) {
+            lines.push(qsTr("A body here has one colour: the most used one of the file was taken."))
+        }
+        let buttons = ["ok"]
+        if (notes.suspect !== "") {
+            const size = qsTr("%1 × %2 × %3 mm").arg(mm(notes.sizeX)).arg(mm(notes.sizeY)).arg(mm(notes.sizeZ))
+            if (notes.suspect === "tiny") {
+                lines.push(qsTr("This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.").arg(size))
+                buttons = ["inches", "metres", "keep"]
+            } else {
+                lines.push(qsTr("This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.").arg(size))
+                buttons = ["smaller", "keep"]
+            }
+        }
+        return {
+            card: lines.length > 0,
+            text: lines.join(" "),
+            buttons: buttons.map((id, i) => ({ id: id === "keep" || id === "ok" ? "cancel" : id, text: buttonLabel(id), primary: i === 0 }))
+        }
+    }
+
     /// { card, text, buttons } for an export that did not end well (not for the code "").
     function exportNotice(code) {
         const known = exportEntries[code] !== undefined
@@ -275,6 +347,10 @@ QtObject {
             return qsTr("A body has a problem in its recipe, so it is not exported: the file would not show what you see. Fix the steps marked with a warning first.")
         case "notFlat":
             return qsTr("This face is curved, so it has no flat outline. Choose a flat face.")
+        case "freeForm":
+            return qsTr("An outline needs an exact flat face. This body is free-form.")
+        case "onlyFreeForm":
+            return qsTr("STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.")
         case "cannotWrite":
         default:
             return qsTr("The file could not be written. Is the folder writable and the disk not full?")
@@ -294,6 +370,14 @@ QtObject {
         if (largest !== undefined && largest > 0 && problem.field !== "") {
             extra.push("useMaximum")
         }
+        const least = problem.numbers ? problem.numbers.minValue : undefined
+        if (least !== undefined && least > 0) {
+            extra.push("useMinimum")
+        }
+        if (step && step.type === "emboss" && problem.code === "kernelRejected"
+                && ["size", "outside", "textBend"].indexOf(problem.field) >= 0) {
+            extra.push("fitText")
+        }
         if (problem.code === "kernelResultInvalid" && step && step.type === "combine"
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
@@ -306,7 +390,7 @@ QtObject {
         }
         return extra.concat(ids).map(id => ({
             id: id,
-            label: actionLabel(id, largest)
+            label: actionLabel(id, id === "useMinimum" ? least : largest, problem.field)
         }))
     }
 
@@ -322,8 +406,17 @@ QtObject {
                 && problem.field !== "position" && problem.field !== "neutral" && problem.field !== "plane"
     }
 
-    function actionLabel(id, largest) {
+    function actionLabel(id, largest, field) {
         switch (id) {
+        case "useMinimum": {
+            const least = mm(Math.ceil(largest * 100 - 1e-6) / 100)
+            return field === "web" ? qsTr("Set the bars to %1 mm").arg(least)
+                 : field === "structureSize" ? qsTr("Set the size to %1 mm").arg(least)
+                 : field === "pointSpacing" ? qsTr("Set the point spacing to %1 mm").arg(least)
+                 : field === "margin" ? qsTr("Set the border to %1 mm").arg(least)
+                 : qsTr("Set the cell size to %1 mm").arg(least)
+        }
+        case "fitText": return qsTr("Fit into the middle")
         case "halveValue": return qsTr("Try half the value")
         case "editValue": return qsTr("Change value")
         case "pickAgain": return qsTr("Choose again")
@@ -343,6 +436,21 @@ QtObject {
 
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
+            return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
+        }
+        if (hint && hint.code === "transitionUnsure") {
+            return qsTr("Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.")
+        }
+        if (hint && hint.code === "detailReduced" && hint.numbers.facets !== undefined) {
+            return qsTr("This body needs at least %1 facets: every hole and every separate part takes some.").arg(hint.numbers.facets)
+        }
+        if (hint && hint.code === "detailReduced" && hint.type === "deform") {
+            return qsTr("This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
+        }
+        if (hint && hint.code === "detailReduced" && hint.type === "smoothCombine") {
+            return qsTr("This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.").arg(mm(hint.numbers.spacing))
+        }
         if (hint && hint.code === "detailReduced") {
             return qsTr("This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
         }
@@ -371,6 +479,34 @@ QtObject {
             }
         case "parameterOutOfRange":
         case "kernelRejected":
+            if (step && step.type === "perforate") {
+                switch (problem.field) {
+                case "web": return qsTr("The bars are too thin.")
+                case "margin": return qsTr("The border is too thin.")
+                case "cellSize": return qsTr("The cells are too small.")
+                case "tooManyOpenings": return qsTr("Too many holes.")
+                case "noOpenings": return qsTr("No hole fits on this face.")
+                }
+            }
+            if (step && step.type === "texture") {
+                switch (problem.field) {
+                case "depth": if (problem.code === "kernelRejected") { return qsTr("The structure is too deep.") } break
+                case "structureSize": return qsTr("The structure is too fine.")
+                case "pointSpacing": return qsTr("Too many points.")
+                case "surface": return qsTr("This face cannot take a structure.")
+                }
+            }
+            if (step && step.type === "emboss" && problem.code === "kernelRejected") {
+                switch (problem.field) {
+                case "size":
+                case "outside": return qsTr("The text sticks out of the face.")
+                case "height": return qsTr("The text is deeper than the wall.")
+                case "textBend": return qsTr("The arch is too tight.")
+                }
+            }
+            if (step && step.type === "knurl" && problem.field === "round") {
+                return qsTr("Grip grooves need a round outside.")
+            }
             if (problem.field === "threadSize") {
                 return qsTr("The thread size does not fit the face.")
             }
@@ -469,7 +605,12 @@ QtObject {
         case "fit": what = qsTr("A fit needs exact faces."); break
         case "shell": what = qsTr("Hollowing out needs exact faces."); break
         case "draft": what = qsTr("A draft needs exact faces."); break
+        case "facerelief": what = qsTr("A relief needs an exact flat face."); break
         case "drillHole": what = qsTr("Drilling needs an exact face."); break
+        case "perforate": what = qsTr("A hole pattern needs an exact face."); break
+        case "knurl": what = qsTr("Grip grooves need an exact round face."); break
+        case "emboss": what = qsTr("Text on a face needs an exact face."); break
+        case "texture": what = qsTr("A structure needs an exact face."); break
         case "cutThread": what = qsTr("A thread needs an exact round face."); break
         case "split":
         case "splitForPrint": what = qsTr("Splitting needs exact faces."); break
@@ -512,6 +653,34 @@ QtObject {
         if (problem.code === "kernelRejected" && problem.field === "unsure") {
             return qsTr("Hollowing did not work here for sure, so nothing was made. Try another wall thickness or leave other faces open.")
         }
+        if (step && step.type === "texture") {
+            const needed = problem.numbers && problem.numbers.minValue !== undefined ? mm(problem.numbers.minValue) : ""
+            switch (problem.field) {
+            case "depth":
+                if (problem.code === "kernelRejected") {
+                    return largest !== undefined
+                        ? qsTr("The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.").arg(mm(Math.floor(largest * 100) / 100))
+                        : qsTr("The wall behind this face is too thin for a structure. Choose another face.")
+                }
+                break
+            case "structureSize": if (needed !== "") { return qsTr("The points lie too far apart for so fine a structure. It needs at least %1 mm.").arg(needed) } break
+            case "pointSpacing": if (needed !== "") { return qsTr("The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.").arg(needed) } break
+            case "direction": return qsTr("Use an angle from -360 to 360 degrees.")
+            case "seed": return qsTr("Use a whole number from 0 to 999999.")
+            case "surface": return qsTr("A structure needs a flat or an evenly round face. Choose such a face again.")
+            }
+        }
+        if (step && step.type === "emboss" && problem.code === "kernelRejected") {
+            const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
+            switch (problem.field) {
+            case "size": return qsTr("Here the letters fit up to a size of %1 mm.").arg(most)
+            case "outside": return qsTr("At this place the text has no room. Move it, make it smaller or shorten it.")
+            case "height": return most !== ""
+                ? qsTr("The letters would go through the wall behind the face. Up to %1 mm deep it works.").arg(most)
+                : qsTr("Behind the letters there is a hollow. Engrave less deep or move the text.")
+            case "textBend": return qsTr("The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.")
+            }
+        }
         if (largest !== undefined && problem.field !== ""
                 && (problem.code === "parameterOutOfRange" || problem.code === "kernelRejected")) {
             const given = problem.numbers.given
@@ -519,6 +688,24 @@ QtObject {
                 ? qsTr("%1 with %2 mm does not work here. The largest value that works is %3 mm.")
                       .arg(valueLabel(problem.field)).arg(mm(given)).arg(mm(largest))
                 : qsTr("This value does not work here. The largest value that works is %1 mm.").arg(mm(largest))
+        }
+        if (step && step.type === "perforate") {
+            const least = problem.numbers && problem.numbers.minValue !== undefined ? mm(problem.numbers.minValue) : ""
+            switch (problem.field) {
+            case "web": if (least !== "") { return qsTr("The bars between the holes are too thin for your printer. They need at least %1 mm.").arg(least) } break
+            case "margin": if (least !== "") { return qsTr("The border around the holes is too thin for your printer. It needs at least %1 mm.").arg(least) } break
+            case "cellSize": if (least !== "") { return qsTr("With these bars nothing is left open. The cells need at least %1 mm.").arg(least) } break
+            case "tooManyOpenings": return qsTr("That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.").arg(least)
+            case "noOpenings": return qsTr("Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.")
+            case "seed": return qsTr("Use a whole number from 0 to 999999.")
+            case "flat": return qsTr("A hole pattern needs a flat face. Choose such a face again.")
+            }
+        }
+        if (step && step.type === "knurl") {
+            switch (problem.field) {
+            case "count": return qsTr("Use a whole number from 3 to 500.")
+            case "round": return qsTr("Grip grooves need the whole outside of a pin or a knob. Choose such a face again.")
+            }
         }
         switch (problem.code) {
         case "textGlyphsMissing":
@@ -533,6 +720,24 @@ QtObject {
                 return problem.numbers && problem.numbers.secondDistance !== undefined
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
+            }
+            if (step && (step.type === "deform" || step.type === "emboss" || step.type === "smoothCombine") && problem.numbers && problem.numbers.highest !== undefined) {
+                return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
+                    .arg(problem.numbers.lowest).arg(problem.numbers.highest)
+            }
+            if (problem.numbers && problem.numbers.lowest !== undefined) { // a generator (AP-4.8)
+                if (problem.field === "module") {
+                    return qsTr("Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.")
+                }
+                const low = problem.numbers.lowest
+                const high = problem.numbers.highest
+                if (problem.numbers.whole !== undefined) {
+                    return qsTr("“%1” is a whole number from %2 to %3 here.").arg(valueLabel(problem.field)).arg(low).arg(high)
+                }
+                return problem.numbers.length !== undefined
+                    ? qsTr("“%1” lies between %2 and %3 mm here.").arg(valueLabel(problem.field))
+                          .arg(mm(Math.ceil(low * 100) / 100)).arg(mm(Math.floor(high * 100) / 100))
+                    : qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field)).arg(low).arg(high)
             }
             if (step && step.type === "heightmap") {
                 switch (problem.field) {
@@ -579,6 +784,9 @@ QtObject {
                     ? qsTr("This hole is %1 mm wide, no size from M2 to M12 fits. The nearest is %2: make the hole as wide as its core hole.").arg(across).arg(better)
                     : qsTr("This pin is %1 mm thick, no size from M2 to M12 fits. The nearest is %2: make the pin as thick as %2.").arg(across).arg(better)
             }
+            if (problem.field === "reliefOffFace") {
+                return qsTr("The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.")
+            }
             if (problem.field === "pegDiameter") {
                 return qsTr("The pegs do not fit into the cut: make them thinner or move the cut to a thicker place.")
             }
@@ -622,6 +830,14 @@ QtObject {
             }
             if (problem.field === "loftTooFew" || problem.field === "sections") {
                 return qsTr("A blend needs at least two areas. Switch on another one.")
+            }
+            switch (step && step.type === "deform" ? problem.field : "") {
+            case "axisMissing": return qsTr("The line this works along was removed from the sketch. Choose another line or an axis.")
+            case "selfCut": return qsTr("With this value the surface would run through itself. Use a smaller one.")
+            case "facetsSelfCut": return qsTr("With so few facets the surface would run through itself. Use more facets.")
+            case "wavesTooHigh": return qsTr("The waves are higher than the body is thick. Make them lower.")
+            case "twistTooFar": return qsTr("That is more than ten turns. Use fewer degrees for each mm.")
+            case "bendTooFar": return qsTr("Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.").arg(problem.numbers.largestAngle)
             }
             if (problem.field === "axisMissing") {
                 return qsTr("The line this turn is about was removed from the sketch. Choose another line or an axis.")
@@ -703,6 +919,7 @@ QtObject {
         case "pictureEmpty":
             return qsTr("Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.")
         case "detailReduced":
+        case "transitionUnsure":
             return stepHint(problem)
         case "inputFreeForm":
             return qsTr("This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.")

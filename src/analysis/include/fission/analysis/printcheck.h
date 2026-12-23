@@ -23,9 +23,11 @@ struct PrintLimits {
     double nozzle = 0.4;
     double minWall = 0.8;          ///< walls thinner than this are not reliable
     double overhangDegrees = 45.0; ///< angle from vertical above which a surface hangs in the air
-    /// Only what depends on where the whole model stands: floating, bed size, below the bed.
+    /// Only what depends on where the whole model stands: floating, starts in the air, bed size,
+    /// below the bed.
     /// For a mesh made of all bodies together (they may overlap and lean on each other).
     bool placementOnly = false;
+    double weldMm = 1e-4; ///< corners closer than this are one
 };
 
 enum class FindingCode {
@@ -40,12 +42,27 @@ enum class FindingCode {
     floating,       ///< a body that does not touch the bed or another body
     tooLargeForBed, ///< the bounding box does not fit the build volume
     belowBed,       ///< part of the model lies under the bed
+    startsInAir,    ///< a place of a body begins in mid-air although the body stands (a hook's tip)
 };
 
 enum class Severity { note, warning, error };
 enum class Traffic { green, yellow, red };
 
 /// What one triangle is, for the overhang heat map.
+/// How a measured wall prints. The limits are those of the findings: what is `tooThin` or `thin`
+/// here is what a finding is made of.
+enum class WallClass : std::uint8_t {
+    none,    ///< not measured
+    tooThin, ///< not thicker than the nozzle: it does not print (red)
+    thin,    ///< under the safe wall of the printer (yellow)
+    good,    ///< up to twice the safe wall
+    thick,
+};
+/// Two facets stand up to 0.01 mm off a round surface each: a wall measured this much under a
+/// limit may well be as thick as the limit.
+inline constexpr double kWallSlack = 0.02;
+WallClass wallClass(double thickness, const PrintLimits& limits);
+
 enum class OverhangClass : std::uint8_t { none, bedContact, overhang, bridge };
 
 struct Finding {

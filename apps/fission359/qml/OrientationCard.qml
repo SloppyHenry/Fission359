@@ -12,7 +12,11 @@ Float {
 
     signal closeRequested
 
+    property real maxHeight: 560
+
     readonly property var current: PrintOrientation.current
+    /// The chosen face belongs to a free-form body: it is no exact face with one direction.
+    readonly property bool faceFreeForm: Selection.singleFaceChosen && DocumentModel.isFreeForm(Selection.items[0].body)
 
     function reasonText(code, s) {
         const n = (v, d) => Numbers.format(v, d)
@@ -30,142 +34,175 @@ Float {
     }
 
     width: 340
-    height: Math.min(content.implicitHeight + 32, 560)
+    height: Math.min(content.implicitHeight + closeButton.height + 44, maxHeight)
     Accessible.name: qsTr("Print orientation")
 
-    Column {
-        id: content
+    Flickable {
+        id: scroller
 
         x: 16
         y: 16
         width: parent.width - 32
-        spacing: 10
+        height: parent.height - closeButton.height - 44
+        contentHeight: content.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        Txt {
-            text: qsTr("Print orientation")
-            color: Theme.fg
-            font.weight: Font.DemiBold
-        }
+        Column {
+            id: content
 
-        Txt {
-            width: parent.width
-            text: qsTr("Better ways to lay the body on the bed. Nothing changes until you press the button.")
-            color: Theme.fg3
-            font.pixelSize: Theme.fontSizeSmall
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-        }
+            width: scroller.width
+            spacing: 10
 
-        Txt {
-            visible: PrintOrientation.state === "checking"
-            text: qsTr("Looking for better positions…")
-            color: Theme.fg3
-            font.pixelSize: Theme.fontSizeSmall
-        }
+            Txt {
+                text: qsTr("Print orientation")
+                color: Theme.fg
+                font.weight: Font.DemiBold
+            }
 
-        Txt {
-            objectName: "orientationFine"
-            visible: PrintOrientation.state === "done" && PrintOrientation.suggestions.length === 0
-            width: parent.width
-            text: qsTr("It lies well as it is: none of the other positions is clearly better.")
-            color: Theme.fg2
-            font.pixelSize: Theme.fontSizeSmall
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-        }
+            Txt {
+                width: parent.width
+                text: qsTr("Better ways to lay the body on the bed. Nothing changes until you press the button.")
+                color: Theme.fg3
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
 
-        Txt {
-            objectName: "orientationCannotTurn"
-            visible: PrintOrientation.cannotTurn
-            width: parent.width
-            text: qsTr("This body cannot be turned here. Turn the step it is made from instead.")
-            color: Theme.bad
-            font.pixelSize: Theme.fontSizeSmall
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-        }
+            Txt {
+                visible: PrintOrientation.state === "checking"
+                text: qsTr("Looking for better positions…")
+                color: Theme.fg3
+                font.pixelSize: Theme.fontSizeSmall
+            }
 
-        Repeater {
-            model: PrintOrientation.suggestions
+            Txt {
+                objectName: "orientationFine"
+                visible: PrintOrientation.state === "done" && PrintOrientation.suggestions.length === 0
+                width: parent.width
+                text: qsTr("It lies well as it is: none of the other positions is clearly better.")
+                color: Theme.fg2
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
 
-            delegate: Rectangle {
-                required property var modelData
-                required property int index
+            Txt {
+                objectName: "orientationCannotTurn"
+                visible: PrintOrientation.cannotTurn
+                width: parent.width
+                text: qsTr("This body cannot be turned here. Turn the step it is made from instead.")
+                color: Theme.bad
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
 
-                width: content.width
-                height: col.implicitHeight + 16
-                radius: Theme.radiusFloat
-                color: "transparent"
-                border.width: 1
-                border.color: Theme.line2
+            Repeater {
+                model: PrintOrientation.suggestions
 
-                Column {
-                    id: col
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
 
-                    x: 8
-                    y: 8
-                    width: parent.width - 16
-                    spacing: 4
+                    width: content.width
+                    height: Math.max(col.implicitHeight, picture.height) + 16
+                    radius: Theme.radiusFloat
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.line2
 
-                    Repeater {
-                        model: modelData.reasons
+                    Image {
+                        id: picture
 
-                        delegate: Txt {
-                            required property string modelData
-
-                            width: col.width
-                            text: root.reasonText(modelData, parent.parent.modelData)
-                            color: Theme.fg
-                            font.pixelSize: Theme.fontSizeSmall
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
-                        }
+                        objectName: "orientationPicture" + index
+                        x: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 88
+                        height: 66
+                        source: modelData.picture
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: qsTr("The body in this position on the bed")
                     }
 
-                    Btn {
-                        objectName: "orientationApply" + index
-                        text: qsTr("Lay it this way")
-                        variant: index === 0 ? "primary" : ""
-                        onClicked: PrintOrientation.apply(index)
+                    Column {
+                        id: col
+
+                        x: picture.x + picture.width + 10
+                        y: 8
+                        width: parent.width - x - 8
+                        spacing: 4
+
+                        Repeater {
+                            model: modelData.reasons
+
+                            delegate: Txt {
+                                required property string modelData
+
+                                width: col.width
+                                text: root.reasonText(modelData, parent.parent.modelData)
+                                color: Theme.fg
+                                font.pixelSize: Theme.fontSizeSmall
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                        }
+
+                        Btn {
+                            objectName: "orientationApply" + index
+                            text: qsTr("Lay it this way")
+                            variant: index === 0 ? "primary" : ""
+                            onClicked: PrintOrientation.apply(index)
+                        }
                     }
                 }
             }
-        }
 
-        Txt {
-            width: parent.width
-            text: PrintOrientation.hasLoad
-                ? qsTr("A load is set: the layers should run along it.")
-                : qsTr("Does something hang on this body? Choose that face and press the button: the layers should then run along the load.")
-            color: Theme.fg3
-            font.pixelSize: Theme.fontSizeSmall
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-        }
-
-        Row {
-            spacing: 8
-
-            Btn {
-                objectName: "orientationSetLoad"
-                text: qsTr("A load hangs on this face")
-                enabled: Selection.singleFaceChosen
-                onClicked: PrintOrientation.setLoadFromFace(Selection.items[0].body, Selection.items[0].number)
+            Txt {
+                objectName: "orientationLoadText"
+                width: parent.width
+                text: root.faceFreeForm
+                    ? qsTr("A load needs an exact face. This body is free-form, so the suggestions go without one.")
+                    : PrintOrientation.hasLoad
+                    ? qsTr("The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.")
+                    : qsTr("Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.")
+                color: Theme.fg3
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
             }
 
-            Btn {
-                objectName: "orientationClearLoad"
-                visible: PrintOrientation.hasLoad
-                text: qsTr("No load")
-                onClicked: PrintOrientation.clearLoad()
+            Row {
+                spacing: 8
+
+                Btn {
+                    objectName: "orientationSetLoad"
+                    text: qsTr("A load hangs on this face")
+                    enabled: Selection.singleFaceChosen && !root.faceFreeForm && DocumentModel.faceIsFlat(Selection.items[0].body, Selection.items[0].number)
+                    onClicked: PrintOrientation.setLoadFromFace(Selection.items[0].body, Selection.items[0].number)
+                }
+
+                Btn {
+                    objectName: "orientationClearLoad"
+                    visible: PrintOrientation.hasLoad
+                    text: qsTr("No load")
+                    onClicked: PrintOrientation.clearLoad()
+                }
             }
         }
+    }
 
-        Btn {
-            objectName: "orientationClose"
-            text: qsTr("Close")
-            variant: "primary"
-            onClicked: root.closeRequested()
-        }
+    Btn {
+        id: closeButton
+
+        objectName: "orientationClose"
+        x: 16
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        text: qsTr("Close")
+        variant: "primary"
+        onClicked: root.closeRequested()
     }
 }

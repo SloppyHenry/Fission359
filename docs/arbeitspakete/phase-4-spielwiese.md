@@ -7,7 +7,7 @@
 ---
 
 ### AP-4.1 Freie Körper als vollwertige Körper
-**Status:** teilweise (a, b1, b2, b3 gebaut; offen: c1–c3, d) · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
+**Status:** gebaut (a bis d), noch nicht zusammengeführt; offen: Nachweis mit echten STL-Dateien · **Größe:** L · **Abhängigkeiten:** AP-1.7, AP-1.10
 **Bauanleitung:** [anleitungen/AP-4.1.md](anleitungen/AP-4.1.md)
 
 **Umfang:**
@@ -17,16 +17,17 @@
 - Typischer Remix-Anwendungsfall: STL von Printables importieren, Loch hinzufügen, Namen gravieren
 
 **Akzeptanzkriterien:**
-- [ ] 20 reale STL-Dateien (inkl. kaputter) werden importiert, repariert oder verständlich abgelehnt
+- [ ] 20 reale STL-Dateien (inkl. kaputter) werden importiert, repariert oder verständlich abgelehnt (Teil c3: Katalog mit 20 selbst berechneten Dateien, davon 8 kaputt, geprüft; echte Modelle aus dem Netz noch nicht)
 - [x] Boolean aus präzisem und freiem Körper funktioniert und ist im Rezept änderbar (Teil b2)
 
 ---
 
 ### AP-4.2 Weich verschmelzen („Knete“)
-**Status:** offen · **Größe:** XL · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (alle Teile gebaut und abgenommen 2026-12-23; offen: Zeit auf dem Referenzrechner) · **Größe:** XL · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.2.md](anleitungen/AP-4.2.md)
 
 > Beginnt mit einem Spike: SDF aus Netzen per eigenem BVH + Winding Number **vs.** OpenVDB. Entscheidung per ADR.
+> Entschieden: eigener Weg, [ADR-0016](../adr/0016-distanzfelder.md).
 
 **Umfang:**
 - Smooth Union, Smooth Subtract, Smooth Intersect mit Regler „Weichheit“ (mm)
@@ -36,12 +37,18 @@
 
 **Akzeptanzkriterien:**
 - [ ] Kugel + Stern (Ablauf C) verschmilzt in < 2 s in Normalqualität
-- [ ] Ergebnis ist immer wasserdicht und druckbar
+- [x] Ergebnis ist immer wasserdicht und druckbar
+
+**Vermerk (2026-12-23):**
+- Schritt `smoothCombine`: weich vereinen, abziehen, überlappen mit Regler und Pfeil „Weichheit“, „Feinheit“ unter ▸ Mehr, grobe Vorschau beim Ziehen. Menü „Körper ▸ Kombinieren“, Palette „Kombinieren“, Befehlssuche.
+- 600 zufällige Kombinationen sind wasserdicht. In 41 davon hängt die Zahl der Teile oder Durchgänge an dünnen Stellen von der Rechenfeinheit ab; dann steht ein Hinweis am Schritt.
+- Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen für Teil b und c“.
+- Offen: die Zeit auf dem Referenzrechner messen; „Aufblasen/Schrumpfen“ und „Glätten“ als Werkzeug (Bonus).
 
 ---
 
 ### AP-4.3 Verformen
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (Teile a bis d gebaut, noch nicht zusammengeführt) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.3.md](anleitungen/AP-4.3.md)
 
 **Umfang:**
@@ -51,12 +58,18 @@
 - Typische Nutzung: gedrehte Vase, gebogenes Namensschild
 
 **Akzeptanzkriterien:**
-- [ ] Verdrehte Vase aus Polygon-Prisma in 3 Klicks
+- [x] Verdrehte Vase aus Polygon-Prisma in 3 Klicks
+
+**Vermerk (2026-12-22):**
+- Schritt `deform` mit acht Arten: Verdrehen, Biegen, Verjüngen, Wellen, Aufrauen, Kugelig, Low-Poly, Verzerren. Menü „Körper ▸ Verformen“, Palette „Deko“, Befehlssuche. Eingang präzise oder frei, Ergebnis immer frei.
+- Die Verfeinerung (`geo/refine.h`) ist eigenständig und für AP-4.7d gedacht.
+- Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen aus dem Bau“.
+- Offen: Biegerichtung und Biegestück haben nur Zahlenfelder, keinen eigenen Griff.
 
 ---
 
 ### AP-4.4 Text und Logos: Prägen und Gravieren
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-1.5, AP-4.1
+**Status:** teilweise (Teile a und b erledigt 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-1.5, AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.4.md](anleitungen/AP-4.4.md)
 
 **Umfang:**
@@ -67,6 +80,13 @@
 
 **Akzeptanzkriterien:**
 - [ ] „2026“ auf einer Kugel graviert (Ablauf C) und auf einem Becher (Zylinder) präzise geprägt
+
+**Abschlussvermerk Teile a, b (2026-12-23):**
+- Text-Layout als reine Rechnung (Zeilen, Ausrichtung, Laufweite, Zeilenabstand, Biegung, Pfad); Schritt `emboss` für ebene Flächen, Ergebnis bleibt präzise.
+- Bedienung: Deko-Leiste und Körper ▸ Ändern, Wörter/Schrift/Ausrichtung im rechten Bereich, Griffe für Höhe, Größe, Lage und Drehung; durch die Fläche gezogen
+  wechseln Prägen und Gravieren. Zu großer Text und zu tiefe Gravur bieten einen passenden Wert mit einem Klick.
+- Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen aus dem Bau“.
+- Offen: Teile c bis f; Text auf einem Skizzen-Pfad hat noch keine Bedienung.
 
 ---
 
@@ -85,7 +105,7 @@
 ---
 
 ### AP-4.6 Relief und Lithophanie
-**Status:** in Arbeit (Teile a und b gebaut; offen: c Vorschau „gegen Licht“, d Relief auf Flächen) · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (Teile a bis d gebaut; offen: Foto-Vergleich der Vorschau mit einem Druck) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.6.md](anleitungen/AP-4.6.md)
 
 **Umfang:**
@@ -98,7 +118,7 @@
 ---
 
 ### AP-4.7 Muster und Oberflächenstrukturen
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-4.1, AP-2.8
+**Status:** in Arbeit (Teile a bis d erledigt 2026-12-22; e offen) · **Größe:** L · **Abhängigkeiten:** AP-4.1, AP-2.8
 **Bauanleitung:** [anleitungen/AP-4.7.md](anleitungen/AP-4.7.md)
 
 **Umfang:**
@@ -107,12 +127,12 @@
 - Lattice/Gitterfüllung für leichte Teile (▸ Mehr)
 
 **Akzeptanzkriterien:**
-- [ ] Voronoi-Deckel und Rändel-Drehknopf druckbar (Druckcheck grün)
+- [x] Voronoi-Deckel und Rändel-Drehknopf druckbar (Druckcheck grün)
 
 ---
 
 ### AP-4.8 Generatoren („Zauberformen“)
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-2.9
+**Status:** in Arbeit (Teile a Gerüst, b Stern, c Zahnrad, d Box mit Deckel, e Vase, g Christbaumkugel, h Schneeflocke 2026-12-22; f wartet auf AP-4.4, i offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9
 **Bauanleitung:** [anleitungen/AP-4.8.md](anleitungen/AP-4.8.md)
 
 **Umfang:**

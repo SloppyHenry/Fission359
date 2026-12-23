@@ -131,62 +131,6 @@
 <context>
     <name>ColorField</name>
     <message>
-        <source>Black</source>
-        <translation>Schwarz</translation>
-    </message>
-    <message>
-        <source>White</source>
-        <translation>Weiß</translation>
-    </message>
-    <message>
-        <source>Grey</source>
-        <translation>Grau</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>Rot</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>Blau</translation>
-    </message>
-    <message>
-        <source>Green</source>
-        <translation>Grün</translation>
-    </message>
-    <message>
-        <source>Yellow</source>
-        <translation>Gelb</translation>
-    </message>
-    <message>
-        <source>Orange</source>
-        <translation>Orange</translation>
-    </message>
-    <message>
-        <source>Silver</source>
-        <translation>Silber</translation>
-    </message>
-    <message>
-        <source>Natural</source>
-        <translation>Natur</translation>
-    </message>
-    <message>
-        <source>Turquoise</source>
-        <translation>Türkis</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>Violett</translation>
-    </message>
-    <message>
-        <source>Pink</source>
-        <translation>Pink</translation>
-    </message>
-    <message>
-        <source>Brown</source>
-        <translation>Braun</translation>
-    </message>
-    <message>
         <source>Double-click to adjust</source>
         <translation>Doppelklick zum Anpassen</translation>
     </message>
@@ -207,20 +151,44 @@
         <translation>Helligkeit</translation>
     </message>
     <message>
-        <source>Keep this colour</source>
-        <translation>Farbe übernehmen</translation>
-    </message>
-    <message>
-        <source>Add this colour</source>
-        <translation>Farbe hinzufügen</translation>
-    </message>
-    <message>
         <source>Back to standard</source>
         <translation>Zurück zum Standard</translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Filament: %1</source>
+        <translation>Filament: %1</translation>
+    </message>
+    <message>
+        <source>Filament…</source>
+        <translation>Filament…</translation>
+    </message>
+    <message>
+        <source>Name of the filament</source>
+        <translation>Name des Filaments</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>Another filament has exactly this colour. Change the tone a little.</source>
+        <translation>Ein anderes Filament hat genau diese Farbe. Ändere den Ton ein wenig.</translation>
+    </message>
+    <message>
+        <source>Bodies that have the old colour keep it. Choose the new colour for them again.</source>
+        <translation>Körper in der alten Farbe behalten sie. Wähle für sie die neue Farbe neu aus.</translation>
+    </message>
+    <message>
+        <source>Keep this filament</source>
+        <translation>Filament übernehmen</translation>
+    </message>
+    <message>
+        <source>Add this filament</source>
+        <translation>Filament hinzufügen</translation>
     </message>
 </context>
 <context>
@@ -276,6 +244,22 @@
     <message>
         <source>Choose one body, then Split. Pull the arrow or type a position; choose X, Y or Z for the direction of the cut.</source>
         <translation>Wähle einen Körper, dann Teilen. Zieh am Pfeil oder tippe eine Position; wähle X, Y oder Z als Richtung des Schnitts.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Melt</source>
+        <translation>Weich</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body: its edges cannot be rounded or bevelled any more, the bodies in it can still be changed.</source>
+        <translation>Lässt die gewählten Körper weich ineinanderfließen. Das Ergebnis ist ein freier Körper: Seine Kanten lassen sich nicht mehr abrunden oder abschrägen, die Körper darin bleiben änderbar.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies, then Melt together. Pull the arrow or the slider for the softness; the panel also cuts out softly or keeps the overlap.</source>
+        <translation>Wähle zwei oder mehr Körper und dann Weich verschmelzen. Zieh am Pfeil oder am Regler für die Weichheit; im Panel kannst du auch weich ausschneiden oder die Überlappung behalten.</translation>
     </message>
 </context>
 <context>
@@ -356,8 +340,8 @@
         <translation>Klicke eine Fläche, eine Kante oder eine Ecke an. Mit Umschalt+Klick kommt eine zweite dazu, für Abstand und Winkel.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
-        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, an STL, OBJ or 3MF model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Holt eine STEP- oder IGES-Datei aus einem anderen CAD-Programm herein, ein STL-, OBJ- oder 3MF-Modell aus dem Netz, eine SVG- oder DXF-Zeichnung als Skizze, oder zeichnet ein Bild als Umriss nach.</translation>
     </message>
     <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
@@ -1187,6 +1171,254 @@
         <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
         <translation>„Wiederherstellen“ holt eine Version zurück und lässt sich rückgängig machen; „Als Kopie öffnen“ lässt das Projekt, wie es ist.</translation>
     </message>
+    <message>
+        <source>Twist</source>
+        <translation>Verdrehen</translation>
+    </message>
+    <message>
+        <source>Turns the body more and more from bottom to top, like a twisted vase. Angle and axis can be changed afterwards.</source>
+        <translation>Dreht den Körper von unten nach oben immer weiter, wie bei einer gedrehten Vase. Winkel und Achse lassen sich danach ändern.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the ring or type the angle.</source>
+        <translation>Wähle einen Körper, dann zieh am Ring oder tippe den Winkel.</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Biegen</translation>
+    </message>
+    <message>
+        <source>Bends the body along an arc, all of it or only a part: for a curved name plate, for example.</source>
+        <translation>Biegt den Körper entlang eines Bogens, ganz oder nur ein Stück: zum Beispiel für ein gebogenes Namensschild.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the dot on the arc or type the angle. The way it bends to is in the panel.</source>
+        <translation>Wähle einen Körper, dann zieh am Punkt auf dem Bogen oder tippe den Winkel. Wohin er sich biegt, steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Verjüngen</translation>
+    </message>
+    <message>
+        <source>Makes one end of the body narrower or wider, evenly from the other end.</source>
+        <translation>Macht ein Ende des Körpers schmaler oder breiter, gleichmäßig vom anderen Ende aus.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how wide the end is, in percent.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil oder tippe, wie breit das Ende ist, in Prozent.</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Wellen</translation>
+    </message>
+    <message>
+        <source>Puts even waves around the body, from bottom to top.</source>
+        <translation>Legt gleichmäßige Wellen um den Körper, von unten nach oben.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the waves; their length is in the panel.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil für die Höhe der Wellen; ihre Länge steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Aufrauen</translation>
+    </message>
+    <message>
+        <source>Puts irregular bumps on the body, like stone or bark. Every number for the pattern gives another one.</source>
+        <translation>Gibt dem Körper unregelmäßige Buckel, wie Stein oder Rinde. Jede Musternummer ergibt ein anderes Muster.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the bumps; size and pattern are in the panel.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil für die Höhe der Buckel; Größe und Muster stehen in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Kugelig</translation>
+    </message>
+    <message>
+        <source>Blows the body up towards a ball, a little or all the way.</source>
+        <translation>Bläst den Körper zu einer Kugel auf, ein wenig oder ganz.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how round it gets, in percent.</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil oder tippe, wie rund er wird, in Prozent.</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-Poly</translation>
+    </message>
+    <message>
+        <source>Gives the body few flat facets instead of its smooth surface: the angular style of simple figures.</source>
+        <translation>Gibt dem Körper wenige flache Facetten statt seiner glatten Oberfläche: der kantige Stil einfacher Figuren.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type the number of facets (4 to 500).</source>
+        <translation>Wähle einen Körper, dann zieh am Pfeil oder tippe die Zahl der Facetten (4 bis 500).</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Verzerren</translation>
+    </message>
+    <message>
+        <source>Stretches the body differently in each direction. Roundings and holes become oval; to only make it longer, pull a face.</source>
+        <translation>Zieht den Körper in jeder Richtung anders in die Länge. Rundungen und Löcher werden oval; soll er nur länger werden, zieh an einer Fläche.</translation>
+    </message>
+    <message>
+        <source>Choose one body. A card asks first, because roundings and holes become oval.</source>
+        <translation>Wähle einen Körper. Eine Karte fragt erst nach, weil Rundungen und Löcher oval werden.</translation>
+    </message>
+    <message>
+        <source>New variant</source>
+        <translation>Neue Variante</translation>
+    </message>
+    <message>
+        <source>Next variant</source>
+        <translation>Nächste Variante</translation>
+    </message>
+    <message>
+        <source>Keeps another set of values for the named measures, like Small and Large: one model in several sizes.</source>
+        <translation>Hält weitere Werte für die benannten Maße fest, zum Beispiel Klein und Groß: ein Modell in mehreren Größen.</translation>
+    </message>
+    <message>
+        <source>Type a name, then change the measures. The other variants keep their values.</source>
+        <translation>Tippe einen Namen, dann ändere die Maße. Die anderen Varianten behalten ihre Werte.</translation>
+    </message>
+    <message>
+        <source>Switches the named measures to the values of the next variant; the model follows.</source>
+        <translation>Schaltet die benannten Maße auf die Werte der nächsten Variante um; das Modell folgt.</translation>
+    </message>
+    <message>
+        <source>Undo switches back. All variants are in the table of named measures.</source>
+        <translation>Rückgängig schaltet zurück. Alle Varianten stehen in der Tabelle der benannten Maße.</translation>
+    </message>
+    <message>
+        <source>Share a picture…</source>
+        <translation>Bild teilen …</translation>
+    </message>
+    <message>
+        <source>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</source>
+        <translation>Speichert ein großes Bild der sichtbaren Körper, vor transparentem oder hellgrauem Hintergrund, ohne Druckbett und Griffe.</translation>
+    </message>
+    <message>
+        <source>Turn the view until it looks right, then choose the size and save.</source>
+        <translation>Drehe die Ansicht, bis sie passt, wähle dann die Größe und speichere.</translation>
+    </message>
+    <message>
+        <source>Share a turntable…</source>
+        <translation>Drehteller teilen …</translation>
+    </message>
+    <message>
+        <source>Saves a short animated GIF in which the visible bodies turn once.</source>
+        <translation>Speichert ein kurzes animiertes GIF, in dem sich die sichtbaren Körper einmal drehen.</translation>
+    </message>
+    <message>
+        <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
+        <translation>Die Drehung beginnt bei deinem jetzigen Blickwinkel. Sie entsteht im Hintergrund und lässt sich abbrechen.</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Löchermuster</translation>
+    </message>
+    <message>
+        <source>Cuts a pattern of holes through the wall behind a flat face: cells, honeycomb, circles or diamonds. Good for lids, lamps and light parts.</source>
+        <translation>Schneidet ein Muster aus Löchern durch die Wand hinter einer ebenen Fläche: Zellen, Waben, Kreise oder Rauten. Gut für Deckel, Lampen und leichte Teile.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then the pattern, the size and the bars in the panel.</source>
+        <translation>Wähle eine ebene Fläche, dann Muster, Größe und Stege im Panel.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Cuts grooves around the outside of a pin or a knob, straight or crossed, so that fingers do not slip (knurling).</source>
+        <translation>Schneidet Rillen rund um die Außenseite eines Zapfens oder Knopfs, gerade oder gekreuzt, damit die Finger nicht abrutschen (Rändel).</translation>
+    </message>
+    <message>
+        <source>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</source>
+        <translation>Wähle die runde Außenseite eines Zapfens oder Knopfs, dann tippe Anzahl und Tiefe im Panel ein.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</source>
+        <translation>Würfelt die Werte des gewählten Sterns, Zahnrads oder eines anderen Generators. Alles, was dabei herauskommt, lässt sich drucken.</translation>
+    </message>
+    <message>
+        <source>Again and again until you like it; undo goes back.</source>
+        <translation>So oft, bis es dir gefällt. Rückgängig geht zurück.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body.</source>
+        <translation>Lässt die gewählten Körper weich ineinanderfließen. Das Ergebnis ist ein freier Körper.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies first (Shift+click), then pull the arrow for the softness.</source>
+        <translation>Wähle zuerst zwei oder mehr Körper (Umschalt+Klick), dann zieh am Pfeil für die Weichheit.</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Oberflächenstruktur</translation>
+    </message>
+    <message>
+        <source>Presses wood grain, leather, hammered dents or ripples into a flat or round face. It only goes inwards. The body becomes free-form.</source>
+        <translation>Drückt Holzmaserung, Leder, Hammerschlag oder kleine Wellen in eine ebene oder runde Fläche. Es geht nur nach innen. Der Körper wird dabei frei geformt.</translation>
+    </message>
+    <message>
+        <source>Choose one flat or round face, then the structure, its depth and its size in the panel.</source>
+        <translation>Wähle eine ebene oder runde Fläche, dann rechts die Struktur, ihre Tiefe und ihre Größe.</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Text prägen</translation>
+    </message>
+    <message>
+        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Hebt Buchstaben auf einer ebenen Fläche an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then type the words in the panel.</source>
+        <translation>Wähle eine ebene Fläche, dann tippe rechts die Wörter ein.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Text gravieren</translation>
+    </message>
+    <message>
+        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Schneidet Buchstaben in eine ebene Fläche: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
+    </message>
+    <message>
+        <source>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</source>
+        <translation>Schau von vorn auf das Bild. Ist es zu dunkel, mach die größte Dicke kleiner.</translation>
+    </message>
+    <message>
+        <source>Relief on a face</source>
+        <translation>Relief auf Fläche</translation>
+    </message>
+    <message>
+        <source>Puts a picture on a flat face of a body, raised or sunk in, for example on a lid. The body becomes free-form then.</source>
+        <translation>Bringt ein Bild auf eine ebene Fläche eines Körpers, erhaben oder vertieft, zum Beispiel auf einen Deckel. Der Körper wird dabei frei geformt.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
+        <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1229,6 +1461,10 @@
     <message>
         <source>What do you want to do?</source>
         <translation>Was möchtest du tun?</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Generator</translation>
     </message>
 </context>
 <context>
@@ -1442,14 +1678,6 @@
         <translation>Spiel-Engines und Web- oder AR-Modelle kommen später.</translation>
     </message>
     <message>
-        <source>A picture of the view as it is now, twice the size.</source>
-        <translation>Ein Bild der Ansicht, wie sie jetzt ist, in doppelter Größe.</translation>
-    </message>
-    <message>
-        <source>Without print bed and grid</source>
-        <translation>Ohne Druckbett und Raster</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Farbe ab einer Höhe wechseln</translation>
     </message>
@@ -1460,10 +1688,6 @@
     <message>
         <source>0 means no change. Slicers show the change at the nearest layer.</source>
         <translation>0 heißt kein Wechsel. Slicer zeigen den Wechsel an der nächsten Schicht.</translation>
-    </message>
-    <message>
-        <source>Show the mesh in the view</source>
-        <translation>Netz in der Ansicht zeigen</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1533,6 +1757,165 @@
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>Ein Umriss braucht eine exakte ebene Fläche. Dieser Körper ist frei geformt.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 und %2 weitere</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. All bodies here are free-form: %1.</source>
+        <translation>STEP nimmt nur exakte Formen auf. Alle Körper hier sind frei geformt: %1.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. These free-form bodies will be missing: %1.</source>
+        <translation>STEP nimmt nur exakte Formen auf. Diese frei geformten Körper werden fehlen: %1.</translation>
+    </message>
+    <message>
+        <source>Export all as 3MF…</source>
+        <translation>Alle als 3MF exportieren…</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>Ein PNG-Bild der sichtbaren Körper aus deiner Blickrichtung, ohne Druckbett und Griffe.</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels. More is not possible.</source>
+        <translation>%1 × %2 Pixel. Mehr geht nicht.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 Pixel</translation>
+    </message>
+    <message>
+        <source>Transparent background</source>
+        <translation>Durchsichtiger Hintergrund</translation>
+    </message>
+    <message>
+        <source>Show triangles</source>
+        <translation>Dreiecke zeigen</translation>
+    </message>
+    <message>
+        <source>Too many triangles to show. Exporting still works.</source>
+        <translation>Zu viele Dreiecke zum Anzeigen. Exportieren geht trotzdem.</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Das Bild wird gemacht…</translation>
+    </message>
+</context>
+<context>
+    <name>FilamentWords</name>
+    <message>
+        <source>Black</source>
+        <translation>Schwarz</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Weiß</translation>
+    </message>
+    <message>
+        <source>Grey</source>
+        <translation>Grau</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Gelb</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Silver</source>
+        <translation>Silber</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natur</translation>
+    </message>
+    <message>
+        <source>Turquoise</source>
+        <translation>Türkis</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violett</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Pink</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>Braun</translation>
+    </message>
+    <message>
+        <source>Silk</source>
+        <translation>Silk</translation>
+    </message>
+    <message>
+        <source>PETG</source>
+        <translation>PETG</translation>
+    </message>
+    <message>
+        <source>Clear PLA</source>
+        <translation>PLA transparent</translation>
+    </message>
+    <message>
+        <source>Marble PLA</source>
+        <translation>PLA Marmor</translation>
+    </message>
+    <message>
+        <source>Wood PLA</source>
+        <translation>PLA Holz</translation>
+    </message>
+    <message>
+        <source>Matte PLA</source>
+        <translation>PLA matt</translation>
+    </message>
+    <message>
+        <source>%1 Silk</source>
+        <translation>%1 Silk</translation>
+    </message>
+    <message>
+        <source>%1 PETG</source>
+        <translation>%1 PETG</translation>
+    </message>
+    <message>
+        <source>%1 clear PLA</source>
+        <translation>%1 transparent PLA</translation>
+    </message>
+    <message>
+        <source>%1 marble PLA</source>
+        <translation>%1 Marmor PLA</translation>
+    </message>
+    <message>
+        <source>%1 wood PLA</source>
+        <translation>%1 Holz PLA</translation>
+    </message>
+    <message>
+        <source>%1 PLA</source>
+        <translation>%1 PLA</translation>
+    </message>
 </context>
 <context>
     <name>FileNotices</name>
@@ -1569,6 +1952,10 @@
             <numerusform>%n Körper importiert.</numerusform>
             <numerusform>%n Körper importiert.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Reading and checking “%1” …</source>
+        <translation>„%1“ wird gelesen und geprüft …</translation>
     </message>
 </context>
 <context>
@@ -1643,6 +2030,100 @@
     <message>
         <source>No font with that name.</source>
         <translation>Keine Schrift mit diesem Namen.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorCatalog</name>
+    <message>
+        <source>Ornament star</source>
+        <translation>Zierstern</translation>
+    </message>
+    <message>
+        <source>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</source>
+        <translation>Ein Stern für Baum oder Fenster: Zahl der Zacken und Größen wählen, mit zulaufenden Spitzen oder flach.</translation>
+    </message>
+    <message>
+        <source>Try the tiles, the sliders or “Surprise me” in the panel.</source>
+        <translation>Probiere rechts die Kacheln, die Regler oder „Überrasch mich“.</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation>Zahnrad</translation>
+    </message>
+    <message>
+        <source>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</source>
+        <translation>Ein echtes Zahnrad mit Evolventen-Zähnen: Räder mit gleichem Modul laufen ineinander. Zähne, Modul, Bohrung und Nabe einstellen.</translation>
+    </message>
+    <message>
+        <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
+        <translation>Zwei Räder passen, wenn ihre Achsen je einen halben Teilkreis voneinander entfernt sind. Wie groß der Teilkreis ist, steht im Rezept.</translation>
+    </message>
+    <message>
+        <source>Box with lid</source>
+        <translation>Box mit Deckel</translation>
+    </message>
+    <message>
+        <source>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</source>
+        <translation>Eine Box mit passendem Deckel: zum Aufstecken oder zum Schieben. Stell Außenmaße, Wand und Ecken ein.</translation>
+    </message>
+    <message>
+        <source>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</source>
+        <translation>Box und Deckel liegen druckfertig nebeneinander. Das Spiel kommt von deinem Drucker; „Schiebedeckel“ steht rechts.</translation>
+    </message>
+    <message>
+        <source>Vase</source>
+        <translation>Vase</translation>
+    </message>
+    <message>
+        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
+        <translation>Eine Vase mit weicher Form: Wähle die Breiten, mach sie rund oder eckig und verdrehe sie.</translation>
+    </message>
+    <message>
+        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
+    </message>
+    <message>
+        <source>Bauble</source>
+        <translation>Christbaumkugel</translation>
+    </message>
+    <message>
+        <source>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</source>
+        <translation>Eine hohle Kugel für den Baum in zwei Hälften zum Zusammenstecken, mit einem Loch für den Faden.</translation>
+    </message>
+    <message>
+        <source>Print both halves as they lie, then plug or glue them together.</source>
+        <translation>Druck beide Hälften so, wie sie liegen, und steck oder kleb sie dann zusammen.</translation>
+    </message>
+    <message>
+        <source>Snowflake</source>
+        <translation>Schneeflocke</translation>
+    </message>
+    <message>
+        <source>A flake with six equal arms. Every pattern number gives another one.</source>
+        <translation>Eine Flocke mit sechs gleichen Armen. Jede Muster-Nummer ergibt eine andere.</translation>
+    </message>
+    <message>
+        <source>Every pattern number is another flake; “Surprise me” finds new ones.</source>
+        <translation>Jede Muster-Nummer ist eine andere Flocke; „Überrasch mich“ findet neue.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorPanel</name>
+    <message>
+        <source>Suggestion %1</source>
+        <translation>Vorschlag %1</translation>
+    </message>
+    <message>
+        <source>Takes over these values. Undo brings yours back.</source>
+        <translation>Übernimmt diese Werte. Rückgängig bringt deine zurück.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
+        <translation>Würfelt neue Werte, die sich drucken lassen. Rückgängig bringt deine zurück.</translation>
     </message>
 </context>
 <context>
@@ -1799,6 +2280,45 @@
         <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
         <translation>Gegen das Licht gehalten zeigt der Druck das Bild: Dunkle Stellen werden dick, helle dünn. Alles lässt sich danach in der rechten Spalte ändern.</translation>
     </message>
+    <message>
+        <source>Raised</source>
+        <translation>Erhaben</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Vertieft</translation>
+    </message>
+    <message>
+        <source>Where the relief goes</source>
+        <translation>Wohin das Relief kommt</translation>
+    </message>
+    <message>
+        <source>On its own</source>
+        <translation>Für sich</translation>
+    </message>
+    <message>
+        <source>On the chosen face</source>
+        <translation>Auf die gewählte Fläche</translation>
+    </message>
+    <message>
+        <source>Raised or sunk in</source>
+        <translation>Erhaben oder vertieft</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
+        <translation>Helle Stellen stehen hervor, dunkle liegen tief. Das Relief folgt der Fläche, wenn der Körper sich ändert; was über ihren Rand ragt, wird abgeschnitten. Der Körper wird dabei frei geformt: Mach vorher, was exakte Kanten braucht, zum Beispiel Abrunden.</translation>
+    </message>
+</context>
+<context>
+    <name>LoadArrowLayer</name>
+    <message>
+        <source>Turn the load round</source>
+        <translation>Last umdrehen</translation>
+    </message>
+    <message>
+        <source>Remove the load</source>
+        <translation>Last entfernen</translation>
+    </message>
 </context>
 <context>
     <name>LeftPanel</name>
@@ -1952,6 +2472,13 @@
 </context>
 <context>
     <name>Main</name>
+    <message numerus="yes">
+        <source>Split into %n part(s) that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</source>
+        <translation>
+            <numerusform>In %n Teil geteilt, das aufs Bett passt, mit Zapfen verbunden. Jeder Schnitt ist ein eigener Schritt: Wähle ihn, um den Schnitt zu verschieben.</numerusform>
+            <numerusform>In %n Teile geteilt, die alle aufs Bett passen, mit Zapfen verbunden. Jeder Schnitt ist ein eigener Schritt: Wähle ihn, um den Schnitt zu verschieben.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Ctrl+</source>
         <translation>Strg+</translation>
@@ -2455,8 +2982,8 @@
         <translation>Dieser Körper lässt sich nicht teilen: Er ist vielleicht Teil eines anderen Körpers.</translation>
     </message>
     <message>
-        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
-        <translation>In der Mitte geteilt und mit Zapfen verbunden. Zieh den Punkt, um den Schnitt zu verschieben; wähle im Feld rechts Zapfen oder Stiftlöcher. Ein Teil, das noch zu groß ist, lässt sich nochmal teilen.</translation>
+        <source>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</source>
+        <translation>In zwei Teile geteilt, die aufs Bett passen, mit Zapfen verbunden. Zieh den Punkt, um den Schnitt zu verschieben; klick auf die Nummer eines Zapfens, um ihn wegzulassen.</translation>
     </message>
     <message>
         <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
@@ -2701,14 +3228,6 @@
     <message>
         <source>PNG pictures (*.png)</source>
         <translation>PNG-Bilder (*.png)</translation>
-    </message>
-    <message>
-        <source>Picture saved.</source>
-        <translation>Bild gespeichert.</translation>
-    </message>
-    <message>
-        <source>The picture could not be saved.</source>
-        <translation>Das Bild konnte nicht gespeichert werden.</translation>
     </message>
     <message>
         <source>3MF files (*.3mf)</source>
@@ -3136,8 +3655,8 @@
         <translation>Schräge hinzugefügt. Ziehe am Bogen oder tippe einen Winkel: Plus macht den Körper nach oben schmaler.</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
-        <translation>STEP-, IGES-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+        <source>STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP-, IGES-, STL-, OBJ-, 3MF-, SVG-, DXF- und Bilddateien (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -3848,8 +4367,555 @@
         <translation>Version von %1 wiederhergestellt</translation>
     </message>
     <message>
+        <source>New variant</source>
+        <translation>Neue Variante</translation>
+    </message>
+    <message>
+        <source>Next variant</source>
+        <translation>Nächste Variante</translation>
+    </message>
+    <message>
+        <source>Add a named measure first: variants are sets of values for the measures.</source>
+        <translation>Lege zuerst ein benanntes Maß an: Varianten sind verschiedene Werte für die Maße.</translation>
+    </message>
+    <message>
+        <source>Add a variant first (+ Variant in the table of named measures).</source>
+        <translation>Lege zuerst eine Variante an (+ Variante in der Tabelle der benannten Maße).</translation>
+    </message>
+    <message>
+        <source>Variant “%1” added</source>
+        <translation>Variante „%1“ angelegt</translation>
+    </message>
+    <message>
+        <source>Variant “%1” renamed to “%2”</source>
+        <translation>Variante „%1“ in „%2“ umbenannt</translation>
+    </message>
+    <message>
+        <source>Variant “%1” removed</source>
+        <translation>Variante „%1“ gelöscht</translation>
+    </message>
+    <message>
+        <source>Switched to the variant “%1”</source>
+        <translation>Zur Variante „%1“ gewechselt</translation>
+    </message>
+    <message>
         <source>Size (times)</source>
         <translation>Größe (Faktor)</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Teilen</translation>
+    </message>
+    <message>
+        <source>Picture…</source>
+        <translation>Bild …</translation>
+    </message>
+    <message>
+        <source>Turntable…</source>
+        <translation>Drehteller …</translation>
+    </message>
+    <message>
+        <source>GIF animations (*.gif)</source>
+        <translation>GIF-Animationen (*.gif)</translation>
+    </message>
+    <message>
+        <source>Turntable saved: %1 × %2 pixels, %3 MB.</source>
+        <translation>Drehteller gespeichert: %1 × %2 Pixel, %3 MB.</translation>
+    </message>
+    <message>
+        <source>Picture saved: %1 × %2 pixels.</source>
+        <translation>Bild gespeichert: %1 × %2 Pixel.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing was saved.</source>
+        <translation>Abgebrochen. Es wurde nichts gespeichert.</translation>
+    </message>
+    <message>
+        <source>There is no visible body to show. Make one visible first.</source>
+        <translation>Es gibt keinen sichtbaren Körper. Blende zuerst einen ein.</translation>
+    </message>
+    <message>
+        <source>The graphics card has not enough memory for this. Choose the smaller size.</source>
+        <translation>Der Speicher der Grafikkarte reicht dafür nicht. Wähle die kleinere Größe.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. Choose another folder.</source>
+        <translation>Die Datei konnte nicht gespeichert werden. Wähle einen anderen Ordner.</translation>
+    </message>
+    <message>
+        <source>Deform</source>
+        <translation>Verformen</translation>
+    </message>
+    <message>
+        <source>Twist</source>
+        <translation>Verdrehen</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Biegen</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Verjüngen</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Wellen</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Aufrauen</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Kugelig</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-Poly</translation>
+    </message>
+    <message>
+        <source>Distort…</source>
+        <translation>Verzerren…</translation>
+    </message>
+    <message>
+        <source>This body cannot be deformed: it may already be part of another body.</source>
+        <translation>Dieser Körper lässt sich nicht verformen: Vielleicht gehört er schon zu einem anderen Körper.</translation>
+    </message>
+    <message>
+        <source>Twisted. Pull the ring or type an angle; the axis is in the panel.</source>
+        <translation>Verdreht. Zieh am Ring oder tippe einen Winkel; die Achse steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.</source>
+        <translation>Gebogen. Zieh am Punkt auf dem Bogen oder tippe einen Winkel; Achse und Biegerichtung stehen in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Pull an arrow or type a percentage: each direction stretches on its own.</source>
+        <translation>Zieh an einem Pfeil oder tippe Prozent: Jede Richtung ändert sich für sich.</translation>
+    </message>
+    <message>
+        <source>Done. Pull the arrow or type a number; more is in the panel.</source>
+        <translation>Fertig. Zieh am Pfeil oder tippe eine Zahl; mehr steht in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Roundings and holes become oval. Would you rather stretch the body?</source>
+        <translation>Rundungen und Löcher werden dabei oval. Möchtest du stattdessen strecken?</translation>
+    </message>
+    <message>
+        <source>Stretch instead</source>
+        <translation>Stattdessen strecken</translation>
+    </message>
+    <message>
+        <source>Distort anyway</source>
+        <translation>Trotzdem verzerren</translation>
+    </message>
+    <message>
+        <source>Click a face and pull it: the body gets longer, roundings and holes keep their shape.</source>
+        <translation>Klicke eine Fläche an und zieh sie: Der Körper wird länger, Rundungen und Löcher behalten ihre Form.</translation>
+    </message>
+    <message>
+        <source>Deforming</source>
+        <translation>Verformen</translation>
+    </message>
+    <message>
+        <source>Degrees for each mm</source>
+        <translation>Grad je mm</translation>
+    </message>
+    <message>
+        <source>Bends towards</source>
+        <translation>Biegt sich nach</translation>
+    </message>
+    <message>
+        <source>Bends from (%)</source>
+        <translation>Biegt ab (%)</translation>
+    </message>
+    <message>
+        <source>Bends up to (%)</source>
+        <translation>Biegt bis (%)</translation>
+    </message>
+    <message>
+        <source>Width at the end (%)</source>
+        <translation>Breite am Ende (%)</translation>
+    </message>
+    <message>
+        <source>Height of the waves</source>
+        <translation>Höhe der Wellen</translation>
+    </message>
+    <message>
+        <source>Length of the waves</source>
+        <translation>Länge der Wellen</translation>
+    </message>
+    <message>
+        <source>Height of the bumps</source>
+        <translation>Höhe der Buckel</translation>
+    </message>
+    <message>
+        <source>Size of the bumps</source>
+        <translation>Größe der Buckel</translation>
+    </message>
+    <message>
+        <source>Pattern number</source>
+        <translation>Musternummer</translation>
+    </message>
+    <message>
+        <source>Roundness (%)</source>
+        <translation>Rundheit (%)</translation>
+    </message>
+    <message>
+        <source>Facets</source>
+        <translation>Facetten</translation>
+    </message>
+    <message>
+        <source>Width (%)</source>
+        <translation>Breite (%)</translation>
+    </message>
+    <message>
+        <source>Depth (%)</source>
+        <translation>Tiefe (%)</translation>
+    </message>
+    <message>
+        <source>Height (%)</source>
+        <translation>Höhe (%)</translation>
+    </message>
+    <message>
+        <source>Body bent</source>
+        <translation>Körper gebogen</translation>
+    </message>
+    <message>
+        <source>Body tapered</source>
+        <translation>Körper verjüngt</translation>
+    </message>
+    <message>
+        <source>Waves added</source>
+        <translation>Wellen hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Body roughened</source>
+        <translation>Körper aufgeraut</translation>
+    </message>
+    <message>
+        <source>Body rounded out</source>
+        <translation>Körper kugelig gemacht</translation>
+    </message>
+    <message>
+        <source>Body made low-poly</source>
+        <translation>Körper in Low-Poly umgewandelt</translation>
+    </message>
+    <message>
+        <source>Body distorted</source>
+        <translation>Körper verzerrt</translation>
+    </message>
+    <message>
+        <source>Body twisted</source>
+        <translation>Körper verdreht</translation>
+    </message>
+    <message>
+        <source>Deforming changed</source>
+        <translation>Verformung geändert</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Löchermuster</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</source>
+        <translation>Griffrillen brauchen die ganze Außenseite eines Zapfens oder Knopfs, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face of a body that is not part of another body yet.</source>
+        <translation>Ein Löchermuster braucht eine ebene Fläche eines Körpers, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut. Type their number and depth in the panel, or push the arrow in.</source>
+        <translation>Griffrillen geschnitten. Tippe Anzahl und Tiefe im Panel ein oder schiebe den Pfeil hinein.</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut. Choose another pattern, the size and the bars in the panel.</source>
+        <translation>Löchermuster geschnitten. Muster, Größe und Stege wählst du im Panel.</translation>
+    </message>
+    <message>
+        <source>Cell size</source>
+        <translation>Zellgröße</translation>
+    </message>
+    <message>
+        <source>Bar</source>
+        <translation>Steg</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Rand</translation>
+    </message>
+    <message>
+        <source>Random number</source>
+        <translation>Zufallszahl</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut</source>
+        <translation>Löchermuster geschnitten</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut</source>
+        <translation>Griffrillen geschnitten</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>Repeat</source>
+        <translation>Muster</translation>
+    </message>
+    <message>
+        <source>Helpers</source>
+        <translation>Hilfen</translation>
+    </message>
+    <message>
+        <source>Works at once on the chosen body.</source>
+        <translation>Wirkt sofort auf den gewählten Körper.</translation>
+    </message>
+    <message>
+        <source>Choose a star, a gear or another generator first.</source>
+        <translation>Wähle zuerst einen Zierstern, ein Zahnrad oder einen anderen Generator.</translation>
+    </message>
+    <message>
+        <source>Outer diameter</source>
+        <translation>Außen-Ø</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Innen-Ø</translation>
+    </message>
+    <message>
+        <source>Pointed ridges</source>
+        <translation>Spitzen zulaufend</translation>
+    </message>
+    <message>
+        <source>Rounding of the tips</source>
+        <translation>Rundung der Spitzen</translation>
+    </message>
+    <message>
+        <source>Module</source>
+        <translation>Modul</translation>
+    </message>
+    <message>
+        <source>Teeth</source>
+        <translation>Zähne</translation>
+    </message>
+    <message>
+        <source>Bore diameter</source>
+        <translation>Bohrung-Ø</translation>
+    </message>
+    <message>
+        <source>Height of the hub</source>
+        <translation>Höhe der Nabe</translation>
+    </message>
+    <message>
+        <source>Hub diameter</source>
+        <translation>Naben-Ø</translation>
+    </message>
+    <message>
+        <source>Dice thrown for %1</source>
+        <translation>%1 gewürfelt</translation>
+    </message>
+    <message>
+        <source>Suggestion taken for %1</source>
+        <translation>Vorschlag für %1 übernommen</translation>
+    </message>
+    <message>
+        <source>Generators</source>
+        <translation>Generatoren</translation>
+    </message>
+    <message>
+        <source>Puts something finished on the bed; you set the values in the panel.</source>
+        <translation>Stellt etwas Fertiges aufs Druckbett; die Werte stellst du rechts ein.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Melted together into a free-form body. Pull the arrow or the slider for the softness.</source>
+        <translation>Zu einem freien Körper verschmolzen. Zieh am Pfeil oder am Regler für die Weichheit.</translation>
+    </message>
+    <message>
+        <source>Melting together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Softness</source>
+        <translation>Weichheit</translation>
+    </message>
+    <message>
+        <source>Fineness (smaller is finer)</source>
+        <translation>Feinheit (kleiner ist feiner)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) melted together</source>
+        <translation>
+            <numerusform>%n Körper weich verschmolzen</numerusform>
+            <numerusform>%n Körper weich verschmolzen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sliding lid</source>
+        <translation>Schiebedeckel</translation>
+    </message>
+    <message>
+        <source>Foot diameter</source>
+        <translation>Fuß-Ø</translation>
+    </message>
+    <message>
+        <source>Belly diameter</source>
+        <translation>Bauch-Ø</translation>
+    </message>
+    <message>
+        <source>Neck diameter</source>
+        <translation>Hals-Ø</translation>
+    </message>
+    <message>
+        <source>Rim diameter</source>
+        <translation>Rand-Ø</translation>
+    </message>
+    <message>
+        <source>Corners (0 = round)</source>
+        <translation>Ecken (0 = rund)</translation>
+    </message>
+    <message>
+        <source>Fluting (%)</source>
+        <translation>Rillen (%)</translation>
+    </message>
+    <message>
+        <source>Hollow</source>
+        <translation>Hohl</translation>
+    </message>
+    <message>
+        <source>Rings</source>
+        <translation>Ringe</translation>
+    </message>
+    <message>
+        <source>Hole for the thread</source>
+        <translation>Loch für den Faden</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>Äste</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Oberflächenstruktur</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. On this one it would be distorted.</source>
+        <translation>Eine Struktur braucht eine ebene oder gleichmäßig runde Fläche. Auf dieser wäre sie verzerrt.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or round face of a body that is not part of another body yet.</source>
+        <translation>Eine Struktur braucht eine ebene oder runde Fläche an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.</source>
+        <translation>Struktur eingedrückt; der Körper ist jetzt frei geformt. Andere Struktur, Tiefe und Größe wählst du rechts.</translation>
+    </message>
+    <message>
+        <source>Size of the structure</source>
+        <translation>Größe der Struktur</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>Richtung</translation>
+    </message>
+    <message>
+        <source>Surface structure added</source>
+        <translation>Oberflächenstruktur hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Structure</source>
+        <translation>Struktur</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Text prägen</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Text gravieren</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Text, Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
+    </message>
+    <message>
+        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
+        <translation>Text braucht eine ebene Fläche mit Platz in der Mitte, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
+        <translation>Tippe rechts die Wörter ein. Ziehst du den Text durch die Fläche, wird aus Prägen Gravieren und umgekehrt.</translation>
+    </message>
+    <message>
+        <source>This text has no room on the face, not even in small letters. Shorten it or choose a bigger face.</source>
+        <translation>Dieser Text hat auf der Fläche keinen Platz, auch nicht in kleinen Buchstaben. Kürze ihn oder wähle eine größere Fläche.</translation>
+    </message>
+    <message>
+        <source>Text on a face</source>
+        <translation>Text auf einer Fläche</translation>
+    </message>
+    <message>
+        <source>Arch</source>
+        <translation>Biegung</translation>
+    </message>
+    <message>
+        <source>Between letters</source>
+        <translation>Buchstabenabstand</translation>
+    </message>
+    <message>
+        <source>Line spacing (times)</source>
+        <translation>Zeilenabstand (fach)</translation>
+    </message>
+    <message>
+        <source>Text embossed</source>
+        <translation>Text geprägt</translation>
+    </message>
+    <message>
+        <source>Text engraved</source>
+        <translation>Text graviert</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Make a lithophane from a picture first.</source>
+        <translation>Mach zuerst eine Lithophanie aus einem Bild.</translation>
+    </message>
+    <message>
+        <source>A relief needs a flat face of a body that is not part of another body yet.</source>
+        <translation>Ein Relief braucht eine ebene Fläche eines Körpers, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the relief should go on, then choose “Relief on a face” again.</source>
+        <translation>Klick die ebene Fläche an, auf die das Relief soll, und wähl dann noch einmal „Relief auf Fläche“.</translation>
+    </message>
+    <message>
+        <source>Turned by</source>
+        <translation>Gedreht um</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Click a flat face first, then choose the picture.</source>
+        <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
+    </message>
+    <message>
+        <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
+        <translation>Dieser Körper lässt sich nicht von selbst fürs Bett teilen: Es wären sehr viele Schnitte nötig, oder er gehört zu einem anderen Körper.</translation>
     </message>
 </context>
 <context>
@@ -3920,6 +4986,10 @@
     <message>
         <source>Done</source>
         <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
+        <translation>Dieser Körper ist frei geformt: Er hat keine exakten Flächen, Kanten oder Ecken zum Messen. Größe, Volumen und Gewicht stehen rechts im Panel.</translation>
     </message>
 </context>
 <context>
@@ -4023,6 +5093,62 @@
     <message>
         <source>No measure has a slider yet. In the table, open “More” of a measure and switch on “Slider”.</source>
         <translation>Noch hat kein Maß einen Regler. Öffne in der Tabelle „Mehr“ bei einem Maß und schalte „Regler“ ein.</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Variants</source>
+        <translation>Varianten</translation>
+    </message>
+    <message>
+        <source>Variants keep several sizes of one model, like Small and Large.</source>
+        <translation>Varianten halten mehrere Größen eines Modells fest, zum Beispiel Klein und Groß.</translation>
+    </message>
+    <message>
+        <source>Variant “%1”</source>
+        <translation>Variante „%1“</translation>
+    </message>
+    <message>
+        <source>+ Variant</source>
+        <translation>+ Variante</translation>
+    </message>
+    <message>
+        <source>New variant with the values of now</source>
+        <translation>Neue Variante mit den jetzigen Werten</translation>
+    </message>
+    <message>
+        <source>“%1” in the variant “%2”: %3</source>
+        <translation>„%1“ in der Variante „%2“: %3</translation>
+    </message>
+    <message>
+        <source>Name of the variant</source>
+        <translation>Name der Variante</translation>
+    </message>
+    <message>
+        <source>Another variant has this name already.</source>
+        <translation>Eine andere Variante heißt schon so.</translation>
+    </message>
+    <message>
+        <source>A variant needs a name.</source>
+        <translation>Eine Variante braucht einen Namen.</translation>
+    </message>
+    <message>
+        <source>Rename variant</source>
+        <translation>Variante umbenennen</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Umbenennen</translation>
+    </message>
+    <message>
+        <source>Delete variant</source>
+        <translation>Variante löschen</translation>
+    </message>
+    <message>
+        <source>the variant “%1”</source>
+        <translation>der Variante „%1“</translation>
     </message>
 </context>
 <context>
@@ -4396,16 +5522,77 @@
         <translation>Das teilt durch null.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
-        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>Diese Dateiart lässt sich nicht importieren. Fission359 liest STEP-, IGES-, STL-, OBJ-, 3MF-, SVG- und DXF-Dateien sowie Bilder (PNG, JPG).</translation>
     </message>
     <message>
         <source>No outline was found in the picture. Try another threshold.</source>
         <translation>Im Bild wurde kein Umriss gefunden. Probiere eine andere Schwelle.</translation>
     </message>
     <message>
+        <source>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</source>
+        <translation>Diese Datei ließ sich nicht lesen. Sie ist beschädigt oder unvollständig, oder ihr Inhalt passt nicht zur Endung. Lade sie am besten noch einmal.</translation>
+    </message>
+    <message>
         <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
         <translation>Die Datei ließ sich nicht lesen. Ist es eine unbeschädigte STEP-, IGES-, SVG- oder DXF-Datei oder ein Bild?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n small gap(s) closed</source>
+        <translation>
+            <numerusform>%n kleine Lücke geschlossen</numerusform>
+            <numerusform>%n kleine Lücken geschlossen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n triangle(s) turned the right way round</source>
+        <translation>
+            <numerusform>%n Dreieck richtig herum gedreht</numerusform>
+            <numerusform>%n Dreiecke richtig herum gedreht</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n superfluous triangle(s) removed</source>
+        <translation>
+            <numerusform>%n überflüssiges Dreieck entfernt</numerusform>
+            <numerusform>%n überflüssige Dreiecke entfernt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n loose point(s) joined</source>
+        <translation>
+            <numerusform>%n loser Punkt verbunden</numerusform>
+            <numerusform>%n lose Punkte verbunden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>parts that ran through each other made into one in %n body(ies)</source>
+        <translation>
+            <numerusform>in %n Körper ineinander steckende Teile zu einem verschmolzen</numerusform>
+            <numerusform>in %n Körpern ineinander steckende Teile zu einem verschmolzen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>An %n Kante dieses Körpers ist nicht klar, was innen und was außen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+            <numerusform>An %n Kanten dieses Körpers ist nicht klar, was innen und was außen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file had flaws and was repaired: %1.</source>
+        <translation>Die Datei hatte Fehler und wurde repariert: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) could not be repaired and was left out.</source>
+        <translation>
+            <numerusform>%n Körper ließ sich nicht reparieren und wurde weggelassen.</numerusform>
+            <numerusform>%n Körper ließen sich nicht reparieren und wurden weggelassen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A body here has one colour: the most used one of the file was taken.</source>
+        <translation>Ein Körper hat hier nur eine Farbe: Genommen wurde die häufigste aus der Datei.</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -4951,6 +6138,293 @@
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tipp: Mach das vor dem Kombinieren der Körper (Schritt %1).</translation>
     </message>
+    <message>
+        <source>It was metres</source>
+        <translation>Es waren Meter</translation>
+    </message>
+    <message>
+        <source>Make it 1000 times smaller</source>
+        <translation>1000-mal kleiner machen</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>So lassen</translation>
+    </message>
+    <message numerus="yes">
+        <source>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>Die Oberfläche dieses Körpers hat %n Lücke, die zu groß zum Schließen ist. Deshalb ist nicht klar, was innen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+            <numerusform>Die Oberfläche dieses Körpers hat %n Lücken, die zu groß zum Schließen sind. Deshalb ist nicht klar, was innen ist. Es wurde nichts importiert. Tipp: Repariere die Datei mit dem Programm, aus dem sie kommt, oder mit einem Slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</source>
+        <translation>Diese Datei ist zu groß: Fission359 liest Modelle mit bis zu 10 Millionen Dreiecken. Tipp: Vereinfache sie mit dem Programm, aus dem sie kommt.</translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Import abgebrochen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 × %3 mm</source>
+        <translation>%1 × %2 × %3 mm</translation>
+    </message>
+    <message>
+        <source>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</source>
+        <translation>Das ist nur %1 groß. Waren das Zoll oder Meter? In der Datei steht es nicht, angenommen wurden Millimeter.</translation>
+    </message>
+    <message>
+        <source>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</source>
+        <translation>Das ist %1 groß. Für einen Druck ist das sehr viel. In der Datei steht keine Einheit, angenommen wurden Millimeter.</translation>
+    </message>
+    <message>
+        <source>This body needs at least %1 facets: every hole and every separate part takes some.</source>
+        <translation>Dieser Körper braucht mindestens %1 Facetten: Jedes Loch und jedes getrennte Teil braucht welche.</translation>
+    </message>
+    <message>
+        <source>This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>Dieser Körper ist so groß, dass seine Punkte bis zu %1 mm auseinander liegen, sonst würde die Datei zu groß. Mach ihn kleiner, wenn du feinere Einzelheiten willst.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3.</source>
+        <translation>„%1“ liegt zwischen %2 und %3.</translation>
+    </message>
+    <message>
+        <source>The line this works along was removed from the sketch. Choose another line or an axis.</source>
+        <translation>Die Linie, an der sich das ausrichtet, wurde aus der Skizze entfernt. Wähle eine andere Linie oder eine Achse.</translation>
+    </message>
+    <message>
+        <source>With this value the surface would run through itself. Use a smaller one.</source>
+        <translation>Mit diesem Wert würde die Oberfläche durch sich selbst laufen. Nimm einen kleineren.</translation>
+    </message>
+    <message>
+        <source>With so few facets the surface would run through itself. Use more facets.</source>
+        <translation>Mit so wenigen Facetten würde die Oberfläche durch sich selbst laufen. Nimm mehr Facetten.</translation>
+    </message>
+    <message>
+        <source>The waves are higher than the body is thick. Make them lower.</source>
+        <translation>Die Wellen sind höher, als der Körper dick ist. Mach sie niedriger.</translation>
+    </message>
+    <message>
+        <source>That is more than ten turns. Use fewer degrees for each mm.</source>
+        <translation>Das sind mehr als zehn Umdrehungen. Nimm weniger Grad je mm.</translation>
+    </message>
+    <message>
+        <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
+        <translation>So weit gebogen würde sich die Innenseite überschlagen. Hier gehen höchstens %1°; ein längeres Biegestück erlaubt mehr.</translation>
+    </message>
+    <message>
+        <source>Set the bars to %1 mm</source>
+        <translation>Steg auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Set the border to %1 mm</source>
+        <translation>Rand auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Set the cell size to %1 mm</source>
+        <translation>Zellgröße auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>The bars are too thin.</source>
+        <translation>Der Steg ist zu dünn.</translation>
+    </message>
+    <message>
+        <source>The border is too thin.</source>
+        <translation>Der Rand ist zu dünn.</translation>
+    </message>
+    <message>
+        <source>The cells are too small.</source>
+        <translation>Die Zellen sind zu klein.</translation>
+    </message>
+    <message>
+        <source>Too many holes.</source>
+        <translation>Zu viele Löcher.</translation>
+    </message>
+    <message>
+        <source>No hole fits on this face.</source>
+        <translation>Auf diese Fläche passt kein Loch.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need a round outside.</source>
+        <translation>Griffrillen brauchen eine runde Außenseite.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs an exact face.</source>
+        <translation>Ein Löchermuster braucht eine exakte Fläche.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need an exact round face.</source>
+        <translation>Griffrillen brauchen eine exakte runde Fläche.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes are too thin for your printer. They need at least %1 mm.</source>
+        <translation>Die Stege zwischen den Löchern sind zu dünn für deinen Drucker. Sie brauchen mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>The border around the holes is too thin for your printer. It needs at least %1 mm.</source>
+        <translation>Der Rand um die Löcher ist zu dünn für deinen Drucker. Er braucht mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>With these bars nothing is left open. The cells need at least %1 mm.</source>
+        <translation>Mit diesen Stegen bleibt nichts offen. Die Zellen brauchen mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.</source>
+        <translation>Das wären mehr als 1000 Löcher, das dauert zu lange. Ab einer Zellgröße von %1 mm geht es.</translation>
+    </message>
+    <message>
+        <source>Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.</source>
+        <translation>Zwischen den Rändern ist kein Platz für ein Loch. Mach die Zellen oder den Rand kleiner oder wähle eine größere Fläche.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 0 to 999999.</source>
+        <translation>Nimm eine ganze Zahl von 0 bis 999999.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face. Choose such a face again.</source>
+        <translation>Ein Löchermuster braucht eine ebene Fläche. Wähle so eine Fläche neu.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 3 to 500.</source>
+        <translation>Nimm eine ganze Zahl von 3 bis 500.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob. Choose such a face again.</source>
+        <translation>Griffrillen brauchen die ganze Außenseite eines Zapfens oder Knopfs. Wähle so eine Fläche neu.</translation>
+    </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>Ein Umriss braucht eine exakte ebene Fläche. Dieser Körper ist frei geformt.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
+        <translation>STEP nimmt nur exakte Formen auf, und alle Körper hier sind frei geformt. Exportiere sie stattdessen als 3MF.</translation>
+    </message>
+    <message>
+        <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
+        <translation>Zahnräder gibt es in den Modulen 0,5; 0,75; 1; 1,25; 1,5; 2; 2,5 und 3. Zwei Räder brauchen dasselbe.</translation>
+    </message>
+    <message>
+        <source>“%1” is a whole number from %2 to %3 here.</source>
+        <translation>„%1“ ist hier eine ganze Zahl von %2 bis %3.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3 mm here.</source>
+        <translation>„%1“ liegt hier zwischen %2 und %3 mm.</translation>
+    </message>
+    <message>
+        <source>This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.</source>
+        <translation>Dieser Übergang ist so groß, dass seine Punkte %1 mm auseinanderliegen, sonst würde es zu lange dauern. Weniger Weichheit bringt mehr Einzelheiten.</translation>
+    </message>
+    <message>
+        <source>Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.</source>
+        <translation>Wo die Körper dünn sind oder sich fast berühren, kann dieser Übergang winzige Lücken oder Brücken haben. Sieh ihn dir genau an oder ändere die Weichheit ein wenig.</translation>
+    </message>
+    <message>
+        <source>Set the size to %1 mm</source>
+        <translation>Größe auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Set the point spacing to %1 mm</source>
+        <translation>Punktabstand auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>The structure is too deep.</source>
+        <translation>Die Struktur ist zu tief.</translation>
+    </message>
+    <message>
+        <source>The structure is too fine.</source>
+        <translation>Die Struktur ist zu fein.</translation>
+    </message>
+    <message>
+        <source>Too many points.</source>
+        <translation>Zu viele Punkte.</translation>
+    </message>
+    <message>
+        <source>This face cannot take a structure.</source>
+        <translation>Diese Fläche kann keine Struktur bekommen.</translation>
+    </message>
+    <message>
+        <source>A structure needs an exact face.</source>
+        <translation>Eine Struktur braucht eine präzise Fläche.</translation>
+    </message>
+    <message>
+        <source>The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.</source>
+        <translation>Die Struktur darf höchstens halb durch die Wand hinter der Fläche gehen. An der dünnsten Stelle sind das %1 mm.</translation>
+    </message>
+    <message>
+        <source>The wall behind this face is too thin for a structure. Choose another face.</source>
+        <translation>Die Wand hinter dieser Fläche ist zu dünn für eine Struktur. Wähle eine andere Fläche.</translation>
+    </message>
+    <message>
+        <source>The points lie too far apart for so fine a structure. It needs at least %1 mm.</source>
+        <translation>Für eine so feine Struktur liegen die Punkte zu weit auseinander. Sie braucht mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.</source>
+        <translation>Die Fläche ist so groß, dass die Datei zu groß würde. Ab einem Punktabstand von %1 mm geht es; die Struktur wird dann etwas weniger scharf.</translation>
+    </message>
+    <message>
+        <source>Use an angle from -360 to 360 degrees.</source>
+        <translation>Nimm einen Winkel von -360 bis 360 Grad.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. Choose such a face again.</source>
+        <translation>Eine Struktur braucht eine ebene oder gleichmäßig runde Fläche. Wähle so eine Fläche neu.</translation>
+    </message>
+    <message>
+        <source>Fit into the middle</source>
+        <translation>In die Mitte einpassen</translation>
+    </message>
+    <message>
+        <source>The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.</source>
+        <translation>Die Striche der Buchstaben sind nur etwa %1 mm breit, dünner als deine Düse (%2 mm). Größere oder fette Buchstaben lassen sich besser drucken.</translation>
+    </message>
+    <message>
+        <source>The text sticks out of the face.</source>
+        <translation>Der Text ragt über die Fläche hinaus.</translation>
+    </message>
+    <message>
+        <source>The text is deeper than the wall.</source>
+        <translation>Der Text ist tiefer als die Wand.</translation>
+    </message>
+    <message>
+        <source>The arch is too tight.</source>
+        <translation>Die Biegung ist zu eng.</translation>
+    </message>
+    <message>
+        <source>Text on a face needs an exact face.</source>
+        <translation>Text auf einer Fläche braucht eine präzise Fläche.</translation>
+    </message>
+    <message>
+        <source>Here the letters fit up to a size of %1 mm.</source>
+        <translation>Hier passen die Buchstaben bis zu einer Größe von %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the text has no room. Move it, make it smaller or shorten it.</source>
+        <translation>An dieser Stelle hat der Text keinen Platz. Verschiebe ihn, mach ihn kleiner oder kürze ihn.</translation>
+    </message>
+    <message>
+        <source>The letters would go through the wall behind the face. Up to %1 mm deep it works.</source>
+        <translation>Die Buchstaben würden durch die Wand hinter der Fläche gehen. Bis %1 mm Tiefe geht es.</translation>
+    </message>
+    <message>
+        <source>Behind the letters there is a hollow. Engrave less deep or move the text.</source>
+        <translation>Hinter den Buchstaben ist ein Hohlraum. Graviere weniger tief oder verschiebe den Text.</translation>
+    </message>
+    <message>
+        <source>The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.</source>
+        <translation>In einer so engen Biegung haben die Zeilen keinen Platz. Nimm einen kleineren Winkel oder weniger Zeilen.</translation>
+    </message>
+    <message>
+        <source>A relief needs an exact flat face.</source>
+        <translation>Ein Relief braucht eine exakte ebene Fläche.</translation>
+    </message>
+    <message>
+        <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
+        <translation>Das Bild liegt neben der Fläche, deshalb ist nichts zu sehen. Setz „Quer“ und „Längs“ zurück auf 0 oder mach es größer.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5002,12 +6476,12 @@
         <translation>So hinlegen</translation>
     </message>
     <message>
-        <source>A load is set: the layers should run along it.</source>
-        <translation>Eine Last ist gesetzt: Die Schichten sollen längs dazu laufen.</translation>
+        <source>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</source>
+        <translation>Der Pfeil in der Ansicht zeigt die Last; die Schichten sollten an ihr entlang laufen. Ein Klick auf den Pfeil dreht ihn um.</translation>
     </message>
     <message>
-        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
-        <translation>Hängt etwas an diesem Körper? Wähle die Fläche und drücke den Knopf: Die Schichten sollen dann längs der Last laufen.</translation>
+        <source>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</source>
+        <translation>Hängt etwas an diesem Körper? Wähle diese ebene Fläche und drücke den Knopf: Die Schichten sollten dann an der Last entlang laufen.</translation>
     </message>
     <message>
         <source>A load hangs on this face</source>
@@ -5020,6 +6494,14 @@
     <message>
         <source>Close</source>
         <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
+        <translation>Eine Last braucht eine exakte Fläche. Dieser Körper ist frei geformt, darum kommen die Vorschläge ohne Last aus.</translation>
+    </message>
+    <message>
+        <source>The body in this position on the bed</source>
+        <translation>Der Körper in dieser Lage auf dem Bett</translation>
     </message>
 </context>
 <context>
@@ -5166,6 +6648,106 @@
     <message>
         <source>Close</source>
         <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>up to %1 mm: does not print</source>
+        <translation>bis %1 mm: geht nicht</translation>
+    </message>
+    <message>
+        <source>under %1 mm: not reliable</source>
+        <translation>unter %1 mm: nicht zuverlässig</translation>
+    </message>
+    <message>
+        <source>%1 to %2 mm: good</source>
+        <translation>%1 bis %2 mm: gut</translation>
+    </message>
+    <message>
+        <source>over %1 mm: thick</source>
+        <translation>über %1 mm: dick</translation>
+    </message>
+    <message>
+        <source>not measured: on the bed or no wall</source>
+        <translation>nicht gemessen: Bett oder keine Wand</translation>
+    </message>
+    <message>
+        <source>over %1°: hangs in the air</source>
+        <translation>über %1°: hängt in der Luft</translation>
+    </message>
+    <message>
+        <source>flat underside: spans open air</source>
+        <translation>flache Unterseite: frei gespannt</translation>
+    </message>
+    <message>
+        <source>up to %1°: prints well</source>
+        <translation>bis %1°: druckt gut</translation>
+    </message>
+    <message>
+        <source>not measured: lies on the bed</source>
+        <translation>nicht gemessen: liegt auf dem Bett</translation>
+    </message>
+    <message>
+        <source>The model has changed since. Press “Check again”.</source>
+        <translation>Das Modell hat sich seitdem geändert. Drücke „Erneut prüfen“.</translation>
+    </message>
+    <message>
+        <source>Colours in the view</source>
+        <translation>Farben in der Ansicht</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Wandstärke</translation>
+    </message>
+    <message>
+        <source>Overhang</source>
+        <translation>Überhang</translation>
+    </message>
+    <message>
+        <source>&lt; 1 %</source>
+        <translation>&lt; 1 %</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Set the wall to %1 mm</source>
+        <translation>Wand auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Drop to bed</source>
+        <translation>Aufs Bett legen</translation>
+    </message>
+    <message>
+        <source>Find the best position</source>
+        <translation>Beste Lage suchen</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Für den Druck teilen</translation>
+    </message>
+    <message>
+        <source>%1 places begin in mid-air, one of them %2 mm above the bed.</source>
+        <translation>%1 Stellen beginnen mitten in der Luft, eine davon %2 mm über dem Bett.</translation>
+    </message>
+    <message>
+        <source>Something begins in mid-air here, %1 mm above the bed.</source>
+        <translation>Hier beginnt etwas mitten in der Luft, %1 mm über dem Bett.</translation>
+    </message>
+    <message>
+        <source>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</source>
+        <translation>Unter dieser Stelle ist beim Drucken nichts. Drehe den Körper, führe die Stelle bis aufs Bett oder drucke mit Stützen.</translation>
+    </message>
+    <message>
+        <source>Each body fits, all of them together are %1 mm too big for the print bed.</source>
+        <translation>Jeder Körper passt, alle zusammen sind %1 mm zu groß für das Druckbett.</translation>
+    </message>
+    <message>
+        <source>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</source>
+        <translation>Schalte beim Exportieren „Auf dem Druckbett anordnen“ ein: Die Körper werden auf mehrere Platten verteilt.</translation>
     </message>
 </context>
 <context>
@@ -5615,6 +7197,154 @@
     <message>
         <source>Kaleidoscope with %1 segments, mirrored</source>
         <translation>Kaleidoskop mit %1 Segmenten, gespiegelt</translation>
+    </message>
+    <message>
+        <source>Bent by %1°</source>
+        <translation>Um %1° gebogen</translation>
+    </message>
+    <message>
+        <source>Tapered to %1 %</source>
+        <translation>Auf %1 % verjüngt</translation>
+    </message>
+    <message>
+        <source>Waves %1 mm high, %2 mm long</source>
+        <translation>Wellen, %1 mm hoch und %2 mm lang</translation>
+    </message>
+    <message>
+        <source>Roughened, bumps %1 mm high</source>
+        <translation>Aufgeraut, Buckel %1 mm hoch</translation>
+    </message>
+    <message>
+        <source>Rounded out by %1 %</source>
+        <translation>Zu %1 % kugelig</translation>
+    </message>
+    <message>
+        <source>Low-poly with %1 facets</source>
+        <translation>Low-Poly mit %1 Facetten</translation>
+    </message>
+    <message>
+        <source>Distorted: %1 × %2 × %3 %</source>
+        <translation>Verzerrt: %1 × %2 × %3 %</translation>
+    </message>
+    <message>
+        <source>Twisted by %1° for each mm</source>
+        <translation>Um %1° je mm verdreht</translation>
+    </message>
+    <message>
+        <source>Twisted by %1°</source>
+        <translation>Um %1° verdreht</translation>
+    </message>
+    <message>
+        <source>Cells</source>
+        <translation>Zellen</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Waben</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Kreise</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Rauten</translation>
+    </message>
+    <message>
+        <source>Hole pattern “%1”, %2 mm, bars %3 mm</source>
+        <translation>Löchermuster „%1“, %2 mm, Stege %3 mm</translation>
+    </message>
+    <message>
+        <source>Crossed grip grooves, %1 each way, %2 mm deep</source>
+        <translation>Gekreuzte Griffrillen, %1 je Richtung, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>%1 grip grooves, %2 mm deep</source>
+        <translation>%1 Griffrillen, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
+        <translation>Zierstern mit %1 Zacken, Ø %2 mm, Höhe %3 mm</translation>
+    </message>
+    <message>
+        <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
+        <translation>Zahnrad mit %1 Zähnen, Modul %2, Teilkreis %3 mm</translation>
+    </message>
+    <message>
+        <source>Softly cut out, softness %1 mm</source>
+        <translation>Weich ausgeschnitten, Weichheit %1 mm</translation>
+    </message>
+    <message>
+        <source>Overlap softly kept, softness %1 mm</source>
+        <translation>Überlappung weich behalten, Weichheit %1 mm</translation>
+    </message>
+    <message>
+        <source>Melted together, softness %1 mm</source>
+        <translation>Weich verschmolzen, Weichheit %1 mm</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a sliding lid</source>
+        <translation>Box %1 × %2 × %3 mm mit Schiebedeckel</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a lid</source>
+        <translation>Box %1 × %2 × %3 mm mit Deckel</translation>
+    </message>
+    <message>
+        <source>Vase with %1 corners, height %2 mm, %3 mm wide</source>
+        <translation>Vase mit %1 Ecken, Höhe %2 mm, %3 mm breit</translation>
+    </message>
+    <message>
+        <source>Round vase, height %1 mm, %2 mm wide</source>
+        <translation>Runde Vase, Höhe %1 mm, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>%1, for the vase mode</source>
+        <translation>%1, für den Vasenmodus</translation>
+    </message>
+    <message>
+        <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
+        <translation>Christbaumkugel %1 mm, Wand %2 mm, in zwei Hälften</translation>
+    </message>
+    <message>
+        <source>Snowflake number %1, %2 mm across, height %3 mm</source>
+        <translation>Schneeflocke Nummer %1, %2 mm groß, Höhe %3 mm</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Holz</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leder</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammerschlag</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Kleine Wellen</translation>
+    </message>
+    <message>
+        <source>Structure “%1”, %2 mm deep, size %3 mm</source>
+        <translation>Struktur „%1“, %2 mm tief, Größe %3 mm</translation>
+    </message>
+    <message>
+        <source>Text “%1” engraved, %2 mm deep</source>
+        <translation>Text „%1“ graviert, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>Text “%1” embossed, %2 mm high</source>
+        <translation>Text „%1“ geprägt, %2 mm hoch</translation>
+    </message>
+    <message>
+        <source>Picture “%1” sunk into a face, %2 mm wide</source>
+        <translation>Bild „%1“ in eine Fläche vertieft, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Picture “%1” raised on a face, %2 mm wide</source>
+        <translation>Bild „%1“ erhaben auf einer Fläche, %2 mm breit</translation>
     </message>
 </context>
 <context>
@@ -6315,6 +8045,154 @@
         <source>Mirrored</source>
         <translation>Gespiegelt</translation>
     </message>
+    <message>
+        <source>Deform</source>
+        <translation>Verformen</translation>
+    </message>
+    <message>
+        <source>Along the axis</source>
+        <translation>Entlang der Achse</translation>
+    </message>
+    <message>
+        <source>A line of a sketch</source>
+        <translation>Eine Linie einer Skizze</translation>
+    </message>
+    <message>
+        <source>How the angle is meant</source>
+        <translation>Wie der Winkel gemeint ist</translation>
+    </message>
+    <message>
+        <source>Whole angle</source>
+        <translation>Gesamtwinkel</translation>
+    </message>
+    <message>
+        <source>For each mm</source>
+        <translation>Je mm</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Löchermuster</translation>
+    </message>
+    <message>
+        <source>Arrange anew</source>
+        <translation>Neu anordnen</translation>
+    </message>
+    <message>
+        <source>How deep</source>
+        <translation>Wie tief</translation>
+    </message>
+    <message>
+        <source>Through the wall</source>
+        <translation>Durch die Wand</translation>
+    </message>
+    <message>
+        <source>To a depth</source>
+        <translation>Bis zu einer Tiefe</translation>
+    </message>
+    <message>
+        <source>The grooves run from one end of the round face to the other. At most a third of the radius deep.</source>
+        <translation>Die Rillen laufen von einem Ende der runden Fläche zum anderen. Höchstens knapp ein Drittel des Radius tief.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes and the border never get thinner than your printer can print.</source>
+        <translation>Die Stege zwischen den Löchern und der Rand werden nie dünner, als dein Drucker drucken kann.</translation>
+    </message>
+    <message>
+        <source>Suggestions</source>
+        <translation>Vorschläge</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>What happens to the bodies</source>
+        <translation>Was mit den Körpern geschieht</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Vereinen</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Ausschneiden</translation>
+    </message>
+    <message>
+        <source>Overlap</source>
+        <translation>Überlappung</translation>
+    </message>
+    <message>
+        <source>The bodies flow into each other this far from where they meet. 0 combines them sharply.</source>
+        <translation>So weit von der Stelle, an der sie sich treffen, fließen die Körper ineinander. 0 verbindet sie scharf.</translation>
+    </message>
+    <message>
+        <source>Sizes</source>
+        <translation>Maße</translation>
+    </message>
+    <message>
+        <source>Change the sizes</source>
+        <translation>Maße ändern</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Oberflächenstruktur</translation>
+    </message>
+    <message>
+        <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
+        <translation>Die Struktur geht nur nach innen, höchstens halb so tief, wie die Wand dick ist. Am Rand der Fläche läuft sie aus.</translation>
+    </message>
+    <message>
+        <source>Raised or cut in</source>
+        <translation>Erhaben oder vertieft</translation>
+    </message>
+    <message>
+        <source>Embossed</source>
+        <translation>Geprägt</translation>
+    </message>
+    <message>
+        <source>Engraved</source>
+        <translation>Graviert</translation>
+    </message>
+    <message>
+        <source>Enter starts a new line; click beside the field when you are done.</source>
+        <translation>Enter beginnt eine neue Zeile; klicke neben das Feld, wenn du fertig bist.</translation>
+    </message>
+    <message>
+        <source>Alignment of the lines</source>
+        <translation>Ausrichtung der Zeilen</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Centred</source>
+        <translation>Mittig</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>Raised</source>
+        <translation>Erhaben</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Vertieft</translation>
+    </message>
+    <message>
+        <source>Connector %1</source>
+        <translation>Verbinder %1</translation>
+    </message>
+    <message>
+        <source>Click a number here or on the cut in the view to leave that connector out.</source>
+        <translation>Klick auf eine Nummer hier oder auf dem Schnitt in der Ansicht, um diesen Verbinder wegzulassen.</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -6522,6 +8400,10 @@
         <source>The next save of a project removes its earlier versions from the file.</source>
         <translation>Beim nächsten Speichern eines Projekts werden seine früheren Versionen aus der Datei entfernt.</translation>
     </message>
+    <message>
+        <source>Print check: check again after every change</source>
+        <translation>Druckcheck: nach jeder Änderung erneut prüfen</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -6591,6 +8473,89 @@
     <message>
         <source>As hole</source>
         <translation>Als Loch</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+</context>
+<context>
+    <name>ShareCard</name>
+    <message>
+        <source>Share</source>
+        <translation>Teilen</translation>
+    </message>
+    <message>
+        <source>What to share</source>
+        <translation>Was teilen</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Turntable</source>
+        <translation>Drehteller</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>Ein PNG-Bild der sichtbaren Körper aus deinem Blickwinkel, ohne Druckbett und Griffe.</translation>
+    </message>
+    <message>
+        <source>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</source>
+        <translation>Ein animiertes GIF von 3 Sekunden, in dem sich die sichtbaren Körper einmal drehen, höchstens 5 MB.</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>2× the view</source>
+        <translation>2× Ansicht</translation>
+    </message>
+    <message>
+        <source>4× the view</source>
+        <translation>4× Ansicht</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 Pixel</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Hintergrund</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Light grey</source>
+        <translation>Hellgrau</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Bild wird erzeugt …</translation>
+    </message>
+    <message>
+        <source>Making the turntable…</source>
+        <translation>Drehteller wird erzeugt …</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Fortschritt</translation>
+    </message>
+    <message>
+        <source>Save picture…</source>
+        <translation>Bild speichern …</translation>
+    </message>
+    <message>
+        <source>Save turntable…</source>
+        <translation>Drehteller speichern …</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
     <message>
         <source>Close</source>
@@ -7269,6 +9234,13 @@
     </message>
 </context>
 <context>
+    <name>SplitPlaneLayer</name>
+    <message>
+        <source>Connector %1</source>
+        <translation>Verbinder %1</translation>
+    </message>
+</context>
+<context>
     <name>StartPage</name>
     <message>
         <source>Start</source>
@@ -7732,10 +9704,6 @@
         <translation>Deko</translation>
     </message>
     <message>
-        <source>Emboss, engrave, twist, generators.</source>
-        <translation>Prägen, Gravieren, Verdrehen, Generatoren.</translation>
-    </message>
-    <message>
         <source>Check</source>
         <translation>Prüfen</translation>
     </message>
@@ -7799,6 +9767,22 @@
         <source>Spin</source>
         <translation>Drehen</translation>
     </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
+    </message>
+    <message>
+        <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Einen Körper verdrehen, biegen oder verformen, Text prägen oder gravieren, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Gegen Licht</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
+    </message>
 </context>
 <context>
     <name>fission::ui::DocumentModel</name>
@@ -7809,6 +9793,117 @@
     <message>
         <source>Fit test pins</source>
         <translation>Passungs-Teststifte</translation>
+    </message>
+</context>
+<context>
+    <name>DecorCatalog</name>
+    <message>
+        <source>Cells</source>
+        <translation>Zellen</translation>
+    </message>
+    <message>
+        <source>Irregular cells like in a leaf or a sponge (Voronoi). The dice arranges them anew.</source>
+        <translation>Unregelmäßige Zellen wie in einem Blatt oder Schwamm (Voronoi). Der Würfel ordnet sie neu an.</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Waben</translation>
+    </message>
+    <message>
+        <source>Six-sided holes side by side: light and very stiff.</source>
+        <translation>Sechseckige Löcher Seite an Seite: leicht und sehr steif.</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Kreise</translation>
+    </message>
+    <message>
+        <source>Round holes in staggered rows, like a sieve.</source>
+        <translation>Runde Löcher in versetzten Reihen, wie bei einem Sieb.</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Rauten</translation>
+    </message>
+    <message>
+        <source>Tall diamonds in staggered rows, like a lattice.</source>
+        <translation>Hohe Rauten in versetzten Reihen, wie bei einem Rankgitter.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Griffrillen</translation>
+    </message>
+    <message>
+        <source>Straight grooves around a pin or a knob, so that fingers do not slip (knurling).</source>
+        <translation>Gerade Rillen rund um einen Zapfen oder Knopf, damit die Finger nicht abrutschen (Rändel).</translation>
+    </message>
+    <message>
+        <source>Crossed grooves</source>
+        <translation>Gekreuzte Rillen</translation>
+    </message>
+    <message>
+        <source>Two sets of grooves that cross and leave small diamonds: the best grip.</source>
+        <translation>Zwei Scharen von Rillen, die sich kreuzen und kleine Rauten stehen lassen: der beste Griff.</translation>
+    </message>
+    <message>
+        <source>Click a tile, then the face – or the other way round.</source>
+        <translation>Klicke eine Kachel an, dann die Fläche – oder umgekehrt.</translation>
+    </message>
+    <message>
+        <source>Now click the face in the view.</source>
+        <translation>Klicke jetzt die Fläche in der Ansicht an.</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Holz</translation>
+    </message>
+    <message>
+        <source>Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Maserung wie bei einem Brett. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leder</translation>
+    </message>
+    <message>
+        <source>Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Unregelmäßige Felder mit feinen Falten dazwischen. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammerschlag</translation>
+    </message>
+    <message>
+        <source>Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Weiche Dellen nebeneinander, wie bei gehämmertem Kupfer. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Kleine Wellen</translation>
+    </message>
+    <message>
+        <source>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Gleichmäßige, weiche Wellen wie im Sand. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Text prägen</translation>
+    </message>
+    <message>
+        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Erhabene Buchstaben auf einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Text gravieren</translation>
+    </message>
+    <message>
+        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Vertiefte Buchstaben in einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+    </message>
+    <message>
+        <source>Text, patterns, grooves, structures</source>
+        <translation>Text, Muster, Rillen, Strukturen</translation>
     </message>
 </context>
 </TS>

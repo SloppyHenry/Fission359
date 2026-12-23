@@ -81,6 +81,7 @@
 #include "fission/ui/scale_controller.h"
 #include "fission/ui/selection_controller.h"
 #include "fission/ui/shape_previews.h"
+#include "fission/ui/share_controller.h"
 #include "fission/ui/sketch_controller.h"
 #include "fission/ui/snap_session.h"
 #include "fission/ui/theme.h"
@@ -90,6 +91,21 @@
 #include <spdlog/spdlog.h>
 
 namespace {
+
+// Why a project did not open, for the log of a test: what the program says (`code`, see
+// `FileController::fileProblem`) and what the file looks like from outside.
+QString whyNotOpened(const QString& path, const QString& code) {
+    const QString said = code.isEmpty() ? QStringLiteral("no reason given") : code;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QStringLiteral("%1; the file cannot be read: %2").arg(said, file.errorString());
+    }
+    if (file.peek(64).startsWith("version https://git-lfs")) {
+        return QStringLiteral("%1; the file is only the placeholder of Git LFS: check out with LFS")
+            .arg(said);
+    }
+    return QStringLiteral("%1; the file has %2 bytes").arg(said).arg(file.size());
+}
 
 // Developer option --simulate: plays pointer actions through the real input path of the 3D view
 // (graphics card, pick pass, selection), one every 350 ms. Calls `done` when the last one had
@@ -115,7 +131,11 @@ void sendMouse(QQuickWindow* window, fission::ui::Viewport3D* viewport, QEvent::
 // The queue of steps (see `drainActions`): steps that are due but wait behind a step that waits
 // for the model. A check must not run before them, or it sees the document without the steps
 // written before it (an undo and the choosing of a step after it, for example).
-std::deque<std::function<void()>> g_actionQueue;
+struct DueStep {
+    int planned = 0; // ms after the start of the simulation
+    std::function<void()> run;
+};
+std::deque<DueStep> g_actionQueue;
 int g_waitingSteps = 0;
 
 // Pulls that have been started and are not let go yet. A check waits for them, so that it never
@@ -153,11 +173,35 @@ void whenCalculated(QObject* context, fission::ui::DocumentModel* model,
 // (`whenCalculated`) holds back every later step whose timer is already due: they queue up behind
 // it and run when it has run, otherwise a later `value:` could meet a shape that a waiting `put:`
 // has not made yet, and a check that waits would see what the steps after it have done.
+//
+// Steps that are late keep a distance, too, the planned one up to `kLeastGap`: when the program was
+// busy for a while, all their timers are due at once, and without a pause a button that a click
+// has just brought up is not there yet when the next step looks for it.
 void drainActions() {
-    while (g_waitingSteps == 0 && !g_actionQueue.empty()) {
-        auto step = std::move(g_actionQueue.front());
+    constexpr int kLeastGap = 100; // ms: some frames, also on a busy machine
+    static QElapsedTimer sinceLast;
+    static int lastPlanned = 0;
+    static bool pausing = false;
+    while (g_waitingSteps == 0 && !pausing && !g_actionQueue.empty()) {
+        const int planned = g_actionQueue.front().planned;
+        if (sinceLast.isValid()) {
+            const int gap = std::clamp(planned - lastPlanned, 0, kLeastGap);
+            const int left = gap - static_cast<int>(sinceLast.elapsed());
+            if (left > 0) {
+                pausing = true;
+                QTimer::singleShot(left, Qt::PreciseTimer, qApp, [] {
+                    pausing = false;
+                    drainActions();
+                });
+                return;
+            }
+        }
+        const auto step = std::move(g_actionQueue.front().run);
         g_actionQueue.pop_front();
+        lastPlanned = planned;
+        sinceLast.start(); // a check that is done at once comes back here from inside `step`
         step();
+        sinceLast.start(); // the step may have taken long itself
     }
 }
 
@@ -177,10 +221,105 @@ void whenCalculatedInOrder(QObject* context, fission::ui::DocumentModel* model,
 }
 
 void scheduleAction(int delay, QObject* context, std::function<void()> step) {
-    QTimer::singleShot(delay, Qt::PreciseTimer, context, [step = std::move(step)] {
-        g_actionQueue.push_back(step);
+    QTimer::singleShot(delay, Qt::PreciseTimer, context, [delay, step = std::move(step)] {
+        g_actionQueue.push_back({delay, step});
         drainActions();
     });
+}
+
+// The first item of the interface with this object name that is seen, or null.
+QQuickItem* seenItem(QQuickItem* item, const QString& name) {
+    if (item->objectName() == name && item->isVisible()) {
+        return item;
+    }
+    for (QQuickItem* child : item->childItems()) {
+        if (QQuickItem* found = seenItem(child, name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// Further down in a list that scrolls (the panel on the right): scroll there first, as a hand
+// would, or the pointer would land outside of it.
+void scrollTo(QQuickItem* item, const QPointF& inItem) {
+    for (QQuickItem* list = item->parentItem(); list != nullptr; list = list->parentItem()) {
+        if (!list->inherits("QQuickFlickable")) {
+            continue;
+        }
+        const double y = item->mapToItem(list, inItem).y();
+        if (y < 0 || y > list->height()) {
+            const double end =
+                std::max(0.0, list->property("contentHeight").toDouble() - list->height());
+            list->setProperty("contentY", std::clamp(list->property("contentY").toDouble() + y -
+                                                         list->height() / 2,
+                                                     0.0, end));
+        }
+    }
+}
+
+// See the action "expectcard".
+void expectTooltipCard(QQuickWindow* window, const QString& name) {
+    const auto fail = [&name](const QString& why) {
+        qWarning().noquote() << QStringLiteral("the card of %1: %2").arg(name, why);
+        g_simulationFailure = 5;
+    };
+    QQuickItem* item = seenItem(window->contentItem(), name);
+    if (item == nullptr) {
+        fail(QStringLiteral("there is no such item"));
+        return;
+    }
+    const auto moveTo = [window, item](double x, double y) {
+        const QPointF scene = item->mapToScene(QPointF(x, y));
+        QMouseEvent event(QEvent::MouseMove, scene, window->mapToGlobal(scene.toPoint()),
+                          Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        event.setTimestamp(static_cast<quint64>(QDateTime::currentMSecsSinceEpoch()));
+        QCoreApplication::sendEvent(window, &event);
+    };
+    ++g_waitingSteps; // the steps after it wait
+    QObject* card = nullptr;
+    QElapsedTimer clock;
+    clock.start();
+    while (card == nullptr && clock.elapsed() < 8000) {
+        // A gallery that has just opened gets its places a moment later.
+        scrollTo(item, QPointF(item->width() / 3, item->height() / 2));
+        // Again and again: a real pointer elsewhere on the screen may take the hover away.
+        moveTo(item->width() / 3, item->height() / 2);
+        QEventLoop pause;
+        QTimer::singleShot(1000, &pause, &QEventLoop::quit);
+        pause.exec();
+        for (QObject* child : item->children()) {
+            if (child->property("animationSlot").isValid() && child->property("opened").toBool()) {
+                card = child;
+            }
+        }
+    }
+    --g_waitingSteps;
+    if (card == nullptr) {
+        fail(QStringLiteral("it does not come"));
+        return;
+    }
+    const auto* content = card->property("contentItem").value<QQuickItem*>();
+    const double width = card->property("width").toDouble();
+    const double height = card->property("height").toDouble();
+    QRectF words;
+    for (const QQuickItem* line :
+         content != nullptr ? content->childItems() : QList<QQuickItem*>()) {
+        if (line->isVisible()) {
+            words |= QRectF(line->x(), line->y(), line->width(), line->height());
+        }
+    }
+    if (card->property("title").toString().isEmpty() ||
+        card->property("sentence").toString().isEmpty()) {
+        fail(QStringLiteral("a title or a sentence is missing"));
+    } else if (width < 200.0 || width > 400.0 || height < 40.0 || height > 300.0 ||
+               words.width() < 180.0 || words.height() > height || words.width() > width) {
+        fail(QStringLiteral("it is %1 x %2 with words of %3 x %4")
+                 .arg(width)
+                 .arg(height)
+                 .arg(words.width())
+                 .arg(words.height()));
+    }
 }
 
 // A check in the order of the steps: it waits for the result of the steps before it, and the steps
@@ -378,8 +517,9 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::DistanceController* distances, fission::ui::AlignController* align,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
-                 fission::ui::ImportController* importer, fission::ui::Preferences* preferences,
-                 const QString& actions, std::function<void()> done) {
+                 fission::ui::ShareController* share, fission::ui::ImportController* importer,
+                 fission::ui::Preferences* preferences, const QString& actions,
+                 std::function<void()> done) {
     // All steps are timers counted from now. They are precise timers: a coarse one (Qt's
     // default above 2 s) may fire up to 5 % late, so a key could come after the check that
     // follows it.
@@ -395,18 +535,6 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             // wait:3000 - nothing happens for so many milliseconds (a file chosen from outside,
             // e.g. by a browser test, needs that time).
             delay += std::clamp(action.mid(colon + 1).trimmed().toInt(), 0, 60000);
-            continue;
-        }
-        if (kind == QLatin1String("import")) {
-            // import:/path/picture.png - as if the file had been chosen in the dialog.
-            const QString file = action.mid(colon + 1);
-            delay += 350;
-            scheduleAction(delay, viewport, [importer, file] {
-                if (!importer->importFrom(QUrl::fromLocalFile(file))) {
-                    qWarning().noquote() << QStringLiteral("%1 could not be imported").arg(file);
-                    g_simulationFailure = 6;
-                }
-            });
             continue;
         }
         if (kind == QLatin1String("expect")) {
@@ -1180,6 +1308,47 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             continue;
         }
+        if (kind == QLatin1String("expectbelow")) {
+            // expectbelow:menuentry_a,menuentry_b,... - the items of the interface with these
+            // object names are seen, each one below the one before it.
+            const QStringList names = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 400;
+            scheduleAction(delay, viewport, [window, names] {
+                const std::function<QQuickItem*(QQuickItem*, const QString&)> find =
+                    [&find](QQuickItem* item, const QString& name) -> QQuickItem* {
+                    if (item->objectName() == name && item->isVisible()) {
+                        return item;
+                    }
+                    for (QQuickItem* child : item->childItems()) {
+                        if (QQuickItem* found = find(child, name)) {
+                            return found;
+                        }
+                    }
+                    return nullptr;
+                };
+                double above = -1.0;
+                for (const QString& name : names) {
+                    const QQuickItem* item = find(window->contentItem(), name.trimmed());
+                    const double y = item != nullptr ? item->mapToScene(QPointF(0, 0)).y() : -1.0;
+                    if (y <= above) {
+                        qWarning().noquote()
+                            << QStringLiteral("item %1 is missing or not below the one before it")
+                                   .arg(name);
+                        g_simulationFailure = 10;
+                    }
+                    above = y;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectcard")) {
+            // expectcard:tool_shapes - the pointer rests on that item of the interface until its
+            // tooltip card is there, large enough for its title and its sentence (not a dot).
+            const QString name = action.mid(colon + 1).trimmed();
+            delay += 350;
+            checkAfter(delay, viewport, model, [window, name] { expectTooltipCard(window, name); });
+            continue;
+        }
         if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem")) {
             // clickitem:menu_rename - a click on the item of the interface with that object name
             // (rightclickitem: the right button): real mouse events through the window.
@@ -1213,22 +1382,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     }
                     const bool press = type == QEvent::MouseButtonPress;
                     const QPointF inItem(item->width() / 3, item->height() / 2);
-                    // Further down in a list that scrolls (the panel on the right): scroll there
-                    // first, as a hand would, or the click would land outside the window.
-                    for (QQuickItem* list = item->parentItem(); press && list != nullptr;
-                         list = list->parentItem()) {
-                        if (!list->inherits("QQuickFlickable")) {
-                            continue;
-                        }
-                        const double y = item->mapToItem(list, inItem).y();
-                        if (y < 0 || y > list->height()) {
-                            const double end = std::max(
-                                0.0, list->property("contentHeight").toDouble() - list->height());
-                            list->setProperty("contentY",
-                                              std::clamp(list->property("contentY").toDouble() + y -
-                                                             list->height() / 2,
-                                                         0.0, end));
-                        }
+                    if (press) {
+                        scrollTo(item, inItem);
                     }
                     const QPointF scene = item->mapToScene(inItem);
                     if (!QRectF(0, 0, window->width(), window->height()).contains(scene)) {
@@ -1658,12 +1813,20 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             delay += 600; // what came before (a shape put down) is calculated and shown
             scheduleAction(delay, viewport, [=] {
                 bool ok = true;
+                QString why;
                 if (kind == QLatin1String("save")) { // save:/path/file.fission
                     ok = files->saveTo(QUrl::fromLocalFile(argument));
                     files->waitForSave();
                     ok = ok && !files->modified();
                 } else if (kind == QLatin1String("open")) { // open:/path/file.fission
+                    const QMetaObject::Connection refused = QObject::connect(
+                        files, &fission::ui::FileController::fileProblem, files,
+                        [&why](const QString& code, const QString&) { why = code; });
                     ok = files->openPath(argument);
+                    QObject::disconnect(refused);
+                    if (!ok) {
+                        why = whyNotOpened(argument, why);
+                    }
                 } else if (kind == QLatin1String("autosave")) {
                     ok = files->autosaveNow(); // what the timer does, at once
                 } else if (kind == QLatin1String("crash")) {
@@ -1678,7 +1841,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     ok = !id.isEmpty() && files->restoreRescued(id);
                 } else if (kind == QLatin1String("expectmodified")) { // expectmodified:1
                     ok = files->modified() == (argument.toInt() != 0);
-                } else if (kind == QLatin1String("export")) { // export:/path/file.3mf (or .stl)
+                } else if (kind == QLatin1String(
+                                       "export")) { // export:/path/file.3mf (or .stl, .obj, .step)
                     model->waitForCalculation();
                     QString code = QStringLiteral("none");
                     QEventLoop wait;
@@ -1688,17 +1852,85 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                                          wait.quit();
                                      });
                     QTimer::singleShot(30000, &wait, &QEventLoop::quit);
-                    const bool stl = argument.endsWith(QLatin1String(".stl"));
-                    exporter->start(stl ? QStringLiteral("stl") : QStringLiteral("3mf"),
+                    exporter->start(argument.section(QLatin1Char('.'), -1),
                                     QStringLiteral("normal"), {}, QUrl::fromLocalFile(argument),
                                     {});
                     wait.exec();
                     ok = code.isEmpty();
+                    why = code;
                 }
                 if (!ok) {
                     qWarning().noquote()
-                        << QStringLiteral("the action %1 did not work").arg(action);
+                        << QStringLiteral("the action %1 did not work (%2)")
+                               .arg(action,
+                                    why.isEmpty() ? QStringLiteral("no reason given") : why);
                     g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expecttext")) {
+            // expecttext:printCheckSummary,Ready - the text of the item with that object name
+            // holds these words.
+            const QString name = action.mid(colon + 1).section(QLatin1Char(','), 0, 0).trimmed();
+            const QString words = action.mid(colon + 1).section(QLatin1Char(','), 1);
+            delay += 600;
+            checkAfter(delay, viewport, model, [window, name, words] {
+                std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                    if (item->objectName() == name && item->isVisible()) {
+                        return item;
+                    }
+                    for (QQuickItem* child : item->childItems()) {
+                        if (QQuickItem* found = find(child)) {
+                            return found;
+                        }
+                    }
+                    return static_cast<QQuickItem*>(nullptr);
+                };
+                const QQuickItem* item = find(window->contentItem());
+                const QString text = item != nullptr ? item->property("text").toString()
+                                                     : QStringLiteral("(no such item)");
+                if (!text.contains(words)) {
+                    qWarning().noquote() << QStringLiteral("expected \"%1\" in %2; found \"%3\"")
+                                                .arg(words, name, text);
+                    g_simulationFailure = 9;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectheat")) {
+            // expectheat:off - no heat map is on screen; expectheat:3,-10,10,#b3261e - this point
+            // of the room (mm) is shown in this colour of the heat map (its tone: a face seen at a
+            // slant is a little darker).
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 900;
+            checkAfter(delay, viewport, model, [viewport, spec] {
+                if (spec.size() < 4) {
+                    if (viewport->heatmapShown()) {
+                        qWarning("expected no heat map");
+                        g_simulationFailure = 14;
+                    }
+                    return;
+                }
+                const QPointF at = viewport->mapToScene(
+                    viewport->project(spec[0].toDouble(), spec[1].toDouble(), spec[2].toDouble()));
+                const QImage frame = viewport->window()->grabWindow();
+                const double ratio = double(frame.width()) / viewport->window()->width();
+                const QColor seen = frame.pixelColor((at * ratio).toPoint());
+                const QColor wanted(spec[3]);
+                const auto strongest = [](const QColor& c) {
+                    return std::max({c.redF(), c.greenF(), c.blueF(), 0.01F});
+                };
+                const double shade = strongest(seen) / strongest(wanted);
+                const auto off = [shade](double a, double b) {
+                    return std::abs(a - shade * b) > 0.03;
+                };
+                if (!viewport->heatmapShown() || shade < 0.68 || shade > 1.03 ||
+                    off(seen.redF(), wanted.redF()) || off(seen.greenF(), wanted.greenF()) ||
+                    off(seen.blueF(), wanted.blueF())) {
+                    qWarning().noquote() << QStringLiteral("expected the heat colour %1; found %2")
+                                                .arg(wanted.name(), seen.name());
+                    g_simulationFailure = 14;
                 }
             });
             continue;
@@ -1716,6 +1948,225 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                                                 .arg(files->versions().size());
                     g_simulationFailure = 6;
                 }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("light")) {
+            // light:10,0,2,0.85,0.03 - where this point of the room (mm) is shown, so much of the
+            // light comes through, up to 0.03 (AP-4.6c: green of the picture, without the warm tone
+            // and the gamma of the screen); light:10,0,2,off - no light comes through there.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 900;
+            checkAfter(delay, viewport, model, [viewport, spec] {
+                const QPointF at = viewport->mapToScene(viewport->project(
+                    spec.value(0).toDouble(), spec.value(1).toDouble(), spec.value(2).toDouble()));
+                const QImage frame = viewport->window()->grabWindow();
+                const double ratio = double(frame.width()) / viewport->window()->width();
+                const QColor seen = frame.pixelColor((at * ratio).toPoint());
+                const double light = std::pow(seen.greenF(), 2.2) / 0.94;
+                // Light through is warm: more red than blue. Matte bodies are neutral.
+                const bool warm = seen.red() > seen.blue() + 3;
+                qInfo().noquote() << QStringLiteral("light at %1,%2: %3 (%4)")
+                                         .arg(spec.value(0), spec.value(1))
+                                         .arg(light)
+                                         .arg(seen.name());
+                const bool good = spec.value(3) == QLatin1String("off")
+                                      ? !warm
+                                      : warm && std::abs(light - spec.value(3).toDouble()) <=
+                                                    spec.value(4).toDouble();
+                if (!good) {
+                    qWarning().noquote() << QStringLiteral("expected light %1").arg(spec.value(3));
+                    g_simulationFailure = 12;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("samevolume")) {
+            // samevolume:0,2,0.5 - these two free-form bodies (numbers of the list) are closed and
+            // have the same volume, up to so many mm³; samevolume:0,=8000,0.5 - body 0 has 8000
+            // mm³.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 600;
+            checkAfter(delay, viewport, model, [model, spec] {
+                const auto volumeOf = [model](const QString& which) {
+                    if (which.startsWith(QLatin1Char('='))) {
+                        return which.mid(1).toDouble();
+                    }
+                    const auto report = model->freeBodyReport(model->bodyIdAt(which.toInt()));
+                    return report && report->manifold ? report->volume : -1.0;
+                };
+                const double a = volumeOf(spec.value(0));
+                const double b = volumeOf(spec.value(1));
+                qInfo().noquote() << QStringLiteral("volumes %1 and %2 mm³").arg(a).arg(b);
+                if (a <= 0.0 || b <= 0.0 || std::abs(a - b) > spec.value(2).toDouble()) {
+                    qWarning().noquote() << QStringLiteral("the volumes are not the same");
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("import")) {
+            // import:/path/file.stl - what choosing that file in the import dialog does; the next
+            // action waits for the answer. import:/path/file.stl,meshOpen - it must be this code.
+            const QStringList spec = action.mid(colon + 1).trimmed().split(QLatin1Char(','));
+            delay += 600;
+            scheduleAction(delay, viewport, [importer, spec] {
+                QString code = QStringLiteral("none");
+                QEventLoop wait;
+                const QMetaObject::Connection answered =
+                    QObject::connect(importer, &fission::ui::ImportController::finished, &wait,
+                                     [&](const QString& result) {
+                                         code = result;
+                                         wait.quit();
+                                     });
+                QTimer::singleShot(30000, &wait, &QEventLoop::quit);
+                if (importer->importFrom(QUrl::fromLocalFile(spec.value(0)))) {
+                    if (importer->importing()) {
+                        wait.exec();
+                    } else {
+                        code.clear(); // a picture or a drawing: its card is open now
+                    }
+                }
+                QObject::disconnect(answered);
+                if (code != spec.value(1)) {
+                    qWarning().noquote() << QStringLiteral("importing %1 gave the code \"%2\"")
+                                                .arg(spec.value(0), code);
+                    g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("measure")) {
+            // measure:Breite,30 - the named measure gets this value; made when it is not there
+            const QString name = action.mid(colon + 1).section(QLatin1Char(','), 0, 0);
+            const QString value = action.mid(colon + 1).section(QLatin1Char(','), 1);
+            delay += 350;
+            scheduleAction(delay, viewport, [model, name, value] {
+                if (!model->setMeasureExpression(name, value) &&
+                    !model->addMeasure(name, value, QStringLiteral("length")).isEmpty()) {
+                    qWarning().noquote() << QStringLiteral("no measure %1").arg(name);
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("bodycolor") || kind == QLatin1String("facecolor") ||
+            kind == QLatin1String("filament")) {
+            // bodycolor:0,#d93f36 - the body (from 0) gets this colour
+            // facecolor:0,3,#d93f36 - the face with this number of the body (from 0)
+            // filament:3,silk,Rot Silk - material and, if given, name of a palette entry (from 0)
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 350;
+            scheduleAction(delay, viewport, [model, kind, spec, action] {
+                model->waitForCalculation();
+                const int index = spec.value(0).toInt();
+                bool ok = false;
+                if (kind == QLatin1String("bodycolor")) {
+                    ok = model->setBodiesColor({index}, spec.value(1));
+                } else if (kind == QLatin1String("facecolor")) {
+                    ok = model->setFaceColor(model->bodyIdAt(index), spec.value(1).toInt(),
+                                             spec.value(2));
+                } else {
+                    ok = model->setFilamentMaterial(index, spec.value(1));
+                    if (spec.size() > 2) {
+                        ok = model->setFilamentName(index, spec.value(2));
+                    }
+                }
+                if (!ok) {
+                    qWarning().noquote()
+                        << QStringLiteral("the action %1 did not work").arg(action);
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("share")) {
+            // share:/path/a.png,2,transparent - a picture (2 or 4 times the view; "transparent" or
+            // "neutral"); share:/path/a.png,w1920,transparent - with this width in pixels;
+            // share:/path/a.gif - the turntable; share:/path/a.gif,cancel - cancelled while it is
+            // being drawn
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 600;
+            scheduleAction(delay, viewport, [model, share, spec, action] {
+                model->waitForCalculation();
+                QString code = QStringLiteral("none");
+                QEventLoop wait;
+                QObject::connect(share, &fission::ui::ShareController::finished, &wait,
+                                 [&](const QString& result) {
+                                     code = result;
+                                     wait.quit();
+                                 });
+                const bool cancelled = spec.value(1) == QLatin1String("cancel");
+                if (cancelled) {
+                    QObject::connect(share, &fission::ui::ShareController::progressChanged, &wait,
+                                     [&] {
+                                         if (share->progress() > 0.1) {
+                                             share->cancel();
+                                         }
+                                     });
+                }
+                QTimer::singleShot(120000, &wait, &QEventLoop::quit);
+                const QUrl file = QUrl::fromLocalFile(spec.value(0));
+                const bool started =
+                    spec.value(0).endsWith(QLatin1String(".gif")) ? share->saveTurntable(file)
+                    : spec.value(1).startsWith(QLatin1Char('w'))
+                        ? share->savePictureOfWidth(file, spec.value(1).mid(1).toInt(),
+                                                    spec.value(2) == QLatin1String("transparent"))
+                        : share->savePicture(file, spec.value(1).toInt(),
+                                             spec.value(2) == QLatin1String("transparent"));
+                if (started) {
+                    ++g_waitingSteps; // later steps and the end wait for the file
+                    wait.exec();
+                    --g_waitingSteps;
+                }
+                if (code != (cancelled ? QStringLiteral("cancelled") : QString())) {
+                    qWarning().noquote()
+                        << QStringLiteral("the action %1 did not work (%2)").arg(action, code);
+                    g_simulationFailure = 6;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectvariants")) {
+            // expectvariants:Klein=30,*Groß=80 - the variants of the project, * the active one,
+            // each with the formula of its first measure; "!" after it: it has a mistake
+            const QString wanted = action.mid(colon + 1);
+            delay += 350;
+            checkAfter(delay, viewport, model, [model, wanted] {
+                QStringList found;
+                for (const QVariant& entry : model->variants()) {
+                    const QVariantMap variant = entry.toMap();
+                    const auto measures = model->document().measureDefinitions(
+                        static_cast<std::size_t>(variant["index"].toInt()));
+                    found << (variant["active"].toBool() ? QStringLiteral("*") : QString()) +
+                                 variant["name"].toString() + QLatin1Char('=') +
+                                 (measures.empty()
+                                      ? QString()
+                                      : QString::fromStdString(measures.front().expression)) +
+                                 (variant["problems"].toList().isEmpty() ? QString()
+                                                                         : QStringLiteral("!"));
+                }
+                if (found.join(QLatin1Char(',')) != wanted) {
+                    qWarning().noquote() << QStringLiteral("expected the variants %1; found %2")
+                                                .arg(wanted, found.join(QLatin1Char(',')));
+                    g_simulationFailure = 5;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("typetext")) {
+            // typetext:Groß - these words typed on the keyboard into the field that has it, and
+            // Enter; without the field the check after it fails
+            const QString words = action.mid(colon + 1);
+            delay += 350;
+            scheduleAction(delay, viewport, [window, words] {
+                for (const QChar& letter : words) {
+                    QKeyEvent press(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier,
+                                    QString(letter));
+                    QCoreApplication::sendEvent(window, &press);
+                }
+                QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &enter);
             });
             continue;
         }

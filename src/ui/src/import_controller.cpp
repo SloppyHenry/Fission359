@@ -11,11 +11,14 @@
 #include <QMetaObject>
 #include <QPainter>
 
+#include <algorithm>
+#include <new>
 #include <utility>
 
 #include "fission/features/picture_relief.h"
 #include "fission/geo/error.h"
 #include "fission/geo/exchange.h"
+#include "fission/geo/mesh_file.h"
 #include "fission/io/dxf_import.h"
 #include "fission/io/svg_import.h"
 #include "fission/ui/document_model.h"
@@ -24,7 +27,7 @@ namespace fission::ui {
 
 namespace {
 
-enum class Kind { unknown, step, iges, svg, dxf, image };
+enum class Kind { unknown, step, iges, stl, obj, threeMf, svg, dxf, image };
 
 Kind kindOfName(const QString& path) {
     const QString ending = QFileInfo(path).suffix().toLower();
@@ -33,6 +36,15 @@ Kind kindOfName(const QString& path) {
     }
     if (ending == QLatin1String("iges") || ending == QLatin1String("igs")) {
         return Kind::iges;
+    }
+    if (ending == QLatin1String("stl")) {
+        return Kind::stl;
+    }
+    if (ending == QLatin1String("obj")) {
+        return Kind::obj;
+    }
+    if (ending == QLatin1String("3mf")) {
+        return Kind::threeMf;
     }
     if (ending == QLatin1String("svg")) {
         return Kind::svg;
@@ -46,6 +58,29 @@ Kind kindOfName(const QString& path) {
         }
     }
     return Kind::unknown;
+}
+
+bool isMesh(Kind kind) {
+    return kind == Kind::stl || kind == Kind::obj || kind == Kind::threeMf;
+}
+
+// What the interface calls the reason why a mesh cannot be used.
+QString codeOf(io::MeshImportError::Code code) {
+    switch (code) {
+    case io::MeshImportError::Code::empty:
+        return QStringLiteral("empty");
+    case io::MeshImportError::Code::tooLarge:
+        return QStringLiteral("meshTooLarge");
+    case io::MeshImportError::Code::open:
+        return QStringLiteral("meshOpen");
+    case io::MeshImportError::Code::tangled:
+        return QStringLiteral("meshTangled");
+    case io::MeshImportError::Code::cancelled:
+        return QStringLiteral("cancelled");
+    case io::MeshImportError::Code::unreadable:
+        break;
+    }
+    return QStringLiteral("unreadable");
 }
 
 // The ending can be wrong (a .step that holds IGES): look at the beginning too. A STEP file
@@ -71,17 +106,21 @@ QString localPath(const QUrl& url) {
 
 ImportController::ImportController(DocumentModel* model,
                                    std::shared_ptr<const geo::GeometryKernel> kernel,
-                                   QObject* parent)
-    : QObject(parent), m_model(model), m_kernel(std::move(kernel)) {
+                                   QObject* parent,
+                                   std::shared_ptr<const geo::MeshKernel> meshKernel)
+    : QObject(parent), m_model(model), m_kernel(std::move(kernel)),
+      m_meshKernel(std::move(meshKernel)) {
     m_pool.setMaxThreadCount(1);
 }
 
 ImportController::~ImportController() {
+    m_cancel.request_stop();
     m_pool.waitForDone();
 }
 
 bool ImportController::canImport(const QUrl& url) const {
-    return kindOfName(localPath(url)) != Kind::unknown;
+    const Kind kind = kindOfName(localPath(url));
+    return kind != Kind::unknown && (!isMesh(kind) || m_meshKernel != nullptr);
 }
 
 bool ImportController::importFrom(const QUrl& url) {
@@ -91,7 +130,7 @@ bool ImportController::importFrom(const QUrl& url) {
         return false;
     }
     const Kind byName = kindOfName(path);
-    if (byName == Kind::unknown) {
+    if (!canImport(url)) {
         emit finished(QStringLiteral("unsupported"), name, 0, {});
         return false;
     }
@@ -155,6 +194,13 @@ bool ImportController::importFrom(const QUrl& url) {
         m_svgName = name;
         m_svgBytes = std::move(bytes);
         emit svgReady(name, probe.naturalWidthMm, probe.naturalHeightMm);
+        return true;
+    }
+    if (isMesh(byName)) {
+        importMesh(path, name,
+                   byName == Kind::stl   ? io::MeshFormat::stl
+                   : byName == Kind::obj ? io::MeshFormat::obj
+                                         : io::MeshFormat::threeMf);
         return true;
     }
     m_importing = true;
@@ -234,6 +280,120 @@ bool ImportController::importFrom(const QUrl& url) {
             Qt::QueuedConnection);
     });
     return true;
+}
+
+void ImportController::importMesh(const QString& path, const QString& name, io::MeshFormat format) {
+    m_importing = true;
+    m_readingMesh = name;
+    m_cancel = core::CancelSource();
+    emit importingChanged();
+    m_pool.start([this, path, name, format, kernel = m_meshKernel, cancel = m_cancel.token()] {
+        const auto end = [this, name](const QString& code, std::size_t count = 0) {
+            QMetaObject::invokeMethod(
+                this,
+                [this, code, name, count] {
+                    m_importing = false;
+                    m_readingMesh.clear();
+                    emit importingChanged();
+                    emit finished(code, name, 0,
+                                  {{QStringLiteral("count"), static_cast<qulonglong>(count)}});
+                },
+                Qt::QueuedConnection);
+        };
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            end(QStringLiteral("cannotRead"));
+            return;
+        }
+        if (file.size() > static_cast<qint64>(io::kMaxMeshFileBytes)) {
+            end(QStringLiteral("meshTooLarge"));
+            return;
+        }
+        io::MeshFile read;
+        std::vector<DocumentModel::ImportedMeshInfo> bodies;
+        try {
+            {
+                std::vector<std::uint8_t> bytes(static_cast<std::size_t>(file.size()));
+                const qint64 got = file.read(reinterpret_cast<char*>(bytes.data()),
+                                             static_cast<qint64>(bytes.size()));
+                if (got != static_cast<qint64>(bytes.size())) {
+                    end(QStringLiteral("cannotRead"));
+                    return;
+                }
+                read = io::importMeshFile(bytes, format, *kernel, cancel);
+            }
+            const std::string base = QFileInfo(path).completeBaseName().toStdString();
+            for (std::size_t i = 0; i < read.parts.size(); ++i) {
+                io::MeshPart& part = read.parts[i];
+                const bool alone = read.parts.size() == 1;
+                bodies.push_back({alone               ? base
+                                  : part.name.empty() ? base + " " + std::to_string(i + 1)
+                                                      : part.name,
+                                  part.color, geo::encodeMeshFile(part.soup), part.box});
+                part.soup = {};
+            }
+        } catch (const io::MeshImportError& error) {
+            end(codeOf(error.code()), error.count());
+            return;
+        } catch (const std::bad_alloc&) {
+            end(QStringLiteral("meshTooLarge"));
+            return;
+        }
+        // Back on the interface thread: the document is changed there, and only there.
+        QMetaObject::invokeMethod(
+            this,
+            [this, name, box = read.box, unitKnown = read.unitKnown, cancel, repairs = read.repairs,
+             skipped = read.skipped, leftOut = read.leftOut, colorsReduced = read.colorsReduced,
+             bodies = std::move(bodies)]() mutable {
+                m_importing = false;
+                m_readingMesh.clear();
+                emit importingChanged();
+                if (cancel.stop_requested()) {
+                    emit finished(QStringLiteral("cancelled"), name, 0, {});
+                    return;
+                }
+                const int count = static_cast<int>(bodies.size());
+                const QStringList assets = m_model->addImportedMeshes(name, std::move(bodies));
+                if (assets.isEmpty()) {
+                    emit finished(QStringLiteral("unreadable"), name, 0, {});
+                    return;
+                }
+                const double size[3] = {box.max.x - box.min.x, box.max.y - box.min.y,
+                                        box.max.z - box.min.z};
+                const double largest = std::max({size[0], size[1], size[2]});
+                QVariantMap notes;
+                notes[QStringLiteral("mesh")] = true;
+                notes[QStringLiteral("assets")] = assets;
+                notes[QStringLiteral("sizeX")] = size[0];
+                notes[QStringLiteral("sizeY")] = size[1];
+                notes[QStringLiteral("sizeZ")] = size[2];
+                const auto count64 = [](std::size_t value) {
+                    return static_cast<qulonglong>(value);
+                };
+                notes[QStringLiteral("closedGaps")] = count64(repairs.closedGaps);
+                notes[QStringLiteral("turned")] = count64(repairs.turned);
+                notes[QStringLiteral("removed")] = count64(repairs.removed);
+                notes[QStringLiteral("joinedPoints")] = count64(repairs.joinedPoints);
+                notes[QStringLiteral("merged")] = count64(repairs.merged);
+                notes[QStringLiteral("skipped")] = count64(skipped);
+                notes[QStringLiteral("leftOut")] = count64(leftOut);
+                notes[QStringLiteral("colorsReduced")] = colorsReduced;
+                notes[QStringLiteral("suspect")] = unitKnown          ? QString()
+                                                   : largest < 1.0    ? QStringLiteral("tiny")
+                                                   : largest > 2000.0 ? QStringLiteral("huge")
+                                                                      : QString();
+                emit finished(QString(), name, count, notes);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void ImportController::cancelMesh() {
+    m_cancel.request_stop();
+}
+
+bool ImportController::setMeshUnit(const QStringList& assets, const QString& unit) {
+    return m_model->setMeshUnit(assets, unit);
 }
 
 bool ImportController::importSvg(double widthMm) {
@@ -382,6 +542,24 @@ std::vector<std::uint8_t> pictureForRelief(const std::vector<std::uint8_t>& file
 } // namespace
 
 bool ImportController::importRelief(const QString& use, const QString& shape, double size) {
+    return makeRelief(
+        [this, use, shape, size](const QString& file, std::vector<std::uint8_t> picture) {
+            return m_model->addPictureRelief(file, std::move(picture), use, shape, size);
+        });
+}
+
+bool ImportController::importFaceRelief(const QString& bodyId, int face, const QString& side,
+                                        double width) {
+    // Named now: the number of a face may be another one when the picture is ready.
+    const auto where = m_model->reliefFace(bodyId, face);
+    return where && makeRelief([this, where = *where, side,
+                                width](const QString& file, std::vector<std::uint8_t> picture) {
+               return m_model->addFaceRelief(file, std::move(picture), where, side, width);
+           });
+}
+
+bool ImportController::makeRelief(
+    std::function<QString(const QString&, std::vector<std::uint8_t>)> add) {
     if (m_importing || m_gray.pixels.empty() || m_svgBytes.empty()) {
         return false;
     }
@@ -390,18 +568,15 @@ bool ImportController::importRelief(const QString& use, const QString& shape, do
     cancelSvg();
     m_importing = true;
     emit importingChanged();
-    m_pool.start([this, name, use, shape, size, file = std::move(file)] {
+    m_pool.start([this, name, add = std::move(add), file = std::move(file)] {
         bool rewritten = false;
         std::vector<std::uint8_t> picture = pictureForRelief(file, rewritten);
         const QString kept =
             rewritten ? QFileInfo(name).completeBaseName() + QStringLiteral(".png") : name;
         QMetaObject::invokeMethod(
             this,
-            [this, name, kept, use, shape, size, picture = std::move(picture)]() mutable {
-                const QString body =
-                    picture.empty()
-                        ? QString()
-                        : m_model->addPictureRelief(kept, std::move(picture), use, shape, size);
+            [this, name, kept, add, picture = std::move(picture)]() mutable {
+                const QString body = picture.empty() ? QString() : add(kept, std::move(picture));
                 m_importing = false;
                 emit importingChanged();
                 if (body.isEmpty()) {

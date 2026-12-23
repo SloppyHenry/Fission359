@@ -16,6 +16,7 @@
 
 #include "fission/interaction/drag.h"
 #include "fission/render/detail.h"
+#include "fission/render/picture_renderer.h"
 #include "fission/render/scene_renderer.h"
 
 #include <QtQml/qqml.h>
@@ -40,6 +41,7 @@ public:
         if (m_rhi != rhi()) {
             m_rhi = rhi();
             m_renderer = std::make_unique<render::SceneRenderer>(m_rhi);
+            m_pictures.reset();
             m_pass = nullptr;
             m_uploadedScene = 0;
             m_uploadedPalette = 0;
@@ -80,12 +82,15 @@ public:
         frame.displayMode = m_snapshot.displayMode;
         frame.palette = m_snapshot.palette;
         frame.ambientOcclusion = m_snapshot.ambientOcclusion;
+        frame.againstLight = m_snapshot.againstLight;
         frame.highlights = m_snapshot.highlights;
         frame.handles = m_snapshot.handles;
         frame.accent = m_snapshot.accent;
+        frame.heatmap = m_snapshot.heatmap;
         const auto started = std::chrono::steady_clock::now();
         m_renderer->setClipPlane(m_snapshot.clip);
         m_renderer->setCaps(m_snapshot.caps);
+        m_renderer->setHeat(m_snapshot.heat);
         m_renderer->draw(cb, renderTarget(), frame);
         const double cpuMilliseconds =
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
@@ -97,6 +102,7 @@ public:
         }
         watchFrameTime(cb);
         startPick(cb);
+        drawPictures(cb);
         if (m_item != nullptr) {
             m_item->reportRendered(QString::fromUtf8(m_rhi->backendName()));
         }
@@ -182,6 +188,52 @@ private:
         }
     }
 
+    // One picture for sharing per frame, so that the view stays alive meanwhile.
+    void drawPictures(QRhiCommandBuffer* cb) {
+        const auto& job = m_snapshot.pictures;
+        if (!job || m_item == nullptr) {
+            if (m_pictures && !m_pictures->busy()) {
+                m_pictures.reset(); // gives the memory back
+            }
+            return;
+        }
+        if (m_pictureJob != job->id) {
+            m_pictureJob = job->id;
+            m_nextShot = 0;
+        }
+        if (!m_pictures) {
+            m_pictures = std::make_unique<render::PictureRenderer>(m_rhi);
+        }
+        if (!m_pictures->busy() && m_nextShot < job->shots.size()) {
+            const Viewport3D::PictureJob::Shot& shot = job->shots[m_nextShot];
+            render::SceneRenderer::Frame frame;
+            frame.view = shot.view;
+            frame.projection = shot.projection;
+            frame.bedVisible = false;
+            frame.axesVisible = false;
+            frame.palette = m_snapshot.palette;
+            frame.transparentBackground = !job->background.has_value();
+            if (job->background) {
+                frame.palette.viewCenter = *job->background;
+                frame.palette.viewEdge = *job->background;
+            }
+            const QPointer<Viewport3D> item = m_item;
+            const int index = static_cast<int>(m_nextShot);
+            const bool started = m_pictures->draw(
+                cb, *job->scene, job->id, job->clip, job->caps, frame,
+                m_pictures->possibleSize(job->size), [item, id = job->id, index](QImage picture) {
+                    if (item) {
+                        item->reportPicture(id, index, std::move(picture));
+                    }
+                });
+            m_nextShot = started ? m_nextShot + 1 : job->shots.size();
+            if (!started) {
+                m_item->reportPicture(job->id, index, {});
+            }
+        }
+        update(); // the next picture, or the answer of the graphics card
+    }
+
     // The graphics card says how long it took for the last finished frame (where it can).
     // 90 frames in a row above the budget mean that the soft shadows cost too much.
     void watchFrameTime(QRhiCommandBuffer* cb) {
@@ -215,6 +267,9 @@ private:
     Viewport3D* m_item = nullptr;
     Viewport3D::Snapshot m_snapshot;
     std::unique_ptr<render::SceneRenderer> m_renderer;
+    std::unique_ptr<render::PictureRenderer> m_pictures;
+    quint64 m_pictureJob = 0;
+    std::size_t m_nextShot = 0;
     QRhiRenderPassDescriptor* m_pass = nullptr;
     int m_samples = 1;
     quint64 m_uploadedScene = 0;
@@ -361,6 +416,19 @@ void Viewport3D::setSectionCaps(std::shared_ptr<const render::CapSet> caps) {
     }
 }
 
+void Viewport3D::setHeatmap(bool on, std::shared_ptr<const render::HeatSet> heat) {
+    if (m_heatOn != on || m_heat != heat) {
+        m_heatOn = on;
+        m_heat = std::move(heat);
+        update();
+    }
+}
+
+bool Viewport3D::heatmapShown() const {
+    const auto& scene = m_shown ? m_shown : m_scene;
+    return m_heatOn && m_heat && scene && render::heatFits(*m_heat, *scene);
+}
+
 void Viewport3D::setBedVisible(bool visible) {
     if (m_bedVisible != visible) {
         m_bedVisible = visible;
@@ -406,6 +474,14 @@ void Viewport3D::setOrthographic(bool orthographic) {
         m_camera.setOrthographic(orthographic);
         emit orthographicChanged();
         cameraMoved();
+    }
+}
+
+void Viewport3D::setAgainstLight(bool on) {
+    if (m_againstLight != on) {
+        m_againstLight = on;
+        emit againstLightChanged();
+        update();
     }
 }
 
@@ -828,6 +904,38 @@ void Viewport3D::reportPicked(PickResult result) {
         this, [this, result = std::move(result)] { finishPick(result); }, Qt::QueuedConnection);
 }
 
+void Viewport3D::startPictures(PictureJob job) {
+    job.id = m_nextPictureJob++;
+    m_pictures = std::make_shared<const PictureJob>(std::move(job));
+    update();
+}
+
+void Viewport3D::cancelPictures() {
+    m_pictures.reset();
+    update();
+}
+
+std::shared_ptr<const render::RenderScene> Viewport3D::shownScene() const {
+    return m_shown ? m_shown : std::make_shared<const render::RenderScene>();
+}
+
+void Viewport3D::reportPicture(quint64 job, int index, QImage picture) {
+    // Called on the render thread: continue on the interface thread.
+    QMetaObject::invokeMethod(
+        this,
+        [this, job, index, picture = std::move(picture)] {
+            if (!m_pictures || m_pictures->id != job) {
+                return; // cancelled meanwhile
+            }
+            const auto running = m_pictures;
+            if (picture.isNull() || index + 1 >= static_cast<int>(running->shots.size())) {
+                cancelPictures(); // that was the last one
+            }
+            running->done(index, picture);
+        },
+        Qt::QueuedConnection);
+}
+
 void Viewport3D::finishPick(const PickResult& answer) {
     --m_picksInFlight;
     PickResult result = answer;
@@ -1123,6 +1231,13 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
     snapshot.displayMode = m_displayMode == QLatin1String("wire") ? render::DisplayMode::wireframe
                            : m_displayMode == QLatin1String("solid") ? render::DisplayMode::solid
                                                                      : render::DisplayMode::colors;
+    snapshot.heat = m_heat;
+    snapshot.heatmap = heatmapShown();
+    if (m_heatOn) {
+        // Also instead of the wireframe, which has no surfaces to colour.
+        snapshot.displayMode =
+            snapshot.heatmap ? render::DisplayMode::colors : render::DisplayMode::solid;
+    }
     snapshot.palette = palette();
     snapshot.view = m_camera.view();
     snapshot.projection = m_camera.projection(aspect);
@@ -1130,6 +1245,7 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
     snapshot.bedVisible = m_bedVisible;
     snapshot.snapGridStep = m_snapGridShown ? static_cast<float>(m_snapGridStep) : 0.0F;
     snapshot.ambientOcclusion = m_ambientOcclusion;
+    snapshot.againstLight = m_againstLight;
     snapshot.clip = m_clip;
     snapshot.caps = m_caps;
     snapshot.sceneVersion = m_sceneVersion;
@@ -1165,6 +1281,7 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
         window() != nullptr ? static_cast<float>(window()->effectiveDevicePixelRatio()) : 1.0F;
     snapshot.accent = m_accent;
     snapshot.itemSize = QSizeF(width(), height());
+    snapshot.pictures = m_pictures;
     if (pickIdle && !m_pickQueue.empty()) {
         snapshot.pick = m_pickQueue.front();
         m_pickQueue.pop_front();

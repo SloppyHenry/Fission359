@@ -48,6 +48,13 @@ public:
         return result;
     }
 
+    geo::FieldPtr field(const ResolvedParams& params) const override {
+        return turnedField(
+            geo::cylinderField(valueOf(params, "radius"), valueOf(params, "height"),
+                               {valueOf(params, "x"), valueOf(params, "y"), valueOf(params, "z")}),
+            params, bodyCentre(params));
+    }
+
     Description describe(const ResolvedParams& params) const override {
         return {"cylinder", {params.at("radius"), params.at("height")}};
     }

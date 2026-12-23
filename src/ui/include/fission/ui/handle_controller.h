@@ -222,7 +222,10 @@ private:
     double m_dragStartValue = 0.0;
     double m_dragSign = 1.0;
     double m_dragTravel = 1.0;
-    double m_dragRadius = 0.0; ///< of an arc grip (0: a straight handle)
+    double m_dragRadius = 0.0;  ///< of an arc grip (0: a straight handle)
+    double m_dragDegrees = 1.0; ///< of an arc grip: degrees for one unit of its value
+    /// Set while the dot of a ring is pulled round (an arc grip with `turns`).
+    std::optional<interaction::RingDrag> m_ringDrag;
     double m_dragValue = 0.0;
     QString m_dragParameter;
 

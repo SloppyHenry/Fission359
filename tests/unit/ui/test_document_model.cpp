@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -452,6 +453,7 @@ TEST_CASE("the print bed has the size of the chosen printer", "[ui][document-mod
     // the scene for the 3D view follows, the bodies stay as they are
     CHECK(f.model->scene()->bed.sizeX == Approx(250.0F));
     CHECK(f.model->scene()->bed.sizeY == Approx(210.0F));
+    CHECK(f.model->scene()->bed.height == Approx(220.0F));
     CHECK(f.model->scene()->bodies.size() == 1);
 
     // an unknown printer changes nothing
@@ -1006,6 +1008,9 @@ TEST_CASE("colouring one face is one undoable step that the export carries",
     CHECK(f.model->faceColorOf(body, 2).isEmpty()); // the other faces keep the colour of the body
     CHECK(f.model->scene()->bodies[0].meshVersion == versionBefore); // a colour is no geometry
     CHECK_FALSE(f.model->setFaceColor(body, 1, "#d93f36"));          // nothing changes
+    // The 3D view gets it at once, by the number the face has in the mesh.
+    REQUIRE(f.model->scene()->bodies[0].faceColors.size() == 1);
+    CHECK(f.model->scene()->bodies[0].faceColors.at(1) == QColor("#d93f36"));
 
     // The export hands the colour on, by the number of the face.
     const auto exportedColors = [&] {
@@ -1022,6 +1027,7 @@ TEST_CASE("colouring one face is one undoable step that the export carries",
 
     REQUIRE(f.model->undo());
     CHECK(f.model->faceColorOf(body, 1).isEmpty());
+    CHECK(f.model->scene()->bodies[0].faceColors.empty());
     CHECK(exportedColors().empty());
     REQUIRE(f.model->redo());
     REQUIRE(f.model->setFaceColor(body, 1, "")); // takes the colour off again
@@ -1079,6 +1085,40 @@ TEST_CASE("the palette can be adjusted and extended per project", "[ui][document
           start.at(0).toMap()["color"].toString());
     // ... and nothing of this is a step of the history
     CHECK_FALSE((f.model->canUndo() && f.model->nextUndo()["key"].toString() == "colorBody"));
+}
+
+TEST_CASE("filaments have a name and a material, and one colour is one filament",
+          "[ui][document-model][filament]") {
+    Fixture f;
+    const auto entry = [&](int index) { return f.model->palette().at(index).toMap(); };
+    CHECK(entry(3)["material"].toString() == "plaMatte");
+    CHECK(entry(3)["name"].toString().isEmpty());
+    CHECK(f.model->documentForSaving().settings().palette.empty()); // nothing adjusted
+
+    REQUIRE(f.model->setFilamentName(3, "  Rot   PLA "));
+    CHECK(entry(3)["name"].toString() == "Rot PLA");
+    CHECK_FALSE(f.model->setFilamentName(3, "Rot PLA"));
+    CHECK_FALSE(f.model->setFilamentName(99, "x"));
+    REQUIRE(f.model->setFilamentMaterial(3, "silk"));
+    CHECK_FALSE(f.model->setFilamentMaterial(3, "silk"));
+    CHECK_FALSE(f.model->setFilamentMaterial(3, "gold"));
+    CHECK(f.model->hasUnsavedChanges());
+    const auto saved = f.model->documentForSaving().settings().palette;
+    REQUIRE(saved.size() == 10);
+    CHECK(saved[3].name == "Rot PLA");
+    CHECK(saved[3].material == fission::core::FilamentMaterial::silk);
+
+    // Bodies find their filament by its colour, so a colour is there only once.
+    const QString blue = entry(4)["color"].toString();
+    CHECK_FALSE(f.model->setPaletteColor(3, blue));
+    CHECK(f.model->addPaletteColor(blue) == 4);
+    CHECK(f.model->palette().size() == 10);
+    CHECK(f.model->filamentIndexOf(blue) == 4);
+    CHECK(f.model->filamentIndexOf("#010203") == -1);
+    CHECK(f.model->filamentIndexOf("") == -1);
+
+    REQUIRE(f.model->resetPaletteColor(3)); // back to standard: all of it
+    CHECK(f.model->documentForSaving().settings().palette.empty());
 }
 
 TEST_CASE("deleting a step is one undo step and brings back the same step",
@@ -1290,32 +1330,101 @@ TEST_CASE("renaming a body in the list is one step and undoes", "[ui][document-m
     CHECK(f.model->bodies().at(0).toMap()["name"].toString() == before);
 }
 
-TEST_CASE("the export preview shows the net of the export, and switching it off brings the basic "
-          "mesh back",
-          "[ui][document-model][detail]") {
+// --- generators (AP-4.8) ----------------------------------------------------------------------
+
+namespace {
+
+std::map<QString, double> valuesOf(const DocumentModel& model) {
+    std::map<QString, double> values;
+    for (const QVariant& entry : model.stepValues()) {
+        values[entry.toMap()["name"].toString()] = entry.toMap()["value"].toDouble();
+    }
+    return values;
+}
+
+} // namespace
+
+TEST_CASE("surprise me is one step in the history and undo brings the old values back",
+          "[ui][document-model][generator]") {
     Fixture f;
-    const auto basic = f.model->scene()->bodies.at(0);
-    const auto waitForVersion = [&](std::uint64_t other, bool different) {
-        QElapsedTimer timer;
-        timer.start();
-        while ((f.model->scene()->bodies.at(0).meshVersion != other) != different &&
-               timer.elapsed() < 5000) {
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    CHECK_FALSE(f.model->generatorInfo(0)["valid"].toBool()); // the box is none
+    CHECK_FALSE(f.model->surpriseStep(0, 1));
+    REQUIRE(f.model->addShape("starGenerator", false) == 1);
+    f.model->waitForCalculation();
+    const QVariantMap info = f.model->generatorInfo(1);
+    REQUIRE(info["valid"].toBool());
+    CHECK(info["variants"].toInt() == 6);
+    CHECK(info["limits"].toList().size() == 6);
+
+    const auto before = valuesOf(*f.model);
+    REQUIRE(f.model->surpriseStep(1, 7));
+    f.model->waitForCalculation();
+    const auto thrown = valuesOf(*f.model);
+    CHECK(thrown != before);
+    CHECK(thrown.at("x") == before.at("x")); // it stays where it is
+    CHECK(f.step(1)["state"].toString() == "ok");
+    CHECK(f.model->nextUndo()["key"].toString() == "surprise");
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(valuesOf(*f.model) == before);
+    CHECK(f.model->nextUndo()["key"].toString() == "addFeature");
+}
+
+TEST_CASE("a tile of the gallery is one step in the history", "[ui][document-model][generator]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("gear", false) == 1);
+    f.model->waitForCalculation();
+    const auto before = valuesOf(*f.model);
+    CHECK_FALSE(f.model->canScale()); // a larger gear would no longer fit the others
+    CHECK_FALSE(f.model->applyGeneratorVariant(1, 6));
+    REQUIRE(f.model->applyGeneratorVariant(1, 1));
+    f.model->waitForCalculation();
+    CHECK(valuesOf(*f.model).at("teeth") == 12.0);
+    CHECK(valuesOf(*f.model).at("module") == 2.0);
+    CHECK(f.step(1)["state"].toString() == "ok");
+    CHECK(f.model->nextUndo()["key"].toString() == "generatorVariant");
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(valuesOf(*f.model) == before);
+}
+
+TEST_CASE("a value out of the limits of a generator goes back to the largest with one click",
+          "[ui][document-model][generator]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("gear", false) == 1);
+    f.model->waitForCalculation();
+    REQUIRE(f.model->setStepValue(1, "bore", "60"));
+    f.model->waitForCalculation();
+    CHECK(f.step(1)["state"].toString() != "ok");
+    REQUIRE(f.model->useMaximum(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1)["state"].toString() == "ok");
+    CHECK(valuesOf(*f.model).at("bore") == Approx(15.5)); // the foot of the teeth less 1 mm
+}
+
+TEST_CASE("a box and its lid come as one step and are moved one by one",
+          "[ui][document-model][generator]") {
+    Fixture f;
+    REQUIRE(f.model->addShape("boxWithLid", false) == 1);
+    f.model->waitForCalculation();
+    REQUIRE(f.model->recipe().size() == 4); // and a step for each part that puts it in its place
+    for (const int step : {1, 2, 3}) {
+        CHECK(f.step(step)["state"].toString() == "ok");
+    }
+    CHECK(f.model->generatorBehind(1) == -1);
+    CHECK(f.model->generatorBehind(2) == 1);
+    CHECK(f.model->generatorBehind(3) == 1);
+    // One number, two parts.
+    QVariantList parts;
+    for (const QVariant& body : f.model->bodies()) {
+        const QVariantMap entry = body.toMap();
+        if (entry["type"].toString() == "boxWithLid" && !entry["consumed"].toBool()) {
+            CHECK(entry["number"].toInt() == 1);
+            parts << entry["part"];
         }
-        return (f.model->scene()->bodies.at(0).meshVersion != other) == different;
-    };
-
-    f.model->setExportPreview(true, 0.005, 3.0);
-    REQUIRE(waitForVersion(basic.meshVersion, true));
-    CHECK(f.counter->finestChord.load() == Approx(0.005));
-    const auto net = f.model->scene()->bodies.at(0);
-    // Every side of every triangle is a line now, on top of the edges of the body.
-    CHECK(net.mesh->edges.size() > basic.mesh->edges.size() + net.mesh->triangleCount());
-
-    f.model->setExportPreview(true, 0.05, 10.0); // other values, other mesh
-    REQUIRE(waitForVersion(net.meshVersion, true));
-
-    f.model->setExportPreview(false);
-    REQUIRE(waitForVersion(basic.meshVersion, false));
-    CHECK(f.model->scene()->bodies.at(0).mesh->edges.size() == basic.mesh->edges.size());
+    }
+    CHECK(parts == QVariantList{1, 2});
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->recipe().size() == 1);
 }

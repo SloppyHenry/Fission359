@@ -67,6 +67,16 @@ public:
         return result;
     }
 
+    geo::FieldPtr field(const ResolvedParams& params) const override {
+        const double width = valueOf(params, "width");
+        const double depth = valueOf(params, "depth");
+        return turnedField(geo::boxField(width, depth, valueOf(params, "height"),
+                                         {valueOf(params, "x") - width / 2.0,
+                                          valueOf(params, "y") - depth / 2.0, valueOf(params, "z")},
+                                         valueOf(params, "cornerRadius")),
+                           params, bodyCentre(params));
+    }
+
     Description describe(const ResolvedParams& params) const override {
         return {"box", {params.at("width"), params.at("depth"), params.at("height")}};
     }

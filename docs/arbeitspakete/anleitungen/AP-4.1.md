@@ -33,16 +33,35 @@ Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1
 | **c3** | Testkatalog 20 STL-Dateien mit `expected.json` | S |
 | **d** | Export freier Körper, STEP-Hinweis, UI-Test Remix (STL → Loch → Undo) | S |
 
-**Stand (2026-12-22):** a, b1, b2 und b3 sind gebaut; offen sind c1, c2, c3 und d.
+**Stand (2026-12-22):** alle Teile a bis d sind gebaut.
 
 **Aus b2/b3 für die folgenden Teile:**
-- **c1:** Der Importer schreibt in `anchorX/Y/Z` des Schritts `importMesh` die Mitte des Netz-Hüllquaders (mm, nach der Einheit, vor `scale`).
-  Ohne sie dreht der Körper um den Nullpunkt der Datei. Ändert die Ein-Klick-Umrechnung das Wort `unit`, muss sie den Anker
-  im selben Befehl mitrechnen.
-- **d:** Export, Druck-Prüfung und Schnittansicht lesen noch `solid` und können freie Körper nicht; der Export meldet das als Fehler.
 - **Muster, Spiegeln und Teilen** nehmen freie Körper noch nicht an und sind ausgegraut mit Begründung.
 - „Bereiche“ (Dreiecksgruppen mit Herkunft) fehlen noch; erst nötig, wenn Farben je Bereich oder deren Auswahl gebraucht werden.
 - Beispieldatei für Tests: `tests/fixtures/files/v8/free_body.fission`; Fenster-Tests `app_free_body*`.
+
+**Aus c1 bis c3 für die folgenden Teile:**
+- **Leser** in `src/io`: `importMeshFile` (`mesh_import.h`) liest STL, OBJ und 3MF, repariert mit `geo::healMesh` (GAL) und prüft mit dem Netz-Kern.
+  Jeder Körper wird eine eigene `*.fmesh`-Datei und ein Schritt `importMesh`; alles zusammen ist ein Schritt im Verlauf.
+- **Grenzen:** 1 GB je Datei, 10 Millionen Dreiecke, 200 Körper (mehr werden einer), 3MF entpackt höchstens 2 GB, Koordinaten bis 10 km.
+- **Lage:** Der Import steht als Ganzes in der Mitte des Druckbetts, die Teile behalten ihre Lage zueinander.
+- **Einheit:** `unit` kennt dazu `m` und `um` (1000-mal kleiner). `DocumentModel::setMeshUnit` rechnet Lage und Anker im selben Schritt um.
+- **3MF:** Ein Körper hat eine Farbe (die häufigste). Farben, die Slicer nur in eigenen Zusatzdateien ablegen, werden nicht gelesen. OBJ-Farben
+  (`.mtl`) auch nicht.
+- **Testkatalog:** `tests/fixtures/stl` mit `expected.json`; alle Formen berechnet `scripts/tools/make_stl_fixtures.py`. Abweichend von Festlegung 3
+  sind keine fremden Modelle dabei; echte Dateien aus dem Netz sind damit noch nicht belegt.
+- **Große Netze:** Messung mit `fission_unit_tests "[.performance]"` (498.000 Dreiecke): Import 1,8 s im Hintergrund, Oberfläche beim Ziehen
+  eines Lochs höchstens 47 ms am Stück beschäftigt. Offen: das Ergebnis des Schnitts braucht dort etwa 0,3 bis 0,5 s je Stellung.
+- **Fenster-Tests:** `import:/pfad/datei.stl[,code]` in `--simulate`; `app_import_mesh_*`.
+
+**Aus d für folgende Pakete:**
+- `DocumentModel::ExportBody` ist der eine Weg nach außen: `isFree()`, `triangles(kernel, params)` und `bounds(kernel)` gelten für beide
+  Arten. Wer `solid` direkt liest, muss vorher `isFree()` fragen. In QML: `DocumentModel.isFreeForm(id)`.
+- **STEP** lässt freie Körper aus. Die Export-Karte nennt sie vorher und bietet „Alle als 3MF exportieren…“ an.
+- **Druckcheck:** Freie Körper werden mit `PrintLimits::weldMm` = 1e-6 geprüft; mit der üblichen Schweißweite sähen feine Dreiecke wie Lücken aus.
+- **Schnittansicht:** `MeshKernel::section` liefert die Schnittfläche; die Darstellung selbst ist unverändert.
+- **Geht nicht, mit Begründung in der Karte:** einzelne Flächen, Kanten und Ecken messen, Umriss (SVG/DXF), Last an einer Fläche.
+- **Fenster-Tests:** `app_remix`, `app_export_step_free_form`, `app_free_body_views`; `samevolume:` in `--simulate`.
 
 ## Festlegungen (2026-12-03)
 1. **Haltepunkt 1 bestätigt:** `geo::MeshBody` als zweiter, undurchsichtiger Körpertyp (intern `manifold::Manifold`), Ergebnis eines Schritts ist `std::variant<Solid, MeshBody>`;
@@ -87,7 +106,7 @@ Jedes Teilpaket ein PR mit grüner CI; Reihenfolge a → b1 → b2 → b3 → c1
    davon ≥ 5 kaputt; erwartetes Ergebnis je Datei (importiert | repariert | abgelehnt mit Code) in `expected.json`.
 
 ## Teil 4.1d – Export und Remix-Ablauf
-Export STL/3MF freier Körper direkt; STEP: als Netz mit Hinweis vorher (UX §6). UI-Test für den Remix-Fall: STL importieren, Zylinder „Als Loch“,
+Export STL/3MF/OBJ freier Körper direkt; STEP: ohne freie Körper, mit Hinweis vorher und Ausweg 3MF (UX §6). UI-Test für den Remix-Fall: STL importieren, Zylinder „Als Loch“,
 Ergebnis frei, Volumen plausibel, Undo (Akzeptanzkriterium 2).
 
 ## Abnahme

@@ -7,6 +7,8 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <set>
+#include <utility>
 
 namespace fission::features {
 
@@ -379,6 +381,65 @@ geo::TriangleSoup reliefTriangles(const ReliefGrid& grid, const ReliefSpec& spec
         wall((rows - 1) * columns + next, (rows - 1) * columns + i);
     }
     return soup;
+}
+
+geo::TriangleSoup reliefOnFace(ReliefGrid grid, const ReliefSpec& spec, double ratio, bool engraved,
+                               const FacePlace& place, const core::CancelToken& cancel) {
+    bool changes = false;
+    for (double& t : grid.thickness) {
+        const double step = engraved ? spec.maxThickness - t : t;
+        changes = changes || step > 1e-6;
+        // A place that changes nothing ends inside the overlap: never level with the face.
+        t = step > 1e-6 ? step + kFaceOverlap : 0.5 * kFaceOverlap;
+    }
+    if (!changes) {
+        return {};
+    }
+    ReliefSpec flat = spec;
+    flat.shape = ReliefShape::flat;
+    geo::TriangleSoup soup = reliefTriangles(grid, flat, ratio, cancel);
+    for (geo::Point3d& p : soup.positions) {
+        const double h = engraved ? kFaceOverlap - p.z : p.z - kFaceOverlap;
+        p = {place.middle.x + p.x * place.right.x + p.y * place.top.x + h * place.out.x,
+             place.middle.y + p.x * place.right.y + p.y * place.top.y + h * place.out.y,
+             place.middle.z + p.x * place.right.z + p.y * place.top.z + h * place.out.z};
+    }
+    if (engraved) { // upside down is a mirror image: the triangles turn round
+        for (std::size_t t = 0; t + 2 < soup.indices.size(); t += 3) {
+            std::swap(soup.indices[t + 1], soup.indices[t + 2]);
+        }
+    }
+    return soup;
+}
+
+geo::TriangleSoup columnOverFace(const geo::TriangleSoup& triangles, const geo::Point3d& out,
+                                 double below, double above) {
+    geo::TriangleSoup column;
+    const auto count = static_cast<std::uint32_t>(triangles.positions.size());
+    for (const double h : {-below, above}) {
+        for (const geo::Point3d& p : triangles.positions) {
+            column.positions.push_back({p.x + h * out.x, p.y + h * out.y, p.z + h * out.z});
+        }
+    }
+    // An edge that only one triangle has belongs to the rim (of the face or of a hole in it).
+    std::set<std::pair<std::uint32_t, std::uint32_t>> ways;
+    for (std::size_t t = 0; t + 2 < triangles.indices.size(); t += 3) {
+        const std::uint32_t corner[3] = {triangles.indices[t], triangles.indices[t + 1],
+                                         triangles.indices[t + 2]};
+        column.indices.insert(column.indices.end(),
+                              {corner[0] + count, corner[1] + count, corner[2] + count});
+        column.indices.insert(column.indices.end(), {corner[0], corner[2], corner[1]});
+        for (int i = 0; i < 3; ++i) {
+            ways.insert({corner[i], corner[(i + 1) % 3]});
+        }
+    }
+    for (const auto& [a, b] : ways) {
+        if (!ways.contains({b, a})) {
+            column.indices.insert(column.indices.end(), {a, b, b + count});
+            column.indices.insert(column.indices.end(), {a, b + count, a + count});
+        }
+    }
+    return column;
 }
 
 } // namespace fission::features

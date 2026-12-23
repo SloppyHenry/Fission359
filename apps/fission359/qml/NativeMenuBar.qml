@@ -12,6 +12,21 @@ MenuBar {
     property var menuData: []
     signal actionTriggered(string id)
 
+    // An entry of a menu or a submenu. One that cannot work now is greyed; the system menu has no
+    // card for the reason, the tool in the window and the command search say it.
+    component Entry: MenuItem {
+        property var entry
+
+        // The system menu on macOS 27 does not draw its own tick (the state is there, only not
+        // shown), so the tick is part of the text; the entries that can be ticked keep their place
+        // when it is not.
+        text: (entry.checked === true ? "✓  " : entry.checked === false ? "     " : "") + (entry.text || "")
+        separator: entry.separator === true
+        enabled: entry.enabled !== false
+        shortcut: entry.nativeShortcut || ""
+        onTriggered: bar.actionTriggered(entry.id)
+    }
+
     Instantiator {
         model: bar.menuData
 
@@ -32,20 +47,12 @@ MenuBar {
                     required property var modelData
                     readonly property bool nested: modelData.submenu !== undefined
 
-                    property MenuItem item: MenuItem {
-                        // The system menu on macOS 27 does not draw its own tick (the state is there,
-                        // only not shown), so the tick is part of the text; the entries that can be
-                        // ticked keep their place when it is not.
-                        text: (slot.modelData.checked === true ? "✓  " : slot.modelData.checked === false ? "     " : "")
-                              + (slot.modelData.text || "")
-                        separator: slot.modelData.separator === true
-                        enabled: slot.modelData.enabled !== false
-                        shortcut: slot.modelData.nativeShortcut || ""
+                    property MenuItem item: Entry {
+                        entry: slot.modelData
                         role: slot.modelData.role === "about" ? MenuItem.AboutRole
                             : slot.modelData.role === "preferences" ? MenuItem.PreferencesRole
                             : slot.modelData.role === "quit" ? MenuItem.QuitRole
                             : MenuItem.NoRole
-                        onTriggered: bar.actionTriggered(slot.modelData.id)
                     }
 
                     property Menu sub: Menu {
@@ -57,12 +64,10 @@ MenuBar {
                         Instantiator {
                             model: slot.nested ? slot.modelData.submenu : []
 
-                            delegate: MenuItem {
+                            delegate: Entry {
                                 required property var modelData
 
-                                text: modelData.text || ""
-                                enabled: modelData.enabled !== false
-                                onTriggered: bar.actionTriggered(modelData.id)
+                                entry: modelData
                             }
 
                             onObjectAdded: (index, object) => subMenu.insertItem(index, object)

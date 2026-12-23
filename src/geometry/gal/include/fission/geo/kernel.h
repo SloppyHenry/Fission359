@@ -4,10 +4,13 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "fission/geo/emboss.h"
 #include "fission/geo/error.h"
 #include "fission/geo/exchange.h"
 #include "fission/geo/extrude.h"
@@ -16,6 +19,7 @@
 #include "fission/geo/named_solid.h"
 #include "fission/geo/outline.h"
 #include "fission/geo/pattern.h"
+#include "fission/geo/pattern2d.h"
 #include "fission/geo/primitives.h"
 #include "fission/geo/revolve.h"
 #include "fission/geo/rotation.h"
@@ -111,6 +115,28 @@ struct RoundFace {
     double radius = 0.0; ///< Radius of the face (mm).
     double length = 0.0; ///< Extent of the face along the axis (mm).
     bool outside = true; ///< true: the face looks away from the axis (a pin, a bolt).
+    bool full = true;    ///< true: it goes all the way round (false: a rounded edge, a half pipe).
+};
+
+/// Many openings cut into a flat face at once (AP-4.7b). `cells` lie in the plane `frame`, whose
+/// normal (u x v) looks out of the body.
+struct PerforateSpec {
+    SketchFrame frame;
+    std::vector<PatternCell> cells;
+    /// How deep (mm); 0: through the wall behind the face. The wall ends at the first flat
+    /// back parallel to the face; without one each opening goes as deep as the body is there.
+    double depth = 0.0;
+    std::string prefix;         ///< Put before the names of the new faces.
+    std::function<bool()> stop; ///< Asked now and then: true gives up (`kernelFailure`).
+};
+
+/// Grooves in the outside of a round face, for a better grip (AP-4.7c).
+struct KnurlSpec {
+    int count = 40;       ///< Grooves around (for diamonds: in each of the two directions).
+    double depth = 0.6;   ///< How deep a groove is (mm); its sides meet at a right angle.
+    bool diamond = false; ///< Two crossing sets, each about 30 degrees to the axis, instead of one.
+    std::string prefix;   ///< As in `PerforateSpec`.
+    std::function<bool()> stop; ///< As in `PerforateSpec`.
 };
 
 /// The cutting tool of a metric thread (AP-2.7e), ISO 68-1 profile (60 degrees). It is built in
@@ -320,6 +346,77 @@ public:
         (void)faceId;
         throw GeometryError(GeometryErrorCode::kernelFailure,
                             "this kernel cannot read round faces");
+    }
+
+    /// The boundary of a flat face in the coordinates of `frame`: the outside first, then the
+    /// holes, as closed polygons (the last point joins the first) within `deflection` mm. Throws
+    /// `GeometryError` with `invalidInput` for a face that is not there or not flat. The default
+    /// refuses.
+    virtual AreaLoops faceLoops(const Solid& solid, std::uint32_t faceId, const SketchFrame& frame,
+                                double deflection) const {
+        (void)solid;
+        (void)faceId;
+        (void)frame;
+        (void)deflection;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot read faces");
+    }
+
+    /// Raises lettering on a flat face or engraves it (see `EmbossSpec`). Faces of the body keep
+    /// their roles; letter i (counted without spaces) gets "glyph<i>Top" or, engraved,
+    /// "glyph<i>Floor", and "glyph<i>Side<k>"; further pieces of a letter (the dot of an i) are
+    /// "glyph<i>p<n>...", n from 2. Throws the errors of `TextSpec`, and `invalidInput` with the
+    /// subject "size" (the text sticks out of the face; "maxValue": the largest size that fits),
+    /// "outside" (no size fits at this place), "height" (engraved deeper than the wall is thick;
+    /// "maxValue": a depth that works) or "textBend" (too tight). The default refuses.
+    virtual NamedSolid emboss(const NamedSolid& solid, std::uint32_t faceId,
+                              const EmbossSpec& spec) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
+    /// The largest letter size (mm, at most 1000) with which the text of `spec` fits on the face
+    /// at its place, `margin` mm away from the edges; 0 when none does. Throws like `emboss`.
+    virtual double fittingTextSize(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                                   double margin) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        (void)margin;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
+    /// How wide the thinnest letter of a text is drawn (mm): twice its area by its outline, so a
+    /// good measure for letters made of even strokes. Throws like `emboss`.
+    virtual double strokeWidth(const LetteringSpec& spec) const {
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
+    /// Cuts openings into a body (see `PerforateSpec`). Faces of the body keep their roles; the
+    /// new ones are "cell[<name>]/side[<k>]" and, in a blind opening, "cell[<name>]/floor".
+    /// An opening may be cut a little (0.05 mm) into what holds the wall from behind.
+    /// Throws `GeometryError`: `invalidInput` without cells or for a depth that is not a number
+    /// or negative, `kernelFailure` / `invalidResult`. The default refuses.
+    virtual NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const {
+        (void)solid;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot perforate");
+    }
+
+    /// Cuts grooves into a round face (see `KnurlSpec`), from one end of it to the other and never
+    /// past them. New faces: "groove[<k>]/side[<i>]", and "groove[<k>]/end[<i>]" where a groove
+    /// stops at the end of the face. The crests are pieces of the round face.
+    /// Throws `GeometryError`: `invalidInput` with subject "round" for a face that is not the full
+    /// outside of a cylinder, "depth" for a depth that does not fit (number "maxValue"), "count";
+    /// `kernelFailure` / `invalidResult`. The default refuses.
+    virtual NamedSolid knurl(const NamedSolid& solid, std::uint32_t faceId,
+                             const KnurlSpec& spec) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot knurl");
     }
 
     /// The cutting tool of a thread (see `ThreadToolSpec`), to be subtracted from the body that
@@ -674,15 +771,25 @@ public:
 
     /// The triangles of a body in full precision, to calculate with (`tessellate` rounds to float
     /// for the screen: faces that lie on each other would come apart). Points on shared edges
-    /// are listed once per face and coincide. The default takes them from `tessellate`.
+    /// are listed once per face and coincide.
     virtual TriangleSoup triangles(const Solid& solid, const TessellationParams& params) const {
-        const TriangleMesh mesh = tessellate(solid, params);
+        std::vector<std::uint32_t> faces;
+        return faceTriangles(solid, params, faces);
+    }
+
+    /// Like `triangles`, and tells the 1-based face number of every triangle in `faces`; both come
+    /// from one pass, so they always fit together. Not the triangles of `tessellate`: a kernel may
+    /// divide more finely here. The default takes them from there.
+    virtual TriangleSoup faceTriangles(const Solid& solid, const TessellationParams& params,
+                                       std::vector<std::uint32_t>& faces) const {
+        TriangleMesh mesh = tessellate(solid, params);
         TriangleSoup soup;
         soup.positions.reserve(mesh.positions.size());
         for (const Point3f& p : mesh.positions) {
             soup.positions.push_back({p.x, p.y, p.z});
         }
-        soup.indices = mesh.indices;
+        soup.indices = std::move(mesh.indices);
+        faces = std::move(mesh.faceIds);
         return soup;
     }
 

@@ -131,62 +131,6 @@
 <context>
     <name>ColorField</name>
     <message>
-        <source>Black</source>
-        <translation>Black</translation>
-    </message>
-    <message>
-        <source>White</source>
-        <translation>White</translation>
-    </message>
-    <message>
-        <source>Grey</source>
-        <translation>Grey</translation>
-    </message>
-    <message>
-        <source>Red</source>
-        <translation>Red</translation>
-    </message>
-    <message>
-        <source>Blue</source>
-        <translation>Blue</translation>
-    </message>
-    <message>
-        <source>Green</source>
-        <translation>Green</translation>
-    </message>
-    <message>
-        <source>Yellow</source>
-        <translation>Yellow</translation>
-    </message>
-    <message>
-        <source>Orange</source>
-        <translation>Orange</translation>
-    </message>
-    <message>
-        <source>Silver</source>
-        <translation>Silver</translation>
-    </message>
-    <message>
-        <source>Natural</source>
-        <translation>Natural</translation>
-    </message>
-    <message>
-        <source>Turquoise</source>
-        <translation>Turquoise</translation>
-    </message>
-    <message>
-        <source>Violet</source>
-        <translation>Violet</translation>
-    </message>
-    <message>
-        <source>Pink</source>
-        <translation>Pink</translation>
-    </message>
-    <message>
-        <source>Brown</source>
-        <translation>Brown</translation>
-    </message>
-    <message>
         <source>Double-click to adjust</source>
         <translation>Double-click to adjust</translation>
     </message>
@@ -207,20 +151,44 @@
         <translation>Brightness</translation>
     </message>
     <message>
-        <source>Keep this colour</source>
-        <translation>Keep this colour</translation>
-    </message>
-    <message>
-        <source>Add this colour</source>
-        <translation>Add this colour</translation>
-    </message>
-    <message>
         <source>Back to standard</source>
         <translation>Back to standard</translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Filament: %1</source>
+        <translation>Filament: %1</translation>
+    </message>
+    <message>
+        <source>Filament…</source>
+        <translation>Filament…</translation>
+    </message>
+    <message>
+        <source>Name of the filament</source>
+        <translation>Name of the filament</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>Another filament has exactly this colour. Change the tone a little.</source>
+        <translation>Another filament has exactly this colour. Change the tone a little.</translation>
+    </message>
+    <message>
+        <source>Bodies that have the old colour keep it. Choose the new colour for them again.</source>
+        <translation>Bodies that have the old colour keep it. Choose the new colour for them again.</translation>
+    </message>
+    <message>
+        <source>Keep this filament</source>
+        <translation>Keep this filament</translation>
+    </message>
+    <message>
+        <source>Add this filament</source>
+        <translation>Add this filament</translation>
     </message>
 </context>
 <context>
@@ -276,6 +244,22 @@
     <message>
         <source>Choose one body, then Split. Pull the arrow or type a position; choose X, Y or Z for the direction of the cut.</source>
         <translation>Choose one body, then Split. Pull the arrow or type a position; choose X, Y or Z for the direction of the cut.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>Melt</source>
+        <translation>Melt</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body: its edges cannot be rounded or bevelled any more, the bodies in it can still be changed.</source>
+        <translation>Lets the chosen bodies flow softly into each other. The result is a free-form body: its edges cannot be rounded or bevelled any more, the bodies in it can still be changed.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies, then Melt together. Pull the arrow or the slider for the softness; the panel also cuts out softly or keeps the overlap.</source>
+        <translation>Choose two or more bodies, then Melt together. Pull the arrow or the slider for the softness; the panel also cuts out softly or keeps the overlap.</translation>
     </message>
 </context>
 <context>
@@ -356,8 +340,8 @@
         <translation>Click a face, an edge or a corner; Shift+click adds a second one for the distance and the angle.</translation>
     </message>
     <message>
-        <source>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
-        <translation>Brings in a STEP or IGES file from another CAD program, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
+        <source>Brings in a STEP or IGES file from another CAD program, an STL, OBJ or 3MF model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</source>
+        <translation>Brings in a STEP or IGES file from another CAD program, an STL, OBJ or 3MF model from the web, an SVG or DXF drawing as a sketch, or traces a picture into outlines.</translation>
     </message>
     <message>
         <source>Choose a file; its bodies appear in the project with their colours and names. A drawing asks for its width.</source>
@@ -1187,6 +1171,254 @@
         <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
         <translation>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</translation>
     </message>
+    <message>
+        <source>Twist</source>
+        <translation>Twist</translation>
+    </message>
+    <message>
+        <source>Turns the body more and more from bottom to top, like a twisted vase. Angle and axis can be changed afterwards.</source>
+        <translation>Turns the body more and more from bottom to top, like a twisted vase. Angle and axis can be changed afterwards.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the ring or type the angle.</source>
+        <translation>Choose one body, then pull the ring or type the angle.</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Bend</translation>
+    </message>
+    <message>
+        <source>Bends the body along an arc, all of it or only a part: for a curved name plate, for example.</source>
+        <translation>Bends the body along an arc, all of it or only a part: for a curved name plate, for example.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the dot on the arc or type the angle. The way it bends to is in the panel.</source>
+        <translation>Choose one body, then pull the dot on the arc or type the angle. The way it bends to is in the panel.</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Taper</translation>
+    </message>
+    <message>
+        <source>Makes one end of the body narrower or wider, evenly from the other end.</source>
+        <translation>Makes one end of the body narrower or wider, evenly from the other end.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how wide the end is, in percent.</source>
+        <translation>Choose one body, then pull the arrow or type how wide the end is, in percent.</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Waves</translation>
+    </message>
+    <message>
+        <source>Puts even waves around the body, from bottom to top.</source>
+        <translation>Puts even waves around the body, from bottom to top.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the waves; their length is in the panel.</source>
+        <translation>Choose one body, then pull the arrow for the height of the waves; their length is in the panel.</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Roughen</translation>
+    </message>
+    <message>
+        <source>Puts irregular bumps on the body, like stone or bark. Every number for the pattern gives another one.</source>
+        <translation>Puts irregular bumps on the body, like stone or bark. Every number for the pattern gives another one.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow for the height of the bumps; size and pattern are in the panel.</source>
+        <translation>Choose one body, then pull the arrow for the height of the bumps; size and pattern are in the panel.</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Round out</translation>
+    </message>
+    <message>
+        <source>Blows the body up towards a ball, a little or all the way.</source>
+        <translation>Blows the body up towards a ball, a little or all the way.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type how round it gets, in percent.</source>
+        <translation>Choose one body, then pull the arrow or type how round it gets, in percent.</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-poly</translation>
+    </message>
+    <message>
+        <source>Gives the body few flat facets instead of its smooth surface: the angular style of simple figures.</source>
+        <translation>Gives the body few flat facets instead of its smooth surface: the angular style of simple figures.</translation>
+    </message>
+    <message>
+        <source>Choose one body, then pull the arrow or type the number of facets (4 to 500).</source>
+        <translation>Choose one body, then pull the arrow or type the number of facets (4 to 500).</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Distort</translation>
+    </message>
+    <message>
+        <source>Stretches the body differently in each direction. Roundings and holes become oval; to only make it longer, pull a face.</source>
+        <translation>Stretches the body differently in each direction. Roundings and holes become oval; to only make it longer, pull a face.</translation>
+    </message>
+    <message>
+        <source>Choose one body. A card asks first, because roundings and holes become oval.</source>
+        <translation>Choose one body. A card asks first, because roundings and holes become oval.</translation>
+    </message>
+    <message>
+        <source>New variant</source>
+        <translation>New variant</translation>
+    </message>
+    <message>
+        <source>Next variant</source>
+        <translation>Next variant</translation>
+    </message>
+    <message>
+        <source>Keeps another set of values for the named measures, like Small and Large: one model in several sizes.</source>
+        <translation>Keeps another set of values for the named measures, like Small and Large: one model in several sizes.</translation>
+    </message>
+    <message>
+        <source>Type a name, then change the measures. The other variants keep their values.</source>
+        <translation>Type a name, then change the measures. The other variants keep their values.</translation>
+    </message>
+    <message>
+        <source>Switches the named measures to the values of the next variant; the model follows.</source>
+        <translation>Switches the named measures to the values of the next variant; the model follows.</translation>
+    </message>
+    <message>
+        <source>Undo switches back. All variants are in the table of named measures.</source>
+        <translation>Undo switches back. All variants are in the table of named measures.</translation>
+    </message>
+    <message>
+        <source>Share a picture…</source>
+        <translation>Share a picture…</translation>
+    </message>
+    <message>
+        <source>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</source>
+        <translation>Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>Turn the view until it looks right, then choose the size and save.</source>
+        <translation>Turn the view until it looks right, then choose the size and save.</translation>
+    </message>
+    <message>
+        <source>Share a turntable…</source>
+        <translation>Share a turntable…</translation>
+    </message>
+    <message>
+        <source>Saves a short animated GIF in which the visible bodies turn once.</source>
+        <translation>Saves a short animated GIF in which the visible bodies turn once.</translation>
+    </message>
+    <message>
+        <source>The turn starts from where you look now. It is made in the background and can be cancelled.</source>
+        <translation>The turn starts from where you look now. It is made in the background and can be cancelled.</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Hole pattern</translation>
+    </message>
+    <message>
+        <source>Cuts a pattern of holes through the wall behind a flat face: cells, honeycomb, circles or diamonds. Good for lids, lamps and light parts.</source>
+        <translation>Cuts a pattern of holes through the wall behind a flat face: cells, honeycomb, circles or diamonds. Good for lids, lamps and light parts.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then the pattern, the size and the bars in the panel.</source>
+        <translation>Choose one flat face, then the pattern, the size and the bars in the panel.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Cuts grooves around the outside of a pin or a knob, straight or crossed, so that fingers do not slip (knurling).</source>
+        <translation>Cuts grooves around the outside of a pin or a knob, straight or crossed, so that fingers do not slip (knurling).</translation>
+    </message>
+    <message>
+        <source>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</source>
+        <translation>Choose the round outside of a pin or a knob, then type the number and the depth in the panel.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</source>
+        <translation>Throws the dice for the values of the chosen star, gear or other generator. Everything it finds can be printed.</translation>
+    </message>
+    <message>
+        <source>Again and again until you like it; undo goes back.</source>
+        <translation>Again and again until you like it; undo goes back.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body.</source>
+        <translation>Lets the chosen bodies flow softly into each other. The result is a free-form body.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies first (Shift+click), then pull the arrow for the softness.</source>
+        <translation>Choose two or more bodies first (Shift+click), then pull the arrow for the softness.</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Surface structure</translation>
+    </message>
+    <message>
+        <source>Presses wood grain, leather, hammered dents or ripples into a flat or round face. It only goes inwards. The body becomes free-form.</source>
+        <translation>Presses wood grain, leather, hammered dents or ripples into a flat or round face. It only goes inwards. The body becomes free-form.</translation>
+    </message>
+    <message>
+        <source>Choose one flat or round face, then the structure, its depth and its size in the panel.</source>
+        <translation>Choose one flat or round face, then the structure, its depth and its size in the panel.</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Emboss text</translation>
+    </message>
+    <message>
+        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then type the words in the panel.</source>
+        <translation>Choose one flat face, then type the words in the panel.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Engrave text</translation>
+    </message>
+    <message>
+        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Against the light</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</translation>
+    </message>
+    <message>
+        <source>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</source>
+        <translation>Look at the picture from the front. If it is too dark, make the largest thickness smaller.</translation>
+    </message>
+    <message>
+        <source>Relief on a face</source>
+        <translation>Relief on a face</translation>
+    </message>
+    <message>
+        <source>Puts a picture on a flat face of a body, raised or sunk in, for example on a lid. The body becomes free-form then.</source>
+        <translation>Puts a picture on a flat face of a body, raised or sunk in, for example on a lid. The body becomes free-form then.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
+        <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1229,6 +1461,10 @@
     <message>
         <source>What do you want to do?</source>
         <translation>What do you want to do?</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Generator</translation>
     </message>
 </context>
 <context>
@@ -1442,14 +1678,6 @@
         <translation>Game engines and web or AR models come later.</translation>
     </message>
     <message>
-        <source>A picture of the view as it is now, twice the size.</source>
-        <translation>A picture of the view as it is now, twice the size.</translation>
-    </message>
-    <message>
-        <source>Without print bed and grid</source>
-        <translation>Without print bed and grid</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Change colour at a height</translation>
     </message>
@@ -1460,10 +1688,6 @@
     <message>
         <source>0 means no change. Slicers show the change at the nearest layer.</source>
         <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
-    </message>
-    <message>
-        <source>Show the mesh in the view</source>
-        <translation>Show the mesh in the view</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1533,6 +1757,165 @@
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>An outline needs an exact flat face. This body is free-form.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. All bodies here are free-form: %1.</source>
+        <translation>STEP only takes exact shapes. All bodies here are free-form: %1.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes. These free-form bodies will be missing: %1.</source>
+        <translation>STEP only takes exact shapes. These free-form bodies will be missing: %1.</translation>
+    </message>
+    <message>
+        <source>Export all as 3MF…</source>
+        <translation>Export all as 3MF…</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>A PNG picture of the visible bodies from where you look, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels. More is not possible.</source>
+        <translation>%1 × %2 pixels. More is not possible.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <source>Transparent background</source>
+        <translation>Transparent background</translation>
+    </message>
+    <message>
+        <source>Show triangles</source>
+        <translation>Show triangles</translation>
+    </message>
+    <message>
+        <source>Too many triangles to show. Exporting still works.</source>
+        <translation>Too many triangles to show. Exporting still works.</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Making the picture…</translation>
+    </message>
+</context>
+<context>
+    <name>FilamentWords</name>
+    <message>
+        <source>Black</source>
+        <translation>Black</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>White</translation>
+    </message>
+    <message>
+        <source>Grey</source>
+        <translation>Grey</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Red</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blue</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Green</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Yellow</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Silver</source>
+        <translation>Silver</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
+        <source>Turquoise</source>
+        <translation>Turquoise</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Pink</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>Brown</translation>
+    </message>
+    <message>
+        <source>Silk</source>
+        <translation>Silk</translation>
+    </message>
+    <message>
+        <source>PETG</source>
+        <translation>PETG</translation>
+    </message>
+    <message>
+        <source>Clear PLA</source>
+        <translation>Clear PLA</translation>
+    </message>
+    <message>
+        <source>Marble PLA</source>
+        <translation>Marble PLA</translation>
+    </message>
+    <message>
+        <source>Wood PLA</source>
+        <translation>Wood PLA</translation>
+    </message>
+    <message>
+        <source>Matte PLA</source>
+        <translation>Matte PLA</translation>
+    </message>
+    <message>
+        <source>%1 Silk</source>
+        <translation>%1 Silk</translation>
+    </message>
+    <message>
+        <source>%1 PETG</source>
+        <translation>%1 PETG</translation>
+    </message>
+    <message>
+        <source>%1 clear PLA</source>
+        <translation>%1 clear PLA</translation>
+    </message>
+    <message>
+        <source>%1 marble PLA</source>
+        <translation>%1 marble PLA</translation>
+    </message>
+    <message>
+        <source>%1 wood PLA</source>
+        <translation>%1 wood PLA</translation>
+    </message>
+    <message>
+        <source>%1 PLA</source>
+        <translation>%1 PLA</translation>
+    </message>
 </context>
 <context>
     <name>FileNotices</name>
@@ -1569,6 +1952,10 @@
             <numerusform>%n body imported.</numerusform>
             <numerusform>%n bodies imported.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Reading and checking “%1” …</source>
+        <translation>Reading and checking “%1” …</translation>
     </message>
 </context>
 <context>
@@ -1643,6 +2030,100 @@
     <message>
         <source>No font with that name.</source>
         <translation>No font with that name.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorCatalog</name>
+    <message>
+        <source>Ornament star</source>
+        <translation>Ornament star</translation>
+    </message>
+    <message>
+        <source>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</source>
+        <translation>A star for the tree or the window: choose the number of points and the sizes; pointed ridges or flat.</translation>
+    </message>
+    <message>
+        <source>Try the tiles, the sliders or “Surprise me” in the panel.</source>
+        <translation>Try the tiles, the sliders or “Surprise me” in the panel.</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation>Gear</translation>
+    </message>
+    <message>
+        <source>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</source>
+        <translation>A real gear with involute teeth: gears with the same module turn in each other. Set the teeth, module, bore and hub.</translation>
+    </message>
+    <message>
+        <source>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</source>
+        <translation>Two gears fit when their axles stand half of both pitch circles apart; the recipe says how large the pitch circle is.</translation>
+    </message>
+    <message>
+        <source>Box with lid</source>
+        <translation>Box with lid</translation>
+    </message>
+    <message>
+        <source>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</source>
+        <translation>A box with a lid that fits: put on or sliding. Set the outside sizes, the wall and the corners.</translation>
+    </message>
+    <message>
+        <source>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</source>
+        <translation>Box and lid lie side by side, ready to print. The play comes from your printer; “Sliding lid” is in the panel.</translation>
+    </message>
+    <message>
+        <source>Vase</source>
+        <translation>Vase</translation>
+    </message>
+    <message>
+        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
+        <translation>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</translation>
+    </message>
+    <message>
+        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</translation>
+    </message>
+    <message>
+        <source>Bauble</source>
+        <translation>Bauble</translation>
+    </message>
+    <message>
+        <source>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</source>
+        <translation>A hollow ball for the tree in two halves that are plugged together, with a hole for the thread.</translation>
+    </message>
+    <message>
+        <source>Print both halves as they lie, then plug or glue them together.</source>
+        <translation>Print both halves as they lie, then plug or glue them together.</translation>
+    </message>
+    <message>
+        <source>Snowflake</source>
+        <translation>Snowflake</translation>
+    </message>
+    <message>
+        <source>A flake with six equal arms. Every pattern number gives another one.</source>
+        <translation>A flake with six equal arms. Every pattern number gives another one.</translation>
+    </message>
+    <message>
+        <source>Every pattern number is another flake; “Surprise me” finds new ones.</source>
+        <translation>Every pattern number is another flake; “Surprise me” finds new ones.</translation>
+    </message>
+</context>
+<context>
+    <name>GeneratorPanel</name>
+    <message>
+        <source>Suggestion %1</source>
+        <translation>Suggestion %1</translation>
+    </message>
+    <message>
+        <source>Takes over these values. Undo brings yours back.</source>
+        <translation>Takes over these values. Undo brings yours back.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Throws the dice for new values that can be printed. Undo brings yours back.</source>
+        <translation>Throws the dice for new values that can be printed. Undo brings yours back.</translation>
     </message>
 </context>
 <context>
@@ -1799,6 +2280,45 @@
         <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
         <translation>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</translation>
     </message>
+    <message>
+        <source>Raised</source>
+        <translation>Raised</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Sunk in</translation>
+    </message>
+    <message>
+        <source>Where the relief goes</source>
+        <translation>Where the relief goes</translation>
+    </message>
+    <message>
+        <source>On its own</source>
+        <translation>On its own</translation>
+    </message>
+    <message>
+        <source>On the chosen face</source>
+        <translation>On the chosen face</translation>
+    </message>
+    <message>
+        <source>Raised or sunk in</source>
+        <translation>Raised or sunk in</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
+        <translation>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</translation>
+    </message>
+</context>
+<context>
+    <name>LoadArrowLayer</name>
+    <message>
+        <source>Turn the load round</source>
+        <translation>Turn the load round</translation>
+    </message>
+    <message>
+        <source>Remove the load</source>
+        <translation>Remove the load</translation>
+    </message>
 </context>
 <context>
     <name>LeftPanel</name>
@@ -1952,6 +2472,13 @@
 </context>
 <context>
     <name>Main</name>
+    <message numerus="yes">
+        <source>Split into %n part(s) that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</source>
+        <translation>
+            <numerusform>Split into %n part that fits the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</numerusform>
+            <numerusform>Split into %n parts that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Ctrl+</source>
         <translation>Ctrl+</translation>
@@ -2591,14 +3118,6 @@
         <translation>PNG pictures (*.png)</translation>
     </message>
     <message>
-        <source>Picture saved.</source>
-        <translation>Picture saved.</translation>
-    </message>
-    <message>
-        <source>The picture could not be saved.</source>
-        <translation>The picture could not be saved.</translation>
-    </message>
-    <message>
         <source>3MF files (*.3mf)</source>
         <translation>3MF files (*.3mf)</translation>
     </message>
@@ -3004,8 +3523,8 @@
         <translation>Click a face, then pick its colour in the right panel.</translation>
     </message>
     <message>
-        <source>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</source>
-        <translation>Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.</translation>
+        <source>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</source>
+        <translation>Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out.</translation>
     </message>
     <message>
         <source>Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.</source>
@@ -3136,8 +3655,8 @@
         <translation>%1 is not installed. You can get it at %2. Or save the file with Export.</translation>
     </message>
     <message>
-        <source>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
-        <translation>STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+        <source>STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
     </message>
     <message>
         <source>A browser cannot start a slicer. The file is downloaded: open it in your slicer.</source>
@@ -3848,8 +4367,555 @@
         <translation>Version from %1 restored</translation>
     </message>
     <message>
+        <source>New variant</source>
+        <translation>New variant</translation>
+    </message>
+    <message>
+        <source>Next variant</source>
+        <translation>Next variant</translation>
+    </message>
+    <message>
+        <source>Add a named measure first: variants are sets of values for the measures.</source>
+        <translation>Add a named measure first: variants are sets of values for the measures.</translation>
+    </message>
+    <message>
+        <source>Add a variant first (+ Variant in the table of named measures).</source>
+        <translation>Add a variant first (+ Variant in the table of named measures).</translation>
+    </message>
+    <message>
+        <source>Variant “%1” added</source>
+        <translation>Variant “%1” added</translation>
+    </message>
+    <message>
+        <source>Variant “%1” renamed to “%2”</source>
+        <translation>Variant “%1” renamed to “%2”</translation>
+    </message>
+    <message>
+        <source>Variant “%1” removed</source>
+        <translation>Variant “%1” removed</translation>
+    </message>
+    <message>
+        <source>Switched to the variant “%1”</source>
+        <translation>Switched to the variant “%1”</translation>
+    </message>
+    <message>
         <source>Size (times)</source>
         <translation>Size (times)</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
+    <message>
+        <source>Picture…</source>
+        <translation>Picture…</translation>
+    </message>
+    <message>
+        <source>Turntable…</source>
+        <translation>Turntable…</translation>
+    </message>
+    <message>
+        <source>GIF animations (*.gif)</source>
+        <translation>GIF animations (*.gif)</translation>
+    </message>
+    <message>
+        <source>Turntable saved: %1 × %2 pixels, %3 MB.</source>
+        <translation>Turntable saved: %1 × %2 pixels, %3 MB.</translation>
+    </message>
+    <message>
+        <source>Picture saved: %1 × %2 pixels.</source>
+        <translation>Picture saved: %1 × %2 pixels.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing was saved.</source>
+        <translation>Cancelled. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>There is no visible body to show. Make one visible first.</source>
+        <translation>There is no visible body to show. Make one visible first.</translation>
+    </message>
+    <message>
+        <source>The graphics card has not enough memory for this. Choose the smaller size.</source>
+        <translation>The graphics card has not enough memory for this. Choose the smaller size.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. Choose another folder.</source>
+        <translation>The file could not be saved. Choose another folder.</translation>
+    </message>
+    <message>
+        <source>Deform</source>
+        <translation>Deform</translation>
+    </message>
+    <message>
+        <source>Twist</source>
+        <translation>Twist</translation>
+    </message>
+    <message>
+        <source>Bend</source>
+        <translation>Bend</translation>
+    </message>
+    <message>
+        <source>Taper</source>
+        <translation>Taper</translation>
+    </message>
+    <message>
+        <source>Waves</source>
+        <translation>Waves</translation>
+    </message>
+    <message>
+        <source>Roughen</source>
+        <translation>Roughen</translation>
+    </message>
+    <message>
+        <source>Round out</source>
+        <translation>Round out</translation>
+    </message>
+    <message>
+        <source>Low-poly</source>
+        <translation>Low-poly</translation>
+    </message>
+    <message>
+        <source>Distort…</source>
+        <translation>Distort…</translation>
+    </message>
+    <message>
+        <source>This body cannot be deformed: it may already be part of another body.</source>
+        <translation>This body cannot be deformed: it may already be part of another body.</translation>
+    </message>
+    <message>
+        <source>Twisted. Pull the ring or type an angle; the axis is in the panel.</source>
+        <translation>Twisted. Pull the ring or type an angle; the axis is in the panel.</translation>
+    </message>
+    <message>
+        <source>Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.</source>
+        <translation>Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.</translation>
+    </message>
+    <message>
+        <source>Pull an arrow or type a percentage: each direction stretches on its own.</source>
+        <translation>Pull an arrow or type a percentage: each direction stretches on its own.</translation>
+    </message>
+    <message>
+        <source>Done. Pull the arrow or type a number; more is in the panel.</source>
+        <translation>Done. Pull the arrow or type a number; more is in the panel.</translation>
+    </message>
+    <message>
+        <source>Roundings and holes become oval. Would you rather stretch the body?</source>
+        <translation>Roundings and holes become oval. Would you rather stretch the body?</translation>
+    </message>
+    <message>
+        <source>Stretch instead</source>
+        <translation>Stretch instead</translation>
+    </message>
+    <message>
+        <source>Distort anyway</source>
+        <translation>Distort anyway</translation>
+    </message>
+    <message>
+        <source>Click a face and pull it: the body gets longer, roundings and holes keep their shape.</source>
+        <translation>Click a face and pull it: the body gets longer, roundings and holes keep their shape.</translation>
+    </message>
+    <message>
+        <source>Deforming</source>
+        <translation>Deforming</translation>
+    </message>
+    <message>
+        <source>Degrees for each mm</source>
+        <translation>Degrees for each mm</translation>
+    </message>
+    <message>
+        <source>Bends towards</source>
+        <translation>Bends towards</translation>
+    </message>
+    <message>
+        <source>Bends from (%)</source>
+        <translation>Bends from (%)</translation>
+    </message>
+    <message>
+        <source>Bends up to (%)</source>
+        <translation>Bends up to (%)</translation>
+    </message>
+    <message>
+        <source>Width at the end (%)</source>
+        <translation>Width at the end (%)</translation>
+    </message>
+    <message>
+        <source>Height of the waves</source>
+        <translation>Height of the waves</translation>
+    </message>
+    <message>
+        <source>Length of the waves</source>
+        <translation>Length of the waves</translation>
+    </message>
+    <message>
+        <source>Height of the bumps</source>
+        <translation>Height of the bumps</translation>
+    </message>
+    <message>
+        <source>Size of the bumps</source>
+        <translation>Size of the bumps</translation>
+    </message>
+    <message>
+        <source>Pattern number</source>
+        <translation>Pattern number</translation>
+    </message>
+    <message>
+        <source>Roundness (%)</source>
+        <translation>Roundness (%)</translation>
+    </message>
+    <message>
+        <source>Facets</source>
+        <translation>Facets</translation>
+    </message>
+    <message>
+        <source>Width (%)</source>
+        <translation>Width (%)</translation>
+    </message>
+    <message>
+        <source>Depth (%)</source>
+        <translation>Depth (%)</translation>
+    </message>
+    <message>
+        <source>Height (%)</source>
+        <translation>Height (%)</translation>
+    </message>
+    <message>
+        <source>Body bent</source>
+        <translation>Body bent</translation>
+    </message>
+    <message>
+        <source>Body tapered</source>
+        <translation>Body tapered</translation>
+    </message>
+    <message>
+        <source>Waves added</source>
+        <translation>Waves added</translation>
+    </message>
+    <message>
+        <source>Body roughened</source>
+        <translation>Body roughened</translation>
+    </message>
+    <message>
+        <source>Body rounded out</source>
+        <translation>Body rounded out</translation>
+    </message>
+    <message>
+        <source>Body made low-poly</source>
+        <translation>Body made low-poly</translation>
+    </message>
+    <message>
+        <source>Body distorted</source>
+        <translation>Body distorted</translation>
+    </message>
+    <message>
+        <source>Body twisted</source>
+        <translation>Body twisted</translation>
+    </message>
+    <message>
+        <source>Deforming changed</source>
+        <translation>Deforming changed</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Hole pattern</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</source>
+        <translation>Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face of a body that is not part of another body yet.</source>
+        <translation>A hole pattern needs a flat face of a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut. Type their number and depth in the panel, or push the arrow in.</source>
+        <translation>Grip grooves cut. Type their number and depth in the panel, or push the arrow in.</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut. Choose another pattern, the size and the bars in the panel.</source>
+        <translation>Hole pattern cut. Choose another pattern, the size and the bars in the panel.</translation>
+    </message>
+    <message>
+        <source>Cell size</source>
+        <translation>Cell size</translation>
+    </message>
+    <message>
+        <source>Bar</source>
+        <translation>Bar</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Border</translation>
+    </message>
+    <message>
+        <source>Random number</source>
+        <translation>Random number</translation>
+    </message>
+    <message>
+        <source>Hole pattern cut</source>
+        <translation>Hole pattern cut</translation>
+    </message>
+    <message>
+        <source>Grip grooves cut</source>
+        <translation>Grip grooves cut</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Modify</translation>
+    </message>
+    <message>
+        <source>Repeat</source>
+        <translation>Repeat</translation>
+    </message>
+    <message>
+        <source>Helpers</source>
+        <translation>Helpers</translation>
+    </message>
+    <message>
+        <source>Works at once on the chosen body.</source>
+        <translation>Works at once on the chosen body.</translation>
+    </message>
+    <message>
+        <source>Choose a star, a gear or another generator first.</source>
+        <translation>Choose a star, a gear or another generator first.</translation>
+    </message>
+    <message>
+        <source>Outer diameter</source>
+        <translation>Outer diameter</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Inner diameter</translation>
+    </message>
+    <message>
+        <source>Pointed ridges</source>
+        <translation>Pointed ridges</translation>
+    </message>
+    <message>
+        <source>Rounding of the tips</source>
+        <translation>Rounding of the tips</translation>
+    </message>
+    <message>
+        <source>Module</source>
+        <translation>Module</translation>
+    </message>
+    <message>
+        <source>Teeth</source>
+        <translation>Teeth</translation>
+    </message>
+    <message>
+        <source>Bore diameter</source>
+        <translation>Bore diameter</translation>
+    </message>
+    <message>
+        <source>Height of the hub</source>
+        <translation>Height of the hub</translation>
+    </message>
+    <message>
+        <source>Hub diameter</source>
+        <translation>Hub diameter</translation>
+    </message>
+    <message>
+        <source>Dice thrown for %1</source>
+        <translation>Dice thrown for %1</translation>
+    </message>
+    <message>
+        <source>Suggestion taken for %1</source>
+        <translation>Suggestion taken for %1</translation>
+    </message>
+    <message>
+        <source>Generators</source>
+        <translation>Generators</translation>
+    </message>
+    <message>
+        <source>Puts something finished on the bed; you set the values in the panel.</source>
+        <translation>Puts something finished on the bed; you set the values in the panel.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>Melted together into a free-form body. Pull the arrow or the slider for the softness.</source>
+        <translation>Melted together into a free-form body. Pull the arrow or the slider for the softness.</translation>
+    </message>
+    <message>
+        <source>Melting together</source>
+        <translation>Melting together</translation>
+    </message>
+    <message>
+        <source>Softness</source>
+        <translation>Softness</translation>
+    </message>
+    <message>
+        <source>Fineness (smaller is finer)</source>
+        <translation>Fineness (smaller is finer)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) melted together</source>
+        <translation>
+            <numerusform>%n body melted together</numerusform>
+            <numerusform>%n bodies melted together</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sliding lid</source>
+        <translation>Sliding lid</translation>
+    </message>
+    <message>
+        <source>Foot diameter</source>
+        <translation>Foot diameter</translation>
+    </message>
+    <message>
+        <source>Belly diameter</source>
+        <translation>Belly diameter</translation>
+    </message>
+    <message>
+        <source>Neck diameter</source>
+        <translation>Neck diameter</translation>
+    </message>
+    <message>
+        <source>Rim diameter</source>
+        <translation>Rim diameter</translation>
+    </message>
+    <message>
+        <source>Corners (0 = round)</source>
+        <translation>Corners (0 = round)</translation>
+    </message>
+    <message>
+        <source>Fluting (%)</source>
+        <translation>Fluting (%)</translation>
+    </message>
+    <message>
+        <source>Hollow</source>
+        <translation>Hollow</translation>
+    </message>
+    <message>
+        <source>Rings</source>
+        <translation>Rings</translation>
+    </message>
+    <message>
+        <source>Hole for the thread</source>
+        <translation>Hole for the thread</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>Branches</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Surface structure</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. On this one it would be distorted.</source>
+        <translation>A structure needs a flat or an evenly round face. On this one it would be distorted.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or round face of a body that is not part of another body yet.</source>
+        <translation>A structure needs a flat or round face of a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.</source>
+        <translation>Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.</translation>
+    </message>
+    <message>
+        <source>Size of the structure</source>
+        <translation>Size of the structure</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>Direction</translation>
+    </message>
+    <message>
+        <source>Surface structure added</source>
+        <translation>Surface structure added</translation>
+    </message>
+    <message>
+        <source>Structure</source>
+        <translation>Structure</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Emboss text</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Engrave text</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
+    </message>
+    <message>
+        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
+        <translation>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
+        <translation>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</translation>
+    </message>
+    <message>
+        <source>This text has no room on the face, not even in small letters. Shorten it or choose a bigger face.</source>
+        <translation>This text has no room on the face, not even in small letters. Shorten it or choose a bigger face.</translation>
+    </message>
+    <message>
+        <source>Text on a face</source>
+        <translation>Text on a face</translation>
+    </message>
+    <message>
+        <source>Arch</source>
+        <translation>Arch</translation>
+    </message>
+    <message>
+        <source>Between letters</source>
+        <translation>Between letters</translation>
+    </message>
+    <message>
+        <source>Line spacing (times)</source>
+        <translation>Line spacing (times)</translation>
+    </message>
+    <message>
+        <source>Text embossed</source>
+        <translation>Text embossed</translation>
+    </message>
+    <message>
+        <source>Text engraved</source>
+        <translation>Text engraved</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Against the light</translation>
+    </message>
+    <message>
+        <source>Make a lithophane from a picture first.</source>
+        <translation>Make a lithophane from a picture first.</translation>
+    </message>
+    <message>
+        <source>A relief needs a flat face of a body that is not part of another body yet.</source>
+        <translation>A relief needs a flat face of a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the relief should go on, then choose “Relief on a face” again.</source>
+        <translation>Click the flat face the relief should go on, then choose “Relief on a face” again.</translation>
+    </message>
+    <message>
+        <source>Turned by</source>
+        <translation>Turned by</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Click a flat face first, then choose the picture.</source>
+        <translation>Click a flat face first, then choose the picture.</translation>
+    </message>
+    <message>
+        <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
+        <translation>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</translation>
     </message>
 </context>
 <context>
@@ -3920,6 +4986,10 @@
     <message>
         <source>Done</source>
         <translation>Done</translation>
+    </message>
+    <message>
+        <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
+        <translation>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</translation>
     </message>
 </context>
 <context>
@@ -4023,6 +5093,62 @@
     <message>
         <source>No measure has a slider yet. In the table, open “More” of a measure and switch on “Slider”.</source>
         <translation>No measure has a slider yet. In the table, open “More” of a measure and switch on “Slider”.</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variant</translation>
+    </message>
+    <message>
+        <source>Variants</source>
+        <translation>Variants</translation>
+    </message>
+    <message>
+        <source>Variants keep several sizes of one model, like Small and Large.</source>
+        <translation>Variants keep several sizes of one model, like Small and Large.</translation>
+    </message>
+    <message>
+        <source>Variant “%1”</source>
+        <translation>Variant “%1”</translation>
+    </message>
+    <message>
+        <source>+ Variant</source>
+        <translation>+ Variant</translation>
+    </message>
+    <message>
+        <source>New variant with the values of now</source>
+        <translation>New variant with the values of now</translation>
+    </message>
+    <message>
+        <source>“%1” in the variant “%2”: %3</source>
+        <translation>“%1” in the variant “%2”: %3</translation>
+    </message>
+    <message>
+        <source>Name of the variant</source>
+        <translation>Name of the variant</translation>
+    </message>
+    <message>
+        <source>Another variant has this name already.</source>
+        <translation>Another variant has this name already.</translation>
+    </message>
+    <message>
+        <source>A variant needs a name.</source>
+        <translation>A variant needs a name.</translation>
+    </message>
+    <message>
+        <source>Rename variant</source>
+        <translation>Rename variant</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>Delete variant</source>
+        <translation>Delete variant</translation>
+    </message>
+    <message>
+        <source>the variant “%1”</source>
+        <translation>the variant “%1”</translation>
     </message>
 </context>
 <context>
@@ -4396,16 +5522,77 @@
         <translation>That divides by zero.</translation>
     </message>
     <message>
-        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</source>
-        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, SVG and DXF files and pictures (PNG, JPG).</translation>
+        <source>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).</source>
+        <translation>This kind of file cannot be imported. Fission359 reads STEP, IGES, STL, OBJ, 3MF, SVG and DXF files and pictures (PNG, JPG).</translation>
     </message>
     <message>
         <source>No outline was found in the picture. Try another threshold.</source>
         <translation>No outline was found in the picture. Try another threshold.</translation>
     </message>
     <message>
+        <source>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</source>
+        <translation>This file could not be read. It is damaged or cut off, or its content does not match its ending. Try getting it again.</translation>
+    </message>
+    <message>
         <source>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</source>
         <translation>This file could not be read. Is it a STEP, IGES, SVG or DXF file or a picture that is not damaged?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n small gap(s) closed</source>
+        <translation>
+            <numerusform>%n small gap(s) closed</numerusform>
+            <numerusform>%n small gap(s) closed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n triangle(s) turned the right way round</source>
+        <translation>
+            <numerusform>%n triangle(s) turned the right way round</numerusform>
+            <numerusform>%n triangle(s) turned the right way round</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n superfluous triangle(s) removed</source>
+        <translation>
+            <numerusform>%n superfluous triangle(s) removed</numerusform>
+            <numerusform>%n superfluous triangle(s) removed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n loose point(s) joined</source>
+        <translation>
+            <numerusform>%n loose point(s) joined</numerusform>
+            <numerusform>%n loose point(s) joined</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>parts that ran through each other made into one in %n body(ies)</source>
+        <translation>
+            <numerusform>parts that ran through each other made into one in %n body(ies)</numerusform>
+            <numerusform>parts that ran through each other made into one in %n body(ies)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+            <numerusform>At %n edge(s) of this body it is not clear what is inside and what is outside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file had flaws and was repaired: %1.</source>
+        <translation>The file had flaws and was repaired: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) could not be repaired and was left out.</source>
+        <translation>
+            <numerusform>%n body(ies) could not be repaired and was left out.</numerusform>
+            <numerusform>%n body(ies) could not be repaired and was left out.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A body here has one colour: the most used one of the file was taken.</source>
+        <translation>A body here has one colour: the most used one of the file was taken.</translation>
     </message>
     <message>
         <source>Try half the value</source>
@@ -4951,6 +6138,293 @@
         <source>Tip: do it before the bodies are combined (step %1).</source>
         <translation>Tip: do it before the bodies are combined (step %1).</translation>
     </message>
+    <message>
+        <source>It was metres</source>
+        <translation>It was metres</translation>
+    </message>
+    <message>
+        <source>Make it 1000 times smaller</source>
+        <translation>Make it 1000 times smaller</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Keep it</translation>
+    </message>
+    <message numerus="yes">
+        <source>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</source>
+        <translation>
+            <numerusform>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+            <numerusform>The surface of this body has %n gap(s) too large to close, so nobody can say what is inside. Nothing was imported. Tip: repair the file with the program it comes from or with a slicer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</source>
+        <translation>This file is too large: Fission359 reads meshes of up to 10 million triangles. Tip: make it simpler with the program it comes from.</translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Import cancelled. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 × %3 mm</source>
+        <translation>%1 × %2 × %3 mm</translation>
+    </message>
+    <message>
+        <source>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</source>
+        <translation>This is only %1 in size. Was that inches or metres? The file does not say; millimetres were assumed.</translation>
+    </message>
+    <message>
+        <source>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</source>
+        <translation>This is %1 in size. That is very large for a print. The file does not say its unit; millimetres were assumed.</translation>
+    </message>
+    <message>
+        <source>This body needs at least %1 facets: every hole and every separate part takes some.</source>
+        <translation>This body needs at least %1 facets: every hole and every separate part takes some.</translation>
+    </message>
+    <message>
+        <source>This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3.</source>
+        <translation>“%1” lies between %2 and %3.</translation>
+    </message>
+    <message>
+        <source>The line this works along was removed from the sketch. Choose another line or an axis.</source>
+        <translation>The line this works along was removed from the sketch. Choose another line or an axis.</translation>
+    </message>
+    <message>
+        <source>With this value the surface would run through itself. Use a smaller one.</source>
+        <translation>With this value the surface would run through itself. Use a smaller one.</translation>
+    </message>
+    <message>
+        <source>With so few facets the surface would run through itself. Use more facets.</source>
+        <translation>With so few facets the surface would run through itself. Use more facets.</translation>
+    </message>
+    <message>
+        <source>The waves are higher than the body is thick. Make them lower.</source>
+        <translation>The waves are higher than the body is thick. Make them lower.</translation>
+    </message>
+    <message>
+        <source>That is more than ten turns. Use fewer degrees for each mm.</source>
+        <translation>That is more than ten turns. Use fewer degrees for each mm.</translation>
+    </message>
+    <message>
+        <source>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</source>
+        <translation>Bent this far, the inner side would fold over. At most %1° work here; a longer part to bend allows more.</translation>
+    </message>
+    <message>
+        <source>Set the bars to %1 mm</source>
+        <translation>Set the bars to %1 mm</translation>
+    </message>
+    <message>
+        <source>Set the border to %1 mm</source>
+        <translation>Set the border to %1 mm</translation>
+    </message>
+    <message>
+        <source>Set the cell size to %1 mm</source>
+        <translation>Set the cell size to %1 mm</translation>
+    </message>
+    <message>
+        <source>The bars are too thin.</source>
+        <translation>The bars are too thin.</translation>
+    </message>
+    <message>
+        <source>The border is too thin.</source>
+        <translation>The border is too thin.</translation>
+    </message>
+    <message>
+        <source>The cells are too small.</source>
+        <translation>The cells are too small.</translation>
+    </message>
+    <message>
+        <source>Too many holes.</source>
+        <translation>Too many holes.</translation>
+    </message>
+    <message>
+        <source>No hole fits on this face.</source>
+        <translation>No hole fits on this face.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need a round outside.</source>
+        <translation>Grip grooves need a round outside.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs an exact face.</source>
+        <translation>A hole pattern needs an exact face.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need an exact round face.</source>
+        <translation>Grip grooves need an exact round face.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes are too thin for your printer. They need at least %1 mm.</source>
+        <translation>The bars between the holes are too thin for your printer. They need at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>The border around the holes is too thin for your printer. It needs at least %1 mm.</source>
+        <translation>The border around the holes is too thin for your printer. It needs at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>With these bars nothing is left open. The cells need at least %1 mm.</source>
+        <translation>With these bars nothing is left open. The cells need at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.</source>
+        <translation>That would be more than 1000 holes, which takes too long. From a cell size of %1 mm it works.</translation>
+    </message>
+    <message>
+        <source>Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.</source>
+        <translation>Between the borders there is no room for a hole. Make the cells or the border smaller, or choose a bigger face.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 0 to 999999.</source>
+        <translation>Use a whole number from 0 to 999999.</translation>
+    </message>
+    <message>
+        <source>A hole pattern needs a flat face. Choose such a face again.</source>
+        <translation>A hole pattern needs a flat face. Choose such a face again.</translation>
+    </message>
+    <message>
+        <source>Use a whole number from 3 to 500.</source>
+        <translation>Use a whole number from 3 to 500.</translation>
+    </message>
+    <message>
+        <source>Grip grooves need the whole outside of a pin or a knob. Choose such a face again.</source>
+        <translation>Grip grooves need the whole outside of a pin or a knob. Choose such a face again.</translation>
+    </message>
+    <message>
+        <source>An outline needs an exact flat face. This body is free-form.</source>
+        <translation>An outline needs an exact flat face. This body is free-form.</translation>
+    </message>
+    <message>
+        <source>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</source>
+        <translation>STEP only takes exact shapes, and all bodies here are free-form. Export them as 3MF instead.</translation>
+    </message>
+    <message>
+        <source>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</source>
+        <translation>Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.</translation>
+    </message>
+    <message>
+        <source>“%1” is a whole number from %2 to %3 here.</source>
+        <translation>“%1” is a whole number from %2 to %3 here.</translation>
+    </message>
+    <message>
+        <source>“%1” lies between %2 and %3 mm here.</source>
+        <translation>“%1” lies between %2 and %3 mm here.</translation>
+    </message>
+    <message>
+        <source>This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.</source>
+        <translation>This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.</translation>
+    </message>
+    <message>
+        <source>Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.</source>
+        <translation>Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.</translation>
+    </message>
+    <message>
+        <source>Set the size to %1 mm</source>
+        <translation>Set the size to %1 mm</translation>
+    </message>
+    <message>
+        <source>Set the point spacing to %1 mm</source>
+        <translation>Set the point spacing to %1 mm</translation>
+    </message>
+    <message>
+        <source>The structure is too deep.</source>
+        <translation>The structure is too deep.</translation>
+    </message>
+    <message>
+        <source>The structure is too fine.</source>
+        <translation>The structure is too fine.</translation>
+    </message>
+    <message>
+        <source>Too many points.</source>
+        <translation>Too many points.</translation>
+    </message>
+    <message>
+        <source>This face cannot take a structure.</source>
+        <translation>This face cannot take a structure.</translation>
+    </message>
+    <message>
+        <source>A structure needs an exact face.</source>
+        <translation>A structure needs an exact face.</translation>
+    </message>
+    <message>
+        <source>The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.</source>
+        <translation>The structure may go at most half through the wall behind the face. At the thinnest place that is %1 mm.</translation>
+    </message>
+    <message>
+        <source>The wall behind this face is too thin for a structure. Choose another face.</source>
+        <translation>The wall behind this face is too thin for a structure. Choose another face.</translation>
+    </message>
+    <message>
+        <source>The points lie too far apart for so fine a structure. It needs at least %1 mm.</source>
+        <translation>The points lie too far apart for so fine a structure. It needs at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.</source>
+        <translation>The face is so big that the file would get too large. From a point spacing of %1 mm it works; the structure gets a little less sharp.</translation>
+    </message>
+    <message>
+        <source>Use an angle from -360 to 360 degrees.</source>
+        <translation>Use an angle from -360 to 360 degrees.</translation>
+    </message>
+    <message>
+        <source>A structure needs a flat or an evenly round face. Choose such a face again.</source>
+        <translation>A structure needs a flat or an evenly round face. Choose such a face again.</translation>
+    </message>
+    <message>
+        <source>Fit into the middle</source>
+        <translation>Fit into the middle</translation>
+    </message>
+    <message>
+        <source>The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.</source>
+        <translation>The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.</translation>
+    </message>
+    <message>
+        <source>The text sticks out of the face.</source>
+        <translation>The text sticks out of the face.</translation>
+    </message>
+    <message>
+        <source>The text is deeper than the wall.</source>
+        <translation>The text is deeper than the wall.</translation>
+    </message>
+    <message>
+        <source>The arch is too tight.</source>
+        <translation>The arch is too tight.</translation>
+    </message>
+    <message>
+        <source>Text on a face needs an exact face.</source>
+        <translation>Text on a face needs an exact face.</translation>
+    </message>
+    <message>
+        <source>Here the letters fit up to a size of %1 mm.</source>
+        <translation>Here the letters fit up to a size of %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the text has no room. Move it, make it smaller or shorten it.</source>
+        <translation>At this place the text has no room. Move it, make it smaller or shorten it.</translation>
+    </message>
+    <message>
+        <source>The letters would go through the wall behind the face. Up to %1 mm deep it works.</source>
+        <translation>The letters would go through the wall behind the face. Up to %1 mm deep it works.</translation>
+    </message>
+    <message>
+        <source>Behind the letters there is a hollow. Engrave less deep or move the text.</source>
+        <translation>Behind the letters there is a hollow. Engrave less deep or move the text.</translation>
+    </message>
+    <message>
+        <source>The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.</source>
+        <translation>The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.</translation>
+    </message>
+    <message>
+        <source>A relief needs an exact flat face.</source>
+        <translation>A relief needs an exact flat face.</translation>
+    </message>
+    <message>
+        <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
+        <translation>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -5002,12 +6476,12 @@
         <translation>Lay it this way</translation>
     </message>
     <message>
-        <source>A load is set: the layers should run along it.</source>
-        <translation>A load is set: the layers should run along it.</translation>
+        <source>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</source>
+        <translation>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</translation>
     </message>
     <message>
-        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
-        <translation>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</translation>
+        <source>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</source>
+        <translation>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</translation>
     </message>
     <message>
         <source>A load hangs on this face</source>
@@ -5020,6 +6494,14 @@
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
+        <translation>A load needs an exact face. This body is free-form, so the suggestions go without one.</translation>
+    </message>
+    <message>
+        <source>The body in this position on the bed</source>
+        <translation>The body in this position on the bed</translation>
     </message>
 </context>
 <context>
@@ -5166,6 +6648,106 @@
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>up to %1 mm: does not print</source>
+        <translation>up to %1 mm: does not print</translation>
+    </message>
+    <message>
+        <source>under %1 mm: not reliable</source>
+        <translation>under %1 mm: not reliable</translation>
+    </message>
+    <message>
+        <source>%1 to %2 mm: good</source>
+        <translation>%1 to %2 mm: good</translation>
+    </message>
+    <message>
+        <source>over %1 mm: thick</source>
+        <translation>over %1 mm: thick</translation>
+    </message>
+    <message>
+        <source>not measured: on the bed or no wall</source>
+        <translation>not measured: on the bed or no wall</translation>
+    </message>
+    <message>
+        <source>over %1°: hangs in the air</source>
+        <translation>over %1°: hangs in the air</translation>
+    </message>
+    <message>
+        <source>flat underside: spans open air</source>
+        <translation>flat underside: spans open air</translation>
+    </message>
+    <message>
+        <source>up to %1°: prints well</source>
+        <translation>up to %1°: prints well</translation>
+    </message>
+    <message>
+        <source>not measured: lies on the bed</source>
+        <translation>not measured: lies on the bed</translation>
+    </message>
+    <message>
+        <source>The model has changed since. Press “Check again”.</source>
+        <translation>The model has changed since. Press “Check again”.</translation>
+    </message>
+    <message>
+        <source>Colours in the view</source>
+        <translation>Colours in the view</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Wall</translation>
+    </message>
+    <message>
+        <source>Overhang</source>
+        <translation>Overhang</translation>
+    </message>
+    <message>
+        <source>&lt; 1 %</source>
+        <translation>&lt; 1 %</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Set the wall to %1 mm</source>
+        <translation>Set the wall to %1 mm</translation>
+    </message>
+    <message>
+        <source>Drop to bed</source>
+        <translation>Drop to bed</translation>
+    </message>
+    <message>
+        <source>Find the best position</source>
+        <translation>Find the best position</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
+    <message>
+        <source>%1 places begin in mid-air, one of them %2 mm above the bed.</source>
+        <translation>%1 places begin in mid-air, one of them %2 mm above the bed.</translation>
+    </message>
+    <message>
+        <source>Something begins in mid-air here, %1 mm above the bed.</source>
+        <translation>Something begins in mid-air here, %1 mm above the bed.</translation>
+    </message>
+    <message>
+        <source>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</source>
+        <translation>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</translation>
+    </message>
+    <message>
+        <source>Each body fits, all of them together are %1 mm too big for the print bed.</source>
+        <translation>Each body fits, all of them together are %1 mm too big for the print bed.</translation>
+    </message>
+    <message>
+        <source>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</source>
+        <translation>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</translation>
     </message>
 </context>
 <context>
@@ -5615,6 +7197,154 @@
     <message>
         <source>Kaleidoscope with %1 segments, mirrored</source>
         <translation>Kaleidoscope with %1 segments, mirrored</translation>
+    </message>
+    <message>
+        <source>Bent by %1°</source>
+        <translation>Bent by %1°</translation>
+    </message>
+    <message>
+        <source>Tapered to %1 %</source>
+        <translation>Tapered to %1 %</translation>
+    </message>
+    <message>
+        <source>Waves %1 mm high, %2 mm long</source>
+        <translation>Waves %1 mm high, %2 mm long</translation>
+    </message>
+    <message>
+        <source>Roughened, bumps %1 mm high</source>
+        <translation>Roughened, bumps %1 mm high</translation>
+    </message>
+    <message>
+        <source>Rounded out by %1 %</source>
+        <translation>Rounded out by %1 %</translation>
+    </message>
+    <message>
+        <source>Low-poly with %1 facets</source>
+        <translation>Low-poly with %1 facets</translation>
+    </message>
+    <message>
+        <source>Distorted: %1 × %2 × %3 %</source>
+        <translation>Distorted: %1 × %2 × %3 %</translation>
+    </message>
+    <message>
+        <source>Twisted by %1° for each mm</source>
+        <translation>Twisted by %1° for each mm</translation>
+    </message>
+    <message>
+        <source>Twisted by %1°</source>
+        <translation>Twisted by %1°</translation>
+    </message>
+    <message>
+        <source>Cells</source>
+        <translation>Cells</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Honeycomb</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Circles</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Diamonds</translation>
+    </message>
+    <message>
+        <source>Hole pattern “%1”, %2 mm, bars %3 mm</source>
+        <translation>Hole pattern “%1”, %2 mm, bars %3 mm</translation>
+    </message>
+    <message>
+        <source>Crossed grip grooves, %1 each way, %2 mm deep</source>
+        <translation>Crossed grip grooves, %1 each way, %2 mm deep</translation>
+    </message>
+    <message>
+        <source>%1 grip grooves, %2 mm deep</source>
+        <translation>%1 grip grooves, %2 mm deep</translation>
+    </message>
+    <message>
+        <source>Ornament star with %1 points, %2 mm across, height %3 mm</source>
+        <translation>Ornament star with %1 points, %2 mm across, height %3 mm</translation>
+    </message>
+    <message>
+        <source>Gear with %1 teeth, module %2, pitch circle %3 mm</source>
+        <translation>Gear with %1 teeth, module %2, pitch circle %3 mm</translation>
+    </message>
+    <message>
+        <source>Softly cut out, softness %1 mm</source>
+        <translation>Softly cut out, softness %1 mm</translation>
+    </message>
+    <message>
+        <source>Overlap softly kept, softness %1 mm</source>
+        <translation>Overlap softly kept, softness %1 mm</translation>
+    </message>
+    <message>
+        <source>Melted together, softness %1 mm</source>
+        <translation>Melted together, softness %1 mm</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a sliding lid</source>
+        <translation>Box %1 × %2 × %3 mm with a sliding lid</translation>
+    </message>
+    <message>
+        <source>Box %1 × %2 × %3 mm with a lid</source>
+        <translation>Box %1 × %2 × %3 mm with a lid</translation>
+    </message>
+    <message>
+        <source>Vase with %1 corners, height %2 mm, %3 mm wide</source>
+        <translation>Vase with %1 corners, height %2 mm, %3 mm wide</translation>
+    </message>
+    <message>
+        <source>Round vase, height %1 mm, %2 mm wide</source>
+        <translation>Round vase, height %1 mm, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>%1, for the vase mode</source>
+        <translation>%1, for the vase mode</translation>
+    </message>
+    <message>
+        <source>Bauble %1 mm across, wall %2 mm, in two halves</source>
+        <translation>Bauble %1 mm across, wall %2 mm, in two halves</translation>
+    </message>
+    <message>
+        <source>Snowflake number %1, %2 mm across, height %3 mm</source>
+        <translation>Snowflake number %1, %2 mm across, height %3 mm</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leather</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammered</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Ripples</translation>
+    </message>
+    <message>
+        <source>Structure “%1”, %2 mm deep, size %3 mm</source>
+        <translation>Structure “%1”, %2 mm deep, size %3 mm</translation>
+    </message>
+    <message>
+        <source>Text “%1” engraved, %2 mm deep</source>
+        <translation>Text “%1” engraved, %2 mm deep</translation>
+    </message>
+    <message>
+        <source>Text “%1” embossed, %2 mm high</source>
+        <translation>Text “%1” embossed, %2 mm high</translation>
+    </message>
+    <message>
+        <source>Picture “%1” sunk into a face, %2 mm wide</source>
+        <translation>Picture “%1” sunk into a face, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Picture “%1” raised on a face, %2 mm wide</source>
+        <translation>Picture “%1” raised on a face, %2 mm wide</translation>
     </message>
 </context>
 <context>
@@ -6315,6 +8045,154 @@
         <source>Mirrored</source>
         <translation>Mirrored</translation>
     </message>
+    <message>
+        <source>Deform</source>
+        <translation>Deform</translation>
+    </message>
+    <message>
+        <source>Along the axis</source>
+        <translation>Along the axis</translation>
+    </message>
+    <message>
+        <source>A line of a sketch</source>
+        <translation>A line of a sketch</translation>
+    </message>
+    <message>
+        <source>How the angle is meant</source>
+        <translation>How the angle is meant</translation>
+    </message>
+    <message>
+        <source>Whole angle</source>
+        <translation>Whole angle</translation>
+    </message>
+    <message>
+        <source>For each mm</source>
+        <translation>For each mm</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Hole pattern</source>
+        <translation>Hole pattern</translation>
+    </message>
+    <message>
+        <source>Arrange anew</source>
+        <translation>Arrange anew</translation>
+    </message>
+    <message>
+        <source>How deep</source>
+        <translation>How deep</translation>
+    </message>
+    <message>
+        <source>Through the wall</source>
+        <translation>Through the wall</translation>
+    </message>
+    <message>
+        <source>To a depth</source>
+        <translation>To a depth</translation>
+    </message>
+    <message>
+        <source>The grooves run from one end of the round face to the other. At most a third of the radius deep.</source>
+        <translation>The grooves run from one end of the round face to the other. At most a third of the radius deep.</translation>
+    </message>
+    <message>
+        <source>The bars between the holes and the border never get thinner than your printer can print.</source>
+        <translation>The bars between the holes and the border never get thinner than your printer can print.</translation>
+    </message>
+    <message>
+        <source>Suggestions</source>
+        <translation>Suggestions</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>What happens to the bodies</source>
+        <translation>What happens to the bodies</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Merge</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Subtract</translation>
+    </message>
+    <message>
+        <source>Overlap</source>
+        <translation>Overlap</translation>
+    </message>
+    <message>
+        <source>The bodies flow into each other this far from where they meet. 0 combines them sharply.</source>
+        <translation>The bodies flow into each other this far from where they meet. 0 combines them sharply.</translation>
+    </message>
+    <message>
+        <source>Sizes</source>
+        <translation>Sizes</translation>
+    </message>
+    <message>
+        <source>Change the sizes</source>
+        <translation>Change the sizes</translation>
+    </message>
+    <message>
+        <source>Surface structure</source>
+        <translation>Surface structure</translation>
+    </message>
+    <message>
+        <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
+        <translation>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</translation>
+    </message>
+    <message>
+        <source>Raised or cut in</source>
+        <translation>Raised or cut in</translation>
+    </message>
+    <message>
+        <source>Embossed</source>
+        <translation>Embossed</translation>
+    </message>
+    <message>
+        <source>Engraved</source>
+        <translation>Engraved</translation>
+    </message>
+    <message>
+        <source>Enter starts a new line; click beside the field when you are done.</source>
+        <translation>Enter starts a new line; click beside the field when you are done.</translation>
+    </message>
+    <message>
+        <source>Alignment of the lines</source>
+        <translation>Alignment of the lines</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Left</translation>
+    </message>
+    <message>
+        <source>Centred</source>
+        <translation>Centred</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Right</translation>
+    </message>
+    <message>
+        <source>Raised</source>
+        <translation>Raised</translation>
+    </message>
+    <message>
+        <source>Sunk in</source>
+        <translation>Sunk in</translation>
+    </message>
+    <message>
+        <source>Connector %1</source>
+        <translation>Connector %1</translation>
+    </message>
+    <message>
+        <source>Click a number here or on the cut in the view to leave that connector out.</source>
+        <translation>Click a number here or on the cut in the view to leave that connector out.</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -6522,6 +8400,10 @@
         <source>The next save of a project removes its earlier versions from the file.</source>
         <translation>The next save of a project removes its earlier versions from the file.</translation>
     </message>
+    <message>
+        <source>Print check: check again after every change</source>
+        <translation>Print check: check again after every change</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -6591,6 +8473,89 @@
     <message>
         <source>As hole</source>
         <translation>As hole</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>ShareCard</name>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
+    <message>
+        <source>What to share</source>
+        <translation>What to share</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Turntable</source>
+        <translation>Turntable</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>A PNG picture of the visible bodies from where you look, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</source>
+        <translation>An animated GIF of 3 seconds in which the visible bodies turn once, at most 5 MB.</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>2× the view</source>
+        <translation>2× the view</translation>
+    </message>
+    <message>
+        <source>4× the view</source>
+        <translation>4× the view</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Light grey</source>
+        <translation>Light grey</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Making the picture…</translation>
+    </message>
+    <message>
+        <source>Making the turntable…</source>
+        <translation>Making the turntable…</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Progress</translation>
+    </message>
+    <message>
+        <source>Save picture…</source>
+        <translation>Save picture…</translation>
+    </message>
+    <message>
+        <source>Save turntable…</source>
+        <translation>Save turntable…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
     <message>
         <source>Close</source>
@@ -7269,6 +9234,13 @@
     </message>
 </context>
 <context>
+    <name>SplitPlaneLayer</name>
+    <message>
+        <source>Connector %1</source>
+        <translation>Connector %1</translation>
+    </message>
+</context>
+<context>
     <name>StartPage</name>
     <message>
         <source>Start</source>
@@ -7732,10 +9704,6 @@
         <translation>Decorate</translation>
     </message>
     <message>
-        <source>Emboss, engrave, twist, generators.</source>
-        <translation>Emboss, engrave, twist, generators.</translation>
-    </message>
-    <message>
         <source>Check</source>
         <translation>Check</translation>
     </message>
@@ -7799,6 +9767,22 @@
         <source>Spin</source>
         <translation>Spin</translation>
     </message>
+    <message>
+        <source>Preview</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
+    </message>
+    <message>
+        <source>Against the light</source>
+        <translation>Against the light</translation>
+    </message>
+    <message>
+        <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
+        <translation>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</translation>
+    </message>
 </context>
 <context>
     <name>fission::ui::DocumentModel</name>
@@ -7809,6 +9793,117 @@
     <message>
         <source>Fit test pins</source>
         <translation>Fit test pins</translation>
+    </message>
+</context>
+<context>
+    <name>DecorCatalog</name>
+    <message>
+        <source>Cells</source>
+        <translation>Cells</translation>
+    </message>
+    <message>
+        <source>Irregular cells like in a leaf or a sponge (Voronoi). The dice arranges them anew.</source>
+        <translation>Irregular cells like in a leaf or a sponge (Voronoi). The dice arranges them anew.</translation>
+    </message>
+    <message>
+        <source>Honeycomb</source>
+        <translation>Honeycomb</translation>
+    </message>
+    <message>
+        <source>Six-sided holes side by side: light and very stiff.</source>
+        <translation>Six-sided holes side by side: light and very stiff.</translation>
+    </message>
+    <message>
+        <source>Circles</source>
+        <translation>Circles</translation>
+    </message>
+    <message>
+        <source>Round holes in staggered rows, like a sieve.</source>
+        <translation>Round holes in staggered rows, like a sieve.</translation>
+    </message>
+    <message>
+        <source>Diamonds</source>
+        <translation>Diamonds</translation>
+    </message>
+    <message>
+        <source>Tall diamonds in staggered rows, like a lattice.</source>
+        <translation>Tall diamonds in staggered rows, like a lattice.</translation>
+    </message>
+    <message>
+        <source>Grip grooves</source>
+        <translation>Grip grooves</translation>
+    </message>
+    <message>
+        <source>Straight grooves around a pin or a knob, so that fingers do not slip (knurling).</source>
+        <translation>Straight grooves around a pin or a knob, so that fingers do not slip (knurling).</translation>
+    </message>
+    <message>
+        <source>Crossed grooves</source>
+        <translation>Crossed grooves</translation>
+    </message>
+    <message>
+        <source>Two sets of grooves that cross and leave small diamonds: the best grip.</source>
+        <translation>Two sets of grooves that cross and leave small diamonds: the best grip.</translation>
+    </message>
+    <message>
+        <source>Click a tile, then the face – or the other way round.</source>
+        <translation>Click a tile, then the face – or the other way round.</translation>
+    </message>
+    <message>
+        <source>Now click the face in the view.</source>
+        <translation>Now click the face in the view.</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Grain lines like in a board. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Leather</source>
+        <translation>Leather</translation>
+    </message>
+    <message>
+        <source>Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Irregular pads with fine wrinkles between them. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Hammered</source>
+        <translation>Hammered</translation>
+    </message>
+    <message>
+        <source>Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Soft dents side by side, like in beaten copper. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Ripples</source>
+        <translation>Ripples</translation>
+    </message>
+    <message>
+        <source>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
+        <translation>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Emboss text</translation>
+    </message>
+    <message>
+        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters on a flat face. Type the words and choose the font in the panel.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Engrave text</translation>
+    </message>
+    <message>
+        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut into a flat face. Type the words and choose the font in the panel.</translation>
+    </message>
+    <message>
+        <source>Text, patterns, grooves, structures</source>
+        <translation>Text, patterns, grooves, structures</translation>
     </message>
 </context>
 </TS>

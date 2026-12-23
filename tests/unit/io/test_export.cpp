@@ -511,3 +511,47 @@ TEST_CASE("the filaments follow the colours of bodies and faces, up to the print
     CHECK(settings.find("value=\"3\"") == std::string::npos);
     CHECK(slicerProjectSettings(two).find("#0A0A0A") != std::string::npos);
 }
+
+TEST_CASE("3MF carries the names and the plastic of the filaments", "[export][filament]") {
+    World world;
+    Folder folder;
+    const FeatureId box = world.add("box", {{"width", "30"}, {"depth", "20"}, {"height", "10"}});
+    const FeatureId pin = world.add("cylinder", {{"radius", "2"}, {"height", "5"}, {"x", "50"}});
+    const RecomputeResult result = world.run();
+    MeshForExport body = world.meshOf(result, world.bodyOf(box), "Kasten", {217, 63, 54});
+    body.faceColors[body.mesh.faceIds.front()] = {1, 2, 3};
+    const MeshForExport other = world.meshOf(result, world.bodyOf(pin), "Stift", {9, 9, 9});
+    const std::vector<FilamentSlot> known = {{"Rot PLA", {217, 63, 54}, "PLA"},
+                                             {"Nacht \"PETG\"", {1, 2, 3}, "PETG"},
+                                             {"nie benutzt", {5, 5, 5}, "PLA"}};
+
+    const auto slots = filamentPalette({body, other}, 0, known);
+    REQUIRE(slots.size() == 3);
+    CHECK(slots[0].name == "Rot PLA");
+    CHECK(slots[1].type == "PETG");
+    CHECK(slots[2].name == "Filament 3"); // not one of the project's filaments
+    // One plastic is not known: none is told, a shorter list would name the wrong filament.
+    CHECK(slicerProjectSettings(slots).find("filament_type") == std::string::npos);
+    CHECK(slicerProjectSettings({slots[0], slots[1]})
+              .find("\"filament_type\": [\"PLA\", \"PETG\"]") != std::string::npos);
+    CHECK(std::string(plasticOf(FilamentMaterial::silk)) == "PLA");
+    CHECK(std::string(plasticOf(FilamentMaterial::petg)) == "PETG");
+
+    const fs::path file = folder.path / "named.3mf";
+    REQUIRE(export3mf({body, other}, file, {}, 0, known));
+    const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+    auto model = wrapper->CreateModel();
+    auto reader = model->QueryReader("3mf");
+    reader->AddRelationToRead("http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel");
+    reader->ReadFromFile(file.string());
+    auto groups = model->GetBaseMaterialGroups();
+    REQUIRE(groups->MoveNext());
+    auto group = groups->GetCurrentBaseMaterialGroup();
+    std::vector<Lib3MF_uint32> ids;
+    group->GetAllPropertyIDs(ids);
+    std::vector<std::string> names;
+    for (const Lib3MF_uint32 id : ids) {
+        names.push_back(group->GetName(id));
+    }
+    CHECK(names == std::vector<std::string>{"Rot PLA", "Nacht \"PETG\"", "Stift"});
+}

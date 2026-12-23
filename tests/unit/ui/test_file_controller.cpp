@@ -725,3 +725,35 @@ TEST_CASE("a marker of a browser page never counts as running", "[recovery]") {
     CHECK(fission::services::RecoveryStore::markerAlive(
         QByteArray::number(QCoreApplication::applicationPid())));
 }
+
+TEST_CASE("versions: one with other variants comes back with them", "[files][versions][variants]") {
+    application();
+    Folder folder;
+    Session session(folder.path("recent.ini"));
+    REQUIRE(session.model.addMeasure("Breite", "30", "length").isEmpty());
+    REQUIRE(session.model.addVariant("Variante") == "Variante 2");
+    REQUIRE(session.model.setMeasureExpression("Breite", "80"));
+    REQUIRE(session.files.saveTo(folder.url("a.fission")));
+    session.files.waitForSave();
+    const fission::core::Document saved = session.model.documentForSaving();
+
+    REQUIRE(session.model.removeVariant(0));
+    REQUIRE(session.model.renameVariant(0, "Riesig").isEmpty());
+    REQUIRE(session.model.addVariant("Neu") == "Neu 1");
+    REQUIRE(session.model.setMeasureExpression("Breite", "200"));
+    REQUIRE(session.files.saveTo(folder.url("a.fission")));
+    session.files.waitForSave();
+    const fission::core::Document later = session.model.documentForSaving();
+
+    REQUIRE(session.files.restoreVersion(1));
+    session.model.waitForCalculation();
+    CHECK(session.model.documentForSaving().sameContentAs(saved));
+    REQUIRE(session.model.variants().size() == 2);
+    CHECK(session.model.variants()[0].toMap().value("name").toString() == "Variante 1");
+    REQUIRE(session.model.activateVariant(0));
+    CHECK(session.model.measures()[0].toMap().value("expression").toString() == "30");
+    REQUIRE(session.model.undo());
+    REQUIRE(session.model.undo());
+    CHECK(session.model.documentForSaving().sameContentAs(later));
+    CHECK(session.model.variants()[1].toMap().value("name").toString() == "Neu 1");
+}

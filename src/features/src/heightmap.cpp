@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cmath>
+#include <cstdint>
+#include <map>
 #include <memory>
 #include <numbers>
+#include <utility>
+#include <vector>
 
+#include "fission/core/sketch.h"
 #include "fission/features/builtin.h"
 #include "fission/features/picture_relief.h"
 #include "fission/geo/error.h"
@@ -20,10 +25,16 @@ using namespace fission::core;
 constexpr const char* kShape = "derived.shape";
 constexpr const char* kRatio = "derived.ratio";
 constexpr const char* kContent = "derived.content";
+// Only there when the relief lies on a face of a body: 0 = raised, 1 = engraved.
+constexpr const char* kEngraved = "derived.engraved";
 
 double numberOf(const ResolvedParams& params, const char* name, double fallback) {
     const auto found = params.find(name);
     return found != params.end() ? found->second.value : fallback;
+}
+
+bool liesOnFace(const ResolvedParams& params) {
+    return params.contains(kEngraved);
 }
 
 // The spec as far as the values say; the word `invert` is added by `execute`.
@@ -38,6 +49,10 @@ ReliefSpec specOf(const ResolvedParams& params) {
     spec.gamma = valueOf(params, "gamma");
     spec.radius = valueOf(params, "radius");
     spec.spacing = valueOf(params, "pointSpacing");
+    if (numberOf(params, kEngraved, 0.0) > 0.5) { // only its depth counts
+        spec.minThickness = 0.0;
+        spec.frameWidth = 0.0;
+    }
     return spec;
 }
 
@@ -57,24 +72,38 @@ FeatureIssue outOfRange(const char* name) {
 // `invert` ("true": dark is thick, as a lithophane needs it) and `use` ("relief" or
 // "lithophane") what it is for. The proportions are always those of the picture (rule 11). The
 // result is a free-form body (ADR-0015).
+//
+// With one input body and the reference "face" the relief lies on that flat face (AP-4.6d): `side`
+// says whether it is "raised" or "engraved", `u`, `v` (the middle of the picture, in the plane of
+// a sketch on the face, as for a hole) and `turn` where. It is always flat then, is cut off at the
+// rim of the face, and x, y, z and the turns of a free-standing relief are not used.
 class HeightmapType final : public FeatureType {
 public:
     std::string_view id() const override { return "heightmap"; }
     int version() const override { return 1; }
 
     std::vector<ParamSpec> parameters() const override {
-        return withPlace({{"width", QuantityKind::length, "100"},
-                          {"radius", QuantityKind::length, "40"},
-                          {"minThickness", QuantityKind::length, "0"},
-                          {"maxThickness", QuantityKind::length, "2"},
-                          {"frameWidth", QuantityKind::length, "0"},
-                          {"contrast", QuantityKind::plain, "1"},
-                          {"gamma", QuantityKind::plain, "1"},
-                          {"pointSpacing", QuantityKind::length, "0.2", true}});
+        std::vector<ParamSpec> all =
+            withPlace({{"width", QuantityKind::length, "100"},
+                       {"radius", QuantityKind::length, "40"},
+                       {"minThickness", QuantityKind::length, "0"},
+                       {"maxThickness", QuantityKind::length, "2"},
+                       {"frameWidth", QuantityKind::length, "0"},
+                       {"contrast", QuantityKind::plain, "1"},
+                       {"gamma", QuantityKind::plain, "1"},
+                       {"pointSpacing", QuantityKind::length, "0.2", true}});
+        all.push_back({"u", QuantityKind::length, "0"});
+        all.push_back({"v", QuantityKind::length, "0"});
+        all.push_back({"turn", QuantityKind::angle, "0"});
+        return all;
     }
 
     std::vector<TextFieldSpec> texts() const override {
-        return {{"asset", ""}, {"shape", "flat"}, {"invert", "false"}, {"use", "relief"}};
+        return {{"asset", ""},
+                {"shape", "flat"},
+                {"invert", "false"},
+                {"use", "relief"},
+                {"side", "raised"}};
     }
 
     bool draftable() const override { return true; }
@@ -84,7 +113,10 @@ public:
         const auto put = [&params](const char* name, double value) {
             params[name] = Quantity{value, dimensionOf(QuantityKind::plain)};
         };
-        if (const auto shape = parseReliefShape(textOf(feature, "shape", "flat"))) {
+        if (!feature.inputs.empty()) {
+            put(kShape, static_cast<double>(ReliefShape::flat));
+            put(kEngraved, textOf(feature, "side", "raised") == "engraved" ? 1.0 : 0.0);
+        } else if (const auto shape = parseReliefShape(textOf(feature, "shape", "flat"))) {
             put(kShape, static_cast<double>(*shape));
         }
         const auto file = assets.find(textOf(feature, "asset", ""));
@@ -176,6 +208,9 @@ public:
         const ReliefPlan plan =
             planRelief(spec, ratio, draft ? kMaxDraftTriangles : kMaxReliefTriangles);
         const ReliefGrid grid = reliefGrid(*picture, spec, plan, context.cancel);
+        if (liesOnFace(input.params)) {
+            return onFace(input, context, grid, spec, ratio);
+        }
         geo::TriangleSoup soup = reliefTriangles(grid, spec, ratio, context.cancel);
         if (soup.indices.empty()) { // also when asked to stop: the recompute then drops the error
             throw geo::GeometryError(geo::GeometryErrorCode::emptyResult,
@@ -199,6 +234,83 @@ public:
         return result;
     }
 
+    // The relief on (or in) the face the step names, worked out from the face as it is now.
+    static FeatureResult onFace(const ExecuteInput& input, const ExecuteContext& context,
+                                const ReliefGrid& grid, const ReliefSpec& spec, double ratio) {
+        const auto picked = input.refs.find("face");
+        if (input.inputs.size() != 1 || picked == input.refs.end() || picked->second.size() != 1) {
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                     "heightmap: needs one body and one face of it");
+        }
+        const geo::Solid& solid = input.inputs.front().solid;
+        const std::uint32_t faceId = picked->second.front().id;
+        const geo::FlatFace face = context.kernel.flatFace(solid, faceId);
+        const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
+        const double turn = valueOf(input.params, "turn") * std::numbers::pi / 180.0;
+        const geo::Point3d u = plane.uAxis();
+        const geo::Point3d v = plane.vAxis();
+        const auto along = [&](double a, double b) {
+            return geo::Point3d{a * u.x + b * v.x, a * u.y + b * v.y, a * u.z + b * v.z};
+        };
+        const FacePlace place{
+            plane.toWorld({valueOf(input.params, "u"), valueOf(input.params, "v")}),
+            along(std::cos(turn), std::sin(turn)), along(-std::sin(turn), std::cos(turn)),
+            face.normal};
+        const bool engraved = numberOf(input.params, kEngraved, 0.0) > 0.5;
+        const geo::TriangleSoup relief =
+            reliefOnFace(grid, spec, ratio, engraved, place, context.cancel);
+        if (relief.indices.empty()) {
+            throw geo::GeometryError(geo::GeometryErrorCode::emptyResult,
+                                     "heightmap: no thickness anywhere", "picture");
+        }
+        const geo::MeshKernel& meshes = *context.meshKernel;
+        const double reach = spec.maxThickness + 1.0;
+        const double hair = 2.0 * kFaceOverlap;
+        const geo::MeshBody column = meshes.fromTriangles(
+            columnOverFace(trianglesOfFace(context.kernel, solid, faceId), face.normal,
+                           engraved ? reach : hair, engraved ? hair : reach));
+        geo::MeshBody part;
+        try {
+            part = meshes.boolean(geo::BooleanOp::intersect, meshes.fromTriangles(relief), column);
+        } catch (const geo::GeometryError& error) {
+            if (error.code() != geo::GeometryErrorCode::emptyResult) {
+                throw;
+            }
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                     "heightmap: the picture lies beside the face",
+                                     "reliefOffFace");
+        }
+        FeatureResult result;
+        FeatureOutput output;
+        output.body = input.feature.outputs.at(0);
+        output.mesh = meshes.boolean(engraved ? geo::BooleanOp::subtract : geo::BooleanOp::merge,
+                                     geo::meshOfSolid(context.kernel, meshes, solid), part);
+        result.outputs.push_back(std::move(output));
+        return result;
+    }
+
+    // As fine as `meshOfSolid`, so that the rim is that of the body's own mesh.
+    static geo::TriangleSoup trianglesOfFace(const geo::GeometryKernel& kernel,
+                                             const geo::Solid& solid, std::uint32_t faceId) {
+        const geo::TessellationParams fine;
+        std::vector<std::uint32_t> faceIds;
+        const geo::TriangleSoup all = kernel.faceTriangles(solid, fine, faceIds);
+        geo::TriangleSoup face;
+        std::map<std::uint32_t, std::uint32_t> known;
+        for (std::size_t i = 0; i < all.indices.size(); ++i) {
+            if (faceIds[i / 3] != faceId) {
+                continue;
+            }
+            const auto next = static_cast<std::uint32_t>(face.positions.size());
+            const auto [at, fresh] = known.emplace(all.indices[i], next);
+            if (fresh) {
+                face.positions.push_back(all.positions[all.indices[i]]);
+            }
+            face.indices.push_back(at->second);
+        }
+        return face;
+    }
+
     Description describe(const ResolvedParams& params) const override {
         const ReliefSpec spec = specOf(params);
         const bool round = spec.shape == ReliefShape::cylinder;
@@ -213,6 +325,9 @@ public:
     // The width at both ends (along the bend, so the dot follows the edge), for a cylinder the
     // radius all around. The proportions stay: the height follows (rule 11).
     std::vector<HandleSpec> handles(const ResolvedParams& params) const override {
+        if (liesOnFace(params)) {
+            return {}; // they stand on the face, which only the document knows
+        }
         const ReliefSpec spec = specOf(params);
         const ReliefBox box = reliefBox(spec, ratioOf(params));
         const double x = valueOf(params, "x");

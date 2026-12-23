@@ -6,8 +6,8 @@ import QtQuick.Controls.Basic
 import Fission359.Ui
 
 // The colour of a body: the palette of the project as swatches (the filament colours, then the
-// own colours). A click chooses a colour, a double click adjusts the swatch for the rest of the
-// session of this project; "Own colour…" adds a new swatch. `current` is the colour now
+// own colours). A click chooses a colour, a double click adjusts the filament of the swatch for this
+// project: its colour, its name and what it is made of (AP-5.5). "Own colour…" adds a new swatch. `current` is the colour now
 // ("#rrggbb"), empty if the chosen bodies differ.
 Item {
     id: root
@@ -15,24 +15,14 @@ Item {
     property string current: ""
     signal chosen(string color)
 
-    function nameOf(key) {
-        switch (key) {
-        case "black": return qsTr("Black")
-        case "white": return qsTr("White")
-        case "grey": return qsTr("Grey")
-        case "red": return qsTr("Red")
-        case "blue": return qsTr("Blue")
-        case "green": return qsTr("Green")
-        case "yellow": return qsTr("Yellow")
-        case "orange": return qsTr("Orange")
-        case "silver": return qsTr("Silver")
-        case "natural": return qsTr("Natural")
-        case "turquoise": return qsTr("Turquoise")
-        case "violet": return qsTr("Violet")
-        case "pink": return qsTr("Pink")
-        case "brown": return qsTr("Brown")
-        default: return key
-        }
+    FilamentWords {
+        id: words
+    }
+
+    // The filament of the colour now, or null (the chosen bodies differ, or a colour of its own).
+    readonly property int currentIndex: {
+        DocumentModel.palette // looked up again when the palette changes
+        return root.current === "" ? -1 : DocumentModel.filamentIndexOf(root.current)
     }
 
     function sameColor(a, b) {
@@ -44,11 +34,14 @@ Item {
         ownPopup.editIndex = index
         ownPopup.picked = index >= 0 ? DocumentModel.palette[index].color
                                      : (root.current !== "" ? root.current : "#D93F36")
+        ownPopup.material = index >= 0 ? DocumentModel.palette[index].material : "plaMatte"
+        ownPopup.name = index >= 0 ? DocumentModel.palette[index].name : ""
+        filamentName.refresh()
         ownPopup.open()
     }
 
     width: parent ? parent.width : 272
-    implicitHeight: swatches.implicitHeight + 8 + ownButton.implicitHeight
+    implicitHeight: buttons.y + buttons.height
     height: implicitHeight
 
     Flow {
@@ -74,7 +67,7 @@ Item {
                 color: modelData.color
                 border.width: selected ? 2 : 1
                 border.color: selected ? Theme.accent : Theme.edge
-                Accessible.name: root.nameOf(modelData.nameKey)
+                Accessible.name: words.filamentName(modelData)
                 Accessible.role: Accessible.Button
                 Accessible.onPressAction: root.chosen(modelData.color)
 
@@ -101,20 +94,47 @@ Item {
 
                 ToolTip.visible: area.containsMouse
                 ToolTip.delay: 500
-                ToolTip.text: root.nameOf(modelData.nameKey) + " · " + qsTr("Double-click to adjust")
+                ToolTip.text: words.filamentName(modelData) + " · " + qsTr("Double-click to adjust")
             }
         }
     }
 
-    Btn {
-        id: ownButton
+    // What the colour now is printed with.
+    Txt {
+        id: filamentLine
 
-        objectName: "ownColour"
+        objectName: "filamentLine"
+        visible: root.currentIndex >= 0
         anchors.top: swatches.bottom
         anchors.topMargin: 8
-        small: true
-        text: qsTr("Own colour…")
-        onClicked: root.edit(-1)
+        width: parent.width
+        text: visible ? qsTr("Filament: %1").arg(words.filamentName(DocumentModel.palette[root.currentIndex])) : ""
+        color: Theme.fg3
+        font.pixelSize: Theme.fontSizeSmall
+    }
+
+    Flow {
+        id: buttons
+
+        anchors.top: filamentLine.visible ? filamentLine.bottom : swatches.bottom
+        anchors.topMargin: 8
+        width: parent.width
+        spacing: 8
+
+        Btn {
+            objectName: "filamentEdit"
+            visible: root.currentIndex >= 0
+            small: true
+            text: qsTr("Filament…")
+            onClicked: root.edit(root.currentIndex)
+        }
+
+        Btn {
+            objectName: "ownColour"
+            small: true
+            text: qsTr("Own colour…")
+            onClicked: root.edit(-1)
+        }
     }
 
     // Not a dialog: a small popover that stays out of the way and closes with Esc or a click beside.
@@ -123,13 +143,24 @@ Item {
 
         property int editIndex: -1 // the swatch that is adjusted, -1 for a new colour
         property color picked: "#D93F36"
+        property string material: "plaMatte"
+        property string name: ""
+        property bool mixed: false // a slider was moved; else the colour stays exactly as it is
+        readonly property color result: mixed ? Qt.hsva(hue.value, sat.value, val.value, 1) : picked
+        // Bodies find their filament by its colour: one filament per colour.
+        readonly property bool taken: {
+            const found = DocumentModel.filamentIndexOf(result.toString())
+            return found >= 0 && found !== editIndex
+        }
         readonly property bool editingOwn: editIndex >= 0 && DocumentModel.palette[editIndex]?.custom === true
 
-        y: ownButton.y + ownButton.height + 6
+        y: buttons.y + buttons.height + 6
         width: parent.width
         padding: 12
+        margins: 8 // stays inside the window, also when it opens far down
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         onAboutToShow: {
+            mixed = false
             hue.value = Math.max(0, picked.hsvHue)
             sat.value = picked.hsvSaturation
             val.value = picked.hsvValue
@@ -149,7 +180,7 @@ Item {
                 width: parent.width
                 height: 28
                 radius: 7
-                color: Qt.hsva(hue.value, sat.value, val.value, 1)
+                color: ownPopup.result
                 border.width: 1
                 border.color: Theme.edge
             }
@@ -182,6 +213,7 @@ Item {
                         to: 1
                         value: modelData.id === "hue" ? hue.value : modelData.id === "sat" ? sat.value : val.value
                         onMoved: {
+                            ownPopup.mixed = true
                             if (modelData.id === "hue") hue.value = value
                             else if (modelData.id === "sat") sat.value = value
                             else val.value = value
@@ -221,6 +253,55 @@ Item {
                 }
             }
 
+            WordField {
+                id: filamentName
+
+                objectName: "filamentName"
+                width: parent.width
+                label: qsTr("Name of the filament")
+                value: ownPopup.name
+                onCommitted: text => ownPopup.name = text
+            }
+
+            Txt {
+                text: qsTr("Material")
+                color: Theme.fg3
+                font.pixelSize: Theme.fontSizeSmall
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: words.materials
+
+                    delegate: Btn {
+                        required property string modelData
+
+                        objectName: "material_" + modelData
+                        small: true
+                        variant: ownPopup.material === modelData ? "primary" : "default"
+                        text: words.materialWord(modelData)
+                        Accessible.checkable: true
+                        Accessible.checked: ownPopup.material === modelData
+                        onClicked: ownPopup.material = modelData
+                    }
+                }
+            }
+
+            Txt {
+                visible: text !== ""
+                width: parent.width
+                text: ownPopup.taken ? qsTr("Another filament has exactly this colour. Change the tone a little.")
+                    : ownPopup.editIndex >= 0 && ownPopup.mixed ? qsTr("Bodies that have the old colour keep it. Choose the new colour for them again.")
+                    : ""
+                color: Theme.amber
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+
             // Wraps when the words are long (German): the buttons stay inside the frame.
             Flow {
                 width: parent.width
@@ -230,16 +311,22 @@ Item {
                     objectName: "ownApply"
                     variant: "primary"
                     small: true
-                    text: ownPopup.editIndex >= 0 ? qsTr("Keep this colour") : qsTr("Add this colour")
+                    enabled: !ownPopup.taken
+                    text: ownPopup.editIndex >= 0 ? qsTr("Keep this filament") : qsTr("Add this filament")
                     onClicked: {
-                        const color = Qt.hsva(hue.value, sat.value, val.value, 1).toString()
-                        if (ownPopup.editIndex >= 0) {
-                            DocumentModel.setPaletteColor(ownPopup.editIndex, color)
-                        } else {
-                            DocumentModel.addPaletteColor(color)
+                        filamentName.commit()
+                        const color = ownPopup.result.toString()
+                        const added = ownPopup.editIndex < 0
+                        const index = added ? DocumentModel.addPaletteColor(color) : ownPopup.editIndex
+                        if (!added && ownPopup.mixed) {
+                            DocumentModel.setPaletteColor(index, color)
+                        }
+                        DocumentModel.setFilamentName(index, ownPopup.name)
+                        DocumentModel.setFilamentMaterial(index, ownPopup.material)
+                        ownPopup.close()
+                        if (added) {
                             root.chosen(color)
                         }
-                        ownPopup.close()
                     }
                 }
 

@@ -5,7 +5,7 @@
   "bed": {
     "x": 350,
     "y": 350,
-    "z": 330
+    "z": 310
   },
   "nozzle": 0.4,
   "layerHeight": 0.2,
@@ -14,5 +14,6 @@
   "clearance": 0.2,
   "colours": 1,
   "slicer": "orca",
-  "source": "https://docs.vorondesign.com/"
+  "source": "https://github.com/VoronDesign/Voron-2/blob/Voron2.4/firmware/klipper_configurations/Octopus/Voron2_Octopus_Config.cfg",
+  "sourceNote": "Height: position_max of [stepper_z] for this size in the official configuration (2026-12-22)."
 }

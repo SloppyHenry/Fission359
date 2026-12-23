@@ -5,40 +5,52 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QUrl>
 #include <QVariantMap>
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
+#include "fission/core/cancel.h"
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
+#include "fission/io/mesh_import.h"
 #include "fission/io/trace.h"
 
 namespace fission::ui {
 
 class DocumentModel;
 
-/// Imports STEP and IGES files (AP-2.13). The file is read in a background thread (rule 9); then
-/// it is embedded in the project and each of its bodies becomes a step of the recipe, as one
-/// step of the history. Nothing is changed when the file cannot be used.
+/// Imports STEP and IGES files (AP-2.13) and meshes (STL, OBJ and 3MF, AP-4.1c). The file is read
+/// in a background thread (rule 9); then it is embedded in the project and each of its bodies
+/// becomes a step of the recipe, as one step of the history. Nothing is changed when the file
+/// cannot be used.
 class ImportController : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool importing READ importing NOTIFY importingChanged)
     /// The picture that was read last (`imageReady`), to show it.
     Q_PROPERTY(QUrl pictureUrl READ pictureUrl NOTIFY pictureUrlChanged)
+    /// The name of the mesh file that is being read (it can take a while, and `cancelMesh` stops
+    /// it); empty when none is.
+    Q_PROPERTY(QString readingMesh READ readingMesh NOTIFY importingChanged)
 
 public:
     ImportController(DocumentModel* model, std::shared_ptr<const geo::GeometryKernel> kernel,
-                     QObject* parent = nullptr);
+                     QObject* parent = nullptr,
+                     std::shared_ptr<const geo::MeshKernel> meshKernel = nullptr);
     ~ImportController() override;
 
     bool importing() const noexcept { return m_importing; }
     QUrl pictureUrl() const { return m_pictureUrl; }
+    QString readingMesh() const { return m_readingMesh; }
 
-    /// True for a file name this controller reads (STEP, IGES, SVG and DXF, by the ending).
+    /// True for a file name this controller reads (STEP, IGES, STL, OBJ, 3MF, SVG and DXF, by the
+    /// ending).
     Q_INVOKABLE bool canImport(const QUrl& url) const;
     /// Starts reading the file. False when it did not start (another import runs, or the file
     /// type is not known: `finished` then says "unsupported").
@@ -61,10 +73,19 @@ public:
     /// upright, made smaller when it is far finer than a printer can show); `finished` then
     /// carries { relief: true, body }.
     Q_INVOKABLE bool importRelief(const QString& use, const QString& shape, double size);
+    /// The same as a relief on a flat face of a body (AP-4.6d), `side` "raised" or "engraved", see
+    /// `DocumentModel::addFaceRelief`. False when the face cannot take it.
+    Q_INVOKABLE bool importFaceRelief(const QString& bodyId, int face, const QString& side,
+                                      double width);
     /// Drops a prepared SVG, DXF or picture without importing it.
     Q_INVOKABLE void cancelSvg();
+    /// Stops reading a mesh; `finished` then says "cancelled" and nothing is changed.
+    Q_INVOKABLE void cancelMesh();
     /// "It was inches": reads the embedded file again with all lengths ×25.4.
     Q_INVOKABLE bool setInches(const QString& asset);
+    /// "It was inches / metres": the unit of imported meshes (`notes.assets`), see
+    /// `DocumentModel::setMeshUnit`.
+    Q_INVOKABLE bool setMeshUnit(const QStringList& assets, const QString& unit);
 
 signals:
     void importingChanged();
@@ -76,16 +97,29 @@ signals:
     void imageReady(const QString& fileName, int widthPx, int heightPx, int threshold,
                     bool unevenLight);
     /// `code`: "" (done) | "unsupported" | "cannotRead" | "unreadable" (not a usable STEP/IGES
-    /// file) | "empty" (no solid body in it). `notes` (only for ""): { asset, repaired, joined,
-    /// skipped, assembly, unitAssumed }.
+    /// file) | "empty" (no solid body in it) | "meshOpen" (a mesh with
+    /// `notes.count` gaps that are too large) | "meshTangled" (`notes.count` edges without a clear
+    /// inside) | "meshTooLarge" | "cancelled". `notes` (only for ""): { asset, repaired, joined,
+    /// skipped, assembly, unitAssumed }, for a mesh { mesh, assets, sizeX, sizeY, sizeZ,
+    /// closedGaps, turned, removed, joinedPoints, merged, skipped, leftOut, colorsReduced, suspect
+    /// } where `suspect` is "tiny" (< 1 mm) or "huge" (> 2 m) when the file says no unit and the
+    /// size is no likely one.
     void finished(const QString& code, const QString& fileName, int bodies,
                   const QVariantMap& notes);
 
 private:
+    /// Prepares the waiting picture in the background and hands it to `add`, which makes the step
+    /// and gives the new body.
+    bool makeRelief(std::function<QString(const QString&, std::vector<std::uint8_t>)> add);
+    void importMesh(const QString& path, const QString& name, io::MeshFormat format);
+
     DocumentModel* m_model;
     std::shared_ptr<const geo::GeometryKernel> m_kernel;
+    std::shared_ptr<const geo::MeshKernel> m_meshKernel;
+    core::CancelSource m_cancel; ///< Of the mesh that is being read.
     QThreadPool m_pool;
     bool m_importing = false;
+    QString m_readingMesh;
     io::GrayImage m_gray;        ///< The prepared picture (at most 800 px on the long side).
     io::GrayImage m_grayEvened;  ///< The same with the background evened out (made on demand).
     bool m_drawingIsDxf = false; ///< The prepared drawing is a DXF (else an SVG).

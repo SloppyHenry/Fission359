@@ -27,6 +27,10 @@ struct OrientationOptions {
     /// The direction the part is loaded in (model space, any length, e.g. along an arm that
     /// carries a weight). Nothing: the strength does not count.
     std::optional<std::array<double, 3>> load;
+    /// Where it pulls (mm). Aside from the middle of the part it bends it as well: then the layers
+    /// should also lie along the way from the middle to this point (an arm that stands upright
+    /// breaks off between two layers).
+    std::optional<std::array<double, 3>> loadAt;
     std::size_t largestFaces = 10; ///< how many of the biggest flat faces are tried as the base
 };
 
@@ -45,8 +49,8 @@ struct OrientationCandidate {
     double overhangShare = 0.0; ///< of the whole surface, 0..1
     double baseArea = 0.0;      ///< mm² touching the bed
     double height = 0.0;        ///< mm
-    /// |load . up|, 0 (load along the layers: strong) .. 1 (across them: weak); negative when no
-    /// load was given.
+    /// 0 (the load, and the arm it pulls on, lie along the layers: strong) .. 1 (across them:
+    /// weak); negative when no load was given.
     double loadAcross = -1.0;
 
     double score = 0.0;                     ///< higher is better

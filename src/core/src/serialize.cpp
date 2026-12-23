@@ -646,6 +646,12 @@ DocumentSettings settingsFrom(const Json& json, const std::string& path, Problem
         parsed.key = entry.text("key");
         parsed.color = colorFrom(entry.text("color"), entry.path("color"));
         parsed.custom = entry.flag("custom");
+        parsed.name = entry.text("name");
+        const auto material = materialFromKey(entry.text("material"));
+        if (!material) { // never shown or exported as something else (rule 6)
+            fail(LoadProblemCode::wrongType, entry.path("material"));
+        }
+        parsed.material = *material;
         entry.finish();
         settings.palette.push_back(std::move(parsed));
     }
@@ -684,6 +690,48 @@ void checkConsistency(const DocumentParts& parts) {
     }
 }
 
+/// Format 10 (AP-5.7b). Each formula carries the name of its measure; it must be the one at that
+/// place, so that no value ever lands on another measure.
+void readVariants(ObjectReader& reader, DocumentParts& parts, Problems& problems) {
+    const Json& variants = reader.array("variants");
+    for (std::size_t i = 0; i < variants.size(); ++i) {
+        ObjectReader entry(variants[i], childPath(reader.path("variants"), std::to_string(i)),
+                           problems);
+        Variant variant;
+        variant.name = entry.text("name");
+        const Json& measures = entry.array("measures");
+        for (std::size_t k = 0; k < measures.size(); ++k) {
+            ObjectReader measure(measures[k], childPath(entry.path("measures"), std::to_string(k)),
+                                 problems);
+            if (k >= parts.parameters.size() || measure.text("name") != parts.parameters[k].name) {
+                fail(LoadProblemCode::inconsistent, measure.path("name"));
+            }
+            variant.expressions.push_back(measure.text("expression"));
+            measure.finish();
+        }
+        entry.finish();
+        parts.variants.push_back(std::move(variant));
+    }
+    const Json& active = reader.field("activeVariant"); // null: there are no variants
+    if (active.is_string()) {
+        const auto name = active.get<std::string>();
+        for (std::size_t i = 0; i < parts.variants.size(); ++i) {
+            if (parts.variants[i].name == name) {
+                parts.activeVariant = i;
+                break;
+            }
+        }
+        if (!parts.activeVariant) {
+            fail(LoadProblemCode::inconsistent, reader.path("activeVariant"));
+        }
+    } else if (!active.is_null()) {
+        fail(LoadProblemCode::wrongType, reader.path("activeVariant"));
+    }
+    if (!variantsFit(parts.variants, parts.activeVariant, parts.parameters.size())) {
+        fail(LoadProblemCode::inconsistent, reader.path("variants"));
+    }
+}
+
 DocumentParts partsFrom(const Json& root, Problems& problems) {
     ObjectReader reader(root, "", problems);
     reader.integer("formatVersion"); // read (and checked) before; marks it as known
@@ -695,6 +743,7 @@ DocumentParts partsFrom(const Json& root, Problems& problems) {
         parts.parameters.push_back(parameterFrom(
             parameters[i], childPath(reader.path("parameters"), std::to_string(i)), problems));
     }
+    readVariants(reader, parts, problems);
     const Json& features = reader.array("features");
     for (std::size_t i = 0; i < features.size(); ++i) {
         parts.features.push_back(featureFrom(
@@ -781,6 +830,16 @@ std::string toJson(const Document& document) {
                                                                   {"step", parameter.slider->step}})
                                                           : Json(nullptr)}});
     }
+    // The active variant is written without formulas: they are those in `parameters`.
+    Json variants = Json::array();
+    for (const Variant& variant : document.variants()) {
+        Json measures = Json::array();
+        for (std::size_t i = 0; i < variant.expressions.size(); ++i) {
+            measures.push_back(
+                {{"name", document.parameters()[i].name}, {"expression", variant.expressions[i]}});
+        }
+        variants.push_back({{"name", variant.name}, {"measures", std::move(measures)}});
+    }
     Json features = Json::array();
     for (const Feature& feature : document.features()) {
         features.push_back(featureJson(feature));
@@ -791,8 +850,11 @@ std::string toJson(const Document& document) {
     }
     Json palette = Json::array();
     for (const PaletteEntry& entry : document.settings().palette) {
-        palette.push_back(
-            {{"key", entry.key}, {"color", hexOf(entry.color)}, {"custom", entry.custom}});
+        palette.push_back({{"key", entry.key},
+                           {"color", hexOf(entry.color)},
+                           {"custom", entry.custom},
+                           {"name", entry.name},
+                           {"material", materialKey(entry.material)}});
     }
     Json settings = {{"defaultUnitMillimetres", document.settings().defaultUnitMillimetres},
                      {"palette", std::move(palette)}};
@@ -803,6 +865,10 @@ std::string toJson(const Document& document) {
                  {"title", document.title},
                  {"settings", std::move(settings)},
                  {"parameters", std::move(parameters)},
+                 {"variants", std::move(variants)},
+                 {"activeVariant", document.activeVariant()
+                                       ? Json(document.variants()[*document.activeVariant()].name)
+                                       : Json(nullptr)},
                  {"features", std::move(features)},
                  {"bodies", std::move(bodies)},
                  {"lastFeatureNumber", document.lastFeatureNumber()},
@@ -861,7 +927,37 @@ LoadResult fromJson(std::string_view text) {
         // rewrite in older files.
         {7, [](Json&) {}},
         // Version 9: bodies may carry `faceColors` (a missing list = none).
-        {8, [](Json&) {}}};
+        {8, [](Json&) {}},
+        // Version 10: sets of values for the named measures (AP-5.7b); older files have none.
+        {9,
+         [](Json& root) {
+             if (!root.contains("variants")) {
+                 root["variants"] = Json::array();
+             }
+             if (!root.contains("activeVariant")) {
+                 root["activeVariant"] = nullptr;
+             }
+         }},
+        // Version 11 (AP-5.5): every filament of the palette has a name and a material. The ones of
+        // older files have no name and look as before (matte PLA).
+        {10, [](Json& root) {
+             const auto settings = root.find("settings");
+             if (settings == root.end() || !settings->is_object()) {
+                 return;
+             }
+             const auto palette = settings->find("palette");
+             if (palette == settings->end() || !palette->is_array()) {
+                 return;
+             }
+             for (Json& entry : *palette) {
+                 if (entry.is_object() && !entry.contains("name")) {
+                     entry["name"] = "";
+                 }
+                 if (entry.is_object() && !entry.contains("material")) {
+                     entry["material"] = "plaMatte";
+                 }
+             }
+         }}};
     return read(text, builtIn, currentFormatVersion);
 }
 

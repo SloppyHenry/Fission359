@@ -40,6 +40,7 @@
 #include <string>
 #include <string_view>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include "fission/core/version.h"
@@ -82,6 +83,7 @@
 #include "fission/ui/section_controller.h"
 #include "fission/ui/selection_controller.h"
 #include "fission/ui/shape_previews.h"
+#include "fission/ui/share_controller.h"
 #include "fission/ui/sketch_controller.h"
 #include "fission/ui/slicer_controller.h"
 #include "fission/ui/snap_session.h"
@@ -193,8 +195,9 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "pixels "
             "in small moves, let go), point:cornerRadius (put the pointer on that handle and leave "
             "it there), recipe:box,cylinder,combine (fail unless the recipe has exactly these "
-            "steps), "
-            "import:/path/picture.png (as if chosen in the import dialog), "
+            "steps), import:/path/file.stl,code (bring in a file as if chosen in the import "
+            "dialog; "
+            "`code`: why it is refused), "
             "expect:width,40 (fail unless the chosen step has at least "
             "that value, no drag is left and its handles are still shown), near:x,12 (fail "
             "unless the chosen step has exactly that value), tool:size (choose a tool of the "
@@ -475,9 +478,40 @@ protected:
     }
 };
 
-// The small picture for the file (preview.png): the window, 320 px wide.
-QByteArray previewPng(QQuickWindow* window) {
-    QImage frame = window->grabWindow();
+// The 3D view alone, without the panels around it and the tools that float over it. They are made
+// transparent for the one picture, which is never shown; hiding them would take the keyboard away
+// from the field the person is typing in.
+QImage grabView(QQuickWindow* window, QQuickItem* view) {
+    std::vector<std::pair<QQuickItem*, double>> covered;
+    for (const QQuickItem* item = view; item->parentItem() != nullptr; item = item->parentItem()) {
+        for (QQuickItem* sibling : item->parentItem()->childItems()) {
+            if (sibling != item) {
+                covered.emplace_back(sibling, sibling->opacity());
+                sibling->setOpacity(0.0);
+            }
+        }
+    }
+    const QImage frame = window->grabWindow();
+    for (const auto& [item, opacity] : covered) {
+        item->setOpacity(opacity);
+    }
+    if (frame.isNull() || window->width() <= 0) {
+        return {};
+    }
+    // The picture has the pixels of the screen, the item those of the interface.
+    const double scale = static_cast<double>(frame.width()) / window->width();
+    const QRectF area = view->mapRectToScene(QRectF(0.0, 0.0, view->width(), view->height()));
+    const QRectF pixels(area.topLeft() * scale, area.size() * scale);
+    return frame.copy(pixels.toAlignedRect().intersected(frame.rect()));
+}
+
+// The small picture for the file (preview.png, also of its versions and on the start page): the
+// 3D view, at most 320 px wide and high.
+QByteArray previewPng(QQuickWindow* window, QQuickItem* view) {
+    if (view == nullptr || !view->isVisible()) {
+        return {};
+    }
+    QImage frame = grabView(window, view);
     if (frame.isNull()) {
         return {};
     }
@@ -558,8 +592,9 @@ int main(int argc, char* argv[]) {
     fission::services::PrinterProfiles printerProfiles(
         dataFolder.isEmpty() ? fission::services::PrinterProfiles::defaultUserFolder()
                              : dataFolder + QStringLiteral("/printers"));
-    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver,
-                                             fission::geo::mesh::makeMeshKernel());
+    const std::shared_ptr<const fission::geo::MeshKernel> meshKernel =
+        fission::geo::mesh::makeMeshKernel();
+    fission::ui::DocumentModel documentModel(kernel, nullptr, sketchSolver, meshKernel);
     documentModel.setPrinterProfiles(&printerProfiles);
     documentModel.setNumbers(&numbers);
     documentModel.addDemoBox();
@@ -588,7 +623,7 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Exporter", &exporter);
     fission::ui::SlicerController slicers(&documentModel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Slicers", &slicers);
-    fission::ui::ImportController importer(&documentModel, kernel);
+    fission::ui::ImportController importer(&documentModel, kernel, nullptr, meshKernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Importer", &importer);
     FileOpenFilter fileOpenFilter;
     app.installEventFilter(&fileOpenFilter);
@@ -651,8 +686,14 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "SectionView", &section);
     fission::ui::OrientationController orientation(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "PrintOrientation", &orientation);
+    fission::ui::ShareController share;
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Share", &share);
     fission::ui::PrintCheckController printCheck(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "PrintCheck", &printCheck);
+    printCheck.setAutomatic(preferences.printCheckAutomatic());
+    QObject::connect(&preferences, &fission::ui::Preferences::printCheckAutomaticChanged,
+                     &printCheck,
+                     [&] { printCheck.setAutomatic(preferences.printCheckAutomatic()); });
     fission::ui::SketchController sketch(&documentModel, &selection);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Sketch", &sketch);
     fission::ui::PlacementController placement(&documentModel);
@@ -710,7 +751,8 @@ int main(int argc, char* argv[]) {
         }
         window->resize(options.size);
     }
-    files.setPreviewGrabber([window] { return previewPng(window); });
+    auto* const pictured = window->findChild<QQuickItem*>(QStringLiteral("viewport"));
+    files.setPreviewGrabber([window, pictured] { return previewPng(window, pictured); });
     // Work saved for the person after a crash is offered by a card, once the window is there.
     // In the browser the storage may still be loading: wait for it, then keep it written back.
     QTimer storageWatch;
@@ -756,6 +798,7 @@ int main(int argc, char* argv[]) {
         distances.attach(viewport);
         measure.attach(viewport);
         section.attach(viewport);
+        share.attach(viewport);
         printCheck.attach(viewport);
         orientation.attach(viewport);
         sketch.attach(viewport);
@@ -861,7 +904,7 @@ int main(int argc, char* argv[]) {
         auto grab = [window, viewport, placementController, &documentModel, handleController,
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
-                     exporterPointer, importerPointer, preferencesPointer, path, simulate,
+                     exporterPointer, &share, importerPointer, preferencesPointer, path, simulate,
                      started] {
             if (*started) {
                 return; // the first frame can be reported more than once
@@ -884,7 +927,8 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, importerPointer, preferencesPointer, simulate, shoot);
+                            exporterPointer, &share, importerPointer, preferencesPointer, simulate,
+                            shoot);
             } else {
                 shoot();
             }

@@ -19,10 +19,12 @@ ToolTip {
 
     delay: 800
     padding: 10
+    // Said here, not as a width of the column: the popup sets that one, and with nothing to go by
+    // the card shrinks to a dot.
+    contentWidth: 230
 
     contentItem: Column {
         spacing: 3
-        width: 230
 
         Row {
             width: parent.width

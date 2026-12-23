@@ -103,6 +103,8 @@ Jede Änderung zeigt sofort das Ergebnis. Bei teuren Operationen erscheint zuers
 | **Prüfen** | Messen, Schnitt, Druckcheck, Gewicht und Material |
 | **Export** | Speichern als 3MF/STL/STEP, Im Slicer öffnen, Bild teilen |
 
+**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Text prägen und gravieren, Löchermuster, Griffrillen, Oberflächenstruktur und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
+
 **Bausteine** (parametrische Fertigteile wie Box mit Deckel, Scharnier, Schnappverschluss, Aufhänger-Öse, Zahnrad, Schraubenloch) öffnen sich über eine eigene Bibliothek-Seitenleiste, ebenso die **Motiv-Bibliothek** (2D-Motive für Karten, Reliefs, Schilder).
 
 **Baukästen** führen Schritt für Schritt zu einem eigenen Objekt (z. B. Karte: Format → Hintergrund → Motive → Text → Feinschliff → Drucken), ohne starre Vorlage. Konzept und Bedienung: [07-baukaesten.md](07-baukaesten.md).
@@ -172,7 +174,7 @@ Intern gibt es zwei Arten von Körpern:
 - Man kann Deko-Operationen auf präzise Körper anwenden. Das Ergebnis ist dann ein freier Körper, gekennzeichnet durch ein kleines Badge „frei geformt“ mit Erklärung beim Überfahren.
 - **Das Rezept bleibt trotzdem durchgängig änderbar.** Ändert man oben den Lochdurchmesser, wird das weiche Verschmelzen danach neu berechnet.
 - Vorgänge, die bei freien Körpern nicht gehen (z. B. eine exakte Kante abrunden), sind nicht versteckt, sondern ausgegraut und erklärt: „Abrunden braucht exakte Kanten. Dieser Körper ist frei geformt. Tipp: Runde die Kante *vor* dem Verschmelzen ab (Schritt ③).“
-- STL- und 3MF-Export funktionieren für alles. STEP exportiert freie Körper als Netz und sagt das vorher.
+- STL-, 3MF- und OBJ-Export funktionieren für alles. STEP nimmt nur präzise Körper auf: Die Export-Karte nennt vorher, welche freien Körper fehlen werden, und bietet mit einem Klick 3MF an (Festlegung 2026-12-22).
 
 ---
 
@@ -341,6 +343,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Fully Constrained | steht fest | locked | Die Skizze kann sich nicht mehr bewegen |
 | Timeline | Rezept | Recipe | Alle Schritte nacheinander, jederzeit änderbar |
 | User Parameter | Benanntes Maß | Named Measure | Ein Maß mit Namen, nutzbar in Formeln |
+| Configuration, Design Table | Variante | Variant | Ein Satz von Werten für die benannten Maße, z. B. Klein und Groß |
 | Body | Körper | Body | Ein festes Teil |
 | Construction Plane | Hilfsebene | Helper Plane | Unsichtbare Fläche zum Zeichnen, Teilen und Spiegeln |
 | Neutral Plane | Neutrale Ebene | Neutral Plane | Fläche, an der eine Schräge ihr Maß behält |
@@ -352,6 +355,18 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
 | Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
 | Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |
+| Perforation | Löchermuster | Hole pattern | Viele gleichmäßige Löcher in einer ebenen Fläche: Zellen, Waben, Kreise oder Rauten (AP-4.7) |
+| Displacement / Texture | Oberflächenstruktur | Surface structure | Holz, Leder, Hammerschlag oder kleine Wellen, in eine Fläche gedrückt; der Körper wird frei geformt (AP-4.7) |
+| Web | Steg | Bar | Das Material zwischen zwei Löchern eines Löchermusters |
+| Knurling | Griffrillen (Rändel) | Grip grooves | Rillen rund um einen Zapfen oder Knopf, gerade oder gekreuzt (AP-4.7) |
+| Deform | Verformen | Deform | Einen Körper als Ganzes verdrehen, biegen, verjüngen …; das Ergebnis ist eine freie Form |
+| Twist | Verdrehen | Twist | Von unten nach oben immer weiter drehen (gedrehte Vase) |
+| Bend | Biegen | Bend | Entlang eines Bogens krümmen (gebogenes Namensschild) |
+| Taper | Verjüngen | Taper | Ein Ende schmaler oder breiter machen |
+| Wave / Noise | Wellen / Aufrauen | Waves / Roughen | Gleichmäßige Wellen bzw. unregelmäßige Buckel auf der Oberfläche |
+| Spherize | Kugelig | Round out | Zu einer Kugel hin aufblasen |
+| Low-poly / Decimate | Low-Poly | Low-poly | Wenige flache Facetten als bewusster Stil |
+| Non-uniform scale | Verzerren | Distort | Je Richtung anders strecken; Rundungen und Löcher werden oval, deshalb mit Rückfrage |
 | – | Baukasten | Kit | Schritt für Schritt zum eigenen Objekt (Karte, Vase, Figur) |
 | – | Motiv | Motif | 2D-Bild zum Prägen, Gravieren oder Durchbrechen |
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |
@@ -359,7 +374,13 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | – | Akzentfarbe | Accent colour | Die Farbe für Knöpfe und Markierungen, frei wählbar |
 | – | Lotse | Guide | Zeigt in Missionen den nächsten Schritt, ein- und ausschaltbar |
 | – | Fokus | Focus | Blendet die Seitenleisten aus, die 3D-Ansicht wird groß |
+| – | Generator | Generator | Macht aus wenigen Reglern etwas Fertiges (Zierstern, Zahnrad, Box mit Deckel, Vase, Christbaumkugel, Schneeflocke); „Überrasch mich“ würfelt die Werte |
+| Pitch Circle | Teilkreis | Pitch circle | Modul × Zähne; die Achsen zweier Zahnräder stehen je einen halben Teilkreis auseinander |
 | – | Streuen | Scatter | Ein Motiv zufällig über eine Fläche verteilen |
+| Appearance | Material | Material | Woraus ein Filament ist (PLA matt, Silk, PETG …); bestimmt, wie Körper in seiner Farbe aussehen |
+| – | Teilen | Share | Ein Bild oder einen Drehteller der sichtbaren Körper als Datei speichern (nichts wird hochgeladen) |
+| Wireframe | Dreiecke zeigen | Show triangles | Zeigt in der Ansicht das Netz, das beim Export in die Datei kommt |
+| – | Drehteller | Turntable | Kurzes animiertes Bild (GIF), in dem sich die Körper einmal drehen |
 | Undo / Redo | Rückgängig / Wiederholen | Undo / Redo | Letzte Änderung zurücknehmen bzw. wieder herstellen |
 | – | Letzte Aktionen | Recent actions | Was du in dieser Sitzung gemacht hast; ein Klick geht zu diesem Stand zurück (nicht das Rezept, das bleibt in der Datei) |
 

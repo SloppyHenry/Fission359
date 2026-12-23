@@ -58,6 +58,8 @@ Window {
     readonly property bool sidebarsShown: !focusMode && !veryNarrow
     // Column widths (pflege P24): dragged widths come from the settings (0 = standard width) and
     // never take more than a third of the window, so the 3D view stays usable.
+    // Lithophanes are shown with light behind them (AP-4.6c); a matter of the view only.
+    property bool heldAgainstLight: false
     readonly property bool rightOpen: Preferences.rightPanelOpen
     readonly property int stripWidth: 28
     function columnWidth(chosen, standard, low) {
@@ -123,6 +125,10 @@ Window {
             { id: "relief", text: qsTr("Relief from picture…") },
             { id: "lithophane", text: qsTr("Lithophane from picture…") },
             { id: "export", text: qsTr("Export…"), shortcut: primaryKey + "E", nativeShortcut: "Ctrl+E" },
+            { id: "share", text: qsTr("Share"), enabled: DocumentModel.bodies.length > 0, submenu: [
+                { id: "shareimage", text: qsTr("Picture…") },
+                { id: "shareturntable", text: qsTr("Turntable…") }
+            ] },
             { separator: true },
             { id: "close", text: qsTr("Close"), shortcut: primaryKey + "W", nativeShortcut: "Ctrl+W" },
             { id: "quit", text: qsTr("Quit Fission359"), shortcut: primaryKey + "Q", nativeShortcut: "Ctrl+Q", role: "quit" }
@@ -149,9 +155,12 @@ Window {
             { id: "printcheck", text: qsTr("Print check"), checked: PrintCheck.enabled },
             { id: "printorientation", text: qsTr("Print orientation"), checked: PrintOrientation.enabled },
             { id: "measures", text: qsTr("Named measures"), shortcut: primaryKey + "M", nativeShortcut: "Ctrl+M", checked: root.measuresOpen },
+            { id: "newvariant", text: qsTr("New variant"), enabled: DocumentModel.measures.length > 0 },
+            { id: "nextvariant", text: qsTr("Next variant"), enabled: DocumentModel.variants.length > 1 },
             { id: "orthographic", text: qsTr("Orthographic"), shortcut: "P", checked: root.orthographic },
             { id: "bed", text: qsTr("Print bed"), checked: root.bedVisible },
             { id: "softshadows", text: qsTr("Soft shadows"), checked: viewport.ambientOcclusion },
+            { id: "againstlight", text: qsTr("Against the light"), checked: viewport.againstLight, enabled: DocumentModel.hasLithophane },
             { id: "snapgrid", text: qsTr("Grid while dragging"), checked: viewport.snapGridShown },
             { id: "rightpanel", text: qsTr("Show right column"), shortcut: isMac ? "⌥⌘P" : qsTr("Ctrl+Alt+P"), checked: root.rightOpen },
             { id: "focus", text: qsTr("Focus"), shortcut: isMac ? "⇧F" : qsTr("Shift+F"), checked: root.focusMode },
@@ -180,34 +189,61 @@ Window {
             { id: "dropToBed", text: qsTr("Drop to bed"), shortcut: "D", enabled: Selection.count > 0 },
             { id: "seatOnFace", text: qsTr("Lay on face"), enabled: Selection.count > 0 },
             { separator: true },
-            { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
-            { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
-            { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
-            { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
-            { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 },
-            { separator: true },
-            { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
-            { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
-            { id: "roundVertical", text: qsTr("Round vertical edges"), enabled: root.contextKind === "body" && root.chosenBodyHasVerticalEdges },
-            { id: "pushFace", text: qsTr("Pull face"), enabled: Selection.singleFaceChosen },
-            { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
-            { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
-            { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
-            { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
-            { id: "fitTest", text: qsTr("Test the fit…"), enabled: true },
-            { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
-            { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
-            { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
-            { id: "helperPoint", text: qsTr("Helper point"), enabled: true },
-            { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
-            { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
-            { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 },
-            { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
-            { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
-            { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
-            { separator: true },
-            { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
-            { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 }
+            { id: "combine", text: qsTr("Combine"), submenu: [
+                { id: "merge", text: qsTr("Merge"), enabled: root.chosenBodies.length >= 2 },
+                { id: "subtract", text: qsTr("Subtract"), enabled: root.chosenBodies.length >= 2 },
+                { id: "overlap", text: qsTr("Keep overlap"), enabled: root.chosenBodies.length >= 2 },
+                { id: "melt", text: qsTr("Melt together"), enabled: root.chosenBodies.length >= 2 },
+                { separator: true },
+                { id: "split", text: qsTr("Split"), enabled: root.chosenBodies.length === 1 },
+                { id: "splitForPrint", text: qsTr("Split for printing"), enabled: root.chosenBodies.length === 1 }
+            ] },
+            { id: "modify", text: qsTr("Modify"), submenu: [
+                { id: "pushFace", text: qsTr("Pull face"), enabled: Selection.singleFaceChosen },
+                { id: "tiltFace", text: qsTr("Tilt face"), enabled: Selection.singleFaceChosen },
+                { id: "offsetFaces", text: qsTr("Offset faces"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+                { id: "removeFaces", text: qsTr("Remove face"), enabled: root.facesChosen },
+                { separator: true },
+                { id: "round", text: qsTr("Round edges"), enabled: root.edgesChosen },
+                { id: "bevel", text: qsTr("Bevel edges"), enabled: root.edgesChosen },
+                { id: "roundVertical", text: qsTr("Round vertical edges"), enabled: root.contextKind === "body" && root.chosenBodyHasVerticalEdges },
+                { separator: true },
+                { id: "shell", text: qsTr("Hollow out"), enabled: DocumentModel.bodies.length > 0 && !Sketch.engaged },
+                { id: "draft", text: qsTr("Draft"), enabled: root.facesChosen || root.chosenBodies.length === 1 },
+                { separator: true },
+                { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
+                { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
+                { id: "embossText", text: qsTr("Emboss text"), enabled: Selection.singleFaceChosen },
+                { id: "engraveText", text: qsTr("Engrave text"), enabled: Selection.singleFaceChosen },
+                { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
+                { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
+                { id: "texture", text: qsTr("Surface structure"), enabled: Selection.singleFaceChosen },
+                { separator: true },
+                { id: "fit", text: qsTr("Fit"), enabled: root.facesChosen },
+                { id: "fitTest", text: qsTr("Test the fit…"), enabled: true }
+            ] },
+            { id: "repeat", text: qsTr("Repeat"), submenu: [
+                { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
+                { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
+                { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
+                { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 }
+            ] },
+            { id: "deform", text: qsTr("Deform"), submenu: [
+                { id: "deform.twist", text: qsTr("Twist"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.bend", text: qsTr("Bend"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.taper", text: qsTr("Taper"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.waves", text: qsTr("Waves"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.bumps", text: qsTr("Roughen"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.sphere", text: qsTr("Round out"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
+                { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
+            ] },
+            { id: "helpers", text: qsTr("Helpers"), submenu: [
+                { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
+                { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
+                { id: "helperAxis", text: qsTr("Helper axis"), enabled: true },
+                { id: "helperPoint", text: qsTr("Helper point"), enabled: true }
+            ] }
         ].map(entry => root.withFreeFormReason(entry)) },
         { title: qsTr("Window"), items: [
             { id: "nexttab", text: qsTr("Next tab"), shortcut: isMac ? "⌃⇥" : qsTr("Ctrl+Tab"), enabled: Files.tabs.length > 1 },
@@ -248,6 +284,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -369,6 +406,7 @@ Window {
     property bool historyOpen: false
     property bool exportOpen: false
     property bool versionsOpen: false
+    property bool shareOpen: false
     property bool measuresOpen: false      // the named measures under the recipe (⌘M)
     property bool settingsOpen: false
     property bool startOpen: AppOptions.startPage
@@ -418,6 +456,7 @@ Window {
         tools: toolCatalog
         sketchTools: sketchToolCatalog
         shapes: shapeCatalog
+        generators: generatorCatalog
         isMac: root.isMac
         primaryKey: root.primaryKey
     }
@@ -434,7 +473,11 @@ Window {
     }
 
     // A menu entry, greyed with the reason when its tool cannot work on the chosen body.
+    // A submenu always opens; its own entries are the ones that are greyed.
     function withFreeFormReason(entry) {
+        if (entry.submenu !== undefined) {
+            return Object.assign({}, entry, { submenu: entry.submenu.map(sub => withFreeFormReason(sub)) })
+        }
         const reason = entry.id !== undefined ? freeFormReason(entry.id) : ""
         return reason === "" ? entry : Object.assign({}, entry, { enabled: false, reason: reason })
     }
@@ -464,8 +507,20 @@ Window {
         case "face":
             if (!Selection.singleFaceChosen) { return qsTr("Choose one face first.") }
             break
+        case "generator":
+            if (!generatorInfo.valid) { return qsTr("Choose a star, a gear or another generator first.") }
+            break
         case "sketch":
             if (!Sketch.active) { return qsTr("Open a sketch first (the tool “Sketch”).") }
+            break
+        case "measures":
+            if (DocumentModel.measures.length < 1) { return qsTr("Add a named measure first: variants are sets of values for the measures.") }
+            break
+        case "variants":
+            if (DocumentModel.variants.length < 2) { return qsTr("Add a variant first (+ Variant in the table of named measures).") }
+            break
+        case "lithophane":
+            if (!DocumentModel.hasLithophane) { return qsTr("Make a lithophane from a picture first.") }
             break
         case "faces":
             if (!facesChosen) { return qsTr("Choose one or more faces first.") }
@@ -524,7 +579,13 @@ Window {
         }
         switch (command.run.kind) {
         case "tool": tool = command.run.id; break
-        case "shape": Placement.add(command.run.id, false); break
+        case "shape":
+            if (generatorCatalog.find(command.run.id) !== null) {
+                root.addGenerator(command.run.id)
+            } else {
+                Placement.add(command.run.id, false)
+            }
+            break
         case "menu": run(command.run.id); break
         }
         return true
@@ -605,6 +666,7 @@ Window {
     }
 
     function run(id) {
+        distortCard.dismiss() // another command: the question is over
         const freeForm = freeFormReason(id)
         if (freeForm !== "") { // greyed, but it says why
             showHint(freeForm)
@@ -649,15 +711,38 @@ Window {
         case "saveas": shell.askSaveAs(); break
         case "import": shell.askImport(); break
         case "relief":
-        case "lithophane": shell.askPicture(id); break
-        case "export": exportOpen = !exportOpen; versionsOpen = false; break
-        case "versions": versionsOpen = !versionsOpen; exportOpen = false; break
+        case "lithophane": shell.askPicture(id, false); break
+        case "facerelief": faceReliefChosen(); break
+        case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
+        case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
+        case "shareimage":
+        case "shareturntable":
+            if (!Share.busy) {
+                shareCard.kind = id === "shareimage" ? "image" : "turntable"
+            }
+            shareOpen = true
+            exportOpen = false
+            versionsOpen = false
+            break
         case "measures":
             if (root.leftWidth <= 0) {
                 root.focusMode = false
             }
             root.leftTab = "bodies"
             root.measuresOpen = !root.measuresOpen
+            break
+        case "newvariant":
+        case "nextvariant":
+            if (root.leftWidth <= 0) {
+                root.focusMode = false
+            }
+            root.leftTab = "bodies"
+            root.measuresOpen = true
+            if (id === "nextvariant") {
+                leftPanel.nextVariant()
+            } else {
+                leftPanel.newVariant()
+            }
             break
         case "measure":
             Measure.enabled = !Measure.enabled
@@ -711,6 +796,9 @@ Window {
         case "softshadows":
             viewport.ambientOcclusion = !viewport.ambientOcclusion
             Preferences.softShadows = viewport.ambientOcclusion
+            break
+        case "againstlight":
+            root.heldAgainstLight = !root.heldAgainstLight
             break
         case "snapgrid":
             viewport.snapGridShown = !viewport.snapGridShown
@@ -785,14 +873,22 @@ Window {
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
         case "kaleidoscope": kaleidoscopeChosen(); break
+        case "surprise": DocumentModel.surpriseStep(DocumentModel.currentStep); break
+        case "deform.distort": distortCard.ask(); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
+        case "embossText": decorate("textEmboss"); break
+        case "engraveText": decorate("textEngrave"); break
+        case "perforate": decorate("voronoi"); break
+        case "knurl": decorate("knurlStraight"); break
+        case "texture": decorate("textureWood"); break
         case "shell": shellChosen(); break
         case "draft": draftChosen(); break
         case "merge":
         case "subtract":
-        case "overlap": combine(id); break
+        case "overlap":
+        case "melt": combine(id); break
         case "hole": {
             const holeNow = !root.chosenAreHoles
             for (const index of root.chosenBodyIndexes) {
@@ -803,6 +899,8 @@ Window {
         default:
             if (id.indexOf("mouse.") === 0) {
                 Preferences.mouseStyle = id.substring(6)
+            } else if (id.indexOf("deform.") === 0) {
+                deformChosen(root.chosenBodies.length === 1 ? root.chosenBodies[0] : "", id.substring(7))
             } else if (id.indexOf("view.") === 0) {
                 viewport.setStandardView(id.substring(5))
             } else {
@@ -832,18 +930,26 @@ Window {
     }
 
     // Splits a body that is too big for the bed in the middle and joins the parts with pegs.
-    function splitForPrintChosen() {
-        const body = root.chosenBodies[0]
+    function splitForPrintChosen() { splitForPrintOf(root.chosenBodies[0]) }
+
+    function splitForPrintOf(body) {
         const tooBig = DocumentModel.exceedsBed(body)
+        const parts = DocumentModel.printPartCount(body)
+        if (tooBig && parts === 0) {
+            showHint(qsTr("This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body."))
+            return
+        }
         if (DocumentModel.splitForPrint(body) < 0) {
             showHint(qsTr("This body cannot be split: it may be part of another body."))
             return
         }
         root.flyout = ""
         root.tool = "size"
-        showHint(tooBig
-            ? qsTr("Split in the middle and joined with pegs. Drag the dot to move the cut; choose pegs or pin holes in the panel. A part that is still too big can be split again.")
-            : qsTr("Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split."))
+        showHint(!tooBig
+            ? qsTr("Split in the middle and joined with pegs. This body fits the bed as it is; undo if you did not want a split.")
+            : parts > 2
+            ? qsTr("Split into %n part(s) that each fit the bed, joined with pegs. Every cut is a step of its own: choose it to move the cut.", "", parts)
+            : qsTr("Split into two parts that fit the bed, joined with pegs. Drag the dot to move the cut; click the number of a peg to leave it out."))
     }
 
     // Rounds or bevels the chosen edges (all of one body): a new step, shown with its size.
@@ -1101,6 +1207,40 @@ Window {
         showHint(qsTr("Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel."))
     }
 
+    // The values and limits of the chosen generator step (AP-4.8); asked again when they change.
+    readonly property var generatorInfo: {
+        DocumentModel.stepValues
+        return DocumentModel.generatorInfo(DocumentModel.currentStep)
+    }
+
+    // A generator goes on a free place of the bed, with its panel open.
+    function addGenerator(type) {
+        if (Placement.add(type, false) < 0) {
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the dots for its sizes are shown by this tool
+        root.rightTab = "object"
+        showHint(generatorCatalog.find(type).hint)
+    }
+
+    // Twists, bends ... the body (AP-4.3): a new step with a ring or an arrow, shown with the size
+    // tool. Distorting asks first (`distortCard`).
+    function deformChosen(body, kind) {
+        if (body === "" || DocumentModel.addDeform(body, kind) === "") {
+            showHint(qsTr("This body cannot be deformed: it may already be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the ring or arrow is shown by this tool
+        switch (kind) {
+        case "twist": showHint(qsTr("Twisted. Pull the ring or type an angle; the axis is in the panel.")); break
+        case "bend": showHint(qsTr("Bent. Pull the dot on the arc or type an angle; the axis and the way it bends to are in the panel.")); break
+        case "distort": showHint(qsTr("Pull an arrow or type a percentage: each direction stretches on its own.")); break
+        default: showHint(qsTr("Done. Pull the arrow or type a number; more is in the panel."))
+        }
+    }
+
     // The mirror image of the chosen body, kept beside it and just touching (AP-2.8c).
     function mirrorChosen() {
         const body = root.chosenBodies.length === 1 ? root.chosenBodies[0] : ""
@@ -1256,6 +1396,20 @@ Window {
         showHint(qsTr("Hole drilled into the middle of the face. Type the diameter, the depth and the place in the panel."))
     }
 
+    // A picture as a relief on the chosen flat face (AP-4.6d): the card asks for the rest.
+    function faceReliefChosen() {
+        const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
+        root.flyout = ""
+        if (item === undefined) {
+            Selection.filter = "face"
+            showHint(qsTr("Click the flat face the relief should go on, then choose “Relief on a face” again."))
+        } else if (!DocumentModel.reliefRoom(item.body, item.number).ok) {
+            showHint(qsTr("A relief needs a flat face of a body that is not part of another body yet."))
+        } else {
+            shell.askPicture("relief", true)
+        }
+    }
+
     // Cuts a real thread into the chosen round face: a pin becomes a bolt, a hole a nut.
     function cutThreadChosen() {
         const item = Selection.singleFaceChosen ? Selection.items[0] : undefined
@@ -1267,6 +1421,108 @@ Window {
         root.flyout = ""
         Selection.chooseBodies([made])
         showHint(qsTr("Thread cut with 0.2 mm play for printing. Choose another size or play in the panel."))
+    }
+
+    // What the gallery "Decorate" cuts into the next face that is clicked (AP-4.7), "" for nothing.
+    property string decorWaiting: ""
+
+    DecorCatalog {
+        id: decorCatalog
+    }
+
+    // The groups of the gallery "Decorate", worked out while it is open. A new group of tools is
+    // one more entry here (and a way to run it at `onDecorateRequested`).
+    readonly property var decorateGroups: flyout !== "decorate" ? [] : [
+        { id: "deform", heading: qsTr("Deform"), note: qsTr("Works at once on the chosen body."),
+          tiles: commandCatalog.menuCommands
+              // Distort asks first (it makes round things oval): it is in the menu only.
+              .filter(c => c.id.startsWith("menu.deform.") && c.id !== "menu.deform.distort")
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: c.name, tip: c.tip,
+                           icon: c.icon, reason: root.commandReason(c) })) },
+        { id: "picture", heading: qsTr("Picture"), note: qsTr("Click a flat face first, then choose the picture."),
+          tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
+              .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: qsTr("Relief"), tip: c.tip,
+                           icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
+        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
+        { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
+          tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
+                                                              name: c.name, tip: c.tip, icon: c.icon })) }
+    ]
+
+    onFlyoutChanged: {
+        if (flyout !== "decorate") {
+            decorWaiting = ""
+        }
+    }
+
+    Connections {
+        target: Selection
+        enabled: root.decorWaiting !== ""
+
+        // Later, when the click is done: the step changes the selection itself.
+        function onChanged() {
+            Qt.callLater(root.decorateWaiting)
+        }
+    }
+
+    function decorateWaiting() {
+        if (decorWaiting !== "" && Selection.singleFaceChosen) {
+            decorate(decorWaiting)
+        }
+    }
+
+    // Why the chosen face cannot take a surface structure, "" when it can or none is chosen.
+    readonly property string textureReason: {
+        DocumentModel.bodies
+        return Selection.singleFaceChosen && freeFormReason("texture") === ""
+                && !DocumentModel.takesTexture(Selection.items[0].body, Selection.items[0].number)
+            ? qsTr("A structure needs a flat or an evenly round face. On this one it would be distorted.") : ""
+    }
+
+    // Puts a text on the chosen face, cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
+    // waits for a face.
+    function decorate(id) {
+        const entry = decorCatalog.all.find(e => e.id === id)
+        const grooves = entry.step === "knurl"
+        const structure = entry.step === "texture"
+        const lettering = entry.step === "emboss"
+        const freeForm = freeFormReason(entry.step) || (structure ? textureReason : "")
+        if (freeForm !== "") {
+            showHint(freeForm)
+            return
+        }
+        if (!Selection.singleFaceChosen) {
+            decorWaiting = decorWaiting === id ? "" : id
+            if (decorWaiting !== "" && Selection.filter !== "all" && Selection.filter !== "face") {
+                Selection.filter = "all"
+            }
+            return
+        }
+        const item = Selection.items[0]
+        const made = lettering ? DocumentModel.embossFace(item.body, item.number, entry.word)
+            : structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
+            : grooves ? DocumentModel.knurlFace(item.body, item.number, entry.word)
+            : DocumentModel.perforateFace(item.body, item.number, entry.word)
+        if (made === "") {
+            showHint(lettering
+                ? qsTr("Text needs a flat face with room in its middle, on a body that is not part of another body yet.")
+                : structure
+                ? qsTr("A structure needs a flat or round face of a body that is not part of another body yet.")
+                : grooves
+                ? qsTr("Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.")
+                : qsTr("A hole pattern needs a flat face of a body that is not part of another body yet."))
+            return
+        }
+        root.flyout = ""
+        Selection.chooseBodies([made])
+        if (lettering) {
+            root.rightTab = "object"
+            Qt.callLater(() => rightPanel.focusText()) // typing replaces the word "Text"
+        }
+        showHint(lettering ? qsTr("Type the words in the panel. Pull the text through the face to switch between raised and engraved.")
+                         : structure ? qsTr("Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.")
+                         : grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
+                         : qsTr("Hole pattern cut. Choose another pattern, the size and the bars in the panel."))
     }
 
     function roundVerticalChosen() {
@@ -1284,13 +1540,19 @@ Window {
             run("split") // says why when the body is free-form
             return
         }
-        const made = DocumentModel.combineBodies(root.chosenBodies, way)
+        const made = way === "melt" ? DocumentModel.meltBodies(root.chosenBodies, "union")
+                                    : DocumentModel.combineBodies(root.chosenBodies, way)
         if (made === "") {
             showHint(qsTr("Choose two or more bodies that are not part of another body yet."))
             return
         }
         root.flyout = ""
         Selection.chooseBodies([made])
+        if (way === "melt") {
+            root.tool = "size" // the arrow for the softness is shown by this tool
+            rightPanel.showMelt()
+            showHint(qsTr("Melted together into a free-form body. Pull the arrow or the slider for the softness."))
+        }
     }
 
     function changeWords(name, text) {
@@ -1721,10 +1983,12 @@ Window {
 
     // What the next picture becomes (the card that opens then can change it).
     property string pictureUse: "outline"
+    property bool pictureOnFace: false
 
     // "Relief from picture…" and "Lithophane from picture…" (AP-4.6): only pictures are offered.
-    function askPicture(use) {
+    function askPicture(use, onFace) {
         shell.pictureUse = use
+        shell.pictureOnFace = onFace
         if (Platform.browser) {
             BrowserFiles.pick(".png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -1734,8 +1998,9 @@ Window {
 
     function askImport() {
         shell.pictureUse = "outline"
+        shell.pictureOnFace = false
         if (Platform.browser) {
-            BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
+            BrowserFiles.pick(".step,.stp,.iges,.igs,.stl,.obj,.3mf,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
             importDialog.open()
         }
@@ -1818,7 +2083,7 @@ Window {
 
         title: qsTr("Import")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("STEP, IGES, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
+        nameFilters: [qsTr("STEP, IGES, STL, OBJ, 3MF, SVG, DXF and picture files (*.step *.stp *.iges *.igs *.stl *.obj *.3mf *.svg *.dxf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: Importer.importFrom(selectedFile)
     }
@@ -1833,12 +2098,13 @@ Window {
         onAccepted: Importer.importFrom(selectedFile)
     }
 
-    // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
+    // A file dropped on the window: a project opens, a STEP, IGES, STL, OBJ, 3MF, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
         onDropped: drop => {
             shell.pictureUse = "outline"
+            shell.pictureOnFace = false
             for (let i = 0; i < drop.urls.length; ++i) {
                 const url = drop.urls[i]
                 if (url.toString().toLowerCase().endsWith(".fission")) {
@@ -1891,41 +2157,65 @@ Window {
         onAccepted: shell.exportTo(selectedFile)
     }
 
-    // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
-    function exportImage(file) {
-        const text = file.toString()
-        let path = text.startsWith("file://") ? decodeURIComponent(text.substring(7)) : text
-        if (!path.toLowerCase().endsWith(".png")) {
-            path += ".png"
+    FilamentWords {
+        id: filamentWords
+    }
+
+    // Pictures and the turntable for sharing (AP-5.5).
+    FileDialog {
+        id: shareDialog
+
+        title: qsTr("Share")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: shareCard.kind === "image" ? "png" : "gif"
+        nameFilters: shareCard.kind === "image" ? [qsTr("PNG pictures (*.png)")] : [qsTr("GIF animations (*.gif)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        onAccepted: shell.shareTo(selectedFile)
+    }
+
+    function askShare() {
+        if (Platform.browser) {
+            const name = Files.fileName !== "" ? Files.fileName.replace(/\.[^.]*$/, "") : "Fission359"
+            shell.shareTo(BrowserFiles.scratchFile(name + (shareCard.kind === "image" ? ".png" : ".gif")))
+        } else {
+            shareDialog.open()
         }
-        const wasBed = root.bedVisible
-        if (exportCard.imageNoBed) {
-            root.bedVisible = false
+    }
+
+    function shareTo(file) {
+        if (shareCard.kind === "image") {
+            Share.savePicture(file, shareCard.factor, shareCard.transparent)
+        } else {
+            Share.saveTurntable(file)
         }
-        Qt.callLater(() => {
-            const ok = viewport.grabToImage(result => {
-                const saved = result.saveToFile(path)
-                root.bedVisible = wasBed
-                if (saved) {
-                    if (Platform.browser) {
-                        BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
-                    }
-                    root.showHint(qsTr("Picture saved."))
-                    root.exportOpen = false
-                } else {
-                    root.showHint(qsTr("The picture could not be saved."))
+    }
+
+    Connections {
+        target: Share
+
+        function onFinished(code, path, width, height, bytes) {
+            switch (code) {
+            case "":
+                if (Platform.browser) {
+                    BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
                 }
-            }, Qt.size(viewport.width * 2, viewport.height * 2))
-            if (!ok) {
-                root.bedVisible = wasBed
-                root.showHint(qsTr("The picture could not be saved."))
+                root.shareOpen = false
+                root.exportOpen = false
+                root.showHint(path.toLowerCase().endsWith(".gif")
+                              ? qsTr("Turntable saved: %1 × %2 pixels, %3 MB.").arg(width).arg(height).arg(Numbers.format(bytes / 1000000, 1))
+                              : qsTr("Picture saved: %1 × %2 pixels.").arg(width).arg(height))
+                break
+            case "cancelled": root.showHint(qsTr("Cancelled. Nothing was saved.")); break
+            case "nothing": root.showHint(qsTr("There is no visible body to show. Make one visible first.")); break
+            case "cannotDraw": root.showHint(qsTr("The graphics card has not enough memory for this. Choose the smaller size.")); break
+            default: root.showHint(qsTr("The file could not be saved. Choose another folder."))
             }
-        })
+        }
     }
 
     function exportTo(file) {
         if (root.exportFormat === "png") {
-            root.exportImage(file)
+            Share.savePictureOfWidth(file, exportCard.imageWidth, exportCard.imageTransparent)
             return
         }
         if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
@@ -1940,6 +2230,7 @@ Window {
             names[DocumentModel.bodyIdAt(i)] = root.bodyName(i)
         }
         Exporter.setFilaments(DocumentModel.printerColours)
+        Exporter.setFilamentNames(filamentWords.exportNames())
         Exporter.setPlateBed(root.exportArrange ? DocumentModel.bedX : 0, root.exportArrange ? DocumentModel.bedY : 0)
         Exporter.start(root.exportFormat, root.exportQuality,
                        root.exportOnlyChosen ? root.chosenBodies : [], file, names,
@@ -2008,18 +2299,25 @@ Window {
         id: printCheckCard
 
         visible: PrintCheck.enabled
+        maxHeight: Math.max(240, root.height - y - 44)
         anchors.top: docTabs.bottom
         anchors.topMargin: Measure.enabled ? 330 : SectionView.enabled ? 280 : 10
         anchors.right: parent.right
         anchors.rightMargin: 16
         z: 19
         onCloseRequested: PrintCheck.enabled = false
+        onOrientRequested: body => {
+            PrintOrientation.run(body)
+            PrintOrientation.enabled = true
+        }
+        onSplitRequested: body => root.splitForPrintOf(body)
     }
 
     OrientationCard {
         id: orientationCard
 
         visible: PrintOrientation.enabled
+        maxHeight: Math.max(240, root.height - y - 44)
         anchors.top: docTabs.bottom
         anchors.topMargin: 10
         anchors.right: printCheckCard.visible ? printCheckCard.left : parent.right
@@ -2092,19 +2390,34 @@ Window {
             visible = false
             Importer.importRelief(use, shape, size)
         }
+        room: {
+            const item = visible && Selection.singleFaceChosen ? Selection.items[0] : undefined
+            DocumentModel.bodies // again when the body changed
+            return item !== undefined ? DocumentModel.reliefRoom(item.body, item.number) : { ok: false }
+        }
+        onFaceReliefRequested: (side, size) => {
+            const place = room // it is only known while the card is open
+            visible = false
+            if (!Importer.importFaceRelief(place.body, place.face, side, size)) {
+                root.showHint(qsTr("A relief needs a flat face of a body that is not part of another body yet."))
+            }
+        }
     }
 
     Connections {
         target: Importer
 
         function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
-            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse)
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse, shell.pictureOnFace)
             imageImportCard.visible = true
         }
 
         // The new relief is chosen: its values stand in the right column, its width at the handle.
         function onFinished(code, fileName, bodies, notes) {
             if (code === "" && notes.relief) {
+                if (Selection.filter === "face") {
+                    Selection.filter = "all" // a face was asked for; now the body is chosen
+                }
                 root.tool = "size"
                 Selection.chooseBodies([notes.body])
             }
@@ -2131,10 +2444,28 @@ Window {
         onSaveRequested: root.run("save")
     }
 
+    ShareCard {
+        id: shareCard
+
+        visible: root.shareOpen
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        viewWidth: viewport.width
+        viewHeight: viewport.height
+        onCloseRequested: root.shareOpen = false
+        onSaveRequested: shell.askShare()
+    }
+
     ExportCard {
         id: exportCard
 
         visible: root.exportOpen
+        maxHeight: parent.height - y - 40 // the status bar stays free
+        viewWidth: viewport.width
+        viewHeight: viewport.height
         anchors.top: docTabs.bottom
         anchors.topMargin: 10
         anchors.right: parent.right
@@ -2142,6 +2473,10 @@ Window {
         z: 19
         anyChosen: root.chosenBodies.length > 0
         faceChosen: Selection.singleFaceChosen
+        faceFreeForm: Selection.singleFaceChosen && DocumentModel.isFreeForm(Selection.items[0].body)
+        bodyCount: root.exportOpen && DocumentModel.bodies ? Exporter.exportableCount(exportCard.onlyChosen && exportCard.anyChosen ? root.chosenBodies : []) : 0
+        freeFormNames: root.exportOpen && DocumentModel.bodies
+            ? Exporter.freeFormIds(exportCard.onlyChosen && exportCard.anyChosen ? root.chosenBodies : []).map(id => root.bodyName(DocumentModel.bodyIndexOf(id))) : []
         onCloseRequested: root.exportOpen = false
         chosenIds: root.chosenBodies
         onSlicerRequested: (quality, onlyChosen, chordMm, angleDegrees) => {
@@ -2247,6 +2582,38 @@ Window {
     }
 
     // The cards for problems with files, rescued work and failed exports (rule 5).
+    // "Distort" asks before anything happens (rule 11, UX 7.2): roundings and holes become oval.
+    NoticeCard {
+        id: distortCard
+
+        objectName: "distortCard"
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 21
+
+        function ask() {
+            if (root.chosenBodies.length !== 1) {
+                root.showHint(qsTr("Choose one body first."))
+                return
+            }
+            root.flyout = ""
+            show(qsTr("Roundings and holes become oval. Would you rather stretch the body?"),
+                 [{ id: "stretch", text: qsTr("Stretch instead"), primary: true },
+                  { id: "distort", text: qsTr("Distort anyway") }], root.chosenBodies[0])
+        }
+
+        onChosen: (id, body) => {
+            if (id === "distort") {
+                root.deformChosen(body, "distort")
+            } else {
+                Selection.chooseBodies([body])
+                root.tool = "size"
+                root.showHint(qsTr("Click a face and pull it: the body gets longer, roundings and holes keep their shape."))
+            }
+        }
+    }
+
     FileNotices {
         id: fileNotices
 
@@ -2321,6 +2688,12 @@ Window {
             onStepProblemActionRequested: (index, id) => {
                 if (id === "useMaximum") {
                     DocumentModel.useMaximum(index)
+                } else if (id === "useMinimum") {
+                    DocumentModel.useMinimum(index)
+                } else if (id === "fitText") {
+                    if (!DocumentModel.fitText(index)) {
+                        root.showHint(qsTr("This text has no room on the face, not even in small letters. Shorten it or choose a bigger face."))
+                    }
                 } else if (id === "halveValue") {
                     DocumentModel.halveValue(index)
                 } else if (id === "makeFlush") {
@@ -2368,6 +2741,7 @@ Window {
                 bedVisible: root.bedVisible
                 orthographic: root.orthographic
                 displayMode: root.display
+                againstLight: root.heldAgainstLight && DocumentModel.hasLithophane
                 viewCenter: Theme.view
                 viewEdge: Theme.view2
                 bedColor: Theme.bed
@@ -2448,7 +2822,7 @@ Window {
                 id: handleLayer
 
                 anchors.fill: parent
-                labelFor: root.valueLabel
+                labelFor: root.stepValueLabel
                 obstacles: viewOverlay.obstacles
                 pullMode: {
                     DocumentModel.stepTexts
@@ -2502,10 +2876,18 @@ Window {
             }
 
             // The cutting plane of the chosen split, as a translucent sheet.
+            // The axis of the chosen deform step (AP-4.3).
+            DeformAxisLayer {
+                anchors.fill: parent
+                viewport: viewport
+                line: { DocumentModel.stepHandles; return DocumentModel.deformAxisLine() }
+            }
+
             SplitPlaneLayer {
                 anchors.fill: parent
                 viewport: viewport
                 plane: root.splitPlaneInfo
+                onConnectorToggled: number => rightPanel.toggleConnector(number)
             }
 
             // Where the reference of the step being repaired used to point (dashed).
@@ -2542,6 +2924,19 @@ Window {
 
             // The arrow on the chosen face of a body that has no measure dots of its own: a click
             // pulls the face.
+            LoadArrowLayer {
+                id: loadArrow
+
+                z: 1 // above the grips of the chosen body, which stand on the same face
+                anchors.fill: parent
+                viewport: viewport
+                visible: PrintOrientation.enabled && line !== null
+                load: PrintOrientation.load
+                outwards: PrintOrientation.load.outwards ?? true
+                onFlipRequested: PrintOrientation.flipLoad()
+                onRemoveRequested: PrintOrientation.clearLoad()
+            }
+
             FaceArrowLayer {
                 anchors.fill: parent
                 viewport: viewport
@@ -2627,7 +3022,7 @@ Window {
             ContextBar {
                 anchors.fill: parent
                 viewport: viewport
-                obstacles: viewOverlay.obstacles
+                obstacles: viewOverlay.obstacles.concat([loadArrow.obstacle])
                 kind: root.contextKind
                 bodyIds: root.chosenBodies
                 allHoles: root.chosenAreHoles
@@ -2652,6 +3047,9 @@ Window {
                 anchors.fill: parent
                 orthographic: root.orthographic
                 display: root.display
+                lithophane: DocumentModel.hasLithophane
+                againstLight: viewport.againstLight
+                onAgainstLightToggled: root.run("againstlight")
                 tool: root.tool
                 focusMode: root.focusMode
                 mouseStyle: root.mouseStyle
@@ -2671,6 +3069,11 @@ Window {
                 onOrientationRequested: root.run("printorientation")
                 chosenCount: root.chosenBodies.length
                 onCombineRequested: way => root.combine(way)
+                decorateGroups: root.decorateGroups
+                decorateWaiting: root.decorWaiting
+                onDecorateRequested: (group, id) => group === "face" ? root.decorate(id)
+                                               : group === "generator" ? root.addGenerator(id) : root.run(id)
+                onReasonRequested: reason => root.showHint(reason)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
                 sketchTools: sketchToolCatalog
@@ -2699,6 +3102,8 @@ Window {
                         root.flyout = root.flyout === "shapes" ? "" : "shapes"
                     } else if (group === "combine") {
                         root.flyout = root.flyout === "combine" ? "" : "combine"
+                    } else if (group === "decorate") {
+                        root.flyout = root.flyout === "decorate" ? "" : "decorate"
                     } else if (group === "check") {
                         root.flyout = root.flyout === "check" ? "" : "check"
                     } else if (group === "sketch") {
@@ -2900,9 +3305,19 @@ Window {
             }
             reliefHint: {
                 const step = root.chosenStepData
-                return step && step.hint ? messageCatalog.stepHint(step.hint) : ""
+                return step && step.hint
+                    ? messageCatalog.stepHint(Object.assign({ type: step.type }, step.hint)) : ""
             }
+            generator: root.generatorInfo
+            onVariantChosen: index => DocumentModel.applyGeneratorVariant(DocumentModel.currentStep, index)
+            onSurpriseRequested: root.run("surprise")
+            generatorBehind: { DocumentModel.recipe; return DocumentModel.generatorBehind(DocumentModel.currentStep) }
+            onGeneratorStepRequested: step => DocumentModel.selectStep(step)
+            onSeedRolled: DocumentModel.rollSeed(DocumentModel.currentStep)
             onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
+            deformAxes: { DocumentModel.stepTexts; return DocumentModel.deformAxes(DocumentModel.currentStep) }
+            deformAxis: { DocumentModel.stepTexts; return DocumentModel.deformAxis(DocumentModel.currentStep) }
+            onDeformWordChosen: (name, value) => DocumentModel.setDeformWord(DocumentModel.currentStep, name, value)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -2951,6 +3366,10 @@ Window {
     }
 
     // --- the document as the interface shows it (texts are composed here, see DocumentModel) ---
+    GeneratorCatalog {
+        id: generatorCatalog
+    }
+
     ShapeCatalog {
         id: shapeCatalog
     }
@@ -2973,11 +3392,17 @@ Window {
         if (type === "tiltFace") { return qsTr("Tilting a face") }
         if (type === "hole") { return qsTr("Drilling a hole") }
         if (type === "thread") { return qsTr("Cutting a thread") }
+        if (type === "perforate") { return qsTr("Hole pattern") }
+        if (type === "knurl") { return qsTr("Grip grooves") }
+        if (type === "texture") { return qsTr("Structure") }
+        if (type === "emboss") { return qsTr("Text on a face") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
         if (type === "kaleidoscope") { return qsTr("Kaleidoscope") }
+        if (type === "deform") { return qsTr("Deforming") }
+        if (type === "smoothCombine") { return qsTr("Melting together") }
         if (type === "place") { return qsTr("Placing") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "heightmap") { return qsTr("Relief") }
@@ -2985,8 +3410,15 @@ Window {
         if (type === "helperPlane") { return qsTr("Helper plane") }
         if (type === "helperAxis") { return qsTr("Helper axis") }
         if (type === "helperPoint") { return qsTr("Helper point") }
-        const name = shapeCatalog.nameOf(type)
+        const name = shapeCatalog.nameOf(type) || generatorCatalog.nameOf(type)
         return name !== "" ? name : qsTr("Body")
+    }
+
+    // The same for the chosen step: engraved letters have a depth, no height.
+    function stepValueLabel(name) {
+        const step = chosenStepData
+        return valueLabel(name === "height" && step && step.type === "emboss"
+                          && step.texts && step.texts.mode === "engrave" ? "depth" : name)
     }
 
     function valueLabel(name) {
@@ -2996,11 +3428,34 @@ Window {
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
         case "minThickness": return qsTr("Thinnest")
-        case "maxThickness": return qsTr("Thickest")
+        case "maxThickness":
+            return root.chosenStepData && root.chosenStepData.texts && root.chosenStepData.texts.side === "engraved"
+                ? qsTr("Depth") : qsTr("Thickest")
         case "frameWidth": return qsTr("Frame width")
+        case "softness": return qsTr("Softness")
+        case "fineness": return qsTr("Fineness (smaller is finer)")
         case "contrast": return qsTr("Contrast")
         case "gamma": return qsTr("Middle tones")
         case "pointSpacing": return qsTr("Point spacing")
+        case "twist": return qsTr("Angle")
+        case "twistRate": return qsTr("Degrees for each mm")
+        case "bend": return qsTr("Angle")
+        case "bendWay": return qsTr("Bends towards")
+        case "bendFrom": return qsTr("Bends from (%)")
+        case "bendTo": return qsTr("Bends up to (%)")
+        case "taper": return qsTr("Width at the end (%)")
+        case "waveHeight": return qsTr("Height of the waves")
+        case "waveLength": return qsTr("Length of the waves")
+        case "bumpHeight": return qsTr("Height of the bumps")
+        case "bumpSize": return qsTr("Size of the bumps")
+        case "structureSize": return qsTr("Size of the structure")
+        case "direction": return qsTr("Direction")
+        case "seed": return qsTr("Pattern number")
+        case "roundness": return qsTr("Roundness (%)")
+        case "facets": return qsTr("Facets")
+        case "stretchX": return qsTr("Width (%)")
+        case "stretchY": return qsTr("Depth (%)")
+        case "stretchZ": return qsTr("Height (%)")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
         case "endRadius": return qsTr("End radius")
@@ -3021,9 +3476,36 @@ Window {
         case "innerRadius": return qsTr("Inner radius")
         case "wall": return qsTr("Wall")
         case "clearance": return qsTr("Play")
+        case "cellSize": return qsTr("Cell size")
+        case "web": return qsTr("Bar")
+        case "margin": return qsTr("Border")
+        case "seed": return qsTr("Random number")
         case "sides": return qsTr("Sides")
         case "points": return qsTr("Points")
+        case "outerDiameter": return qsTr("Outer diameter")
+        case "innerDiameter": return qsTr("Inner diameter")
+        case "tapered": return qsTr("Pointed ridges")
+        case "tipRadius": return qsTr("Rounding of the tips")
+        case "module": return qsTr("Module")
+        case "teeth": return qsTr("Teeth")
+        case "bore": return qsTr("Bore diameter")
+        case "sliding": return qsTr("Sliding lid")
+        case "footDiameter": return qsTr("Foot diameter")
+        case "bellyDiameter": return qsTr("Belly diameter")
+        case "neckDiameter": return qsTr("Neck diameter")
+        case "rimDiameter": return qsTr("Rim diameter")
+        case "corners": return qsTr("Corners (0 = round)")
+        case "fluting": return qsTr("Fluting (%)")
+        case "hollow": return qsTr("Hollow")
+        case "rings": return qsTr("Rings")
+        case "holeDiameter": return qsTr("Hole for the thread")
+        case "branches": return qsTr("Branches")
+        case "hubHeight": return qsTr("Height of the hub")
+        case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
+        case "textBend": return qsTr("Arch")
+        case "letterSpacing": return qsTr("Between letters")
+        case "lineSpacing": return qsTr("Line spacing (times)")
         case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
         case "thickness": return qsTr("Wall thickness")
@@ -3032,6 +3514,7 @@ Window {
         case "diameter": return qsTr("Diameter")
         case "u": return qsTr("Across")
         case "v": return qsTr("Along")
+        case "turn": return qsTr("Turned by")
         default: return name
         }
     }
@@ -3082,6 +3565,8 @@ Window {
                 ? qsTr("%1 changed to %2").arg(valueLabel(step.field)).arg(step.value)
                 : qsTr("%1 changed").arg(valueLabel(step.field))
         case "setText": return qsTr("Text of %1 changed").arg(body)
+        case "surprise": return qsTr("Dice thrown for %1").arg(typeLabel(step.type))
+        case "generatorVariant": return qsTr("Suggestion taken for %1").arg(typeLabel(step.type))
         case "restoreVersion": return qsTr("Version from %1 restored").arg(versionsCard.timeText(new Date(step.saved)))
         case "cutTargets": return qsTr("What %1 cuts out changed").arg(body)
         case "holeBody": return qsTr("%1 made a hole").arg(body)
@@ -3109,9 +3594,27 @@ Window {
         case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
         case "kaleidoscope": return qsTr("Kaleidoscope added")
+        case "deform":
+            switch (step.kind) {
+            case "bend": return qsTr("Body bent")
+            case "taper": return qsTr("Body tapered")
+            case "waves": return qsTr("Waves added")
+            case "bumps": return qsTr("Body roughened")
+            case "sphere": return qsTr("Body rounded out")
+            case "lowPoly": return qsTr("Body made low-poly")
+            case "distort": return qsTr("Body distorted")
+            default: return qsTr("Body twisted")
+            }
+        case "meltBodies": return qsTr("%n body(ies) melted together", "", Number(step.count))
+        case "changeDeform": return qsTr("Deforming changed")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")
+        case "perforateFace": return qsTr("Hole pattern cut")
+        case "knurlFace": return qsTr("Grip grooves cut")
+        case "textureFace": return qsTr("Surface structure added")
+        case "embossText": return qsTr("Text embossed")
+        case "engraveText": return qsTr("Text engraved")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
@@ -3167,6 +3670,10 @@ Window {
         case "removeMeasure": return qsTr("Named measure “%1” removed").arg(step.name)
         case "setMeasure": return qsTr("Named measure “%1” changed to %2").arg(step.name).arg(step.value)
         case "renameMeasure": return qsTr("Named measure “%1” renamed to “%2”").arg(step.name).arg(step.value)
+        case "addVariant": return qsTr("Variant “%1” added").arg(step.name)
+        case "renameVariant": return qsTr("Variant “%1” renamed to “%2”").arg(step.name).arg(step.value)
+        case "removeVariant": return qsTr("Variant “%1” removed").arg(step.name)
+        case "activateVariant": return qsTr("Switched to the variant “%1”").arg(step.name)
         default: return qsTr("Several changes")
         }
     }
@@ -3212,8 +3719,20 @@ Window {
         case "shell":
         case "draft": return "cube"
         case "place": return "move"
-        case "text": return "text"
+        case "text":
+        case "emboss": return "text"
+        case "starGenerator": return "star"
+        case "gear": return "gear"
+        case "boxWithLid": return "boxlid"
+        case "vase": return "vase"
+        case "bauble": return "bauble"
+        case "snowflake": return "snowflake"
+        case "perforate":
+        case "knurl":
+        case "texture":
         case "heightmap": return "sparkle"
+        case "deform": return "twist"
+        case "smoothCombine": return "melt"
         default: return "cube"
         }
     }
@@ -3400,7 +3919,7 @@ Window {
 
     readonly property var stepValueList: DocumentModel.stepValues.map(value => ({
         name: value.name,
-        label: valueLabel(value.name),
+        label: stepValueLabel(value.name),
         group: value.group,
         axis: value.axis,
         expression: value.expression,

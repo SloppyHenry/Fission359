@@ -50,6 +50,10 @@ QString Preferences::printerId() const {
 double Preferences::snapStep() const {
     return m_settings->value(keys::snapStep);
 }
+bool Preferences::printCheckAutomatic() const {
+    return m_settings->value(keys::printCheckAutomatic);
+}
+
 bool Preferences::snapGridShown() const {
     return m_settings->value(keys::snapGridShown);
 }
@@ -150,6 +154,12 @@ void Preferences::setPrinterId(const QString& value) {
 void Preferences::setSnapStep(double value) {
     if (store(m_settings, keys::snapStep, value)) {
         emit snapStepChanged();
+    }
+}
+
+void Preferences::setPrintCheckAutomatic(bool value) {
+    if (store(m_settings, keys::printCheckAutomatic, value)) {
+        emit printCheckAutomaticChanged();
     }
 }
 
@@ -254,6 +264,7 @@ void Preferences::resetAll() {
     emit decimalsChanged();
     emit autosaveChanged();
     emit keepVersionsChanged();
+    emit printCheckAutomaticChanged();
     emit firstRunDoneChanged();
 }
 

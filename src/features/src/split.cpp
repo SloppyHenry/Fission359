@@ -59,7 +59,10 @@ public:
                 {"clearance", QuantityKind::length, "0.2"}};
     }
 
-    std::vector<TextFieldSpec> texts() const override { return {{"connector", "none"}}; }
+    std::vector<TextFieldSpec> texts() const override {
+        // `without`: the connectors left out, as numbers from 1 ("1, 3"). Older files have none.
+        return {{"connector", "none"}, {"without", ""}};
+    }
 
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
         const double axis = valueOf(params, "axis");
@@ -162,6 +165,13 @@ public:
             spec.length = valueOf(input.params, "pegLength");
             spec.count = static_cast<int>(std::lround(valueOf(input.params, "pegCount")));
             spec.clearance = valueOf(input.params, "clearance");
+            const auto without = parseWithout(textOf(input.feature, "without", ""));
+            if (!without) {
+                throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
+                                         "split: not a list of connector numbers", "without");
+            }
+            spec.without = *without;
+            spec.name = elementName(input.feature, "connector");
             addConnectors(context.kernel, box, spec, result.outputs[0], result.outputs[1]);
         }
         return result;

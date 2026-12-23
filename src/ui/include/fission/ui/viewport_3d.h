@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QPointF>
 #include <QQuickRhiItem>
 #include <QString>
@@ -17,6 +18,7 @@
 #include <array>
 #include <atomic>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -57,6 +59,8 @@ class Viewport3D : public QQuickRhiItem {
     /// cannot keep 60 frames per second with it (then `ambientOcclusionTurnedOff` is emitted).
     Q_PROPERTY(bool ambientOcclusion READ ambientOcclusion WRITE setAmbientOcclusion NOTIFY
                    ambientOcclusionChanged)
+    /// Lithophanes are shown as if light came through them from behind (AP-4.6c). Only the view.
+    Q_PROPERTY(bool againstLight READ againstLight WRITE setAgainstLight NOTIFY againstLightChanged)
     /// "fission", "fusion", "tinkercad", "blender" or "sketchup": which gestures move the view.
     Q_PROPERTY(QString mouseStyle READ mouseStyle WRITE setMouseStyle NOTIFY mouseStyleChanged)
     Q_PROPERTY(double cameraYaw READ cameraYaw NOTIFY cameraChanged)
@@ -94,6 +98,12 @@ public:
     /// The cut faces drawn on the section plane (null: none). Not stored, not pickable.
     void setSectionCaps(std::shared_ptr<const render::CapSet> caps);
     const std::shared_ptr<const render::CapSet>& sectionCaps() const { return m_caps; }
+    /// The heat map of the print check. While `on` without colours that fit the shapes on screen
+    /// (a check is running, a body is being changed), all bodies are drawn in one neutral colour:
+    /// never old colours on a new shape.
+    void setHeatmap(bool on, std::shared_ptr<const render::HeatSet> heat);
+    /// The colours are on screen now.
+    bool heatmapShown() const;
     bool snapGridShown() const { return m_snapGridShown; }
     void setSnapGridShown(bool shown);
     /// The step (mm) of the grid a drag in progress snaps to; 0 when none. Shown on the bed when
@@ -105,6 +115,8 @@ public:
     void setOrthographic(bool orthographic);
     bool ambientOcclusion() const { return m_ambientOcclusion; }
     void setAmbientOcclusion(bool on);
+    bool againstLight() const { return m_againstLight; }
+    void setAgainstLight(bool on);
     /// Frame times since `startFrameStatistics` (developer option --benchmark).
     struct FrameStatistics {
         int frames = 0;
@@ -298,9 +310,37 @@ public:
     /// Asks what can be seen inside a rectangle (item pixels); the answer comes as `regionPicked`.
     void requestRegionPick(const QRectF& area, bool extend);
 
+    // --- pictures for sharing (AP-5.5) ---
+    /// Pictures that are drawn beside the screen, one per frame of the view.
+    struct PictureJob {
+        struct Shot {
+            QMatrix4x4 view;
+            QMatrix4x4 projection;
+        };
+        quint64 id = 0; ///< given by `startPictures`
+        std::shared_ptr<const render::RenderScene> scene;
+        std::vector<Shot> shots;
+        QSize size;
+        std::optional<QColor> background; ///< nothing: transparent
+        std::optional<render::ClipPlane> clip;
+        std::shared_ptr<const render::CapSet> caps;
+        /// Called on the interface thread for each picture, in order. A null picture: the graphics
+        /// card could not draw it, and no more follow.
+        std::function<void(int index, const QImage& picture)> done;
+    };
+    /// Starts drawing; a job that still runs is dropped.
+    void startPictures(PictureJob job);
+    void cancelPictures();
+    /// The visible bodies with the bed (never null).
+    std::shared_ptr<const render::RenderScene> shownScene() const;
+    const std::shared_ptr<const render::CapSet>& caps() const noexcept { return m_caps; }
+    const render::OrbitCamera& camera() const noexcept { return m_camera; }
+
     // --- used by the renderer (render thread while the GUI thread waits in synchronize) ---
     struct Snapshot {
         std::shared_ptr<const render::RenderScene> scene;
+        bool heatmap = false;
+        std::shared_ptr<const render::HeatSet> heat;
         render::ViewPalette palette;
         QMatrix4x4 view;
         QMatrix4x4 projection;
@@ -309,6 +349,7 @@ public:
         float snapGridStep = 0.0F; ///< 0: not shown
         render::DisplayMode displayMode = render::DisplayMode::colors;
         bool ambientOcclusion = true;
+        bool againstLight = false;
         std::optional<render::ClipPlane> clip;
         std::shared_ptr<const render::CapSet> caps;
         quint64 sceneVersion = 0;
@@ -318,11 +359,14 @@ public:
         QColor accent;
         QSizeF itemSize;
         std::optional<PickRequest> pick; ///< to be answered with this frame
+        std::shared_ptr<const PictureJob> pictures;
     };
     /// `pickIdle`: the renderer can take a new pick request.
     Snapshot takeSnapshot(float aspect, bool pickIdle = false);
     /// Called by the renderer (render thread): the answer to a pick request.
     void reportPicked(PickResult result);
+    /// Called by the renderer (render thread): one picture of a job.
+    void reportPicture(quint64 job, int index, QImage picture);
     void reportRendered(const QString& backendName);
 
 signals:
@@ -334,6 +378,7 @@ signals:
     void orthographicChanged();
     void mouseStyleChanged();
     void ambientOcclusionChanged();
+    void againstLightChanged();
     /// The soft shadows were switched off because the frames took too long.
     void ambientOcclusionTurnedOff(double averageMilliseconds);
     /// The view needs finer (or may use coarser) tessellation at the current zoom.
@@ -419,6 +464,8 @@ private:
     QTimer m_pickTimer;
     std::atomic<int> m_picksInFlight{0}; ///< asked of the renderer, answer not yet here
     quint64 m_nextPickId = 1;
+    std::shared_ptr<const PictureJob> m_pictures;
+    quint64 m_nextPictureJob = 1;
     std::optional<QPointF> m_hoverPosition; ///< where the pointer is (no button pressed)
     bool m_hoverSimulated = false;          ///< `hoverAt` put it there, not a real pointer
     bool m_playedInput = false;             ///< a mouse event of --simulate is being delivered
@@ -438,6 +485,7 @@ private:
     std::vector<double> m_gpuTimes;
     std::vector<double> m_cpuTimes;
     bool m_ambientOcclusion = true;
+    bool m_againstLight = false;
     int m_detailLevel = 0;
     render::MouseStyle m_mouseStyle = render::MouseStyle::fission;
     QString m_displayMode{QStringLiteral("color")};
@@ -449,6 +497,8 @@ private:
     bool m_bedVisible = true;
     std::optional<render::ClipPlane> m_clip;
     std::shared_ptr<const render::CapSet> m_caps;
+    bool m_heatOn = false;
+    std::shared_ptr<const render::HeatSet> m_heat;
     bool m_snapGridShown = true;
     double m_snapGridStep = 0.0;
     double m_fixedSnapStep = 0.0;

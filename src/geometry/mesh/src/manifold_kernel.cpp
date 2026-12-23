@@ -3,10 +3,17 @@
 
 #include "fission/geo/mesh/manifold_kernel.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
+
+#include "fission/geo/field.h"
 
 #include <manifold/manifold.h>
+#include <manifold/polygon.h>
 
 namespace fission::geo::mesh {
 
@@ -14,11 +21,14 @@ namespace {
 
 class Data final : public MeshBodyData {
 public:
-    explicit Data(manifold::Manifold body) : body_(std::move(body)) {}
+    explicit Data(manifold::Manifold body)
+        : body_(std::move(body)), triangles_(static_cast<std::size_t>(body_.NumTri())) {}
     const manifold::Manifold& body() const { return body_; }
+    std::size_t triangleCount() const noexcept override { return triangles_; }
 
 private:
     manifold::Manifold body_;
+    std::size_t triangles_;
 };
 
 const manifold::Manifold& manifoldOf(const MeshBody& body) {
@@ -38,6 +48,22 @@ MeshBody wrap(manifold::Manifold body) {
 
 bool finite(const Point3d& p) {
     return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
+}
+
+// Limits on what a body from a field may take: values of the grid (160 MB) and triangles.
+constexpr std::uint64_t kMostPoints = 40'000'000;
+constexpr std::size_t kMostTriangles = 3'000'000;
+
+// The grid round the box of the field, with room for outside points on every side.
+FieldGrid gridAround(const Bounds& box, double cell) {
+    const auto count = [cell](double from, double to) {
+        return static_cast<std::size_t>(std::ceil((to - from) / cell)) + 4;
+    };
+    return {{box.min.x - 1.5 * cell, box.min.y - 1.5 * cell, box.min.z - 1.5 * cell},
+            {cell, cell, cell},
+            count(box.min.x, box.max.x),
+            count(box.min.y, box.max.y),
+            count(box.min.z, box.max.z)};
 }
 
 class ManifoldKernel final : public MeshKernel {
@@ -98,6 +124,88 @@ public:
         return wrap(std::move(result));
     }
 
+    FieldBody fromField(const Field& field, double cell, const StopAsked& stop) const override {
+        if (!std::isfinite(cell) || !(cell > 0.0)) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "field: no size of a cell");
+        }
+        const Bounds box = field.bounds();
+        if (!finite(box.min) || !finite(box.max)) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "field: no box");
+        }
+        if (box.min.x >= box.max.x || box.min.y >= box.max.y || box.min.z >= box.max.z) {
+            throw GeometryError(GeometryErrorCode::emptyResult, "nothing left");
+        }
+        FieldBody out;
+        out.cell = cell;
+        const double size =
+            std::max({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z});
+        if (size / out.cell > 2000.0) { // so that the numbers below stay small
+            out.cell = size / 2000.0;
+        }
+        FieldGrid grid = gridAround(box, out.cell);
+        FieldSurface surface;
+        while (true) {
+            while (grid.points() > kMostPoints) {
+                out.cell *= 1.02;
+                grid = gridAround(box, out.cell);
+            }
+            const std::vector<float> values = sampleField(field, grid, 0, stop);
+            if (values.empty()) {
+                return out;
+            }
+            surface = fieldSurface(grid, values, kMostTriangles, 0, stop);
+            if (surface.stopped) {
+                return out;
+            }
+            if (surface.triangles <= kMostTriangles) {
+                break;
+            }
+            // Their number goes with the square of the size of a cell.
+            out.cell *= 1.05 * std::sqrt(static_cast<double>(surface.triangles) /
+                                         static_cast<double>(kMostTriangles));
+            grid = gridAround(box, out.cell);
+        }
+        out.coarser = out.cell > cell;
+        if (surface.soup.indices.empty()) {
+            throw GeometryError(GeometryErrorCode::emptyResult, "nothing left");
+        }
+        manifold::MeshGL64 mesh;
+        mesh.numProp = 3;
+        mesh.vertProperties.reserve(surface.soup.positions.size() * 3);
+        for (const Point3d& p : surface.soup.positions) {
+            mesh.vertProperties.insert(mesh.vertProperties.end(), {p.x, p.y, p.z});
+        }
+        mesh.triVerts.assign(surface.soup.indices.begin(), surface.soup.indices.end());
+        manifold::Manifold body(mesh);
+        if (body.Status() != manifold::Manifold::Error::NoError || body.IsEmpty()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure,
+                                "field: no closed body (Manifold status " +
+                                    std::to_string(static_cast<int>(body.Status())) + ")");
+        }
+        out.body = wrap(std::move(body));
+        return out;
+    }
+
+    MeshBody simplified(const MeshBody& body, double tolerance) const override {
+        if (!std::isfinite(tolerance) || tolerance < 0.0) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "simplify: not a tolerance");
+        }
+        manifold::Manifold made = manifoldOf(body).Simplify(tolerance);
+        if (made.Status() != manifold::Manifold::Error::NoError || made.IsEmpty()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure, "simplify: no body left");
+        }
+        return wrap(std::move(made));
+    }
+
+    MeshTopology topology(const MeshBody& body) const override {
+        MeshTopology out;
+        for (const manifold::Manifold& part : manifoldOf(body).Decompose()) {
+            ++out.parts;
+            out.holes += part.Genus();
+        }
+        return out;
+    }
+
     MeshReport report(const MeshBody& body) const override {
         const manifold::Manifold& m = manifoldOf(body);
         const auto box = m.BoundingBox();
@@ -154,6 +262,48 @@ public:
             }
             out.indices.insert(out.indices.end(), {base, base + 1, base + 2});
             out.faceIds.push_back(1);
+        }
+        return out;
+    }
+
+    SectionMesh section(const MeshBody& body, const Point3d& planePoint,
+                        const Point3d& planeNormal) const override {
+        const double length = std::hypot(planeNormal.x, planeNormal.y, planeNormal.z);
+        if (!finite(planePoint) || !finite(planeNormal) || length < 1e-12) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "no plane");
+        }
+        // Axes u and v in the plane, n on it; the body is turned so that the plane lies flat.
+        const Point3d n{planeNormal.x / length, planeNormal.y / length, planeNormal.z / length};
+        const Point3d far = std::abs(n.x) < 0.9 ? Point3d{1.0, 0.0, 0.0} : Point3d{0.0, 1.0, 0.0};
+        Point3d u{far.y * n.z - far.z * n.y, far.z * n.x - far.x * n.z, far.x * n.y - far.y * n.x};
+        const double across = std::hypot(u.x, u.y, u.z);
+        u = {u.x / across, u.y / across, u.z / across};
+        const Point3d v{n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x};
+        const manifold::mat3x4 flat({u.x, v.x, n.x}, {u.y, v.y, n.y}, {u.z, v.z, n.z},
+                                    {0.0, 0.0, 0.0});
+        const double height = planePoint.x * n.x + planePoint.y * n.y + planePoint.z * n.z;
+        const manifold::Manifold turned = manifoldOf(body).Transform(flat);
+        const auto box = turned.BoundingBox();
+        SectionMesh out;
+        constexpr double touching = 1e-7; // mm: the plane lies on an outer face
+        if (height <= box.min.z + touching || height >= box.max.z - touching) {
+            return out;
+        }
+        const manifold::Polygons outlines = turned.Slice(height);
+        for (const manifold::SimplePolygon& outline : outlines) {
+            for (std::size_t i = 0; i < outline.size(); ++i) {
+                const auto& p = outline[i];
+                const auto& q = outline[(i + 1) % outline.size()];
+                out.area += 0.5 * (p.x * q.y - q.x * p.y); // holes run the other way round
+                out.positions.push_back({p.x * u.x + p.y * v.x + height * n.x,
+                                         p.x * u.y + p.y * v.y + height * n.y,
+                                         p.x * u.z + p.y * v.z + height * n.z});
+            }
+        }
+        for (const auto& triangle : manifold::Triangulate(outlines)) {
+            for (const int corner : {triangle.x, triangle.y, triangle.z}) {
+                out.indices.push_back(static_cast<std::uint32_t>(corner));
+            }
         }
         return out;
     }

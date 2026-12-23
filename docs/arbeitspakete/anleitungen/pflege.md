@@ -16,7 +16,7 @@ Stand: 2026-11-06 (P17 erledigt mit PR #99, P22 umgesetzt), gegen den Code auf `
 **Größe:** S · Offen aus AP-1.3.
 1. `scripts/run --release -- --benchmark 2000000` auf einem Linux-Rechner mit Intel/AMD-iGPU (dort ggf. nur unter Xvfb + Vulkan messbar, siehe `docs/testumgebung.md`). Ergebnis (gpu_ms_avg) in AP-1.3 eintragen; < 16,7 ms → Kriterium 1 abhaken.
 2. Weiche Schatten (SSAO) unter Vulkan/OpenGL ansehen: Bild mit und ohne (`--no-soft-shadows`), in den PR.
-3. Druckerliste (`src/ui/src/printer_catalog.cpp`): Bettmaße aller Einträge gegen die Herstellerdatenblätter prüfen, Quelle je Drucker als Kommentar.
+3. **Erledigt (2026-12-22, AP-3.1):** Druckerliste: Bettmaße aller Einträge gegen die Herstellerdatenblätter prüfen, Quelle je Drucker als Kommentar.
 
 ## P5 AP-0.1: frischer Mac
 **Größe:** S · Offen aus AP-0.1 (Kriterium 4). Ein virtueller Mac (siehe `docs/testumgebung.md`) nur mit den Kommandozeilen-Werkzeugen, ohne Homebrew und Xcode. Dort `git clone`, `scripts/setup`, `scripts/run` durchspielen; alles, was fehlt oder

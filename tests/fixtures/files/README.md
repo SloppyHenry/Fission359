@@ -37,3 +37,23 @@ reference `F1/helperPlane/plane` in the slot `datum`, no coordinates) and pulled
 `v8/free_body.fission` is the first file with a free-form body (AP-4.1, step `importMesh`, the mesh in
 `assets/`): a cube of 20 mm round the origin and an exact cylinder of radius 3 upright through it.
 The window tests `app_free_body*` work on copies of it.
+
+`v10/variants.fission` is the first file with variants (AP-5.7b): a box `Breite` × `Halb` × 10 mm
+in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).
+
+`v11/filaments.fission` is the first file whose palette entries have a name and a material (AP-5.5):
+"Rot PLA" (matte), "Silber Silk" (silk) and an unnamed wood filament, with one box.
+
+`v11/texture.fission` is the first file with a surface structure (AP-4.7d): leather, 0.5 mm deep, size 3 mm,
+random number 42, on top of a box. Its volume is checked: the height functions must not change.
+
+`v11/emboss.fission` is the first file with lettering on a face (AP-4.4b): "Größe" and "12" in two lines, engraved
+0.4 mm deep into the top of a box, aligned left and bent by 30 degrees.
+
+`v11/starGenerator.fission` (6 points) and `v11/gear.fission` (24 teeth, module 1) are the first
+files with a step of a generator (AP-4.8); all other values are the defaults. The same for
+`v11/boxWithLid.fission` (sliding lid, two bodies), `v11/vase.fission` (6 corners),
+`v11/bauble.fission` (2 rings, two bodies) and `v11/snowflake.fission` (pattern number 12).
+
+`v11/melted.fission` is the first file with a step `smoothCombine` (AP-4.2): a star with 8 points and a
+ball that flow into each other with a softness of 2.5 mm.

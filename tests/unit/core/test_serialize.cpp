@@ -671,7 +671,7 @@ TEST_CASE("a body without face colours has no field, and a file of format 8 open
     CHECK(loaded.problems.empty());
     CHECK(loaded.document->bodies().front().faceColors.empty());
     CHECK(Json::parse(toJson(*loaded.document)).at("formatVersion") == currentFormatVersion);
-    CHECK(currentFormatVersion == 9);
+    CHECK(currentFormatVersion >= 9);
 }
 
 TEST_CASE("damaged face colours are refused", "[serialize][facecolor]") {
@@ -718,4 +718,55 @@ TEST_CASE("the face colour command colours, takes the colour off, and undoes",
     CHECK(history.document().findBody(body)->faceColors.size() == 1);
     // A body that is not there, and a nameless face: refused.
     CHECK_FALSE(history.execute(makeSetFaceColor(BodyId{"gone"}, "top", Color{})));
+}
+
+// --- filaments with a name and a material (format 11, AP-5.5) ---------------------------------
+
+TEST_CASE("filaments: name and material survive the file", "[serialize][filament]") {
+    CHECK(currentFormatVersion == 11);
+    Document document(3);
+    DocumentSettings settings;
+    settings.palette = {
+        {"red", {217, 63, 54}, false, "Rot PLA", FilamentMaterial::plaMatte},
+        {"custom", {1, 2, 3}, true, "", FilamentMaterial::silk},
+        {"custom", {4, 5, 6}, true, "Wei\xC3\x9F \"glasklar\"", FilamentMaterial::clear}};
+    document.setSettings(settings);
+    const std::string text = toJson(document);
+    const LoadResult loaded = fromJson(text);
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->settings() == settings);
+    CHECK(toJson(*loaded.document) == text);
+    for (const FilamentMaterial material :
+         {FilamentMaterial::plaMatte, FilamentMaterial::silk, FilamentMaterial::petg,
+          FilamentMaterial::clear, FilamentMaterial::marble, FilamentMaterial::wood}) {
+        CHECK(materialFromKey(materialKey(material)) == material);
+    }
+    CHECK_FALSE(materialFromKey("gold"));
+}
+
+TEST_CASE("filaments: a file of format 10 gets matte PLA without a name", "[serialize][filament]") {
+    Document document(3);
+    DocumentSettings settings;
+    settings.palette = {{"red", {217, 63, 54}, false}, {"custom", {1, 2, 3}, true}};
+    document.setSettings(settings);
+    Json json = Json::parse(toJson(document));
+    json["formatVersion"] = 10;
+    for (Json& entry : json["settings"]["palette"]) {
+        entry.erase("name");
+        entry.erase("material");
+    }
+    const LoadResult loaded = fromJson(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    CHECK(loaded.document->settings() == settings);
+
+    // A file of this format has both, and only materials the program knows.
+    json["formatVersion"] = currentFormatVersion;
+    CHECK_FALSE(fromJson(json.dump()).document);
+    json = Json::parse(toJson(document));
+    json["settings"]["palette"][0]["material"] = "gold";
+    CHECK_FALSE(fromJson(json.dump()).document);
+    json["settings"]["palette"][0]["material"] = 3;
+    CHECK_FALSE(fromJson(json.dump()).document);
 }

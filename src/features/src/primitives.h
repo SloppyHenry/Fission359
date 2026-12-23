@@ -136,4 +136,24 @@ inline double valueOf(const core::ResolvedParams& params, const char* name) {
     return params.at(name).value;
 }
 
+/// The field that belongs to `turnedBody`: `made` turned by the step's angles about `centre`.
+inline geo::FieldPtr turnedField(geo::FieldPtr made, const core::ResolvedParams& params,
+                                 const geo::Point3d& centre) {
+    const geo::Angles angles = core::FeatureType::turnOf(params);
+    if (made == nullptr || angles.isZero()) {
+        return made;
+    }
+    const geo::Point3d columns[3] = {geo::rotatedDirection({1, 0, 0}, angles),
+                                     geo::rotatedDirection({0, 1, 0}, angles),
+                                     geo::rotatedDirection({0, 0, 1}, angles)};
+    geo::Transform3 turn;
+    for (int i = 0; i < 3; ++i) {
+        turn.r[0][i] = columns[i].x;
+        turn.r[1][i] = columns[i].y;
+        turn.r[2][i] = columns[i].z;
+    }
+    turn.t = geo::rotatedAbout({0, 0, 0}, centre, angles);
+    return geo::movedField(std::move(made), turn);
+}
+
 } // namespace fission::features

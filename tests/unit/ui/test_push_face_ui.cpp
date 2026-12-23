@@ -777,6 +777,60 @@ TEST_CASE("split for printing: pegs, one undo, the bed check", "[ui][split][conn
     CHECK(f.model->splitForPrint(QStringLiteral("nobody")) < 0);
 }
 
+TEST_CASE("split for printing: a very long body is cut as often as needed, in one undo step",
+          "[ui][split][connectors]") {
+    Pull f;
+    REQUIRE(f.model->setStepValue(0, QStringLiteral("width"), QStringLiteral("1000")));
+    f.model->waitForCalculation();
+    REQUIRE(f.model->exceedsBed(f.body));
+    const int parts = f.model->printPartCount(f.body);
+    CHECK(parts >= 4);
+    const int before = f.model->historyPosition();
+    REQUIRE(f.model->splitForPrint(f.body) == 1);
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    // The box, a step per cut, one per part to put it where it is wanted.
+    REQUIRE(f.model->recipe().size() == 1 + (parts - 1) + parts);
+    for (int i = 0; i < f.model->recipe().size(); ++i) {
+        CHECK(f.step(i).value("state").toString() == "ok");
+    }
+    QList<int> numbers; // "Box 1, part 1" to "part n", none twice
+    for (const QVariant& body : f.model->bodies()) {
+        if (!body.toMap()["consumed"].toBool()) {
+            numbers << body.toMap()["part"].toInt();
+        }
+    }
+    REQUIRE(numbers.size() == parts);
+    for (int i = 0; i < parts; ++i) {
+        CHECK(numbers[i] == i + 1);
+        CHECK_FALSE(f.model->exceedsBed(f.model->bodyOfStep(parts + i)));
+    }
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(f.model->recipe().size() == 1);
+}
+
+TEST_CASE("split: a single connector is left out and brought back", "[ui][split][connectors]") {
+    Pull f;
+    const int step = f.model->splitForPrint(f.body);
+    REQUIRE(step >= 0);
+    f.model->waitForCalculation();
+    f.model->selectStep(step);
+    const auto connectors = [&] { return f.model->splitPlane().value("connectors").toList(); };
+    REQUIRE(connectors().size() == 2);
+    CHECK(connectors()[0].toMap().value("on").toBool());
+    const int before = f.model->historyPosition();
+    REQUIRE(f.model->setStepText(step, QStringLiteral("without"), QStringLiteral("1")));
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.step(step).value("state").toString() == "ok");
+    CHECK_FALSE(connectors()[0].toMap().value("on").toBool());
+    CHECK(connectors()[1].toMap().value("on").toBool());
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    CHECK(connectors()[0].toMap().value("on").toBool());
+}
+
 TEST_CASE("split: the numbers of the connectors are shown only with a connector",
           "[ui][split][connectors]") {
     Pull f;

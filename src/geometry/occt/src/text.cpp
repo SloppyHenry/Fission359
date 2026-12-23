@@ -13,6 +13,7 @@
 #include "fission/geo/occt/fonts.h"
 #include "fission/geo/occt/solids.h"
 
+#include "lettering.h"
 #include "occt_build.h"
 #include <BRepBndLib.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
@@ -111,12 +112,9 @@ double capHeightPerEm(StdPrs_BRepFont& font) {
 
 } // namespace
 
-NamedSolid makeNamedText(const TextSpec& spec, Point3d base, const FontBook& fonts) {
-    if (!isPositiveFinite(spec.size) || !isPositiveFinite(spec.height) || !isFinite(base)) {
-        throw GeometryError(GeometryErrorCode::invalidInput,
-                            "text: size and height must be positive numbers");
-    }
-    const std::optional<std::vector<char32_t>> letters = decode(spec.text);
+OpenedFont openFont(const std::string& text, const std::string& family, FontStyle style,
+                    double size, const FontBook& fonts) {
+    const std::optional<std::vector<char32_t>> letters = decode(text);
     if (!letters) {
         throw GeometryError(GeometryErrorCode::invalidInput, "text: not valid UTF-8");
     }
@@ -124,53 +122,61 @@ NamedSolid makeNamedText(const TextSpec& spec, Point3d base, const FontBook& fon
                      [](char32_t c) { return !isLayoutOnly(c) && c != U' ' && c != U'\t'; })) {
         throw GeometryError(GeometryErrorCode::textEmpty, "text: nothing to letter");
     }
-    const std::optional<FontBook::Face> face = fonts.find(spec.font, spec.style);
+    const std::optional<FontBook::Face> face = fonts.find(family, style);
     if (!face) {
         // The font may exist without the style: that is a different thing to tell the person.
-        if (fonts.hasFamily(spec.font)) {
-            throw GeometryError(GeometryErrorCode::fontStyleMissing,
-                                std::string("text: no ") + fontStyleName(spec.style) +
-                                    " style in " + spec.font,
-                                spec.font);
+        if (fonts.hasFamily(family)) {
+            throw GeometryError(
+                GeometryErrorCode::fontStyleMissing,
+                std::string("text: no ") + fontStyleName(style) + " style in " + family, family);
         }
-        throw GeometryError(GeometryErrorCode::fontNotFound, "text: font not found: " + spec.font,
-                            spec.font);
+        throw GeometryError(GeometryErrorCode::fontNotFound, "text: font not found: " + family,
+                            family);
     }
 
+    // Size the font so that capital letters are `size` tall. The font's own size is the
+    // height of the em square, which is not what a person means by "10 mm text".
+    const occ::handle<StdPrs_BRepFont> font = new StdPrs_BRepFont();
+    if (!font->Init(NCollection_String(face->path.c_str()), 1.0, face->faceId)) {
+        throw GeometryError(GeometryErrorCode::fontNotFound,
+                            "text: font file unusable: " + face->path, family);
+    }
+    font->FTFont()->SetUseUnicodeSubsetFallback(false); // no stand-in letters from other fonts
+    const double emSize = size / capHeightPerEm(*font);
+    if (!font->Init(NCollection_String(face->path.c_str()), emSize, face->faceId)) {
+        throw GeometryError(GeometryErrorCode::fontNotFound,
+                            "text: font file unusable: " + face->path, family);
+    }
+    font->FTFont()->SetUseUnicodeSubsetFallback(false);
+
+    // A font that lacks a letter is an error that names the letters; it never swaps them.
+    std::string missing;
+    std::vector<char32_t> seen;
+    for (const char32_t code : *letters) {
+        if (isLayoutOnly(code) || code == U'\t' ||
+            std::find(seen.begin(), seen.end(), code) != seen.end()) {
+            continue;
+        }
+        seen.push_back(code);
+        if (!font->FTFont()->HasSymbol(code)) {
+            missing += encode(code);
+        }
+    }
+    if (!missing.empty()) {
+        throw GeometryError(GeometryErrorCode::glyphsMissing,
+                            "text: the font has no character for " + missing, missing);
+    }
+    return {*letters, font};
+}
+
+NamedSolid makeNamedText(const TextSpec& spec, Point3d base, const FontBook& fonts) {
+    if (!isPositiveFinite(spec.size) || !isPositiveFinite(spec.height) || !isFinite(base)) {
+        throw GeometryError(GeometryErrorCode::invalidInput,
+                            "text: size and height must be positive numbers");
+    }
     try {
-        // Size the font so that capital letters are `spec.size` tall. The font's own size is the
-        // height of the em square, which is not what a person means by "10 mm text".
-        StdPrs_BRepFont font;
-        if (!font.Init(NCollection_String(face->path.c_str()), 1.0, face->faceId)) {
-            throw GeometryError(GeometryErrorCode::fontNotFound,
-                                "text: font file unusable: " + face->path, spec.font);
-        }
-        font.FTFont()->SetUseUnicodeSubsetFallback(false); // no stand-in letters from other fonts
-        const double emSize = spec.size / capHeightPerEm(font);
-        if (!font.Init(NCollection_String(face->path.c_str()), emSize, face->faceId)) {
-            throw GeometryError(GeometryErrorCode::fontNotFound,
-                                "text: font file unusable: " + face->path, spec.font);
-        }
-        font.FTFont()->SetUseUnicodeSubsetFallback(false);
-
-        // A font that lacks a letter is an error that names the letters; it never swaps them.
-        std::string missing;
-        std::vector<char32_t> seen;
-        for (const char32_t code : *letters) {
-            if (isLayoutOnly(code) || code == U'\t' ||
-                std::find(seen.begin(), seen.end(), code) != seen.end()) {
-                continue;
-            }
-            seen.push_back(code);
-            if (!font.FTFont()->HasSymbol(code)) {
-                missing += encode(code);
-            }
-        }
-        if (!missing.empty()) {
-            throw GeometryError(GeometryErrorCode::glyphsMissing,
-                                "text: the font has no character for " + missing, missing);
-        }
-
+        const OpenedFont opened = openFont(spec.text, spec.font, spec.style, spec.size, fonts);
+        StdPrs_BRepFont& font = *opened.font;
         occ::handle<Font_TextFormatter> formatter = new Font_TextFormatter();
         formatter->SetupAlignment(Graphic3d_HTA_CENTER, Graphic3d_VTA_TOP);
         formatter->Append(NCollection_String(spec.text.c_str()), *font.FTFont());

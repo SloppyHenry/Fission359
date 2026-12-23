@@ -162,6 +162,10 @@ std::unique_ptr<Command> makeSetFeatureValue(FeatureId id, std::string name,
                                              std::string expression);
 /// Sets a word-valued field of a step (the text of a lettering, the name of its font).
 std::unique_ptr<Command> makeSetFeatureText(FeatureId id, std::string name, std::string text);
+/// The same, also for a step from a file that is older than the text `name`: until now it counted
+/// as `standard`. The caller knows that this kind of step has such a text.
+std::unique_ptr<Command> makeSetFeatureTextOr(FeatureId id, std::string name, std::string text,
+                                              std::string standard);
 /// Replaces the bodies a step works on (a combine step gets another tool).
 std::unique_ptr<Command> makeSetFeatureInputs(FeatureId id, std::vector<BodyId> inputs);
 /// Points the references of slot `slot` of a step at other elements (the person picked again).
@@ -208,5 +212,13 @@ std::unique_ptr<Command> makeSetParameterComment(std::string name, std::string c
 /// `setMeasureSlider`.
 std::unique_ptr<Command> makeSetParameterSlider(std::string name,
                                                 std::optional<SliderRange> slider);
+
+// Variants: sets of values for the named measures (AP-5.7b), see `Document::addVariant` and the
+// functions after it. Each is one step of the history. Description keys `addVariant`,
+// `renameVariant`, `removeVariant`, `activateVariant`; value `name`, for renaming also `value`.
+std::unique_ptr<Command> makeAddVariant(std::string name, std::string firstName = {});
+std::unique_ptr<Command> makeRenameVariant(std::size_t index, std::string name);
+std::unique_ptr<Command> makeRemoveVariant(std::size_t index);
+std::unique_ptr<Command> makeActivateVariant(std::size_t index);
 
 } // namespace fission::core

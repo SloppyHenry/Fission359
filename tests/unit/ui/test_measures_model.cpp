@@ -280,3 +280,78 @@ TEST_CASE("measures: the completion offers names that begin with what was typed 
     CHECK(world.numbers.completions("").isEmpty());
     CHECK(world.numbers.completions("xyz").isEmpty());
 }
+
+TEST_CASE("variants: switching changes measures and geometry, undo switches back",
+          "[measures-ui][variants]") {
+    World world;
+    DocumentModel& model = world.model;
+    REQUIRE(model.addMeasure("Breite", "30", "length").isEmpty());
+    REQUIRE(model.setStepValue(0, "width", "Breite"));
+    const auto width = [&] {
+        const auto report = world.box();
+        CHECK(report.valid);
+        return report.boxMax.x - report.boxMin.x;
+    };
+    CHECK(width() == Approx(30.0).epsilon(1e-6));
+    CHECK(model.variants().isEmpty());
+
+    REQUIRE(model.addVariant("Variante") == "Variante 2");
+    REQUIRE(model.variants().size() == 2);
+    CHECK(model.variants()[0].toMap().value("name").toString() == "Variante 1");
+    CHECK(model.variants()[1].toMap().value("active").toBool());
+    CHECK(model.renameVariant(1, " Groß ").isEmpty());
+    CHECK(model.renameVariant(0, "groß") == "duplicateName");
+    CHECK(model.renameVariant(0, "  ") == "invalidName");
+    REQUIRE(model.setMeasureExpression("Breite", "90"));
+    CHECK(width() == Approx(90.0).epsilon(1e-6));
+
+    const int position = model.historyPosition();
+    REQUIRE(model.activateVariant(0));
+    CHECK(model.historyPosition() == position + 1);
+    CHECK(width() == Approx(30.0).epsilon(1e-6));
+    CHECK(world.measureNamed("Breite").value("value").toDouble() == Approx(30.0));
+    REQUIRE(model.undo());
+    CHECK(width() == Approx(90.0).epsilon(1e-6));
+    CHECK(model.variants()[1].toMap().value("active").toBool());
+    REQUIRE(model.redo());
+    CHECK(width() == Approx(30.0).epsilon(1e-6));
+    CHECK_FALSE(model.activateVariant(-1));
+    CHECK_FALSE(model.activateVariant(2));
+
+    REQUIRE(model.removeVariant(0));
+    CHECK(width() == Approx(90.0).epsilon(1e-6));
+}
+
+TEST_CASE("variants: a mistake in one that is not active is told at once",
+          "[measures-ui][variants]") {
+    World world;
+    DocumentModel& model = world.model;
+    REQUIRE(model.addMeasure("Breite", "30", "length").isEmpty());
+    REQUIRE(model.addMeasure("Halb", "Breite / 2", "length").isEmpty());
+    REQUIRE(model.setStepValue(0, "width", "Halb"));
+    REQUIRE_FALSE(model.addVariant("Variante").isEmpty());
+    REQUIRE(model.setMeasureExpression("Halb", "40"));
+    const auto problems = [&](int variant) {
+        return model.variants()[variant].toMap().value("problems").toList();
+    };
+    CHECK(problems(0).isEmpty());
+    CHECK(model.measureUses("Breite").value("variants").toStringList() ==
+          QStringList{"Variante 1"});
+
+    REQUIRE(model.removeMeasure("Breite"));
+    CHECK(problems(1).isEmpty());
+    REQUIRE(problems(0).size() == 1);
+    CHECK(problems(0)[0].toMap().value("measure").toString() == "Halb");
+    CHECK(problems(0)[0].toMap().value("code").toString() == "unknownName");
+    CHECK(problems(0)[0].toMap().value("subject").toString() == "Breite");
+
+    // Switching to it shows the mistake at the measure and at the step, never an old size.
+    REQUIRE(model.activateVariant(0));
+    model.waitForCalculation();
+    CHECK_FALSE(world.measureNamed("Halb").value("valid").toBool());
+    CHECK(world.measureNamed("Halb").contains("error"));
+    CHECK(model.recipe()[0].toMap().contains("problem"));
+    REQUIRE(model.undo());
+    REQUIRE(model.undo());
+    CHECK(problems(0).isEmpty());
+}

@@ -6,6 +6,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -14,6 +15,7 @@
 #include <numbers>
 #include <random>
 #include <string>
+#include <tuple>
 #include <unistd.h>
 #include <vector>
 
@@ -23,6 +25,7 @@
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/io/fission_file.h"
 
@@ -361,7 +364,8 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
         if (type == "helperPlane" || type == "helperAxis" || type == "helperPoint" ||
             type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
             type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
-            type == "fit" || type == "heightmap") {
+            type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl" ||
+            type == "deform" || type == "texture" || type == "emboss" || type == "smoothCombine") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -412,8 +416,10 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
-    // heightmap (AP-4.6)
-    const std::size_t newer = 14;
+    // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
+    // starGenerator, gear, boxWithLid, vase, bauble, snowflake (AP-4.8), emboss (AP-4.4),
+    // smoothCombine (AP-4.2)
+    const std::size_t newer = 26;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -509,6 +515,303 @@ TEST_CASE("the version 4 fixture file with an extrude still opens and calculates
     REQUIRE(result->bodies.size() == 1);
     CHECK(world.kernel->measure(result->bodies.begin()->second.solid).volume ==
           Approx(60000.0).epsilon(1e-9));
+}
+
+// The first file with variants (format 10, AP-5.7b). Written once, never changed.
+TEST_CASE("write the version 10 fixture file with variants", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v10") / "variants.fission";
+    fs::create_directories(fixtureFolder("v10"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture variants v10";
+    document.addParameter({"Breite", "30", QuantityKind::length, ""});
+    document.addParameter({"Halb", "Breite / 2", QuantityKind::length, ""});
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "Breite";
+    box.params.at("depth").expression = "Halb";
+    box.params.at("height").expression = "10";
+    document.addFeature(std::move(box));
+    REQUIRE(document.addVariant("Groß", "Klein"));
+    document.setParameterExpression("Breite", "80");
+    document.setParameterExpression("Halb", "Breite / 4");
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 10 fixture file with variants still opens and calculates",
+          "[fission-file][variants]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v10") / "variants.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 10);
+    REQUIRE(opened.document->variants().size() == 2);
+    CHECK(opened.document->variants()[1].name == "Groß");
+    CHECK(opened.document->activeVariant() == 1);
+    const auto volume = [&] {
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        REQUIRE(result->bodies.size() == 1);
+        return world.kernel->measure(result->bodies.begin()->second.solid).volume;
+    };
+    CHECK(volume() == Approx(80.0 * 20.0 * 10.0).epsilon(1e-9));
+    REQUIRE(opened.document->activateVariant(0));
+    CHECK(volume() == Approx(30.0 * 15.0 * 10.0).epsilon(1e-9));
+}
+
+// The first file with named filaments and materials (format 11, AP-5.5). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture file with filaments", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "filaments.fission";
+    fs::create_directories(fixtureFolder("v11"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture filaments v11";
+    document.addFeature(defaultDraft(*world.registry.find("box")));
+    DocumentSettings settings = document.settings();
+    settings.palette = {{"red", {217, 63, 54}, false, "Rot PLA", FilamentMaterial::plaMatte},
+                        {"custom", {10, 20, 30}, true, "Silber Silk", FilamentMaterial::silk},
+                        {"custom", {40, 50, 60}, true, "", FilamentMaterial::wood}};
+    document.setSettings(settings);
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with filaments still opens", "[fission-file][filament]") {
+    OpenResult opened = open(fixtureFolder("v11") / "filaments.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const auto& palette = opened.document->settings().palette;
+    REQUIRE(palette.size() == 3);
+    CHECK(palette[0].name == "Rot PLA");
+    CHECK(palette[1].material == FilamentMaterial::silk);
+    CHECK(palette[2].name.empty());
+    CHECK(palette[2].material == FilamentMaterial::wood);
+    CHECK(opened.document->features().size() == 1);
+}
+
+// A star and a ball that flow into each other (format 11, AP-4.2). Written once, never changed.
+TEST_CASE("write the version 11 fixture file with a soft merge", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "melted.fission";
+    fs::create_directories(fixtureFolder("v11"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture melted v11";
+    FeatureDraft star = defaultDraft(*world.registry.find("star"));
+    star.params.at("points").expression = "8";
+    const FeatureId first = *document.addFeature(std::move(star));
+    const FeatureId second = *document.addFeature(defaultDraft(*world.registry.find("sphere")));
+    FeatureDraft melt = defaultDraft(*world.registry.find("smoothCombine"));
+    melt.inputs = {document.findFeature(first)->outputs.front(),
+                   document.findFeature(second)->outputs.front()};
+    melt.newBodies = 1;
+    melt.params.at("softness").expression = "2.5";
+    document.addFeature(std::move(melt));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with a soft merge still opens", "[fission-file][melt]") {
+    OpenResult opened = open(fixtureFolder("v11") / "melted.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    REQUIRE(opened.document->features().size() == 3);
+    const Feature& melt = opened.document->features().back();
+    CHECK(melt.type == "smoothCombine");
+    CHECK(melt.inputs.size() == 2);
+    CHECK(melt.texts.at("mode") == "union");
+    CHECK(melt.params.at("softness").expression == "2.5");
+    CHECK(melt.params.at("fineness").expression == "1");
+}
+
+// The first file with a surface structure (AP-4.7d): its height functions must never change.
+// Written once, never changed.
+TEST_CASE("write the version 11 fixture file with a surface structure", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "texture.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture texture v11";
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    const BodyId body = document.findFeature(*document.addFeature(std::move(box)))->outputs.front();
+    RecomputeCache cache;
+    const auto made = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(made.has_value());
+    const BodyResult& solid = made->bodies.at(body);
+    const BodyLooks looks = describeBody(solid.faces, world.kernel->signatures(solid.solid));
+    const auto top = std::find_if(looks.faces.begin(), looks.faces.end(),
+                                  [](const NamedLook& f) { return f.name.ends_with("/box/top"); });
+    REQUIRE(top != looks.faces.end());
+    FeatureDraft draft = defaultDraft(*world.registry.find("texture"));
+    draft.inputs = {body};
+    draft.refs["face"] = {
+        *makeRef(looks, ElementKind::face, top->id,
+                 placementOf(document, world.registry, made->features, top->name))};
+    draft.texts["textureStyle"] = "leather";
+    draft.params.at("depth").expression = "0,5 mm";
+    draft.params.at("structureSize").expression = "3";
+    draft.params.at("direction").expression = "15";
+    draft.params.at("seed").expression = "42";
+    document.addFeature(std::move(draft));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with a surface structure still opens and looks the same",
+          "[fission-file][texture]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v11") / "texture.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "texture");
+    CHECK(step.texts.at("textureStyle") == "leather");
+    CHECK(step.params.at("depth").expression == "0,5 mm");
+    CHECK(step.params.at("structureSize").expression == "3");
+    CHECK(step.params.at("direction").expression == "15");
+    CHECK(step.params.at("seed").expression == "42");
+    CHECK(step.refs.at("face").size() == 1);
+    const auto meshes = fission::geo::mesh::makeMeshKernel();
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache, {},
+                                  nullptr, meshes.get());
+    REQUIRE(result.has_value());
+    REQUIRE(result->state(step.id)->status == FeatureStatus::ok);
+    const auto report = meshes->report(result->bodies.at(step.outputs.front()).mesh);
+    CHECK(report.manifold);
+    CHECK(report.volume == Approx(7936.9932).epsilon(2e-5));
+}
+
+// The first file with engraved lettering (AP-4.4b; the format stays 11). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture file with lettering on a face", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "emboss.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture emboss v11";
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "60";
+    const BodyId body = document.findFeature(*document.addFeature(std::move(box)))->outputs.front();
+    RecomputeCache cache;
+    const auto made = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(made.has_value());
+    const BodyResult& solid = made->bodies.at(body);
+    const BodyLooks looks = describeBody(solid.faces, world.kernel->signatures(solid.solid));
+    const auto top = std::find_if(looks.faces.begin(), looks.faces.end(),
+                                  [](const NamedLook& f) { return f.name.ends_with("/box/top"); });
+    REQUIRE(top != looks.faces.end());
+    FeatureDraft draft = defaultDraft(*world.registry.find("emboss"));
+    draft.inputs = {body};
+    draft.refs["face"] = {
+        *makeRef(looks, ElementKind::face, top->id,
+                 placementOf(document, world.registry, made->features, top->name))};
+    draft.texts["text"] = "Größe\n12";
+    draft.texts["mode"] = "engrave";
+    draft.texts["align"] = "left";
+    draft.params.at("height").expression = "0,4 mm";
+    draft.params.at("size").expression = "5";
+    draft.params.at("textBend").expression = "30";
+    document.addFeature(std::move(draft));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with lettering on a face still opens",
+          "[fission-file][emboss]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v11") / "emboss.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "emboss");
+    CHECK(step.texts.at("text") == "Größe\n12");
+    CHECK(step.texts.at("mode") == "engrave");
+    CHECK(step.texts.at("align") == "left");
+    CHECK(step.params.at("height").expression == "0,4 mm");
+    CHECK(step.params.at("size").expression == "5");
+    CHECK(step.params.at("textBend").expression == "30");
+    CHECK(step.refs.at("face").size() == 1);
+}
+
+// The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixtures]") {
+    World world;
+    fs::create_directories(fixtureFolder("v11"));
+    for (const auto& [type, name, value] : {std::tuple{"starGenerator", "points", "6"},
+                                            {"gear", "teeth", "24"},
+                                            {"boxWithLid", "sliding", "1"},
+                                            {"vase", "corners", "6"},
+                                            {"bauble", "rings", "2"},
+                                            {"snowflake", "seed", "12"}}) {
+        const fs::path target = fixtureFolder("v11") / (std::string(type) + ".fission");
+        if (fs::exists(target)) {
+            continue;
+        }
+        Document document(1000);
+        document.title = std::string("Fixture ") + type + " v11";
+        FeatureDraft draft = defaultDraft(*world.registry.find(type));
+        draft.params.at(name).expression = value;
+        document.addFeature(std::move(draft));
+        SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+        REQUIRE(save(document, target, fixed).ok);
+    }
+}
+
+TEST_CASE("the version 11 fixture files with generators still open", "[fission-file][generator]") {
+    World world;
+    // With the sizes they had when they were written.
+    for (const auto& [type, across, height] : {std::tuple{"starGenerator", 70.0, 6.0},
+                                               {"gear", 26.0, 6.0},
+                                               {"boxWithLid", 50.0, 35.0},
+                                               {"vase", 80.0 * std::sqrt(0.75), 120.0},
+                                               {"bauble", 60.0, 30.0 + 1.0 + 3.0 + 1.8},
+                                               {"snowflake", 80.0, 3.0}}) {
+        CAPTURE(type);
+        OpenResult opened = open(fixtureFolder("v11") / (std::string(type) + ".fission"));
+        REQUIRE(opened.document);
+        CHECK(opened.problems.empty());
+        CHECK(opened.documentProblems.empty());
+        CHECK(opened.info.formatVersion == 11);
+        RecomputeCache cache;
+        const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+        REQUIRE(result.has_value());
+        const auto& outputs = opened.document->features().front().outputs;
+        REQUIRE(result->bodies.size() == outputs.size());
+        CHECK(outputs.size() ==
+              (std::string(type) == "boxWithLid" || std::string(type) == "bauble" ? 2U : 1U));
+        const auto report = world.kernel->measure(result->bodies.at(outputs.front()).solid);
+        CHECK(report.valid);
+        // A twisted or ringed one may stand out a little.
+        const double slack =
+            std::string(type) == "vase" || std::string(type) == "bauble" ? 2.0 : 1e-5;
+        CHECK(report.boxMax.y - report.boxMin.y == Approx(across).margin(slack));
+        CHECK(report.boxMax.z - report.boxMin.z == Approx(height).margin(1e-6));
+    }
 }
 
 // The first files with a pattern step and a revolve step (format 5, AP-2.8b and AP-2.3c). Written

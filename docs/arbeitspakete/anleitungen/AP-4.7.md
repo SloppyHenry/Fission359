@@ -29,6 +29,37 @@ AP-2.8 (Muster), AP-4.6 (Höhenfeld-Technik), `docs/02-ux-konzept.md` §3 (Deko)
 4. Rändel: Nutenzahl und Tiefe als Werte (gerade/diamant), Tiefe ≤ 0,3 × Radius; Diamant als zwei gekreuzte Nutenscharen.
 5. Lattice: nur Gyroid und kubisch; Gyroid als Feld, Schale ≥ 2 × Düse, Auflösung wie AP-4.2.
 
+### Teil d (2026-12-22)
+1. Schritt `texture`: Eingang Körper und Flächen-Verweis, Wort `textureStyle` (wood, leather, hammered, waves), Werte Tiefe, Maßstab (`structureSize`), Richtung (Holz und Wellen) und Zufallszahl. Ergebnis frei, das wird vorher gesagt.
+2. Höhenfunktionen rein und ohne Kernel, eigener Zufallsgenerator: gleiche Zahl, gleiches Ergebnis auf jedem Rechner und bei jeder Kernzahl.
+3. Netz nur auf der gewählten Fläche verfeinern (`geo/refine.h`), Punkte entlang der Normale verschieben. Zum Rand läuft die Tiefe auf 0 aus; Kanten und Nachbarflächen bleiben.
+4. Nur nach innen, höchstens die halbe örtliche Wandstärke, sonst Meldung mit einem Klick. Zu viele Dreiecke: Meldung mit dem kleinsten Punktabstand, der geht. Nie still vergröbern.
+5. Ebene Flächen und Zylinder. Andere gekrümmte Flächen ausgegraut mit Grund.
+6. Kacheln in der Gruppe der Muster und Rillen, Menü Körper ▸ Ändern, Befehlssuche, Griffe für Tiefe und Maßstab, Würfel-Knopf.
+7. Kein neues Dateiformat (11), Testdatei `v11/texture.fission`.
+8. Im Hintergrund und abbrechbar, Ziel unter 2 s für 60 × 60 mm.
+
+## Abschlussvermerk Teile a, b, c (2026-12-22)
+- **a Generatoren** (`geo/pattern2d.h`, ohne Kernel): Zellen (Voronoi), Waben, Kreise, Rauten. Jede Öffnung ist ein konvexer Kern plus Eckradius (halber Steg), Ecken und Kreise bleiben echte Bögen. Stege und Rand gelten durch die Konstruktion. Eigener Zufallsgenerator: gleiche Zahl, gleiches Muster auf jedem Rechner.
+- **b Schritt `perforate`:** Werte Zellgröße, Steg, Rand, Tiefe, Zufallszahl; Wörter `pattern` und `cutThrough` (durch die Wand / bis zu einer Tiefe). Auslöser: Deko-Galerie, Menü, Befehlssuche; der Würfel-Knopf speichert eine neue Zufallszahl (ein Undo-Schritt).
+- Der Mindeststeg (Wert `minWeb`, nicht sichtbar) ist die Mindestwand des Druckers beim Anlegen; ein späterer Druckerwechsel ändert ihn nicht. Meldungen mit einem Klick: Steg, Rand oder Zellgröße auf den kleinsten Wert setzen.
+- „Durch die Wand“ öffnet nur die Wand hinter der Fläche, nicht die Gegenseite eines hohlen Körpers. Höchstens 1000 Öffnungen, sonst Meldung mit der kleinsten Zellgröße, die geht.
+- **c Schritt `knurl`** („Griffrillen“, Wort `knurlStyle` gerade/diamant): 90-Grad-Rillen auf der vollen Außenseite eines Zylinders, 3 bis 500, höchstens 0,3 × Radius und 0,4 × Rillenabstand tief. Diamant: gerade Zahl von Reihen, darum rund 30° zur Achse statt genau; von Kreuzung zu Kreuzung ist die Rille gerade.
+- **Tempo:** Der allgemeine Schnitt des Kernels brauchte 7,7 s (202 Zellen) und 60 s (36 × 36 Rillen). Beide Schritte setzen die Flächen im Normalfall direkt zusammen (`shell_edit.h`): 1,9 s und 0,5 s, jedes Ergebnis wird geprüft. Berührt eine Öffnung etwas anderes oder ist die runde Fläche unterbrochen (Querbohrung), schneidet der Kernel.
+- Dateiformat unverändert. Freie Körper: ausgegraut mit Begründung.
+- **Deko-Leiste** (gemeinsam mit AP-4.3, `DecorateFlyout.qml`): Gruppen von Kacheln unter Überschriften. Eine weitere Gruppe ist ein Eintrag in `decorateGroups` (`Main.qml`) und ein Fall in `onDecorateRequested`. Ausgegraute Kacheln nennen den Grund in der Karte und beim Klick in der Hinweiszeile.
+- Offen: Gekreuzte Rillen auf einer unterbrochenen runden Fläche rechnen im Hintergrund weiter bis zu einer Minute (abbrechbar).
+
+## Abschlussvermerk Teil d (2026-12-22)
+- **Höhenfunktionen** (`geo/surface_texture.h`): Holz, Leder, Hammerschlag, Wellen, auf ein Millionstel gerundet. Rund um einen Zylinder ohne Naht: das Raster wird dafür leicht gestreckt oder gedreht. Wellen sind regelmäßig und haben keine Zufallszahl.
+- **Schritt `texture`** auf ebenen Flächen, Zylinder-Außenseiten und Lochwänden. Die Wandstärke wird an jedem Punkt gemessen (Strahl ins Material); bei einem Zapfen zählt höchstens der Radius. Die Struktur beginnt am Rand innerhalb des halben Maßstabs (1 bis 5 mm).
+- Der Maßstab braucht mindestens vier Punktabstände. Beim Ziehen rechnet eine gröbere Fassung mit höchstens 60 000 Dreiecken; das Ergebnis danach ist fein.
+- **Verfeinern** (`refineMesh`, auch für „Verformen“): Mit jeder Kante wird auch die längste Kante ihres Dreiecks geteilt. Vorher konnte eine kürzere Kante neben einer längeren endlos halbiert werden.
+- **Zylinderwände** werden vor dem Verfeinern quer in fast quadratische Stücke geteilt (`RefineSpec::squareFirst`); beim bloßen Halbieren bleiben die Dreiecke schmal. Leder auf einem Zapfen mit Radius 10 und Höhe 30: 115 000 statt 663 000 Dreiecke, 1,2 statt 5,5 s. Das gilt für rechteckige Streifen. Um ein Querloch in der Wand bleiben mehr Dreiecke als nötig.
+- „Kleine Wellen“ heißt die Struktur in der Oberfläche, weil „Wellen“ schon eine Verformung ist.
+- Zeiten für 60 × 60 mm in der Voreinstellung (Linux, ein Kern): Wellen 0,2 s, Holz und Hammerschlag 0,4 s, Leder 1,3 s.
+- Offen: Kugel, Kegel und Freiform-Flächen. Je Körper nur eine Fläche, weil der Körper danach frei ist; mehrere Flächen in einem Schritt wären der Ausweg. Teil e (Gitter).
+
 ## Haltepunkte
 1. **Durchbrüche präzise oder als Netz?** Empfehlung: Auf **ebenen** Flächen präzise (2D-Muster als Skizzen-Profile, Ausschneiden; Rändel auf Zylinder
    präzise als Muster von Nuten); alles Gekrümmte und alle Displacement-Strukturen als Netz (Ergebnis frei).

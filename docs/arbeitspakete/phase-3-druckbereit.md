@@ -7,7 +7,7 @@
 ---
 
 ### AP-3.1 Druckerprofile
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-1.11
+**Status:** erledigt (2026-12-22) · **Größe:** S · **Abhängigkeiten:** AP-1.11
 **Bauanleitung:** [anleitungen/AP-3.1.md](anleitungen/AP-3.1.md)
 
 **Umfang:**
@@ -16,12 +16,16 @@
 - Profilwechsel aktualisiert Druckbett und Prüfregeln sofort
 
 **Akzeptanzkriterien:**
-- [ ] ≥ 12 mitgelieferte Profile; Profil-Schema mit Validierung
+- [x] ≥ 12 mitgelieferte Profile; Profil-Schema mit Validierung
+
+**Abschlussvermerk (2026-12-22):** 14 Drucker und ein allgemeines Profil, eigene Drucker, Profil-Id im Dokument, Rahmen der Bauhöhe (nur nahe der
+Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 nur über Suchergebnisse, MK4 nur über die Seite des MK4S geprüft
+(`sourceNote` im Profil).
 
 ---
 
 ### AP-3.2 Druckcheck
-**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b, c offen) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
+**Status:** in Arbeit (alle Teile gebaut: Rechenkern, Karte, Testkatalog, Heatmap, Lösungen, Startpunkte in der Luft; abgenommen 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-3.1, AP-2.11
 **Bauanleitung:** [anleitungen/AP-3.2.md](anleitungen/AP-3.2.md)
 
 **Umfang:**
@@ -51,7 +55,7 @@
 ---
 
 ### AP-3.4 Farben und Mehrfarbdruck
-**Status:** in Arbeit (gemergt: 3MF mit Filament je Objekt, Farbwechsel nach Höhe, PR #180; Farbe je Fläche im Datenmodell und 3MF-Export, Palette begrenzt durch die Farbanzahl des Profils: im PR AP-3.4b; Bedienung im rechten Bereich; offen: Darstellung gefärbter Flächen in der Ansicht, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** in Arbeit (gemergt: 3MF mit Filament je Objekt, Farbwechsel nach Höhe, PR #180; Farbe je Fläche im Datenmodell und 3MF-Export, Palette begrenzt durch die Farbanzahl des Profils: im PR AP-3.4b; Bedienung im rechten Bereich; gebaut 2026-12-22: gefärbte Flächen in der Ansicht, Name und Material je Filament; offen: Zuordnung je Dreieck für Bambu/Orca, Slicer-Prüfung) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.4.md](anleitungen/AP-3.4.md)
 
 **Umfang:**
@@ -80,7 +84,7 @@
 ---
 
 ### AP-3.6 Druckausrichtung vorschlagen
-**Status:** in Arbeit (Teil a: Rechenkern, 2026-12-03; b offen) · **Größe:** M · **Abhängigkeiten:** AP-3.2
+**Status:** in Arbeit (Teile a–c gebaut: Rechenkern, Karte, Mini-Vorschau, Lastpfeil, 2026-12-23; offen: kombinierte Körper drehen) · **Größe:** M · **Abhängigkeiten:** AP-3.2
 **Bauanleitung:** [anleitungen/AP-3.6.md](anleitungen/AP-3.6.md)
 
 **Umfang:**
@@ -93,7 +97,7 @@
 ---
 
 ### AP-3.7 Große Modelle teilen
-**Status:** in Arbeit (Zapfen und Stiftlöcher mit Spiel, „Für den Druck teilen“; Schwalbenschwanz, Magnete, Platten-Export, Druckcheck-Vorschlag offen) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
+**Status:** in Arbeit (gebaut: Zapfen, Schwalbenschwanz, Stiftlöcher und Magnete, einzeln weglassbar; so viele Schnitte wie nötig; Vorschlag im Druckcheck; offen: Verbinder nach dem wirklichen Querschnitt, 3MF mit echten Platten) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
 **Bauanleitung:** [anleitungen/AP-3.7.md](anleitungen/AP-3.7.md)
 
 **Umfang:**
@@ -106,7 +110,7 @@
 ---
 
 ### AP-3.8 Exportqualität und Vorschau
-**Status:** in Arbeit (Teil 1: Benutzerdefiniert, Dreiecke/Dateigröße, STL-Hinweis; offen: Netz-Vorschau) · **Größe:** S · **Abhängigkeiten:** AP-1.10
+**Status:** gebaut und abgenommen 2026-12-23 (Qualität, Dreiecke/Dateigröße, Netz-Vorschau, Bild als PNG); offen: Probedruck · **Größe:** S · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.8.md](anleitungen/AP-3.8.md)
 
 **Umfang:**
@@ -115,3 +119,17 @@
 
 **Akzeptanzkriterien:**
 - [ ] Zylinder Ø 5 mm hat in „Normal“ sichtbar runde Löcher im Druck (Sehnenfehler ≤ 0,01 mm)
+
+---
+
+### AP-3.9 glTF und USDZ
+**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-3.8, AP-3.4 (Farben)
+**Bauanleitung:** [anleitungen/AP-3.9.md](anleitungen/AP-3.9.md)
+
+**Umfang:**
+- Export als glTF/GLB (Spiele-Programme, Webseiten) und USDZ (AR auf iPhone und iPad), mit Farben und Materialien (R20)
+- ADR vor dem Bau: Bibliothek oder eigener Schreiber, Lizenzen; kein FBX-SDK
+
+**Akzeptanzkriterien:**
+- [ ] Eine GLB-Datei besteht den glTF-Validator ohne Fehler, Maße und Farben stimmen
+- [ ] Eine USDZ-Datei öffnet sich in der Vorschau von iOS in der richtigen Größe

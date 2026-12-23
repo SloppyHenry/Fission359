@@ -140,6 +140,14 @@ public:
         HandleGraphics handles;
         /// Fine lines on the bed at this distance (mm): the grid a dragged body snaps to. 0: none.
         float snapGridStep = 0.0F;
+        /// Leaves out the background: what no body covers is transparent (pictures for sharing).
+        bool transparentBackground = false;
+        /// The axes and the rim of the plate; the view shows them even when the bed is hidden.
+        bool axesVisible = true;
+        /// Lithophanes are shown as if a light shone through them from behind (AP-4.6c).
+        bool againstLight = false;
+        /// The bodies of the heat map (`setHeat`) are drawn in its colours; nothing tints them.
+        bool heatmap = false;
     };
 
     /// Creates buffers and loads the shaders. Needs a current RHI.
@@ -164,6 +172,11 @@ public:
     /// and not pickable. null: none (they are gone until a new set is there).
     void setCaps(std::shared_ptr<const CapSet> caps);
 
+    /// The colours of a check, shown while `Frame::heatmap` is on. null: none.
+    void setHeat(std::shared_ptr<const HeatSet> heat);
+    /// Triangles of the heat map on the graphics card, for the tests.
+    std::size_t heatTriangleCount() const;
+
     /// Draws everything into `target`, including the background gradient.
     void draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Frame& frame);
 
@@ -175,9 +188,12 @@ public:
 
     /// What the last `upload` did with the bodies: only changed ones are sent to the GPU.
     struct UploadStats {
-        int uploaded = 0; ///< new or changed bodies
-        int kept = 0;     ///< unchanged bodies whose buffers stayed as they were
-        int removed = 0;  ///< bodies that are gone
+        int uploaded = 0;            ///< new or changed bodies
+        int kept = 0;                ///< unchanged bodies whose buffers stayed as they were
+        int removed = 0;             ///< bodies that are gone
+        bool heightFrame = false;    ///< the frame of the build volume is there (AP-3.1)
+        std::size_t netVertices = 0; ///< ends of the lines of all nets (AP-3.8)
+        int lightNets = 0;           ///< nets with light lines, on dark bodies
     };
     UploadStats lastUploadStats() const { return m_lastStats; }
 
@@ -218,8 +234,21 @@ private:
     std::unique_ptr<QRhiBuffer> m_capIndices;
     std::size_t m_capIndexCount = 0;
     void uploadCaps(QRhiResourceUpdateBatch* updates);
+    struct GpuHeat {
+        std::unique_ptr<QRhiBuffer> vertices;
+        std::size_t vertexCount = 0;
+    };
+    std::shared_ptr<const HeatSet> m_heat;
+    bool m_heatDirty = false;
+    std::map<std::string, GpuHeat> m_gpuHeat;
+    void uploadHeat(QRhiResourceUpdateBatch* updates);
     QShader m_capFragment;
     std::unique_ptr<QRhiGraphicsPipeline> m_capPipeline;
+    /// The images the shaders of the main pass read: whatever is there, else a white one.
+    void bindImages();
+    /// The depth where the line of sight leaves a lithophane; fills `m_exitTexture`.
+    void renderExitDepth(QRhiCommandBuffer* cb, const Frame& frame, const QSize& size);
+    bool ensureExitTarget(const QSize& size);
     /// Depth of the scene, then the occlusion from it, then the blur; fills `m_aoBlurTexture`.
     void renderAmbientOcclusion(QRhiCommandBuffer* cb, const Frame& frame, const QSize& size);
     bool ensureAmbientOcclusionTargets(const QSize& size);
@@ -234,8 +263,13 @@ private:
 
     /// The graphics buffers of one body.
     struct GpuBody {
+        std::string id;
         std::uint64_t meshVersion = 0;
         QColor color;
+        std::map<std::uint32_t, QColor> faceColors;
+        core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
+        std::map<std::uint32_t, core::FilamentMaterial> faceMaterials;
+        bool lithophane = false;
         std::unique_ptr<QRhiBuffer> vertices;
         std::unique_ptr<QRhiBuffer> indices;
         std::unique_ptr<QRhiBuffer> lines;
@@ -251,6 +285,12 @@ private:
         std::unique_ptr<QRhiBuffer> cornerPick;  ///< a small square per corner
         std::size_t edgePickCount = 0;
         std::size_t cornerPickCount = 0;
+        // --- the net of an export (AP-3.8) ---
+        std::shared_ptr<const std::vector<geo::Point3f>> net;
+        bool netPale = false;
+        bool netLight = false; ///< light lines, for a dark body
+        std::unique_ptr<QRhiBuffer> netLines;
+        std::size_t netVertexCount = 0;
         /// Where the triangles of each face are in the index buffer, sorted by face.
         struct FaceRun {
             std::uint32_t face = 0;
@@ -258,9 +298,24 @@ private:
             std::uint32_t triangleCount = 0;
         };
         std::vector<FaceRun> faceRuns;
+        /// Stretches of the index buffer of a body of clear filament: what is drawn solid (faces
+        /// painted with another filament) and what light goes through. Empty for all others.
+        struct IndexRun {
+            std::uint32_t first = 0;
+            std::uint32_t count = 0;
+        };
+        std::vector<IndexRun> solidRuns;
+        std::vector<IndexRun> clearRuns;
     };
+    /// Sends the lines of the net if it is another one, or pale now.
+    void uploadNet(QRhiResourceUpdateBatch* updates, const RenderBody& body, GpuBody& gpu);
     /// A body drawn see-through (a hole): its colour is not opaque.
     static bool isGhost(const GpuBody& body) { return body.color.alpha() < 255; }
+    /// A body of clear filament (AP-5.5).
+    static bool isClear(const GpuBody& body) { return !body.clearRuns.empty(); }
+    /// Draws the solid stretches of a body, the clear ones, or all of it (`whole`).
+    enum class Part { whole, solid, clear };
+    static void drawBody(QRhiCommandBuffer* cb, const GpuBody& body, Part part);
 
     QRhi* m_rhi;
     std::map<std::string, GpuBody> m_gpuBodies;
@@ -270,7 +325,8 @@ private:
     std::size_t m_bodyIndexCount = 0;
     std::size_t m_bedIndexCount = 0;
     std::size_t m_discVertexCount = 0;
-    std::size_t m_lineVertexCount = 0; ///< axes and the rim of the bed
+    std::size_t m_lineVertexCount = 0;        ///< axes and the rim of the bed
+    std::size_t m_heightFrameVertexCount = 0; ///< the frame of the build volume
     bool m_hasShadow = false;
 
     std::unique_ptr<QRhiBuffer> m_uniforms;
@@ -281,6 +337,7 @@ private:
     std::unique_ptr<QRhiBuffer> m_bedIndices;
     std::unique_ptr<QRhiBuffer> m_discVertices;
     std::unique_ptr<QRhiBuffer> m_lineVertices;
+    std::unique_ptr<QRhiBuffer> m_heightFrameVertices;
 
     std::unique_ptr<QRhiSampler> m_sampler;
     std::unique_ptr<QRhiSampler> m_linearSampler;
@@ -307,6 +364,15 @@ private:
     std::unique_ptr<QRhiShaderResourceBindings> m_aoBlurSrb;
     std::unique_ptr<QRhiGraphicsPipeline> m_aoRawPipeline;
     std::unique_ptr<QRhiGraphicsPipeline> m_aoBlurPipeline;
+    // a lithophane against the light: the depth where the line of sight leaves it
+    QSize m_exitSize;
+    std::unique_ptr<QRhiTexture> m_exitTexture;
+    std::unique_ptr<QRhiTextureRenderTarget> m_exitTarget;
+    std::unique_ptr<QRhiRenderPassDescriptor> m_exitPass;
+    std::unique_ptr<QRhiBuffer> m_exitUniforms;
+    std::unique_ptr<QRhiShaderResourceBindings> m_exitSrb;
+    std::unique_ptr<QRhiGraphicsPipeline> m_exitPipeline;
+    QShader m_exitFragment;
     QShader m_fullscreenVertex, m_ssaoFragment, m_aoBlurFragment, m_normalFragment;
     std::unique_ptr<QRhiTexture> m_shadowTexture;
     std::unique_ptr<QRhiTextureRenderTarget> m_shadowTarget;
@@ -364,7 +430,7 @@ private:
     void prepareHighlights(QRhiResourceUpdateBatch* updates, const Frame& frame,
                            const QSize& targetSize);
     /// Draws what `prepareHighlights` made. Inside the pass.
-    void drawHighlights(QRhiCommandBuffer* cb);
+    void drawHighlights(QRhiCommandBuffer* cb, const Frame& frame);
     struct TintDraw {
         const GpuBody* body = nullptr;
         int style = 0;          ///< index into the overlay colours

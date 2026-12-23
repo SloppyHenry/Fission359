@@ -8,9 +8,11 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QMimeData>
+#include <QRandomGenerator>
 #include <QStringList>
 #include <QVariantMap>
 
@@ -18,9 +20,11 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <set>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "fission/core/body_looks.h"
@@ -34,17 +38,21 @@
 #include "fission/core/sketch_solve.h"
 #include "fission/core/version.h"
 #include "fission/features/builtin.h"
+#include "fission/features/deform.h"
 #include "fission/features/draft_neutral.h"
 #include "fission/features/fit_tables.h"
 #include "fission/features/hole_tables.h"
 #include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
+#include "fission/features/split_connectors.h"
 #include "fission/features/sweep_paths.h"
+#include "fission/features/texture.h"
 #include "fission/geo/error.h"
+#include "fission/geo/mesh_file.h"
+#include "fission/geo/pattern2d.h"
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
 #include "fission/interaction/sketch_edit.h"
-#include "fission/io/export.h"
 #include "fission/render/detail.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/theme_tokens.h"
@@ -55,24 +63,6 @@ namespace {
 /// A finer tessellation that would need more triangles than this is not used (the view would
 /// get slow); the body keeps its basic mesh.
 constexpr std::size_t kMaxDetailTriangles = 3'000'000;
-
-/// Adds every triangle side as a thin line to the edges of a mesh, so the view draws the net of
-/// the export (AP-3.8b). A side shared by two triangles of a face is drawn once.
-void addNetLines(geo::TriangleMesh& mesh) {
-    std::set<std::pair<std::uint32_t, std::uint32_t>> seen;
-    for (std::size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
-        for (std::size_t k = 0; k < 3; ++k) {
-            const std::uint32_t a = mesh.indices[t + k];
-            const std::uint32_t b = mesh.indices[t + (k + 1) % 3];
-            if (!seen.insert({std::min(a, b), std::max(a, b)}).second) {
-                continue;
-            }
-            geo::EdgePolyline line;
-            line.points = {mesh.positions[a], mesh.positions[b]};
-            mesh.edges.push_back(std::move(line));
-        }
-    }
-}
 } // namespace
 
 namespace {
@@ -155,6 +145,8 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "importFileEmpty";
     case core::FeatureIssueCode::pictureEmpty:
         return "pictureEmpty";
+    case core::FeatureIssueCode::transitionUnsure:
+        return "transitionUnsure";
     case core::FeatureIssueCode::detailReduced:
         return "detailReduced";
     case core::FeatureIssueCode::referenceNeedsHelp:
@@ -296,13 +288,50 @@ struct BodyPart {
     bool cut = false; ///< Its result had something cut out of it (the symbol behind its name).
 };
 
-// The word "mode" of a combine step, empty for any other step.
+// A step that makes one body of several, sharply or softly: that body is moved, turned and scaled
+// through the bodies it is made of.
+bool combines(const core::Feature& step) {
+    return step.type == "combine" || step.type == "smoothCombine";
+}
+
+// The word "mode" of a combine step (sharp or soft), empty for any other step.
 std::string combineMode(const core::Feature* step) {
-    if (step == nullptr || step->type != "combine") {
+    if (step == nullptr || !combines(*step)) {
         return {};
     }
     const auto mode = step->texts.find("mode");
     return mode != step->texts.end() ? mode->second : std::string();
+}
+
+bool isLithophaneStep(const core::Feature& step) {
+    const auto use = step.texts.find("use");
+    return step.type == "heightmap" && !step.suppressed && use != step.texts.end() &&
+           use->second == "lithophane";
+}
+
+// True for a lithophane and for what later steps made of one (a hole in it, a frame merged on).
+bool comesFromLithophane(const core::Document& document, const core::Body& body) {
+    std::set<std::string> seen;
+    std::vector<core::BodyId> open{body.id};
+    while (!open.empty()) {
+        const core::BodyId id = open.back();
+        open.pop_back();
+        const core::Body* known = document.findBody(id);
+        const core::Feature* step =
+            known != nullptr ? document.findFeature(known->createdBy) : nullptr;
+        if (step == nullptr || !seen.insert(id.value).second) {
+            continue;
+        }
+        if (isLithophaneStep(*step)) {
+            return true;
+        }
+        const bool cuts = combineMode(step) == "subtract"; // what is cut out leaves nothing
+        const std::size_t count =
+            cuts ? std::min<std::size_t>(1, step->inputs.size()) : step->inputs.size();
+        open.insert(open.end(), step->inputs.begin(),
+                    step->inputs.begin() + static_cast<std::ptrdiff_t>(count));
+    }
+    return false;
 }
 
 // The recipe number (1-based) of the first step that made `body` free-form by combining an exact
@@ -532,25 +561,28 @@ void DocumentModel::setDetailLevel(int level) {
     m_detailTimer.start();
 }
 
-void DocumentModel::setExportPreview(bool on, double chordMm, double angleDegrees) {
-    const geo::TessellationParams params = io::customTessellation(chordMm, angleDegrees);
-    if (on == m_previewOn && (!on || (params.chordTolerance == m_previewChord &&
-                                      params.angleTolerance == m_previewAngle))) {
+void DocumentModel::setExportNets(std::map<core::BodyId, ExportNet> nets) {
+    if (nets.empty() && m_exportNets.empty()) {
         return;
     }
-    m_previewOn = on;
-    m_previewChord = params.chordTolerance;
-    m_previewAngle = params.angleTolerance;
-    m_detailTimer.start();
+    m_exportNets = std::move(nets);
+    m_netsPale = false;
+    ++m_netSerial;
+    rebuildScene();
+}
+
+void DocumentModel::fadeExportNets() {
+    if (!m_netsPale && !m_exportNets.empty()) {
+        m_netsPale = true;
+        rebuildScene();
+    }
 }
 
 void DocumentModel::startDetailJob() {
     // A newer wish replaces a running job: the job looks at the generation between bodies.
     const std::uint64_t generation = ++m_detailGeneration;
     m_detailCurrent->store(generation);
-    const bool preview = m_previewOn;
-    const geo::TessellationParams previewParams{m_previewChord, m_previewAngle};
-    const int level = preview ? std::max(m_detailLevel, 1) : m_detailLevel;
+    const int level = m_detailLevel;
     if (level == 0 || !m_result) {
         // Back to the basic meshes: nothing to calculate, they are still in the cache.
         applyDetail(generation, 0, {});
@@ -570,8 +602,7 @@ void DocumentModel::startDetailJob() {
     }
     const auto kernel = m_kernel;
     const auto current = m_detailCurrent;
-    m_detailPool.start([this, kernel, current, generation, level, preview, previewParams,
-                        work = std::move(work)] {
+    m_detailPool.start([this, kernel, current, generation, level, work = std::move(work)] {
         std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> meshes;
         for (const Work& item : work) {
             if (current->load() != generation) {
@@ -580,16 +611,11 @@ void DocumentModel::startDetailJob() {
             try {
                 // Finer with the zoom, coarser for a big body (render::kRelativeChord).
                 const geo::TessellationParams params =
-                    preview ? previewParams
-                            : render::tessellationForDetail(level,
-                                                            kernel->bounds(item.solid).diagonal());
-                geo::TriangleMesh made = kernel->tessellate(item.solid, params);
-                if (preview) {
-                    addNetLines(made);
-                }
-                auto mesh = std::make_shared<const geo::TriangleMesh>(std::move(made));
+                    render::tessellationForDetail(level, kernel->bounds(item.solid).diagonal());
+                auto mesh = std::make_shared<const geo::TriangleMesh>(
+                    kernel->tessellate(item.solid, params));
                 // A body that would need too many triangles keeps its basic mesh.
-                if (preview || mesh->triangleCount() <= kMaxDetailTriangles) {
+                if (mesh->triangleCount() <= kMaxDetailTriangles) {
                     meshes.emplace(item.key, std::move(mesh));
                 }
             } catch (const geo::GeometryError& error) {
@@ -616,10 +642,6 @@ void DocumentModel::applyDetail(
     }
     m_detailMeshes = std::move(meshes);
     m_shownDetailLevel = m_detailMeshes.empty() ? 0 : level;
-    m_shownPreview = m_previewOn && !m_detailMeshes.empty();
-    if (m_shownPreview) {
-        ++m_previewSerial; // other values give other meshes at the same level
-    }
     rebuildScene();
 }
 
@@ -634,6 +656,36 @@ void DocumentModel::addDemoBox() {
     m_history.reset(std::move(start));
     rebuildLists();
     requestRecompute();
+}
+
+geo::TriangleMesh
+DocumentModel::ExportBody::triangles(const geo::GeometryKernel& kernel,
+                                     const geo::TessellationParams& params) const {
+    if (isFree()) {
+        if (meshKernel == nullptr) {
+            throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+        }
+        return meshKernel->tessellate(mesh);
+    }
+    geo::TriangleMesh made;
+    geo::TriangleSoup soup = kernel.faceTriangles(solid, params, made.faceIds);
+    made.positions.reserve(soup.positions.size());
+    for (const geo::Point3d& p : soup.positions) {
+        made.positions.push_back(
+            {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z)});
+    }
+    made.indices = std::move(soup.indices);
+    return made;
+}
+
+geo::Bounds DocumentModel::ExportBody::bounds(const geo::GeometryKernel& kernel) const {
+    if (!isFree()) {
+        return kernel.exactBounds(solid);
+    }
+    if (meshKernel == nullptr) {
+        throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, "no mesh kernel");
+    }
+    return meshKernel->bounds(mesh);
 }
 
 std::vector<DocumentModel::ExportBody>
@@ -660,20 +712,40 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
         if (result == m_result->bodies.end()) {
             continue; // no geometry (its step failed from the start)
         }
-        ExportBody item{body.id, body.color, result->second.solid, result->second.stale, {}};
-        if (m_elementNames) {
-            const auto names = m_elementNames->find(body.id);
-            if (names != m_elementNames->end()) {
-                for (const core::FaceColor& painted : body.faceColors) {
-                    if (const auto number = names->second.findFace(painted.face)) {
-                        item.faceColors[*number] = painted.color;
-                    }
-                }
+        ExportBody item{body.id, body.color, result->second.solid, result->second.stale,
+                        faceColorsByNumber(body)};
+        if (result->second.isFree()) {
+            item.mesh = result->second.mesh;
+            item.meshKernel = m_meshKernel;
+        }
+        item.shapeKey = meshKey(result->second);
+        {
+            const std::lock_guard lock(m_meshMutex);
+            if (const auto shown = m_meshes.find(item.shapeKey); shown != m_meshes.end()) {
+                item.shown = shown->second;
             }
         }
         found.push_back(std::move(item));
     }
     return found;
+}
+
+std::map<std::uint32_t, core::Color>
+DocumentModel::faceColorsByNumber(const core::Body& body) const {
+    std::map<std::uint32_t, core::Color> colors;
+    if (body.faceColors.empty() || !m_elementNames) {
+        return colors;
+    }
+    const auto names = m_elementNames->find(body.id);
+    if (names == m_elementNames->end()) {
+        return colors;
+    }
+    for (const core::FaceColor& painted : body.faceColors) {
+        if (const auto number = names->second.findFace(painted.face)) {
+            colors[*number] = painted.color;
+        }
+    }
+    return colors;
 }
 
 struct DocumentModel::DocumentSlot::Impl {
@@ -740,7 +812,9 @@ core::Document DocumentModel::documentForSaving() const {
     const auto defaults = filamentPalette();
     bool builtIn = m_palette.size() == static_cast<std::size_t>(defaults.size());
     for (std::size_t i = 0; builtIn && i < m_palette.size(); ++i) {
-        builtIn = !m_palette[i].custom && m_palette[i].key == defaults[static_cast<int>(i)].first &&
+        builtIn = !m_palette[i].custom && m_palette[i].name.isEmpty() &&
+                  m_palette[i].material == core::FilamentMaterial::plaMatte &&
+                  m_palette[i].key == defaults[static_cast<int>(i)].first &&
                   m_palette[i].color == defaults[static_cast<int>(i)].second;
     }
     if (!builtIn) {
@@ -749,7 +823,9 @@ core::Document DocumentModel::documentForSaving() const {
                                         {static_cast<std::uint8_t>(entry.color.red()),
                                          static_cast<std::uint8_t>(entry.color.green()),
                                          static_cast<std::uint8_t>(entry.color.blue())},
-                                        entry.custom});
+                                        entry.custom,
+                                        entry.name.toStdString(),
+                                        entry.material});
         }
     }
     // Only the id of the printer goes into the file, never its values (AP-3.1).
@@ -794,7 +870,7 @@ void DocumentModel::loadPalette() {
         for (const core::PaletteEntry& entry : m_history.document().settings().palette) {
             m_palette.push_back({toQString(entry.key),
                                  QColor(entry.color.red, entry.color.green, entry.color.blue),
-                                 entry.custom});
+                                 entry.custom, toQString(entry.name), entry.material});
         }
     }
 }
@@ -968,8 +1044,13 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
     if (result->draft && !m_draftAsked) {
         return; // the drag is over, the full result is on its way
     }
+    const bool roughBefore = rough();
     m_result = std::move(result);
-    if (repairing()) { // the problem is gone (or the step): nothing left to pick
+    if (rough() != roughBefore) {
+        emit roughChanged();
+    }
+    m_cutCache.learn(*m_result); // large meshes are not read from their files again for the cuts
+    if (repairing()) {           // the problem is gone (or the step): nothing left to pick
         const core::FeatureState* state = m_result->state(m_repairFeature);
         if (state == nullptr || !state->issue ||
             state->issue->code != core::FeatureIssueCode::referenceNeedsHelp) {
@@ -992,14 +1073,25 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         // swept away as "not in this result": that left the body out of the view and let go of
         // the selection. So the newest meshes that are not part of this result stay; only older
         // ones go (the keys grow with time).
+        // Large ones are few: together they are not to take more memory than this.
         constexpr std::size_t kKeptNewer = 24;
+        constexpr std::size_t kKeptCorners = 12'000'000;
         std::vector<std::uint64_t> others;
         for (const auto& [key, mesh] : m_meshes) {
             if (!alive.contains(key)) {
                 others.push_back(key);
             }
         }
-        for (std::size_t i = 0; i + kKeptNewer < others.size(); ++i) { // `others` is ascending
+        std::size_t kept = 0;
+        std::size_t corners = 0;
+        while (kept < std::min(kKeptNewer, others.size())) { // `others` is ascending
+            corners += m_meshes.at(others[others.size() - 1 - kept])->indices.size();
+            if (kept > 0 && corners > kKeptCorners) {
+                break;
+            }
+            ++kept;
+        }
+        for (std::size_t i = 0; i + kept < others.size(); ++i) {
             m_meshes.erase(others[i]);
             m_snapPoints.erase(others[i]);
         }
@@ -1007,6 +1099,8 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
         for (auto it = m_detailMeshes.begin(); it != m_detailMeshes.end();) {
             it = alive.contains(it->first) ? std::next(it) : m_detailMeshes.erase(it);
         }
+        std::erase_if(m_exportNets,
+                      [&alive](const auto& net) { return !alive.contains(net.second.shape); });
     }
     if (m_numbers != nullptr) {
         m_numbers->setNamedMeasures(namedMeasureValues());
@@ -1032,6 +1126,11 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
     }
 }
 
+bool DocumentModel::hasLithophane() const {
+    const auto& steps = m_history.document().features();
+    return std::any_of(steps.begin(), steps.end(), isLithophaneStep);
+}
+
 void DocumentModel::rebuildScene() {
     auto scene = std::make_shared<render::RenderScene>();
     if (m_result) {
@@ -1049,6 +1148,7 @@ void DocumentModel::rebuildScene() {
             }
             render::RenderBody drawn;
             drawn.id = body.id.value;
+            drawn.shapeVersion = key;
             if (const auto snaps = m_snapPoints.find(key); snaps != m_snapPoints.end()) {
                 drawn.snapPoints = snaps->second;
             }
@@ -1056,13 +1156,33 @@ void DocumentModel::rebuildScene() {
             const auto fine = m_detailMeshes.find(key);
             if (fine != m_detailMeshes.end()) {
                 drawn.mesh = fine->second;
-                drawn.meshVersion = key * 16 + static_cast<std::uint64_t>(m_shownDetailLevel) +
-                                    (m_shownPreview ? m_previewSerial << 48 : 0);
+                drawn.meshVersion = key * 16 + static_cast<std::uint64_t>(m_shownDetailLevel);
             } else {
                 drawn.mesh = mesh->second;
                 drawn.meshVersion = key * 16;
             }
+            // The triangles of the export, but never those of a shape that is no more.
+            if (const auto net = m_exportNets.find(body.id);
+                net != m_exportNets.end() && net->second.shape == key) {
+                drawn.mesh = net->second.mesh;
+                drawn.meshVersion = key * 16 + (m_netSerial << 48U);
+                drawn.net = net->second.lines;
+                drawn.netPale = m_netsPale;
+            }
             drawn.color = QColor(body.color.red, body.color.green, body.color.blue);
+            for (const auto& [face, color] : faceColorsByNumber(body)) {
+                drawn.faceColors[face] = QColor(color.red, color.green, color.blue);
+                const PaletteEntry* filament = filamentOf(drawn.faceColors[face]);
+                if (filament != nullptr && filament->material != core::FilamentMaterial::plaMatte) {
+                    drawn.faceMaterials[face] = filament->material;
+                }
+            }
+            if (const PaletteEntry* filament = filamentOf(drawn.color)) {
+                drawn.material = filament->material;
+            }
+            drawn.tool = body.hole || part.toolGhost;
+            drawn.lithophane =
+                made->second.isFree() && comesFromLithophane(m_history.document(), body);
             if (body.hole || part.toolGhost) {
                 drawn.color.setAlpha(kHoleAlpha); // a ghost: it is a tool, not a part
             } else if (!m_activeSketch.empty()) {
@@ -1080,11 +1200,13 @@ void DocumentModel::rebuildScene() {
             failed.mesh = state.failedPreview;
             failed.meshVersion = reinterpret_cast<std::uintptr_t>(state.failedPreview.get());
             failed.color = QColor(226, 85, 85, kHoleAlpha);
+            failed.tool = true;
             scene->bodies.push_back(std::move(failed));
         }
     }
     scene->bed.sizeX = static_cast<float>(bedX());
     scene->bed.sizeY = static_cast<float>(bedY());
+    scene->bed.height = static_cast<float>(bedZ());
     m_scene = scene;
     emit sceneReady(m_scene);
 }
@@ -1126,6 +1248,7 @@ void DocumentModel::rebuildLists() {
             }
         }
         entry[QStringLiteral("values")] = values;
+        entry[QStringLiteral("onFace")] = feature.type == "heightmap" && !feature.inputs.empty();
         QVariantMap words; // typed words of the step (text, font) for its sentence
         for (const auto& [name, text] : feature.texts) {
             words[toQString(name)] = toQString(text);
@@ -1210,7 +1333,9 @@ void DocumentModel::rebuildLists() {
              type == "chamfer" || type == "pushFace" || type == "stretch" ||
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
-             type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope") &&
+             type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
+             type == "perforate" || type == "knurl" || type == "deform" || type == "texture" ||
+             type == "heightmap" || type == "emboss" || type == "smoothCombine") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             // A kaleidoscope has a result for each of its bodies; the others go on from the first.
@@ -1235,7 +1360,16 @@ void DocumentModel::rebuildLists() {
                 name = first->name;
             }
         } else {
-            number = ++counted[type];
+            const auto at = maker != nullptr
+                                ? std::find(maker->outputs.begin(), maker->outputs.end(), body.id)
+                                : std::vector<core::BodyId>::const_iterator{};
+            if (maker != nullptr && maker->outputs.size() > 1 && at != maker->outputs.end()) {
+                // A box and its lid: "Box with lid 1, part 1" and "part 2".
+                partNumber = static_cast<int>(at - maker->outputs.begin()) + 1;
+                number = partNumber == 1 ? ++counted[type] : counted[type];
+            } else {
+                number = ++counted[type];
+            }
         }
         origin[body.id.value] = {type, number, partNumber};
         QVariantMap entry;
@@ -1265,6 +1399,33 @@ void DocumentModel::rebuildLists() {
         entry[QStringLiteral("freeFormSince")] =
             free ? freeFormSince(m_history.document(), *m_result, body) : 0;
         bodies.push_back(entry);
+    }
+    // A part that was split again gives parts with the same number: count them through.
+    std::map<std::tuple<QString, int, QString>, std::vector<qsizetype>> parted;
+    for (qsizetype i = 0; i < bodies.size(); ++i) {
+        const QVariantMap entry = bodies[i].toMap();
+        if (entry[QStringLiteral("part")].toInt() > 0 &&
+            !entry[QStringLiteral("consumed")].toBool()) {
+            parted[{entry[QStringLiteral("type")].toString(),
+                    entry[QStringLiteral("number")].toInt(),
+                    entry[QStringLiteral("name")].toString()}]
+                .push_back(i);
+        }
+    }
+    for (const auto& [origins, places] : parted) {
+        std::set<int> numbers;
+        for (const qsizetype i : places) {
+            numbers.insert(bodies[i].toMap()[QStringLiteral("part")].toInt());
+        }
+        if (numbers.size() == places.size()) {
+            continue;
+        }
+        int next = 0;
+        for (const qsizetype i : places) {
+            QVariantMap entry = bodies[i].toMap();
+            entry[QStringLiteral("part")] = ++next;
+            bodies[i] = entry;
+        }
     }
     m_bodies = bodies;
 
@@ -1323,6 +1484,11 @@ static QString patternGroup(const core::Feature& step, const std::string& name) 
 
 // The width of a cylinder follows from its radius, and a flat relief has no radius.
 static bool heightmapHides(const core::Feature& step, const std::string& name) {
+    if (!step.inputs.empty()) { // on a face it is flat, and sunk in only its depth counts
+        const auto side = step.texts.find("side");
+        const bool engraved = side != step.texts.end() && side->second == "engraved";
+        return name == "radius" || (engraved && (name == "minThickness" || name == "frameWidth"));
+    }
     const auto word = step.texts.find("shape");
     const std::string shape = word != step.texts.end() ? word->second : "flat";
     return (name == "width" && shape == "cylinder") || (name == "radius" && shape == "flat");
@@ -1378,6 +1544,58 @@ static QString helperGroup(const core::Feature& step, const std::string& name) {
     return shown ? QStringLiteral("size") : QStringLiteral("hidden");
 }
 
+namespace {
+
+// Values of a pattern of openings that have no effect now: the depth when it goes through the
+// wall, the random number when nothing is random; the thinnest bar is the printer's business.
+bool openingsHide(const core::Feature& feature, const std::string& name) {
+    const auto is = [&feature](const char* field, const char* word) {
+        const auto found = feature.texts.find(field);
+        return found != feature.texts.end() && found->second == word;
+    };
+    return name == "minWeb" || (name == "depth" && !is("cutThrough", "depth")) ||
+           (name == "seed" && !is("pattern", "voronoi"));
+}
+
+// Values of a surface structure that have no effect now.
+bool textureHides(const core::Feature& feature, const std::string& name) {
+    const auto word = feature.texts.find("textureStyle");
+    const auto style = features::parseTextureStyle(word != feature.texts.end() ? word->second : "");
+    return style && ((name == "direction" && !geo::textureHasDirection(*style)) ||
+                     (name == "seed" && !geo::textureIsRandom(*style)));
+}
+
+} // namespace
+
+// Which numbers of a deform step are shown: those of its kind (AP-4.3).
+static QString deformGroup(const core::Feature& step, const std::string& name) {
+    const auto word = [&step](const char* key, const char* fallback) {
+        const auto found = step.texts.find(key);
+        return found == step.texts.end() ? std::string(fallback) : found->second;
+    };
+    const std::string kind = word("kind", "twist");
+    bool shown = false;
+    if (kind == "twist") {
+        shown = name == (word("twistBy", "total") == "perLength" ? "twistRate" : "twist");
+    } else if (kind == "bend" || kind == "taper") {
+        shown = name.starts_with(kind);
+    } else if (kind == "waves") {
+        shown = name.starts_with("wave");
+    } else if (kind == "bumps") {
+        shown = name.starts_with("bump") || name == "seed";
+    } else if (kind == "sphere") {
+        shown = name == "roundness";
+    } else if (kind == "lowPoly") {
+        shown = name == "facets";
+    } else if (kind == "distort") {
+        shown = name.starts_with("stretch");
+    }
+    if (name == "pointSpacing") {
+        shown = kind != "lowPoly" && kind != "distort";
+    }
+    return shown ? QStringLiteral("size") : QStringLiteral("hidden");
+}
+
 QVariantList DocumentModel::buildStepValues() const {
     QVariantList values;
     const auto& features = m_history.document().features();
@@ -1397,6 +1615,15 @@ QVariantList DocumentModel::buildStepValues() const {
     const bool placed =
         core::datumRefOf(feature) != nullptr && feature.type != "split" && feature.type != "draft";
     for (const core::ParamSpec& spec : type->parameters()) {
+        // A relief has either a place of its own or one on a face, never both.
+        if (feature.type == "heightmap") {
+            const bool onFace = spec.name == "u" || spec.name == "v" || spec.name == "turn";
+            const bool free = spec.name == "x" || spec.name == "y" || spec.name == "z" ||
+                              spec.name.starts_with("rot");
+            if (feature.inputs.empty() ? onFace : free) {
+                continue;
+            }
+        }
         const auto given = feature.params.find(spec.name);
         const std::string& text =
             given != feature.params.end() ? given->second.expression : spec.defaultExpression;
@@ -1417,6 +1644,11 @@ QVariantList DocumentModel::buildStepValues() const {
             : (feature.type == "split" && !connectorShown(feature) &&
                (spec.name.rfind("peg", 0) == 0 || spec.name == "clearance"))
                 ? QStringLiteral("hidden")
+            : feature.type == "perforate" && openingsHide(feature, spec.name)
+                ? QStringLiteral("hidden")
+            : feature.type == "emboss" && spec.name == "nozzle" ? QStringLiteral("hidden")
+            : feature.type == "texture" && textureHides(feature, spec.name)
+                ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
             : feature.type == "mirror"  ? mirrorGroup(feature, state, spec.name)
             : feature.type == "kaleidoscope"
@@ -1433,6 +1665,9 @@ QVariantList DocumentModel::buildStepValues() const {
                 ? QStringLiteral("tone")
             : feature.type == "heightmap" && heightmapHides(feature, spec.name)
                 ? QStringLiteral("hidden")
+            : feature.type == "deform" ? deformGroup(feature, spec.name)
+            : feature.type == "smoothCombine" && spec.name == "softness" ? QStringLiteral("soft")
+            : feature.type == "smoothCombine" && spec.name == "nozzle"   ? QStringLiteral("hidden")
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
@@ -1484,6 +1719,9 @@ QVariantList DocumentModel::buildStepTexts() const {
         return texts;
     }
     for (const core::TextFieldSpec& spec : type->texts()) {
+        if (feature.type == "heightmap" && spec.name == "side" && feature.inputs.empty()) {
+            continue; // a relief of its own has no face to be raised from
+        }
         const auto given = feature.texts.find(spec.name);
         QVariantMap entry;
         entry[QStringLiteral("name")] = toQString(spec.name);
@@ -1497,8 +1735,12 @@ QVariantList DocumentModel::buildStepTexts() const {
                 ? QStringLiteral("flag")
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
                     spec.name == "threadSize" || spec.name == "fitKind" ||
-                    spec.name == "connector" || feature.type == "heightmap" ||
+                    spec.name == "connector" || spec.name == "without" ||
+                    feature.type == "heightmap" || feature.type == "deform" ||
                     (feature.type == "pattern" && spec.name == "skip") ||
+                    (feature.type == "perforate" && spec.name == "pattern") ||
+                    spec.name == "align" || spec.name == "knurlStyle" ||
+                    spec.name == "textureStyle" || spec.name == "cutThrough" ||
                     (feature.type == "kaleidoscope" && spec.name == "mirrored") ||
                     spec.name == "sketch" || spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -1510,6 +1752,41 @@ QVariantList DocumentModel::buildStepTexts() const {
         texts.push_back(entry);
     }
     return texts;
+}
+
+// The ring that turns a lettering on its face; its dot stands above the letters.
+QVariantMap DocumentModel::textRing(const core::FeatureState& state) {
+    const auto number = [&](const std::string& name) { return state.params.at(name).value; };
+    const auto vector = [&](const std::string& prefix, const char* names) {
+        return geo::Point3d{number(prefix + names[0]), number(prefix + names[1]),
+                            number(prefix + names[2])};
+    };
+    const geo::Point3d from = vector("anchor", "XYZ");
+    const geo::Point3d u = vector("anchorU", "xyz");
+    const geo::Point3d v = vector("anchorV", "xyz");
+    const double du = number("u");
+    const double dv = number("v");
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("angle");
+    entry[QStringLiteral("kind")] = QStringLiteral("angle");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = from.x + du * u.x + dv * v.x;
+    entry[QStringLiteral("y")] = from.y + du * u.y + dv * v.y;
+    entry[QStringLiteral("z")] = from.z + du * u.z + dv * v.z;
+    entry[QStringLiteral("dx")] = v.x;
+    entry[QStringLiteral("dy")] = v.y;
+    entry[QStringLiteral("dz")] = v.z;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = -u.x;
+    entry[QStringLiteral("riseDy")] = -u.y;
+    entry[QStringLiteral("riseDz")] = -u.z;
+    entry[QStringLiteral("extent")] = 1.3 * number("size");
+    entry[QStringLiteral("turns")] = true;
+    entry[QStringLiteral("perValue")] = 1.0;
+    entry[QStringLiteral("value")] = number("angle");
+    return entry;
 }
 
 QVariantList DocumentModel::buildStepHandles() const {
@@ -1528,9 +1805,26 @@ QVariantList DocumentModel::buildStepHandles() const {
     if (feature.type == "tiltFace" && state != nullptr && !feature.suppressed) {
         return tiltHandles(feature, *state);
     }
+    // They stay when a value does not work, so that it can be pulled back.
+    if (feature.type == "deform" && state != nullptr && !feature.suppressed) {
+        return deformHandles(feature, *state);
+    }
+    if (feature.type == "smoothCombine" && state != nullptr && !feature.suppressed) {
+        return meltHandles(feature, *state);
+    }
+    if (feature.type == "heightmap" && !feature.inputs.empty() && state != nullptr &&
+        !feature.suppressed) {
+        return reliefHandles(feature, *state);
+    }
+    // Lettering keeps them, too: moved off the face it is pulled back.
+    const bool lettering = feature.type == "emboss" && state != nullptr &&
+                           state->status == core::FeatureStatus::error && type != nullptr &&
+                           std::ranges::all_of(type->parameters(), [&](const core::ParamSpec& p) {
+                               return state->params.contains(p.name);
+                           });
     if (type == nullptr || state == nullptr || feature.suppressed ||
-        state->status == core::FeatureStatus::error ||
-        state->status == core::FeatureStatus::suppressed || !state->description) {
+        (state->status == core::FeatureStatus::error && !lettering) ||
+        state->status == core::FeatureStatus::suppressed || (!state->description && !lettering)) {
         return handles;
     }
     if (feature.type == core::kHelperPlaneType) {
@@ -1591,7 +1885,8 @@ QVariantList DocumentModel::buildStepHandles() const {
     };
     for (const core::HandleSpec& spec : type->placedHandles(params)) {
         const auto value = state->params.find(spec.parameter);
-        if (value == state->params.end() || (noDistance && spec.parameter == "distance")) {
+        if (value == state->params.end() || (noDistance && spec.parameter == "distance") ||
+            (feature.type == "perforate" && openingsHide(feature, spec.parameter))) {
             continue;
         }
         QVariantMap entry;
@@ -1620,6 +1915,9 @@ QVariantList DocumentModel::buildStepHandles() const {
         entry[QStringLiteral("value")] = value->second.value;
         handles.push_back(entry);
     }
+    if (feature.type == "emboss" && !handles.isEmpty()) {
+        handles.push_back(textRing(*state));
+    }
     return handles;
 }
 
@@ -1639,7 +1937,9 @@ bool DocumentModel::acceptsValue(const QString& parameter, double value) const {
     if (found == params.end()) {
         return false;
     }
-    found->second.value = value;
+    // Lettering may be pulled through its face (`setStepValue`).
+    found->second.value =
+        feature.type == "emboss" && parameter == QLatin1String("height") ? std::abs(value) : value;
     return !type->validate(params).has_value();
 }
 
@@ -1917,8 +2217,27 @@ bool DocumentModel::setStepValue(int index, const QString& name, const QString& 
             }
         }
     }
+    std::string expression = text.toStdString();
+    {
+        // Lettering pulled through its face changes between raised and engraved (AP-4.4b). Its
+        // height stays positive; below zero means: the other way than when the change began.
+        const core::Feature& step = features[static_cast<std::size_t>(index)];
+        const auto mode = step.texts.find("mode");
+        if (step.type == "emboss" && name == QLatin1String("height") && mode != step.texts.end() &&
+            isPlainNumber(expression)) {
+            std::string wanted = m_dragging ? m_changeStartMode : mode->second;
+            if (core::evaluateExpression(expression, core::QuantityKind::length).value_or(0.0) <
+                0.0) {
+                wanted = wanted == "engrave" ? "emboss" : "engrave";
+                expression.erase(expression.find('-'), 1);
+            }
+            if (wanted != mode->second) {
+                wantedMode = wanted;
+            }
+        }
+    }
     const std::uint64_t before = m_history.document().revision();
-    auto command = core::makeSetFeatureValue(id, name.toStdString(), text.toStdString());
+    auto command = core::makeSetFeatureValue(id, name.toStdString(), std::move(expression));
     if (!wantedMode.empty()) {
         // The distance and the mode change in one step of the history.
         const bool own = !m_history.inTransaction();
@@ -1993,6 +2312,7 @@ bool DocumentModel::setBodyName(int index, const QString& name) {
 void DocumentModel::paletteEdited() {
     m_paletteDirty = true;
     ++m_paletteStamp;
+    rebuildScene(); // bodies look like the filament of their colour (AP-5.5)
 }
 
 QVariantList DocumentModel::palette() const {
@@ -2006,10 +2326,13 @@ QVariantList DocumentModel::palette() const {
                 word = key;
             }
         }
-        list.push_back(QVariantMap{{QStringLiteral("key"), entry.key},
-                                   {QStringLiteral("nameKey"), word},
-                                   {QStringLiteral("color"), entry.color.name()},
-                                   {QStringLiteral("custom"), entry.custom}});
+        list.push_back(QVariantMap{
+            {QStringLiteral("key"), entry.key},
+            {QStringLiteral("nameKey"), word},
+            {QStringLiteral("color"), entry.color.name()},
+            {QStringLiteral("custom"), entry.custom},
+            {QStringLiteral("name"), entry.name},
+            {QStringLiteral("material"), QString::fromLatin1(core::materialKey(entry.material))}});
     }
     return list;
 }
@@ -2017,7 +2340,8 @@ QVariantList DocumentModel::palette() const {
 bool DocumentModel::setPaletteColor(int index, const QString& color) {
     const QColor chosen(color);
     if (!chosen.isValid() || index < 0 || index >= static_cast<int>(m_palette.size()) ||
-        m_palette[static_cast<std::size_t>(index)].color == chosen) {
+        m_palette[static_cast<std::size_t>(index)].color == chosen ||
+        filamentOf(chosen) != nullptr) {
         return false;
     }
     m_palette[static_cast<std::size_t>(index)].color = chosen;
@@ -2030,6 +2354,9 @@ int DocumentModel::addPaletteColor(const QString& color) {
     const QColor chosen(color);
     if (!chosen.isValid()) {
         return -1;
+    }
+    if (const int known = filamentIndexOf(color); known >= 0) {
+        return known;
     }
     m_palette.push_back({QStringLiteral("custom"), chosen, true});
     paletteEdited();
@@ -2055,14 +2382,54 @@ bool DocumentModel::resetPaletteColor(int index) {
     }
     PaletteEntry& entry = m_palette[static_cast<std::size_t>(index)];
     for (const auto& [key, color] : filamentPalette()) {
-        if (key == entry.key && entry.color != color) {
+        if (key == entry.key && (entry.color != color || !entry.name.isEmpty() ||
+                                 entry.material != core::FilamentMaterial::plaMatte)) {
             entry.color = color;
+            entry.name.clear();
+            entry.material = core::FilamentMaterial::plaMatte;
             paletteEdited();
             emit paletteChanged();
             return true;
         }
     }
     return false;
+}
+
+const DocumentModel::PaletteEntry* DocumentModel::filamentOf(const QColor& color) const {
+    const auto found = std::find_if(m_palette.begin(), m_palette.end(), [&](const auto& entry) {
+        return entry.color.rgb() == color.rgb();
+    });
+    return found == m_palette.end() ? nullptr : &*found;
+}
+
+int DocumentModel::filamentIndexOf(const QString& color) const {
+    const QColor wanted(color);
+    const PaletteEntry* found = wanted.isValid() ? filamentOf(wanted) : nullptr;
+    return found == nullptr ? -1 : static_cast<int>(found - m_palette.data());
+}
+
+bool DocumentModel::setFilamentName(int index, const QString& name) {
+    const QString wanted = name.simplified();
+    if (index < 0 || index >= static_cast<int>(m_palette.size()) ||
+        m_palette[static_cast<std::size_t>(index)].name == wanted) {
+        return false;
+    }
+    m_palette[static_cast<std::size_t>(index)].name = wanted;
+    paletteEdited();
+    emit paletteChanged();
+    return true;
+}
+
+bool DocumentModel::setFilamentMaterial(int index, const QString& material) {
+    const auto wanted = core::materialFromKey(material.toStdString());
+    if (!wanted || index < 0 || index >= static_cast<int>(m_palette.size()) ||
+        m_palette[static_cast<std::size_t>(index)].material == *wanted) {
+        return false;
+    }
+    m_palette[static_cast<std::size_t>(index)].material = *wanted;
+    paletteEdited();
+    emit paletteChanged();
+    return true;
 }
 
 bool DocumentModel::setBodiesColor(const QVariantList& indexes, const QString& color) {
@@ -2238,7 +2605,7 @@ QVariantMap DocumentModel::deletionOfBodies(const QStringList& bodyIds) const {
         const std::vector<core::FeatureId> now = steps;
         for (const core::FeatureId& id : now) {
             const core::Feature* step = document.findFeature(id);
-            if (step == nullptr || (step->type != "combine" && step->type != "split")) {
+            if (step == nullptr || (!combines(*step) && step->type != "split")) {
                 continue;
             }
             for (const core::BodyId& input : step->inputs) {
@@ -2382,6 +2749,109 @@ bool DocumentModel::useMaximum(int stepIndex) {
                         QString::number(value, 'f', 2));
 }
 
+bool DocumentModel::useMinimum(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::FeatureState* state =
+        m_result->state(features[static_cast<std::size_t>(stepIndex)].id);
+    if (state == nullptr || !state->issue || state->issue->subject.empty()) {
+        return false;
+    }
+    const auto least = state->issue->numbers.find("minValue");
+    if (least == state->issue->numbers.end() || !(least->second > 0.0)) {
+        return false;
+    }
+    // Too many openings: larger ones are the way out.
+    const std::string name =
+        state->issue->subject == "tooManyOpenings" ? "cellSize" : state->issue->subject;
+    const double value = std::ceil(least->second * 100.0 - 1e-6) / 100.0; // so that it surely works
+    return setStepValue(stepIndex, toQString(name), QString::number(value, 'f', 2));
+}
+
+bool DocumentModel::fitText(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
+    const core::FeatureState* state = m_result->state(step.id);
+    if (step.type != "emboss" || step.inputs.size() != 1 || state == nullptr) {
+        return false;
+    }
+    const auto made = m_result->bodies.find(step.inputs.front());
+    const auto face = state->refs.find("face");
+    if (made == m_result->bodies.end() || face == state->refs.end() || face->second.empty()) {
+        return false;
+    }
+    const auto number = [&](const char* name, double fallback) {
+        const auto found = state->params.find(name);
+        return found == state->params.end() ? fallback : found->second.value;
+    };
+    const auto word = [&](const char* name) {
+        const auto found = step.texts.find(name);
+        return found == step.texts.end() ? std::string() : found->second;
+    };
+    geo::LetteringSpec lettering;
+    lettering.text = word("text");
+    lettering.font = word("font");
+    lettering.style = geo::parseFontStyle(word("style")).value_or(geo::FontStyle::regular);
+    lettering.align = geo::parseTextAlign(word("align")).value_or(geo::TextAlign::centre);
+    lettering.letterSpacing = number("letterSpacing", 0.0);
+    lettering.lineSpacing = number("lineSpacing", 1.0);
+    lettering.bend = number("textBend", 0.0);
+    const std::uint32_t faceId = face->second.front().id;
+    double size = textSizeOn(made->second.solid, faceId, lettering, number("angle", 0.0));
+    const bool straighten = !(size > 0.0) && lettering.bend != 0.0;
+    if (straighten) {
+        lettering.bend = 0.0;
+        size = textSizeOn(made->second.solid, faceId, lettering, number("angle", 0.0));
+    }
+    if (!(size > 0.0)) {
+        return false;
+    }
+    const core::FeatureId id = step.id;
+    m_history.beginTransaction({"setValue", {{"field", "size"}}});
+    bool done = m_history.execute(core::makeSetFeatureValue(
+                    id, "size", QString::number(size, 'f', 1).toStdString())) &&
+                m_history.execute(core::makeSetFeatureValue(id, "u", "0")) &&
+                m_history.execute(core::makeSetFeatureValue(id, "v", "0"));
+    if (done && straighten) {
+        done = m_history.execute(core::makeSetFeatureValue(id, "textBend", "0"));
+    }
+    if (!done) {
+        m_history.cancelTransaction();
+        return false;
+    }
+    finishTransaction();
+    documentChanged();
+    return true;
+}
+
+double DocumentModel::textSizeOn(const geo::Solid& solid, std::uint32_t faceId,
+                                 const geo::LetteringSpec& lettering, double degrees) const {
+    constexpr double kBorder = 2.0; // mm, around the text; less where there is no room for it
+    try {
+        const geo::FlatFace face = m_kernel->flatFace(solid, faceId);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        geo::EmbossSpec spec;
+        spec.lettering = lettering;
+        spec.lettering.size = 10.0;
+        spec.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+        spec.degrees = degrees;
+        double size = m_kernel->fittingTextSize(solid, faceId, spec, kBorder);
+        if (size < 2.0) {
+            size = m_kernel->fittingTextSize(solid, faceId, spec, 0.1 * kBorder);
+        }
+        const double step = size >= 4.0 ? 0.5 : 0.1; // a plain number, a little smaller
+        return size < 1.0 ? 0.0 : std::floor(size / step) * step;
+    } catch (const geo::GeometryError&) {
+        return 0.0;
+    }
+}
+
 bool DocumentModel::halveValue(int stepIndex) {
     const auto& features = m_history.document().features();
     if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
@@ -2486,6 +2956,14 @@ void DocumentModel::beginChange(const QString& field) {
     m_changeStartRevision = m_history.document().revision();
     m_history.beginTransaction({"setValue", {{"field", field.toStdString()}}});
     m_dragging = true;
+    m_changeStartMode.clear();
+    if (const auto& features = m_history.document().features();
+        m_currentStep >= 0 && m_currentStep < static_cast<int>(features.size())) {
+        const core::Feature& step = features[static_cast<std::size_t>(m_currentStep)];
+        if (const auto mode = step.texts.find("mode"); mode != step.texts.end()) {
+            m_changeStartMode = mode->second;
+        }
+    }
 }
 
 void DocumentModel::scheduleLiveCuts() {
@@ -2609,7 +3087,7 @@ void DocumentModel::cancelChange() {
 std::optional<std::array<double, 3>> DocumentModel::currentPosition() const {
     const auto& steps = m_history.document().features();
     if (m_currentStep >= 0 && m_currentStep < static_cast<int>(steps.size()) &&
-        steps[static_cast<std::size_t>(m_currentStep)].type == "combine") {
+        combines(steps[static_cast<std::size_t>(m_currentStep)])) {
         return positionOfFeature(steps[static_cast<std::size_t>(m_currentStep)]);
     }
     std::array<double, 3> position{0.0, 0.0, 0.0};
@@ -2662,7 +3140,7 @@ bool DocumentModel::moveCurrent(const std::array<std::optional<double>, 3>& posi
     const std::uint64_t before = m_history.document().revision();
     static constexpr const char* kNames[3] = {"x", "y", "z"};
     bool done = true;
-    if (current.type == "combine") {
+    if (combines(current)) {
         // A combined body: every part moves by the same distance, so the first part ends where
         // the person put it (the others keep their distance to it).
         std::vector<const core::Feature*> forms;
@@ -2721,7 +3199,7 @@ bool DocumentModel::groupCanTurn(const core::Feature& step) const {
 std::optional<geo::Angles> DocumentModel::currentTurn() const {
     const auto& steps = m_history.document().features();
     if (m_currentStep >= 0 && m_currentStep < static_cast<int>(steps.size()) &&
-        steps[static_cast<std::size_t>(m_currentStep)].type == "combine") {
+        combines(steps[static_cast<std::size_t>(m_currentStep)])) {
         // A combined body has no turn of its own: it is turned from "not turned" by the amount
         // dragged, all its parts about the middle of the whole.
         return groupCanTurn(steps[static_cast<std::size_t>(m_currentStep)])
@@ -2751,7 +3229,7 @@ std::optional<geo::Angles> DocumentModel::currentTurn() const {
 std::optional<geo::Point3d> DocumentModel::currentTurnCentre() const {
     const auto& features = m_history.document().features();
     if (m_currentStep >= 0 && m_currentStep < static_cast<int>(features.size()) &&
-        features[static_cast<std::size_t>(m_currentStep)].type == "combine") {
+        combines(features[static_cast<std::size_t>(m_currentStep)])) {
         const auto box = currentBodyBounds();
         if (!box || !currentTurn()) {
             return std::nullopt;
@@ -2779,7 +3257,7 @@ bool DocumentModel::beginTurn() {
     }
     const core::Feature& feature = features[static_cast<std::size_t>(m_currentStep)];
     m_turnGroup.clear();
-    if (feature.type == "combine") {
+    if (combines(feature)) {
         const auto centre = currentTurnCentre();
         std::vector<const core::Feature*> forms;
         collectForms(feature, forms);
@@ -2963,6 +3441,16 @@ DocumentModel::scaleStartOf(const core::Feature& feature) const {
     return start;
 }
 
+bool DocumentModel::canScale() const {
+    const auto& features = m_history.document().features();
+    if (m_currentStep < 0 || m_currentStep >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::FeatureType* type =
+        m_registry.find(features[static_cast<std::size_t>(m_currentStep)].type);
+    return type != nullptr && !type->sizeParameters().empty();
+}
+
 bool DocumentModel::beginScale() {
     const auto& features = m_history.document().features();
     if (!currentPosition() || m_currentStep < 0 ||
@@ -2972,7 +3460,7 @@ bool DocumentModel::beginScale() {
     const core::Feature& feature = features[static_cast<std::size_t>(m_currentStep)];
     // A combined body is made larger as every part it is made of, holes included.
     std::vector<const core::Feature*> forms;
-    if (feature.type == "combine") {
+    if (combines(feature)) {
         collectForms(feature, forms);
     } else {
         forms.push_back(&feature);
@@ -3090,7 +3578,18 @@ bool DocumentModel::setStepText(int index, const QString& name, const QString& t
     }
     const core::FeatureId id = features[static_cast<std::size_t>(index)].id;
     const std::uint64_t before = m_history.document().revision();
-    if (!m_history.execute(core::makeSetFeatureText(id, name.toStdString(), text.toStdString()))) {
+    // A file from before this kind of step got the text does not have it.
+    const core::FeatureType* type = m_registry.find(features[static_cast<std::size_t>(index)].type);
+    const std::vector<core::TextFieldSpec> specs =
+        type != nullptr ? type->texts() : std::vector<core::TextFieldSpec>{};
+    const auto spec = std::find_if(specs.begin(), specs.end(), [&](const core::TextFieldSpec& one) {
+        return one.name == name.toStdString();
+    });
+    if (!m_history.execute(
+            spec != specs.end()
+                ? core::makeSetFeatureTextOr(id, name.toStdString(), text.toStdString(),
+                                             spec->defaultValue)
+                : core::makeSetFeatureText(id, name.toStdString(), text.toStdString()))) {
         return false;
     }
     if (m_history.document().revision() != before) {
@@ -3245,7 +3744,20 @@ int DocumentModel::startPlacing(const QString& type, bool asHole, double x, doub
     }
     // Everything until finishPlacing is one step: "Sphere added".
     m_history.beginTransaction({"addFeature", {{"type", type.toStdString()}}});
-    const auto id = m_history.addFeature(core::defaultDraft(*featureType));
+    core::FeatureDraft draft = core::defaultDraft(*featureType);
+    if (const auto* generator = dynamic_cast<const core::GeneratorType*>(featureType);
+        generator != nullptr && draft.params.contains("clearance")) {
+        // The play of the printer in use (AP-4.8: a gear turns as printed on this one), as far as
+        // the shape allows it.
+        double play = printerClearance();
+        for (const core::ValueLimits& limit : generator->limits(generator->defaults())) {
+            if (limit.name == "clearance") {
+                play = std::clamp(play, limit.min, limit.max);
+            }
+        }
+        draft.params["clearance"].expression = QString::number(play, 'g', 6).toStdString();
+    }
+    const auto id = m_history.addFeature(std::move(draft));
     if (!id) {
         m_history.cancelTransaction();
         return -1;
@@ -3253,6 +3765,19 @@ int DocumentModel::startPlacing(const QString& type, bool asHole, double x, doub
     setValueQuietly(*id, "x", x);
     setValueQuietly(*id, "y", y);
     setValueQuietly(*id, "z", z);
+    if (const core::Feature* made = m_history.document().findFeature(*id);
+        made != nullptr && made->outputs.size() > 1) {
+        // A box and its lid: each can be moved by a step of its own, as after a split (ADR-0010).
+        const std::vector<core::BodyId> parts = made->outputs;
+        for (const core::BodyId& part : parts) {
+            core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
+            place.inputs = {part};
+            if (!m_history.addFeature(std::move(place))) {
+                m_history.cancelTransaction();
+                return -1;
+            }
+        }
+    }
     if (asHole) {
         const core::Feature* feature = m_history.document().findFeature(*id);
         if (feature != nullptr && !feature->outputs.empty()) {
@@ -3396,6 +3921,15 @@ std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) cons
     return feature != nullptr ? boundsOfFeature(*feature) : std::nullopt;
 }
 
+bool DocumentModel::isFreeForm(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result) {
+        return false;
+    }
+    const auto found = m_result->bodies.find(body->id);
+    return found != m_result->bodies.end() && found->second.isFree();
+}
+
 std::optional<geo::MeshReport> DocumentModel::freeBodyReport(const QString& bodyId) const {
     const core::Body* body = findBody(bodyId);
     if (body == nullptr || !m_result || m_meshKernel == nullptr) {
@@ -3468,7 +4002,7 @@ void DocumentModel::collectForms(const core::Feature& step,
         }
         return;
     }
-    if (step.type != "combine") {
+    if (!combines(step)) {
         return;
     }
     for (const core::BodyId& input : step.inputs) {
@@ -3483,7 +4017,7 @@ void DocumentModel::collectForms(const core::Feature& step,
 
 std::optional<std::array<double, 3>>
 DocumentModel::positionOfFeature(const core::Feature& feature) const {
-    if (feature.type == "combine") {
+    if (combines(feature)) {
         std::vector<const core::Feature*> forms;
         collectForms(feature, forms);
         return forms.empty() ? std::nullopt : positionOfFeature(*forms.front());
@@ -3582,6 +4116,72 @@ bool DocumentModel::dropToBed(const QStringList& bodyIds) {
         }
     }
     return moveBodiesBy(moves, "dropBody");
+}
+
+bool DocumentModel::canDropToBed(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    const core::Feature* feature =
+        body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
+    if (feature == nullptr || feature->outputs.size() != 1) {
+        return false;
+    }
+    std::vector<const core::Feature*> forms;
+    collectForms(*feature, forms);
+    return !forms.empty() &&
+           std::all_of(forms.begin(), forms.end(), [this](const core::Feature* form) {
+               const auto height = form->params.find("z");
+               return height != form->params.end() && isPlainNumber(height->second.expression) &&
+                      positionOfFeature(*form).has_value();
+           });
+}
+
+std::optional<DocumentModel::ShellWall>
+DocumentModel::shellWallAt(const QString& bodyId, const std::set<std::uint32_t>& faces,
+                           double measured) const {
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result) {
+        return std::nullopt;
+    }
+    const auto made = m_result->bodies.find(body->id);
+    if (made == m_result->bodies.end() || made->second.stale) {
+        return std::nullopt;
+    }
+    const auto& steps = m_history.document().features();
+    std::optional<ShellWall> found;
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        const core::Feature& step = steps[i];
+        if (step.type != "shell" || step.suppressed) {
+            continue;
+        }
+        // Its inner faces carry its name, in whatever body they are now.
+        const std::string inner = core::elementName(step, "inner");
+        const bool here = std::any_of(
+            made->second.faces.begin(), made->second.faces.end(), [&](const core::BodyFace& face) {
+                return faces.contains(face.faceId) && face.name.starts_with(inner);
+            });
+        if (!here) {
+            continue;
+        }
+        if (found) {
+            return std::nullopt; // two hollows meet here
+        }
+        for (const char* name : {"thickness", "wallThickness"}) {
+            const auto given = step.params.find(name);
+            if (given == step.params.end() || !isPlainNumber(given->second.expression)) {
+                continue;
+            }
+            const auto value =
+                core::evaluateExpression(given->second.expression, given->second.kind);
+            if (value && *value > 0.0 && std::abs(*value - measured) <= 0.03) {
+                found = ShellWall{static_cast<int>(i), QString::fromLatin1(name), *value};
+                break;
+            }
+        }
+        if (!found) {
+            return std::nullopt; // thin for another reason
+        }
+    }
+    return found;
 }
 
 bool DocumentModel::alignBodies(const QStringList& bodyIds, int axis, const QString& to) {
@@ -3899,6 +4499,17 @@ std::string nameFrom(const QString& text) {
     return name;
 }
 
+// A mistake in a formula for the message catalogue: { code, subject, path }.
+QVariantMap expressionErrorMap(const core::ExpressionError& error) {
+    QStringList path;
+    for (const std::string& step : error.path) {
+        path << toQString(step);
+    }
+    return {{QStringLiteral("code"), QString::fromLatin1(expressionCodeName(error.code))},
+            {QStringLiteral("subject"), toQString(error.subject)},
+            {QStringLiteral("path"), path}};
+}
+
 } // namespace
 
 void DocumentModel::rebuildMeasures() {
@@ -3927,16 +4538,7 @@ void DocumentModel::rebuildMeasures() {
                 valid = true;
                 entry[QStringLiteral("value")] = result.value->value;
             } else if (result.name == parameter.name && result.error) {
-                QVariantMap error;
-                error[QStringLiteral("code")] =
-                    QString::fromLatin1(expressionCodeName(result.error->code));
-                error[QStringLiteral("subject")] = toQString(result.error->subject);
-                QStringList path;
-                for (const std::string& step : result.error->path) {
-                    path << toQString(step);
-                }
-                error[QStringLiteral("path")] = path;
-                entry[QStringLiteral("error")] = error;
+                entry[QStringLiteral("error")] = expressionErrorMap(*result.error);
             }
         }
         entry[QStringLiteral("valid")] = valid;
@@ -3974,6 +4576,88 @@ void DocumentModel::rebuildMeasures() {
         m_measureList = list;
         emit measuresChanged();
     }
+    rebuildVariants();
+}
+
+void DocumentModel::rebuildVariants() {
+    const core::Document& document = m_history.document();
+    QVariantList list;
+    for (std::size_t i = 0; i < document.variants().size(); ++i) {
+        // Also the variants that are not shown: a formula that stopped working is told at once
+        // and not only when the person switches to it.
+        const core::MeasureResolution resolved = core::resolveMeasures(
+            document.measureDefinitions(i), document.settings().defaultUnitMillimetres);
+        QVariantList problems;
+        for (const core::MeasureResult& result : resolved.results) {
+            if (result.error) {
+                QVariantMap problem = expressionErrorMap(*result.error);
+                problem[QStringLiteral("measure")] = toQString(result.name);
+                problems.push_back(problem);
+            }
+        }
+        QVariantMap entry;
+        entry[QStringLiteral("index")] = static_cast<int>(i);
+        entry[QStringLiteral("name")] = toQString(document.variants()[i].name);
+        entry[QStringLiteral("active")] = document.activeVariant() == i;
+        entry[QStringLiteral("problems")] = problems;
+        list.push_back(entry);
+    }
+    if (list != m_variantList) {
+        m_variantList = list;
+        emit variantsChanged();
+    }
+}
+
+bool DocumentModel::changeVariants(std::unique_ptr<core::Command> command) {
+    if (m_history.inTransaction()) {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    if (!m_history.execute(std::move(command))) {
+        return false;
+    }
+    if (m_history.document().revision() != before) {
+        rebuildMeasures();
+        documentChanged();
+        emit historyChanged();
+    }
+    return true;
+}
+
+QString DocumentModel::addVariant(const QString& base) {
+    const core::Document& document = m_history.document();
+    QStringList names;
+    for (int n = 1; names.size() < (document.variants().empty() ? 2 : 1); ++n) {
+        const QString name = base.trimmed() + QLatin1Char(' ') + QString::number(n);
+        if (!document.indexOfVariant(name.toStdString())) {
+            names << name;
+        }
+    }
+    const bool added = changeVariants(
+        core::makeAddVariant(names.last().toStdString(), names.first().toStdString()));
+    return added ? names.last() : QString();
+}
+
+QString DocumentModel::renameVariant(int index, const QString& name) {
+    const std::string typed = name.trimmed().toStdString();
+    if (index < 0 || typed.empty()) {
+        return QStringLiteral("invalidName");
+    }
+    const auto other = m_history.document().indexOfVariant(typed);
+    if (other && *other != static_cast<std::size_t>(index)) {
+        return QStringLiteral("duplicateName");
+    }
+    return changeVariants(core::makeRenameVariant(static_cast<std::size_t>(index), typed))
+               ? QString()
+               : QStringLiteral("invalidName");
+}
+
+bool DocumentModel::removeVariant(int index) {
+    return index >= 0 && changeVariants(core::makeRemoveVariant(static_cast<std::size_t>(index)));
+}
+
+bool DocumentModel::activateVariant(int index) {
+    return index >= 0 && changeVariants(core::makeActivateVariant(static_cast<std::size_t>(index)));
 }
 
 QString DocumentModel::addMeasure(const QString& name, const QString& expression,
@@ -4018,9 +4702,14 @@ QVariantMap DocumentModel::measureUses(const QString& name) const {
     for (const std::size_t other : use.measures) {
         measures << toQString(document.parameters()[other].name);
     }
+    QStringList variants;
+    for (const std::size_t variant : use.variants) {
+        variants << toQString(document.variants()[variant].name);
+    }
     return {{QStringLiteral("steps"), steps},
             {QStringLiteral("numbers"), numbers},
-            {QStringLiteral("measures"), measures}};
+            {QStringLiteral("measures"), measures},
+            {QStringLiteral("variants"), variants}};
 }
 
 bool DocumentModel::removeMeasure(const QString& name) {
@@ -4218,6 +4907,26 @@ std::optional<double> radiusForRelief(const core::FeatureType& type, const core:
                                             : std::nullopt;
 }
 
+// A length as a value of a step: to a millionth of a millimetre, never with an exponent.
+std::string lengthText(double value) {
+    QString text = QString::number(value, 'f', 6);
+    while (text.endsWith(QLatin1Char('0'))) {
+        text.chop(1);
+    }
+    if (text.endsWith(QLatin1Char('.'))) {
+        text.chop(1);
+    }
+    return text == QLatin1String("-0") ? "0" : text.toStdString();
+}
+
+// How many millimetres one of the unit is; 0 for a word that is no unit of a mesh.
+double millimetresOf(const std::string& unit) {
+    static const std::map<std::string, double> kUnits{
+        {"mm", 1.0}, {"cm", 10.0}, {"in", 25.4}, {"m", 1000.0}, {"um", 0.001}};
+    const auto known = kUnits.find(unit);
+    return known != kUnits.end() ? known->second : 0.0;
+}
+
 } // namespace
 
 QString DocumentModel::addPictureRelief(const QString& fileName, std::vector<std::uint8_t> picture,
@@ -4278,6 +4987,214 @@ QString DocumentModel::addPictureRelief(const QString& fileName, std::vector<std
                : QString();
 }
 
+namespace {
+
+geo::Point3d alongFace(const core::SketchPlane& plane, double a, double b) {
+    const geo::Point3d u = plane.uAxis();
+    const geo::Point3d v = plane.vAxis();
+    return {a * u.x + b * v.x, a * u.y + b * v.y, a * u.z + b * v.z};
+}
+
+} // namespace
+
+std::optional<DocumentModel::ReliefFace> DocumentModel::reliefFace(const QString& bodyId,
+                                                                   int faceNumber) const {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || !m_result || m_history.document().consumerOf(target->id)) {
+        return std::nullopt;
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end() || made->second.isFree() ||
+        !faceIsFlat(bodyId, faceNumber)) {
+        return std::nullopt;
+    }
+    try {
+        const auto number = static_cast<std::uint32_t>(faceNumber);
+        const core::BodyLooks looks =
+            core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
+        const auto found =
+            std::find_if(looks.faces.begin(), looks.faces.end(),
+                         [&](const core::NamedLook& face) { return face.id == number; });
+        if (found == looks.faces.end()) {
+            return std::nullopt;
+        }
+        auto ref = core::makeRef(
+            looks, core::ElementKind::face, found->id,
+            core::placementOf(m_history.document(), m_registry, m_result->features, found->name));
+        if (!ref) {
+            return std::nullopt; // without a name it could not be found again
+        }
+        // Upright: the top of the picture points up on a wall, away from the front lying down.
+        const geo::FlatFace face = m_kernel->flatFace(made->second.solid, number);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const bool wall = std::abs(face.normal.z) < 0.7;
+        double turn = 0.0;
+        double best = -2.0;
+        constexpr double kQuarters[4][3] = {
+            {0.0, 0.0, 1.0}, {90.0, -1.0, 0.0}, {180.0, 0.0, -1.0}, {270.0, 1.0, 0.0}};
+        for (const auto& [degrees, a, b] : kQuarters) {
+            const geo::Point3d top = alongFace(plane, a, b);
+            const double fits = wall ? top.z : top.y;
+            if (fits > best + 1e-6) {
+                best = fits;
+                turn = degrees;
+            }
+        }
+        return ReliefFace{target->id, std::move(*ref), turn};
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
+}
+
+QVariantMap DocumentModel::reliefRoom(const QString& bodyId, int faceNumber) const {
+    QVariantMap room{{QStringLiteral("ok"), false}};
+    const auto where = reliefFace(bodyId, faceNumber);
+    if (!where || !m_scene) {
+        return room;
+    }
+    const auto drawn = std::ranges::find_if(m_scene->bodies, [&](const render::RenderBody& body) {
+        return body.id == where->body.value;
+    });
+    if (drawn == m_scene->bodies.end()) {
+        return room;
+    }
+    const auto number = static_cast<std::uint32_t>(faceNumber);
+    const geo::FlatFace face = m_kernel->flatFace(m_result->bodies.at(where->body).solid, number);
+    const core::SketchPlane plane = core::planeOnFace(face.centre, face.normal, face.longestEdge);
+    const geo::Point3d u = plane.uAxis();
+    const geo::Point3d v = plane.vAxis();
+    // From the middle of the face, where the picture starts, to the nearer end.
+    double low[2] = {0.0, 0.0};
+    double high[2] = {0.0, 0.0};
+    const geo::TriangleMesh& mesh = drawn->geometry();
+    for (std::size_t i = 0; i < mesh.indices.size(); ++i) {
+        if (mesh.faceIds[i / 3] != number) {
+            continue;
+        }
+        const geo::Point3f& p = mesh.positions[mesh.indices[i]];
+        const geo::Point3d d{p.x - face.centre.x, p.y - face.centre.y, p.z - face.centre.z};
+        const double at[2] = {d.x * u.x + d.y * u.y + d.z * u.z, d.x * v.x + d.y * v.y + d.z * v.z};
+        for (int k = 0; k < 2; ++k) {
+            low[k] = std::min(low[k], at[k]);
+            high[k] = std::max(high[k], at[k]);
+        }
+    }
+    const double sizes[2] = {2.0 * std::min(-low[0], high[0]), 2.0 * std::min(-low[1], high[1])};
+    if (!(sizes[0] > 0.0) || !(sizes[1] > 0.0)) {
+        return room;
+    }
+    const bool lying = where->turn == 90.0 || where->turn == 270.0;
+    room[QStringLiteral("ok")] = true;
+    room[QStringLiteral("body")] = bodyId;
+    room[QStringLiteral("face")] = faceNumber;
+    room[QStringLiteral("width")] = sizes[lying ? 1 : 0];
+    room[QStringLiteral("height")] = sizes[lying ? 0 : 1];
+    return room;
+}
+
+QString DocumentModel::addFaceRelief(const QString& fileName, std::vector<std::uint8_t> picture,
+                                     const ReliefFace& where, const QString& side, double width) {
+    const core::FeatureType* type = m_registry.find("heightmap");
+    const core::Body* target = m_history.document().findBody(where.body);
+    // The body may have been changed while the picture was read: the face is found by its name.
+    if (type == nullptr || !(width > 0.0) || target == nullptr ||
+        m_history.document().consumerOf(where.body)) {
+        return {};
+    }
+    const double layer = printerLayerHeight() > 0.0 ? printerLayerHeight() : 0.2;
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    for (const char* name : {"x", "y", "z", "rotX", "rotY", "rotZ"}) {
+        draft.params.erase(name); // its place is the one on the face: it moves with the body
+    }
+    draft.texts["side"] = side == QLatin1String("engraved") ? "engraved" : "raised";
+    draft.params["width"].expression = lengthText(width);
+    draft.params["maxThickness"].expression =
+        lengthText(std::max(1.0, std::round(1.0 / layer)) * layer);
+    draft.params["pointSpacing"].expression = lengthText(nozzle() / 2.0);
+    draft.params["turn"].expression = lengthText(where.turn);
+    draft.inputs = {where.body};
+    draft.refs["face"] = {where.face};
+    draft.newBodies = 1;
+    std::vector<core::ImportedPart> parts;
+    parts.push_back({std::move(draft), target->name, target->color});
+    const std::size_t steps = m_history.document().features().size();
+    if (!m_history.execute(
+            core::makeImportFile(fileName.toStdString(), std::move(picture), std::move(parts)))) {
+        return {};
+    }
+    documentChanged();
+    const auto& features = m_history.document().features();
+    return features.size() > steps && !features[steps].outputs.empty()
+               ? toQString(features[steps].outputs.front().value)
+               : QString();
+}
+
+QVariantList DocumentModel::reliefHandles(const core::Feature& feature,
+                                          const core::FeatureState& state) const {
+    QVariantList handles;
+    const auto number = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found == state.params.end() ? 0.0 : found->second.value;
+    };
+    const auto lies = state.refs.find("face");
+    const auto body =
+        feature.inputs.empty() ? m_result->bodies.end() : m_result->bodies.find(feature.inputs[0]);
+    if (lies == state.refs.end() || lies->second.empty() || lies->second.front().id == 0 ||
+        body == m_result->bodies.end() || body->second.isFree() || !(number("width") > 0.0)) {
+        return handles;
+    }
+    try {
+        const geo::FlatFace face = m_kernel->flatFace(body->second.solid, lies->second.front().id);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const geo::Point3d middle = plane.toWorld({number("u"), number("v")});
+        const double turn = number("turn") * std::numbers::pi / 180.0;
+        const geo::Point3d right = alongFace(plane, std::cos(turn), std::sin(turn));
+        const auto side = feature.texts.find("side");
+        const bool engraved = side != feature.texts.end() && side->second == "engraved";
+        const double thick = number("maxThickness");
+        const double half = number("width") / 2.0;
+        const auto put = [&](const char* name, const geo::Point3d& from, double along, double rise,
+                             const geo::Point3d& way, double travel) {
+            QVariantMap entry;
+            entry[QStringLiteral("parameter")] = QString::fromLatin1(name);
+            entry[QStringLiteral("kind")] = QStringLiteral("distance");
+            entry[QStringLiteral("role")] = QStringLiteral("size");
+            entry[QStringLiteral("x")] = middle.x + along * from.x + rise * face.normal.x;
+            entry[QStringLiteral("y")] = middle.y + along * from.y + rise * face.normal.y;
+            entry[QStringLiteral("z")] = middle.z + along * from.z + rise * face.normal.z;
+            entry[QStringLiteral("dx")] = way.x;
+            entry[QStringLiteral("dy")] = way.y;
+            entry[QStringLiteral("dz")] = way.z;
+            entry[QStringLiteral("sign")] = 1.0;
+            entry[QStringLiteral("travel")] = travel;
+            entry[QStringLiteral("rise")] = 0.0;
+            entry[QStringLiteral("riseDx")] = 0.0;
+            entry[QStringLiteral("riseDy")] = 0.0;
+            entry[QStringLiteral("riseDz")] = 1.0;
+            entry[QStringLiteral("extent")] = 0.0;
+            entry[QStringLiteral("value")] = number(name);
+            handles.push_back(entry);
+        };
+        const geo::Point3d left{-right.x, -right.y, -right.z};
+        const geo::Point3d& out = face.normal;
+        const geo::Point3d in{-out.x, -out.y, -out.z};
+        const double top = engraved ? 0.0 : thick;
+        put("width", right, half, top, right, 0.5);
+        put("width", left, half, top, left, 0.5);
+        put("maxThickness", right, 0.0, engraved ? -thick : thick, engraved ? in : out, 1.0);
+        // The place: two dots half way out, each along its way of the face.
+        const geo::Point3d u = plane.uAxis();
+        const geo::Point3d v = plane.vAxis();
+        put("u", u, half / 2.0, top, u, 1.0);
+        put("v", v, half / 2.0, top, v, 1.0);
+    } catch (const geo::GeometryError&) {
+        handles.clear();
+    }
+    return handles;
+}
+
 bool DocumentModel::setReliefWord(int stepIndex, const QString& name, const QString& value) {
     const auto& features = m_history.document().features();
     if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
@@ -4303,6 +5220,107 @@ bool DocumentModel::setReliefWord(int stepIndex, const QString& name, const QStr
             m_history.execute(core::makeSetFeatureValue(
                 step.id, "radius", QString::number(*radius, 'g', 12).toStdString()));
         }
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return true;
+}
+
+QStringList DocumentModel::addImportedMeshes(const QString& fileName,
+                                             std::vector<ImportedMeshInfo> bodies) {
+    const core::FeatureType* type = m_registry.find("importMesh");
+    if (type == nullptr || bodies.empty()) {
+        return {};
+    }
+    geo::Bounds all = bodies.front().box;
+    for (const ImportedMeshInfo& body : bodies) {
+        all.min = {std::min(all.min.x, body.box.min.x), std::min(all.min.y, body.box.min.y),
+                   std::min(all.min.z, body.box.min.z)};
+        all.max = {std::max(all.max.x, body.box.max.x), std::max(all.max.y, body.box.max.y),
+                   std::max(all.max.z, body.box.max.z)};
+    }
+    const std::uint64_t before = m_history.document().revision();
+    const std::string asset =
+        QFileInfo(fileName).completeBaseName().toStdString() + geo::kMeshFileExtension;
+    QStringList assets;
+    m_history.beginTransaction(
+        {"importFile",
+         {{"file", fileName.toStdString()}, {"count", std::to_string(bodies.size())}}});
+    for (ImportedMeshInfo& body : bodies) {
+        core::FeatureDraft draft = core::defaultDraft(*type);
+        draft.params["x"].expression = lengthText(-(all.min.x + all.max.x) / 2.0);
+        draft.params["y"].expression = lengthText(-(all.min.y + all.max.y) / 2.0);
+        draft.params["z"].expression = lengthText(-all.min.z);
+        draft.params["anchorX"].expression = lengthText((body.box.min.x + body.box.max.x) / 2.0);
+        draft.params["anchorY"].expression = lengthText((body.box.min.y + body.box.max.y) / 2.0);
+        draft.params["anchorZ"].expression = lengthText((body.box.min.z + body.box.max.z) / 2.0);
+        std::vector<core::ImportedPart> parts;
+        parts.push_back({std::move(draft), body.name, body.color});
+        if (!m_history.execute(
+                core::makeImportFile(asset, std::move(body.file), std::move(parts)))) {
+            m_history.cancelTransaction();
+            return {};
+        }
+        assets << toQString(m_history.document().features().back().texts.at("asset"));
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return assets;
+}
+
+bool DocumentModel::setMeshUnit(const QStringList& assets, const QString& unit) {
+    const std::string word = unit.toStdString();
+    const double wanted = millimetresOf(word);
+    if (wanted == 0.0) {
+        return false;
+    }
+    struct Change {
+        core::FeatureId step;
+        std::string value; // empty: the unit itself
+        std::string text;
+    };
+    std::vector<Change> changes;
+    QString file;
+    for (const core::Feature& feature : m_history.document().features()) {
+        const auto asset = feature.texts.find("asset");
+        if (feature.type != "importMesh" || asset == feature.texts.end() ||
+            !assets.contains(toQString(asset->second))) {
+            continue;
+        }
+        const auto given = feature.texts.find("unit");
+        const double present = millimetresOf(given != feature.texts.end() ? given->second : "mm");
+        if (present == 0.0 || present == wanted) {
+            continue;
+        }
+        file = toQString(asset->second);
+        changes.push_back({feature.id, {}, word});
+        for (const char* name : {"x", "y", "z", "anchorX", "anchorY", "anchorZ"}) {
+            const auto value = feature.params.find(name);
+            if (value == feature.params.end() || !isPlainNumber(value->second.expression)) {
+                continue;
+            }
+            const QString number = toQString(value->second.expression)
+                                       .trimmed()
+                                       .replace(QLatin1Char(','), QLatin1Char('.'))
+                                       .remove(QLatin1Char(' '));
+            changes.push_back({feature.id, name, lengthText(number.toDouble() * wanted / present)});
+        }
+    }
+    if (changes.empty()) {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    m_history.beginTransaction({"importUnit", {{"file", file.toStdString()}}});
+    for (const Change& change : changes) {
+        m_history.execute(change.value.empty()
+                              ? core::makeSetFeatureText(change.step, "unit", change.text)
+                              : core::makeSetFeatureValue(change.step, change.value, change.text));
     }
     finishTransaction();
     if (m_history.document().revision() != before) {
@@ -4518,6 +5536,10 @@ QVariantMap DocumentModel::repairGhost() const {
     return ghost;
 }
 
+namespace {
+constexpr double kPrintPegLength = 8.0; ///< how far a peg reaches into the other part (mm)
+}
+
 QVariantMap DocumentModel::splitPlane() const {
     QVariantMap plane;
     plane[QStringLiteral("valid")] = false;
@@ -4564,6 +5586,36 @@ QVariantMap DocumentModel::splitPlane() const {
     }
     plane[QStringLiteral("valid")] = true;
     plane[QStringLiteral("corners")] = corners;
+    // The connectors, to be left out with a click: { x, y, z, number, on }.
+    const auto connector = step.texts.find("connector");
+    if (connector != step.texts.end() && connector->second != "none") {
+        const auto word = step.texts.find("without");
+        const auto without =
+            features::parseWithout(word != step.texts.end() ? word->second : std::string())
+                .value_or(std::vector<int>{});
+        const int count =
+            std::clamp(static_cast<int>(std::lround(state->params.at("pegCount").value)), 0, 4);
+        QVariantList connectors;
+        for (const features::ConnectorSpot& spot : features::connectorSpots(box, axis, count)) {
+            const int number = static_cast<int>(connectors.size()) + 1;
+            double point[3] = {0.0, 0.0, 0.0};
+            point[axis] = at;
+            point[u] = spot.c1;
+            point[v] = spot.c2;
+            connectors.push_back(
+                QVariantMap{{QStringLiteral("x"), point[0]},
+                            {QStringLiteral("y"), point[1]},
+                            {QStringLiteral("z"), point[2]},
+                            {QStringLiteral("number"), number},
+                            {QStringLiteral("on"),
+                             std::find(without.begin(), without.end(), number) == without.end()}});
+        }
+        plane[QStringLiteral("connectors")] = connectors;
+        plane[QStringLiteral("anchor")] =
+            QVariantMap{{QStringLiteral("x"), axis == 0 ? at : (low[0] + high[0]) / 2.0},
+                        {QStringLiteral("y"), axis == 1 ? at : (low[1] + high[1]) / 2.0},
+                        {QStringLiteral("z"), axis == 2 ? at : (low[2] + high[2]) / 2.0}};
+    }
     return plane;
 }
 
@@ -4609,17 +5661,59 @@ bool DocumentModel::setSplitAxis(int stepIndex, int axis) {
 }
 
 int DocumentModel::splitBody(const QString& bodyId) {
-    return splitBodyWith(bodyId, "none");
-}
-
-int DocumentModel::splitForPrint(const QString& bodyId) {
     const auto box = bodyBounds(bodyId);
     if (!box) {
         return -1;
     }
+    // Across the longest side, in the middle: halving is what most people want first.
+    const double size[3] = {box->max.x - box->min.x, box->max.y - box->min.y,
+                            box->max.z - box->min.z};
+    const double low[3] = {box->min.x, box->min.y, box->min.z};
+    int axis = 0;
+    for (int i = 1; i < 3; ++i) {
+        axis = size[i] > size[axis] + 1e-9 ? i : axis;
+    }
+    const int u = axis == 0 ? 1 : 0;
+    const int v = axis == 2 ? 1 : 2;
+    features::PrintCut cut;
+    cut.axis = axis;
+    cut.position = low[axis] + size[axis] / 2.0;
+    cut.anchor = {low[u] + size[u] / 2.0, low[v] + size[v] / 2.0};
+    return splitBodyWith(bodyId, "none", {cut});
+}
+
+std::vector<features::PrintCut> DocumentModel::printCuts(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    const auto box = bodyBounds(bodyId);
+    if (body == nullptr || !box || !m_result || m_history.document().consumerOf(body->id)) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(body->id);
+    if (made == m_result->bodies.end() || made->second.isFree()) {
+        return {};
+    }
+    const services::PrinterProfile& printer = currentPrinter();
+    try {
+        const geo::Bounds exact = m_kernel->exactBounds(made->second.solid);
+        // Only for the size of the parts: a coarse mesh will do.
+        const geo::TriangleMesh mesh = m_kernel->tessellate(made->second.solid, {0.2, 0.35});
+        return features::planPrintCuts(mesh, exact, {printer.bedX, printer.bedY, printer.bedZ},
+                                       kPrintPegLength, printerClearance())
+            .value_or(std::vector<features::PrintCut>{});
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+}
+
+int DocumentModel::printPartCount(const QString& bodyId) const {
+    const std::size_t cuts = printCuts(bodyId).size();
+    return cuts == 0 ? 0 : static_cast<int>(cuts) + 1;
+}
+
+int DocumentModel::splitForPrint(const QString& bodyId) {
     // Pegs are the way to join parts without glue; the diameter follows the thinnest side of the
-    // cut (a third of it, at most 6 mm), so that the pegs always fit.
-    return splitBodyWith(bodyId, "pegs");
+    // cut, so that the pegs always fit.
+    return splitBodyWith(bodyId, "pegs", printCuts(bodyId));
 }
 
 bool DocumentModel::exceedsBed(const QString& bodyId) const {
@@ -4634,59 +5728,51 @@ bool DocumentModel::exceedsBed(const QString& bodyId) const {
            size[2] > printer.bedZ + 1e-6;
 }
 
-int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& connector) {
+int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& connector,
+                                 const std::vector<features::PrintCut>& cuts) {
     const core::Body* body = findBody(bodyId);
-    const auto box = bodyBounds(bodyId);
-    if (body == nullptr || !box || m_history.document().consumerOf(body->id)) {
+    if (body == nullptr || cuts.empty() || m_history.document().consumerOf(body->id)) {
         return -1;
     }
-    // Across the longest side, in the middle: halving is what most people want first.
-    const double size[3] = {box->max.x - box->min.x, box->max.y - box->min.y,
-                            box->max.z - box->min.z};
-    const double low[3] = {box->min.x, box->min.y, box->min.z};
-    int axis = 0;
-    for (int i = 1; i < 3; ++i) {
-        axis = size[i] > size[axis] + 1e-9 ? i : axis;
-    }
-    const int u = axis == 0 ? 1 : 0;
-    const int v = axis == 2 ? 1 : 2;
     const auto number = [](double value) {
         return core::Value{QString::number(value, 'g', 12).toStdString(),
                            core::QuantityKind::length};
     };
-
-    core::FeatureDraft draft = core::defaultDraft(*m_registry.find("split"));
-    draft.inputs = {body->id};
-    draft.params["axis"] = {std::to_string(axis), core::QuantityKind::plain};
-    draft.params["position"] = number(low[axis] + size[axis] / 2.0);
-    draft.params["anchorU"] = number(low[u] + size[u] / 2.0);
-    draft.params["anchorV"] = number(low[v] + size[v] / 2.0);
-    if (connector != "none") {
-        draft.texts["connector"] = connector;
-        // A third of the thinner side of the cut, at most 6 mm; the play is the printer's.
-        const double thin = std::min(size[u], size[v]);
-        draft.params["pegDiameter"] =
-            number(std::max(2.0, std::min(6.0, std::floor(thin / 3.0 * 2.0) / 2.0)));
-        draft.params["pegLength"] = number(8.0);
-        draft.params["clearance"] = number(printerClearance());
-    }
-
     core::CommandDescription label{connector == "none" ? "splitBody" : "splitForPrint",
                                    {{"name", body->name}}};
     if (const core::Feature* maker = m_history.document().findFeature(body->createdBy)) {
         label.values["type"] = maker->type;
         label.values["number"] = std::to_string(maker->number);
     }
+    std::vector<core::BodyId> parts{body->id};
+    std::optional<core::FeatureId> first;
     m_history.beginTransaction(std::move(label));
-    const auto split = m_history.addFeature(std::move(draft));
-    const core::Feature* step = split ? m_history.document().findFeature(*split) : nullptr;
-    if (step == nullptr || step->outputs.size() != 2) {
-        m_history.cancelTransaction();
-        return -1;
+    for (const features::PrintCut& cut : cuts) {
+        core::FeatureDraft draft = core::defaultDraft(*m_registry.find("split"));
+        draft.inputs = {parts.at(cut.part)};
+        draft.params["axis"] = {std::to_string(cut.axis), core::QuantityKind::plain};
+        draft.params["position"] = number(cut.position);
+        draft.params["anchorU"] = number(cut.anchor[0]);
+        draft.params["anchorV"] = number(cut.anchor[1]);
+        if (connector != "none") {
+            draft.texts["connector"] = connector;
+            draft.params["pegDiameter"] = number(cut.diameter);
+            draft.params["pegLength"] = number(kPrintPegLength);
+            draft.params["pegCount"] = {std::to_string(cut.pegs), core::QuantityKind::plain};
+            draft.params["clearance"] = number(printerClearance()); // the play is the printer's
+        }
+        const auto split = m_history.addFeature(std::move(draft));
+        const core::Feature* step = split ? m_history.document().findFeature(*split) : nullptr;
+        if (step == nullptr || step->outputs.size() != 2) {
+            m_history.cancelTransaction();
+            return -1;
+        }
+        parts[cut.part] = step->outputs[0];
+        parts.insert(parts.begin() + static_cast<std::ptrdiff_t>(cut.part) + 1, step->outputs[1]);
+        first = first ? first : split;
     }
     // Each part gets a step of its own that puts it where it is wanted: a part cannot be moved
     // through the split, which makes two bodies (ADR-0010 point 3).
-    const std::vector<core::BodyId> parts = step->outputs;
     for (const core::BodyId& part : parts) {
         core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
         place.inputs = {part};
@@ -4696,9 +5782,9 @@ int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& conne
         }
     }
     finishTransaction();
-    m_currentFeature = *split;
+    m_currentFeature = *first;
     documentChanged();
-    return stepIndexOf(*split);
+    return stepIndexOf(*first);
 }
 
 QString DocumentModel::combineBodies(const QStringList& bodyIds, const QString& mode) {
@@ -5017,6 +6103,37 @@ std::string digits(double number) {
 bool alongAnAxis(const geo::Point3d& way) {
     const double parts[3] = {std::abs(way.x), std::abs(way.y), std::abs(way.z)};
     return std::count_if(parts, parts + 3, [](double part) { return part > 1.0 - 1e-9; }) == 1;
+}
+
+// The hidden place of the grips of a step: a point, and ways named by a letter.
+void putAnchor(std::map<std::string, double>& values, const geo::Point3d& at,
+               const std::vector<std::pair<char, geo::Point3d>>& ways) {
+    values["anchorX"] = at.x;
+    values["anchorY"] = at.y;
+    values["anchorZ"] = at.z;
+    for (const auto& [letter, way] : ways) {
+        const std::string prefix = std::string("anchor") + letter;
+        values[prefix + "x"] = way.x;
+        values[prefix + "y"] = way.y;
+        values[prefix + "z"] = way.z;
+    }
+}
+
+// Where a grip stands on a round face, and the way it looks out: half way up, at the front where
+// it can.
+std::pair<geo::Point3d, geo::Point3d> frontOf(const geo::RoundFace& face) {
+    const geo::Point3d axis = face.axis;
+    geo::Point3d out{axis.y * axis.x, axis.y * axis.y - 1.0, axis.y * axis.z};
+    if (std::hypot(out.x, out.y, out.z) <= 0.1) { // the axis runs from front to back
+        out = {1.0 - axis.x * axis.x, -axis.x * axis.y, -axis.x * axis.z};
+    }
+    const double length = std::hypot(out.x, out.y, out.z);
+    out = {out.x / length, out.y / length, out.z / length};
+    const double half = 0.5 * face.length;
+    return {{face.base.x + half * axis.x + face.radius * out.x,
+             face.base.y + half * axis.y + face.radius * out.y,
+             face.base.z + half * axis.z + face.radius * out.z},
+            out};
 }
 
 } // namespace
@@ -5658,6 +6775,36 @@ bool DocumentModel::setLoftProfile(int index, const QString& sketch, bool on) {
     documentChanged();
     emit historyChanged();
     return true;
+}
+
+QString DocumentModel::faceNameOf(const QString& bodyId, int faceNumber) const {
+    const core::Body* body = findBody(bodyId);
+    if (body != nullptr && m_result) {
+        const auto made = m_result->bodies.find(body->id);
+        if (made != m_result->bodies.end()) {
+            for (const core::BodyFace& face : made->second.faces) {
+                if (static_cast<int>(face.faceId) == faceNumber) {
+                    return toQString(face.name);
+                }
+            }
+        }
+    }
+    return {};
+}
+
+int DocumentModel::faceNumberOf(const QString& bodyId, const QString& name) const {
+    const core::Body* body = findBody(bodyId);
+    if (body != nullptr && m_result && !name.isEmpty()) {
+        const auto made = m_result->bodies.find(body->id);
+        if (made != m_result->bodies.end()) {
+            for (const core::BodyFace& face : made->second.faces) {
+                if (toQString(face.name) == name) {
+                    return static_cast<int>(face.faceId);
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 bool DocumentModel::faceIsFlat(const QString& bodyId, int faceNumber) const {
@@ -6725,6 +7872,492 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
     return results;
 }
 
+// --- melting together (AP-4.2)
+// ---------------------------------------------------------------------------
+
+std::optional<geo::Bounds> DocumentModel::boundsOfResult(const core::BodyId& id) const {
+    if (!m_result) {
+        return std::nullopt;
+    }
+    const auto found = m_result->bodies.find(id);
+    if (found == m_result->bodies.end() || (found->second.isFree() && m_meshKernel == nullptr)) {
+        return std::nullopt;
+    }
+    try {
+        return found->second.isFree() ? m_meshKernel->bounds(found->second.mesh)
+                                      : m_kernel->exactBounds(found->second.solid);
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
+}
+
+QString DocumentModel::meltBodies(const QStringList& bodyIds, const QString& mode) {
+    const core::FeatureType* type = m_registry.find("smoothCombine");
+    if (type == nullptr || bodyIds.size() < 2 ||
+        (mode != QLatin1String("union") && mode != QLatin1String("subtract") &&
+         mode != QLatin1String("intersect"))) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    double smallest = 0.0;
+    for (const QString& id : bodyIds) {
+        const core::Body* body = findBody(id);
+        if (body == nullptr ||
+            std::find(draft.inputs.begin(), draft.inputs.end(), body->id) != draft.inputs.end() ||
+            m_history.document().consumerOf(body->id)) {
+            return {};
+        }
+        draft.inputs.push_back(body->id);
+        if (const auto box = boundsOfResult(body->id)) {
+            const double size = std::max(
+                {box->max.x - box->min.x, box->max.y - box->min.y, box->max.z - box->min.z});
+            smallest = smallest > 0.0 ? std::min(smallest, size) : size;
+        }
+    }
+    // A tenth of the smallest body, so that it can be seen and swallows nothing.
+    if (smallest > 0.0) {
+        draft.params.at("softness").expression =
+            digits(std::round(std::clamp(smallest / 10.0, 1.0, 10.0) * 2.0) / 2.0);
+    }
+    draft.params.at("nozzle").expression = digits(nozzle());
+    draft.texts["mode"] = mode.toStdString();
+    draft.newBodies = 1;
+    const core::Body target = *findBody(bodyIds.front());
+
+    m_history.beginTransaction({"meltBodies", {{"count", std::to_string(bodyIds.size())}}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.empty()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    const core::BodyId result = feature->outputs.front();
+    if (!target.name.empty()) {
+        m_history.execute(core::makeSetBodyName(result, target.name));
+    }
+    m_history.execute(core::makeSetBodyColor(result, target.color));
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
+    return toQString(result.value);
+}
+
+// One arrow for the softness, beside the place where the first two bodies meet. It stays when the
+// value does not work, so that it can be pulled back.
+QVariantList DocumentModel::meltHandles(const core::Feature& feature,
+                                        const core::FeatureState& state) const {
+    const auto softness = state.params.find("softness");
+    if (feature.inputs.size() < 2 || softness == state.params.end()) {
+        return {};
+    }
+    const auto first = boundsOfResult(feature.inputs[0]);
+    const auto second = boundsOfResult(feature.inputs[1]);
+    if (!first || !second) {
+        return {};
+    }
+    const double value = std::max(softness->second.value, 0.0);
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("softness");
+    entry[QStringLiteral("kind")] = QStringLiteral("distance");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = std::min(first->max.x, second->max.x);
+    entry[QStringLiteral("y")] =
+        (std::max(first->min.y, second->min.y) + std::min(first->max.y, second->max.y)) / 2.0;
+    entry[QStringLiteral("z")] = std::min(first->max.z, second->max.z) + value;
+    entry[QStringLiteral("dx")] = 0.0;
+    entry[QStringLiteral("dy")] = 0.0;
+    entry[QStringLiteral("dz")] = 1.0;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = 0.0;
+    entry[QStringLiteral("riseDy")] = 0.0;
+    entry[QStringLiteral("riseDz")] = 1.0;
+    entry[QStringLiteral("extent")] = value;
+    entry[QStringLiteral("whole")] = false;
+    entry[QStringLiteral("value")] = softness->second.value;
+    return {entry};
+}
+
+// ---------------------------------------------------------------------------
+// --- deforming (AP-4.3)
+// ---------------------------------------------------------------------------
+
+struct DocumentModel::DeformPlace {
+    features::DeformAxis axis;
+    geo::Bounds box;
+    geo::Point3d side;  ///< Where a bend goes to.
+    double low = 0.0;   ///< Where the body begins along the axis, seen from its point ...
+    double high = 0.0;  ///< ... and ends.
+    double aside = 0.0; ///< How far it reaches along `side`.
+
+    geo::Point3d at(double along, double across) const {
+        return {axis.point.x + along * axis.way.x + across * side.x,
+                axis.point.y + along * axis.way.y + across * side.y,
+                axis.point.z + along * axis.way.z + across * side.z};
+    }
+};
+
+std::optional<DocumentModel::DeformPlace> DocumentModel::deformPlace(const core::Feature& feature,
+                                                                     double sideDegrees) const {
+    if (feature.inputs.size() != 1 || !m_result) {
+        return std::nullopt;
+    }
+    const auto input = m_result->bodies.find(feature.inputs.front());
+    if (input == m_result->bodies.end()) {
+        return std::nullopt;
+    }
+    DeformPlace place;
+    try {
+        if (input->second.isFree() && m_meshKernel == nullptr) {
+            return std::nullopt;
+        }
+        place.box = input->second.isFree() ? m_meshKernel->bounds(input->second.mesh)
+                                           : m_kernel->exactBounds(input->second.solid);
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
+    const auto axis = features::deformAxisOf(feature, place.box, m_result->sketches);
+    if (!axis) {
+        return std::nullopt;
+    }
+    place.axis = *axis;
+    place.side = features::deformSide(*axis, sideDegrees);
+    for (int corner = 0; corner < 8; ++corner) {
+        const geo::Point3d from{
+            ((corner & 1) != 0 ? place.box.max.x : place.box.min.x) - axis->point.x,
+            ((corner & 2) != 0 ? place.box.max.y : place.box.min.y) - axis->point.y,
+            ((corner & 4) != 0 ? place.box.max.z : place.box.min.z) - axis->point.z};
+        const auto along = [&from](const geo::Point3d& way) {
+            return from.x * way.x + from.y * way.y + from.z * way.z;
+        };
+        const double height = along(axis->way);
+        place.low = corner == 0 ? height : std::min(place.low, height);
+        place.high = corner == 0 ? height : std::max(place.high, height);
+        place.aside = std::max(place.aside, std::abs(along(place.side)));
+    }
+    return place;
+}
+
+QVariantList DocumentModel::deformHandles(const core::Feature& feature,
+                                          const core::FeatureState& state) const {
+    QVariantList handles;
+    const auto word = feature.texts.find("kind");
+    const auto kind = features::parseDeformKind(word == feature.texts.end() ? std::string("twist")
+                                                                            : word->second);
+    const auto number = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found == state.params.end() ? 0.0 : found->second.value;
+    };
+    const bool bends = kind == features::DeformKind::bend;
+    const auto place = deformPlace(feature, bends ? number("bendWay") : 0.0);
+    if (!kind || !place) {
+        return handles;
+    }
+    const auto add = [&](const char* name, const geo::Point3d& at, const geo::Point3d& way,
+                         double travel, bool whole) -> QVariantMap {
+        QVariantMap entry;
+        entry[QStringLiteral("parameter")] = QString::fromLatin1(name);
+        entry[QStringLiteral("kind")] = QStringLiteral("distance");
+        entry[QStringLiteral("role")] = QStringLiteral("size");
+        entry[QStringLiteral("x")] = at.x;
+        entry[QStringLiteral("y")] = at.y;
+        entry[QStringLiteral("z")] = at.z;
+        entry[QStringLiteral("dx")] = way.x;
+        entry[QStringLiteral("dy")] = way.y;
+        entry[QStringLiteral("dz")] = way.z;
+        entry[QStringLiteral("sign")] = 1.0;
+        entry[QStringLiteral("travel")] = std::max(travel, 0.05);
+        entry[QStringLiteral("rise")] = 0.0;
+        entry[QStringLiteral("riseDx")] = 0.0;
+        entry[QStringLiteral("riseDy")] = 0.0;
+        entry[QStringLiteral("riseDz")] = 1.0;
+        entry[QStringLiteral("extent")] = 0.0;
+        entry[QStringLiteral("whole")] = whole;
+        entry[QStringLiteral("value")] = number(name);
+        return entry;
+    };
+    // A ring whose dot stands at `zero` for nothing and goes to `rise` as the value grows.
+    const auto ring = [&](const char* name, const geo::Point3d& centre, const geo::Point3d& zero,
+                          const geo::Point3d& rise, double radius, double perValue) {
+        QVariantMap entry = add(name, centre, zero, 1.0, false);
+        entry[QStringLiteral("kind")] = QStringLiteral("angle");
+        entry[QStringLiteral("riseDx")] = rise.x;
+        entry[QStringLiteral("riseDy")] = rise.y;
+        entry[QStringLiteral("riseDz")] = rise.z;
+        entry[QStringLiteral("extent")] = radius;
+        entry[QStringLiteral("turns")] = true;
+        entry[QStringLiteral("perValue")] = perValue;
+        return entry;
+    };
+    const geo::Point3d& a = place->axis.way;
+    const geo::Point3d& s = place->side;
+    const geo::Bounds& box = place->box;
+    const double length = place->high - place->low;
+    const geo::Point3d middle{(box.min.x + box.max.x) / 2.0, (box.min.y + box.max.y) / 2.0,
+                              (box.min.z + box.max.z) / 2.0};
+    const geo::Point3d size{box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z};
+    switch (*kind) {
+    case features::DeformKind::twist: {
+        const geo::Point3d third{a.y * s.z - a.z * s.y, a.z * s.x - a.x * s.z,
+                                 a.x * s.y - a.y * s.x};
+        const auto by = feature.texts.find("twistBy");
+        const bool perLength = by != feature.texts.end() && by->second == "perLength";
+        handles.push_back(ring(perLength ? "twistRate" : "twist", place->at(place->high, 0.0), s,
+                               third, 1.2 * std::max(place->aside, 1.0), perLength ? length : 1.0));
+        break;
+    }
+    case features::DeformKind::bend: {
+        const double from = place->low + length * number("bendFrom") / 100.0;
+        handles.push_back(ring("bend", place->at(from, 0.0), a, s,
+                               std::max(1.1 * (place->high - from), 1.0), 1.0));
+        break;
+    }
+    case features::DeformKind::taper:
+        handles.push_back(add("taper",
+                              place->at(place->high, place->aside * number("taper") / 100.0), s,
+                              place->aside / 100.0, true));
+        break;
+    case features::DeformKind::waves: {
+        QVariantMap entry =
+            add("waveHeight",
+                place->at((place->low + place->high) / 2.0, place->aside + number("waveHeight")), s,
+                1.0, false);
+        entry[QStringLiteral("extent")] = number("waveHeight");
+        handles.push_back(entry);
+        break;
+    }
+    case features::DeformKind::bumps: {
+        const geo::Point3d up{0.0, 0.0, 1.0};
+        QVariantMap entry = add(
+            "bumpHeight", {middle.x, middle.y, box.max.z + number("bumpHeight")}, up, 1.0, false);
+        entry[QStringLiteral("extent")] = number("bumpHeight");
+        handles.push_back(entry);
+        break;
+    }
+    case features::DeformKind::sphere: {
+        const double travel = std::max(size.x / 200.0, 0.05);
+        handles.push_back(add("roundness",
+                              {box.max.x + travel * number("roundness"), middle.y, middle.z},
+                              {1.0, 0.0, 0.0}, travel, true));
+        break;
+    }
+    case features::DeformKind::lowPoly: {
+        const double travel = std::max(size.z / 250.0, 0.05);
+        handles.push_back(add("facets", {middle.x, middle.y, box.max.z + travel * number("facets")},
+                              {0.0, 0.0, 1.0}, travel, true));
+        break;
+    }
+    case features::DeformKind::distort:
+        handles.push_back(add("stretchX",
+                              {middle.x + size.x * number("stretchX") / 200.0, middle.y, middle.z},
+                              {1.0, 0.0, 0.0}, size.x / 200.0, true));
+        handles.push_back(add("stretchY",
+                              {middle.x, middle.y - size.y * number("stretchY") / 200.0, middle.z},
+                              {0.0, -1.0, 0.0}, size.y / 200.0, true));
+        handles.push_back(add("stretchZ",
+                              {middle.x, middle.y, box.min.z + size.z * number("stretchZ") / 100.0},
+                              {0.0, 0.0, 1.0}, size.z / 100.0, true));
+        break;
+    }
+    return handles;
+}
+
+QVariantMap DocumentModel::deformAxisLine() const {
+    QVariantMap line;
+    line[QStringLiteral("valid")] = false;
+    const auto& steps = m_history.document().features();
+    if (m_currentStep < 0 || m_currentStep >= static_cast<int>(steps.size()) ||
+        deformAxis(m_currentStep).isEmpty() ||
+        steps[static_cast<std::size_t>(m_currentStep)].suppressed) {
+        return line;
+    }
+    const auto place = deformPlace(steps[static_cast<std::size_t>(m_currentStep)], 0.0);
+    if (!place) {
+        return line;
+    }
+    const double more = 0.15 * (place->high - place->low) + 2.0;
+    const geo::Point3d a = place->at(place->low - more, 0.0);
+    const geo::Point3d b = place->at(place->high + more, 0.0);
+    line[QStringLiteral("valid")] = true;
+    line[QStringLiteral("ax")] = a.x;
+    line[QStringLiteral("ay")] = a.y;
+    line[QStringLiteral("az")] = a.z;
+    line[QStringLiteral("bx")] = b.x;
+    line[QStringLiteral("by")] = b.y;
+    line[QStringLiteral("bz")] = b.z;
+    return line;
+}
+
+QString DocumentModel::deformAxis(int index) const {
+    const auto& steps = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(steps.size())) {
+        return {};
+    }
+    const core::Feature& step = steps[static_cast<std::size_t>(index)];
+    const auto word = [&step](const char* name, const char* fallback) {
+        const auto found = step.texts.find(name);
+        return found == step.texts.end() ? std::string(fallback) : found->second;
+    };
+    const auto kind = features::parseDeformKind(word("kind", "twist"));
+    if (step.type != "deform" || !kind || !features::deformHasAxis(*kind)) {
+        return {};
+    }
+    const std::string axis = word("axis", "z");
+    return toQString(axis.starts_with("line:") ? "line:" + word("sketch", "") + ":" + axis.substr(5)
+                                               : axis);
+}
+
+QVariantList DocumentModel::deformAxes(int index) const {
+    QVariantList list;
+    if (deformAxis(index).isEmpty()) {
+        return list;
+    }
+    const auto entry = [&list](const QString& value, const QString& kind, const QString& name,
+                               int sketch) {
+        list.push_back(QVariantMap{{QStringLiteral("value"), value},
+                                   {QStringLiteral("kind"), kind},
+                                   {QStringLiteral("name"), name},
+                                   {QStringLiteral("sketch"), sketch}});
+    };
+    for (const char* axis : {"x", "y", "z"}) {
+        const QString name = QString::fromLatin1(axis);
+        entry(name, QStringLiteral("main"), name.toUpper(), 0);
+    }
+    const auto& steps = m_history.document().features();
+    for (int i = 0; i < index && m_result; ++i) {
+        const core::Feature& step = steps[static_cast<std::size_t>(i)];
+        const auto sketch = m_result->sketches.find(step.id);
+        if (step.type != "sketch" || sketch == m_result->sketches.end() || !sketch->second.plane) {
+            continue;
+        }
+        for (const core::SketchElement& element : sketch->second.data.elements) {
+            if (element.kind == core::SketchElementKind::line && element.points.size() == 2) {
+                entry(QStringLiteral("line:") + toQString(step.id.value) + QLatin1Char(':') +
+                          toQString(element.id),
+                      QStringLiteral("line"), toQString(element.id), i + 1);
+            }
+        }
+    }
+    return list;
+}
+
+bool DocumentModel::setDeformWord(int index, const QString& name, const QString& value) {
+    const auto& steps = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(steps.size()) ||
+        steps[static_cast<std::size_t>(index)].type != "deform") {
+        return false;
+    }
+    const core::Feature step = steps[static_cast<std::size_t>(index)]; // as it was before
+    std::vector<std::pair<std::string, std::string>> words;
+    std::optional<std::pair<std::string, double>> converted;
+    if (name == QLatin1String("axis")) {
+        const QStringList parts = value.split(QLatin1Char(':'));
+        if (parts.size() == 3 && parts[0] == QLatin1String("line")) {
+            words = {{"sketch", parts[1].toStdString()},
+                     {"axis", "line:" + parts[2].toStdString()}};
+        } else if (value == QLatin1String("x") || value == QLatin1String("y") ||
+                   value == QLatin1String("z")) {
+            words = {{"axis", value.toStdString()}, {"sketch", ""}};
+        } else {
+            return false;
+        }
+    } else if (name == QLatin1String("twistBy") &&
+               (value == QLatin1String("total") || value == QLatin1String("perLength"))) {
+        const auto before = step.texts.find("twistBy");
+        if (before != step.texts.end() && before->second == value.toStdString()) {
+            return true;
+        }
+        words = {{"twistBy", value.toStdString()}};
+        const bool perLength = value == QLatin1String("perLength");
+        const core::FeatureState* state = m_result ? m_result->state(step.id) : nullptr;
+        const auto place = deformPlace(step, 0.0);
+        const char* from = perLength ? "twist" : "twistRate";
+        if (state != nullptr && place && place->high > place->low && state->params.contains(from)) {
+            const double length = place->high - place->low;
+            const double old = state->params.at(from).value;
+            converted = {perLength ? "twistRate" : "twist",
+                         perLength ? old / length : old * length};
+        }
+    } else {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    m_history.beginTransaction({"changeDeform", {}});
+    for (const auto& [word, text] : words) {
+        if (!m_history.execute(core::makeSetFeatureText(step.id, word, text))) {
+            m_history.cancelTransaction();
+            return false;
+        }
+    }
+    if (converted) {
+        m_history.execute(core::makeSetFeatureValue(
+            step.id, converted->first, QString::number(converted->second, 'g', 12).toStdString()));
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return true;
+}
+
+QString DocumentModel::addDeform(const QString& bodyId, const QString& kind) {
+    const core::FeatureType* type = m_registry.find("deform");
+    const core::Body* target = findBody(bodyId);
+    if (type == nullptr || target == nullptr || !m_result ||
+        !features::parseDeformKind(kind.toStdString()) ||
+        m_history.document().consumerOf(target->id)) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    draft.inputs = {target->id};
+    draft.newBodies = 1;
+    draft.texts["kind"] = kind.toStdString();
+    core::Feature trial;
+    trial.inputs = draft.inputs;
+    const auto place = deformPlace(trial, 0.0);
+    if (!place) {
+        return {};
+    }
+    // Numbers that suit the size of the body, rounded so that they are nice to read.
+    const auto set = [&](const char* name, double number) {
+        const double step = number >= 5.0 ? 1.0 : number >= 1.0 ? 0.5 : 0.1;
+        draft.params.at(name).expression =
+            QString::number(std::max(std::round(number / step), 1.0) * step, 'g', 6).toStdString();
+    };
+    draft.params.at("pointSpacing").expression =
+        QString::number(nozzle() / 2.0, 'g', 12).toStdString();
+    set("waveHeight", place->aside / 10.0);
+    set("waveLength", std::max((place->high - place->low) / 4.0, 1.0));
+    set("bumpHeight", place->aside / 15.0);
+    set("bumpSize", std::max(place->aside / 2.0, 1.0));
+    if (place->high > place->low) {
+        draft.params.at("twistRate").expression =
+            QString::number(90.0 / (place->high - place->low), 'g', 4).toStdString();
+    }
+    const core::Body before = *target;
+
+    m_history.beginTransaction({"deform", {{"kind", kind.toStdString()}}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.empty()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    const core::BodyId result = feature->outputs.front();
+    if (!before.name.empty()) {
+        m_history.execute(core::makeSetBodyName(result, before.name));
+    }
+    m_history.execute(core::makeSetBodyColor(result, before.color));
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
+    return toQString(result.value);
+}
+
 QString DocumentModel::addMirror(const QString& bodyId, const QString& mode) {
     const core::FeatureType* type = m_registry.find("mirror");
     const core::Body* target = findBody(bodyId);
@@ -7453,9 +9086,454 @@ QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
                        {{"threadSize", size}});
 }
 
+QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const QString& mode) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    const auto faceId = static_cast<std::uint32_t>(faceNumber);
+    const bool engrave = mode == QLatin1String("engrave");
+    std::map<std::string, double> values{{"height", engrave ? 0.4 : 0.8}, {"nozzle", nozzle()}};
+    try {
+        const geo::FlatFace face = m_kernel->flatFace(made->second.solid, faceId);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const geo::Point3d u = plane.uAxis();
+        const geo::Point3d v = plane.vAxis();
+        putAnchor(values, plane.origin(), {{'D', face.normal}, {'U', u}, {'V', v}});
+        // Upright on a wall, and to be read from the front on a lid: of the four ways along the
+        // plane the one whose letters point up (or to the back) most.
+        const bool lying = std::abs(face.normal.z) > 0.7;
+        const double upOfU = lying ? u.y : u.z;
+        const double upOfV = lying ? v.y : v.z;
+        const std::pair<double, double> ways[] = {
+            {0.0, upOfV}, {90.0, -upOfU}, {-90.0, upOfU}, {180.0, -upOfV}};
+        double best = -2.0;
+        for (const auto& [degrees, up] : ways) {
+            if (up > best + 1e-9) {
+                best = up;
+                values["angle"] = degrees;
+            }
+        }
+    } catch (const geo::GeometryError&) {
+        return {}; // not a flat face
+    }
+    geo::LetteringSpec lettering;
+    const core::FeatureDraft draft = core::defaultDraft(*m_registry.find("emboss"));
+    lettering.text = draft.texts.at("text");
+    lettering.font = draft.texts.at("font");
+    values["size"] = textSizeOn(made->second.solid, faceId, lettering, values["angle"]);
+    if (!(values["size"] > 0.0)) {
+        return {}; // no room in the middle of the face
+    }
+    return addFaceStep(bodyId, "emboss", {faceId}, "face", values,
+                       engrave ? "engraveText" : "embossText", false,
+                       {{"mode", engrave ? "engrave" : "emboss"}});
+}
+
+QString DocumentModel::perforateFace(const QString& bodyId, int faceNumber,
+                                     const QString& pattern) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    const double least = currentPrinter().minWall;
+    std::map<std::string, double> values{
+        {"minWeb", least}, {"web", std::max(1.6, 2.0 * least)}, {"margin", std::max(3.0, least)}};
+    values["cellSize"] = std::max(8.0, 2.0 * geo::smallestCellSize(values["web"]));
+    if (pattern == QLatin1String("voronoi")) {
+        values["seed"] = QRandomGenerator::global()->bounded(1, 1000);
+    }
+    try {
+        const geo::FlatFace face =
+            m_kernel->flatFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        putAnchor(values, plane.origin(), {{'D', face.normal}, {'U', plane.uAxis()}});
+    } catch (const geo::GeometryError&) {
+        return {}; // not a flat face
+    }
+    return addFaceStep(bodyId, "perforate", {static_cast<std::uint32_t>(faceNumber)}, "face",
+                       values, "perforateFace", false, {{"pattern", pattern.toStdString()}});
+}
+
+QString DocumentModel::knurlFace(const QString& bodyId, int faceNumber, const QString& style) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    std::map<std::string, double> values;
+    try {
+        const geo::RoundFace face =
+            m_kernel->roundFace(made->second.solid, static_cast<std::uint32_t>(faceNumber));
+        if (!face.outside || !face.full) {
+            return {};
+        }
+        // A groove about every 2 mm, 0.6 mm deep, less on a thin pin.
+        const double around = 2.0 * std::numbers::pi * face.radius;
+        const double count = std::clamp(std::round(around / 2.0), 8.0, 500.0);
+        values["count"] = count;
+        values["depth"] =
+            std::floor(std::min({0.6, 0.3 * face.radius, 0.4 * around / count}) * 100.0) / 100.0;
+        const auto [at, out] = frontOf(face);
+        putAnchor(values, at, {{'D', out}});
+    } catch (const geo::GeometryError&) {
+        return {}; // not a round face
+    }
+    return addFaceStep(bodyId, "knurl", {static_cast<std::uint32_t>(faceNumber)}, "face", values,
+                       "knurlFace", false, {{"knurlStyle", style.toStdString()}});
+}
+
+bool DocumentModel::takesTexture(const QString& bodyId, int faceNumber) const {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return false;
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end() || made->second.isFree()) {
+        return false;
+    }
+    try {
+        return features::textureGroundOf(*m_kernel, made->second.solid,
+                                         static_cast<std::uint32_t>(faceNumber))
+            .has_value();
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+}
+
+QString DocumentModel::textureFace(const QString& bodyId, int faceNumber, const QString& style) {
+    const auto kind = features::parseTextureStyle(style.toStdString());
+    if (!kind || !takesTexture(bodyId, faceNumber)) {
+        return {};
+    }
+    const geo::Solid& solid = m_result->bodies.at(findBody(bodyId)->id).solid;
+    const auto number = static_cast<std::uint32_t>(faceNumber);
+    // A size and a depth that suit the structure; the points as close as the nozzle can show.
+    std::map<std::string, double> values{{"pointSpacing", nozzle() / 2.0}};
+    switch (*kind) {
+    case geo::TextureStyle::wood:
+        values["structureSize"] = 4.0;
+        values["depth"] = 0.6;
+        break;
+    case geo::TextureStyle::leather:
+        values["structureSize"] = 4.0;
+        values["depth"] = 0.5;
+        break;
+    case geo::TextureStyle::hammered:
+        values["structureSize"] = 8.0;
+        values["depth"] = 0.8;
+        break;
+    case geo::TextureStyle::waves:
+        values["structureSize"] = 5.0;
+        values["depth"] = 1.0;
+        break;
+    }
+    if (geo::textureIsRandom(*kind)) {
+        values["seed"] = QRandomGenerator::global()->bounded(1, 1000);
+    }
+    try {
+        const auto ground = features::textureGroundOf(*m_kernel, solid, number);
+        if (ground->radius > 0.0) {
+            const auto [at, out] = frontOf(m_kernel->roundFace(solid, number));
+            // Seen from the wall of a hole, outwards is towards the axis.
+            const double way = ground->outside ? 1.0 : -1.0;
+            putAnchor(values, at,
+                      {{'D', {way * out.x, way * out.y, way * out.z}}, {'U', ground->x}});
+        } else {
+            putAnchor(values, ground->origin, {{'D', ground->out}, {'U', ground->x}});
+        }
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+    return addFaceStep(bodyId, "texture", {number}, "face", values, "textureFace", false,
+                       {{"textureStyle", style.toStdString()}});
+}
+
+QString DocumentModel::texturePreview(const QString& style, int seed, double width, double height) {
+    const auto kind = features::parseTextureStyle(style.toStdString());
+    if (!kind || !(width > 1.0) || !(height > 1.0) || width > 1000.0 || height > 1000.0) {
+        return {};
+    }
+    geo::TextureSpec spec;
+    spec.style = *kind;
+    spec.seed = static_cast<std::uint32_t>(std::max(0, seed));
+    double level = 0.5; // the picture is the line at this depth
+    switch (*kind) {
+    case geo::TextureStyle::wood:
+        spec.scale = 0.2 * height;
+        break;
+    case geo::TextureStyle::leather:
+        spec.scale = 0.3 * height;
+        break;
+    case geo::TextureStyle::hammered:
+        spec.scale = 0.36 * height;
+        level = 0.45;
+        break;
+    case geo::TextureStyle::waves:
+        spec.scale = 0.25 * height;
+        break;
+    }
+    // Along a grid of squares, each cut into two triangles: the line goes straight through each.
+    const double step = height / 40.0;
+    const double margin = 0.06 * height;
+    const auto columns = static_cast<int>((width - 2.0 * margin) / step);
+    const auto rows = static_cast<int>((height - 2.0 * margin) / step);
+    const auto stride = static_cast<std::size_t>(columns) + 1;
+    std::vector<double> depth;
+    depth.reserve(stride * (static_cast<std::size_t>(rows) + 1));
+    for (int j = 0; j <= rows; ++j) {
+        for (int i = 0; i <= columns; ++i) {
+            depth.push_back(geo::textureAt(spec, {margin + i * step, margin + j * step}) - level);
+        }
+    }
+    QString path;
+    using Node = std::pair<int, int>;
+    const auto at = [&](const Node& n) {
+        return depth[static_cast<std::size_t>(n.second) * stride +
+                     static_cast<std::size_t>(n.first)];
+    };
+    const auto triangle = [&](const std::array<Node, 3>& nodes) {
+        char letter = 'M';
+        for (std::size_t k = 0; k < 3; ++k) {
+            const Node& a = nodes[k];
+            const Node& b = nodes[(k + 1) % 3];
+            const double da = at(a);
+            const double db = at(b);
+            if ((da < 0.0) == (db < 0.0)) {
+                continue;
+            }
+            const double t = da / (da - db);
+            path += QLatin1Char(letter) +
+                    QString::number(margin + (a.first + t * (b.first - a.first)) * step, 'f', 1) +
+                    QLatin1Char(' ') +
+                    QString::number(margin + (a.second + t * (b.second - a.second)) * step, 'f', 1);
+            letter = 'L';
+        }
+    };
+    for (int j = 0; j < rows; ++j) {
+        for (int i = 0; i < columns; ++i) {
+            triangle({Node{i, j}, Node{i + 1, j}, Node{i + 1, j + 1}});
+            triangle({Node{i, j}, Node{i + 1, j + 1}, Node{i, j + 1}});
+        }
+    }
+    return path;
+}
+
+bool DocumentModel::rollSeed(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const auto& params = features[static_cast<std::size_t>(stepIndex)].params;
+    const auto seed = params.find("seed");
+    if (seed == params.end()) {
+        return false;
+    }
+    QString next;
+    do {
+        next = QString::number(QRandomGenerator::global()->bounded(1, 1000));
+    } while (next.toStdString() == seed->second.expression);
+    return setStepValue(stepIndex, QStringLiteral("seed"), next);
+}
+
+QString DocumentModel::openingsPreview(const QString& pattern, int seed, double width,
+                                       double height) {
+    geo::OpeningSpec spec;
+    spec.pattern = pattern == QLatin1String("honeycomb")  ? geo::OpeningPattern::honeycomb
+                   : pattern == QLatin1String("circles")  ? geo::OpeningPattern::circles
+                   : pattern == QLatin1String("diamonds") ? geo::OpeningPattern::diamonds
+                                                          : geo::OpeningPattern::voronoi;
+    spec.cellSize = 0.36 * height;
+    spec.web = 0.07 * height;
+    spec.margin = 0.04 * height;
+    spec.seed = static_cast<std::uint32_t>(std::max(0, seed));
+    if (!(width > 1.0) || !(height > 1.0) || width > 1000.0 || height > 1000.0) {
+        return {};
+    }
+    QString path;
+    const auto put = [&path](char letter, double x, double y) {
+        path += QLatin1Char(letter) + QString::number(x, 'f', 2) + QLatin1Char(' ') +
+                QString::number(y, 'f', 2);
+    };
+    for (const geo::PatternCell& cell :
+         geo::patternOpenings({{{0, 0}, {width, 0}, {width, height}, {0, height}}}, spec)) {
+        const std::size_t count = cell.core.size();
+        char letter = 'M';
+        for (std::size_t i = 0; i < count; ++i) { // an arc about every corner
+            const geo::Point2d& at = cell.core[i];
+            const geo::Point2d& before = cell.core[(i + count - 1) % count];
+            const geo::Point2d& after = cell.core[(i + 1) % count];
+            double from = std::atan2(at.y - before.y, at.x - before.x) - std::numbers::pi / 2.0;
+            double to = std::atan2(after.y - at.y, after.x - at.x) - std::numbers::pi / 2.0;
+            if (count == 1) {
+                from = 0.0;
+                to = 2.0 * std::numbers::pi;
+            } else if (to < from) {
+                to += 2.0 * std::numbers::pi;
+            }
+            const int steps = count == 1 ? 24 : 4;
+            for (int k = 0; k <= steps; ++k) {
+                const double angle = from + (to - from) * k / steps;
+                put(letter, at.x + cell.radius * std::cos(angle),
+                    at.y + cell.radius * std::sin(angle));
+                letter = 'L';
+            }
+        }
+        path += QLatin1Char('Z');
+    }
+    return path;
+}
+
 double DocumentModel::printerClearance() const {
     const double play = currentPrinter().clearance;
     return play > 0.0 && play <= 0.5 ? play : features::kFitClearance;
+}
+
+// --- generators (AP-4.8) ----------------------------------------------------------------------
+
+std::pair<const core::Feature*, const core::GeneratorType*>
+DocumentModel::generatorAt(int index) const {
+    const auto& steps = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(steps.size())) {
+        return {nullptr, nullptr};
+    }
+    const core::Feature& step = steps[static_cast<std::size_t>(index)];
+    return {&step, dynamic_cast<const core::GeneratorType*>(m_registry.find(step.type))};
+}
+
+core::ResolvedParams DocumentModel::generatorParams(const core::Feature& step,
+                                                    const core::GeneratorType& type) const {
+    core::ResolvedParams params = type.defaults();
+    const core::FeatureState* state = m_result ? m_result->state(step.id) : nullptr;
+    for (auto& [name, value] : params) {
+        const auto given = step.params.find(name);
+        if (given == step.params.end()) {
+            continue;
+        }
+        // A plain number is known at once, a formula once the model is calculated.
+        if (isPlainNumber(given->second.expression)) {
+            const core::QuantityKind kind =
+                value.dimension == core::Dimension{1, 0}   ? core::QuantityKind::length
+                : value.dimension == core::Dimension{0, 1} ? core::QuantityKind::angle
+                                                           : core::QuantityKind::plain;
+            value.value =
+                core::evaluateExpression(given->second.expression, kind, {},
+                                         m_history.document().settings().defaultUnitMillimetres)
+                    .value_or(value.value);
+        } else if (state != nullptr && state->params.contains(name)) {
+            value.value = state->params.at(name).value;
+        }
+    }
+    return params;
+}
+
+QVariantMap DocumentModel::generatorInfo(int index) const {
+    const auto [step, type] = generatorAt(index);
+    if (type == nullptr) {
+        return {{QStringLiteral("valid"), false}};
+    }
+    QVariantList limits;
+    for (const core::ValueLimits& limit : type->limits(generatorParams(*step, *type))) {
+        QVariantList choices;
+        for (const double choice : limit.choices) {
+            choices.push_back(choice);
+        }
+        limits.push_back(QVariantMap{{QStringLiteral("name"), toQString(limit.name)},
+                                     {QStringLiteral("min"), limit.min},
+                                     {QStringLiteral("max"), limit.max},
+                                     {QStringLiteral("step"), limit.step},
+                                     {QStringLiteral("whole"), limit.whole},
+                                     {QStringLiteral("toggle"), limit.toggle},
+                                     {QStringLiteral("choices"), choices},
+                                     {QStringLiteral("active"), limit.active}});
+    }
+    return {{QStringLiteral("valid"), true},
+            {QStringLiteral("type"), toQString(step->type)},
+            {QStringLiteral("variants"), static_cast<int>(type->galleryVariants().size())},
+            {QStringLiteral("limits"), limits}};
+}
+
+int DocumentModel::generatorBehind(int index) const {
+    const auto& steps = m_history.document().features();
+    if (index < 0 || index >= static_cast<int>(steps.size())) {
+        return -1;
+    }
+    const core::Feature& step = steps[static_cast<std::size_t>(index)];
+    if (step.type != "place" || step.inputs.size() != 1) {
+        return -1;
+    }
+    const core::Body* part = m_history.document().findBody(step.inputs.front());
+    const int maker = part != nullptr ? stepIndexOf(part->createdBy) : -1;
+    return generatorAt(maker).second != nullptr ? maker : -1;
+}
+
+bool DocumentModel::setGeneratorValues(core::FeatureId id, const core::GeneratorValues& values,
+                                       const char* historyKey) {
+    const core::Feature* step = m_history.document().findFeature(id);
+    if (step == nullptr || m_history.inTransaction()) {
+        return false;
+    }
+    const std::uint64_t before = m_history.document().revision();
+    const double unit = m_history.document().settings().defaultUnitMillimetres;
+    const core::FeatureType* type = m_registry.find(step->type);
+    m_history.beginTransaction({historyKey, {{"type", step->type}}});
+    for (const core::ParamSpec& spec : type->parameters()) {
+        const auto value = values.find(spec.name);
+        if (value == values.end()) {
+            continue;
+        }
+        std::string text = QString::number(value->second, 'g', 10).toStdString();
+        if (spec.kind == core::QuantityKind::length && unit != 1.0) {
+            text += " mm"; // a bare number would be read in the unit of the document
+        }
+        if (!m_history.execute(core::makeSetFeatureValue(id, spec.name, text))) {
+            m_history.cancelTransaction();
+            return false;
+        }
+    }
+    finishTransaction();
+    if (m_history.document().revision() != before) {
+        documentChanged();
+    }
+    emit historyChanged();
+    return true;
+}
+
+bool DocumentModel::surpriseStep(int index, qint64 seed) {
+    const auto [step, type] = generatorAt(index);
+    if (type == nullptr) {
+        return false;
+    }
+    const std::uint64_t throwOfDice =
+        seed >= 0 ? static_cast<std::uint64_t>(seed) : QRandomGenerator::global()->generate64();
+    return setGeneratorValues(step->id,
+                              type->randomize(throwOfDice, core::GeneratorType::RandomRange::nice,
+                                              generatorParams(*step, *type)),
+                              "surprise");
+}
+
+bool DocumentModel::applyGeneratorVariant(int index, int variant) {
+    const auto [step, type] = generatorAt(index);
+    if (type == nullptr) {
+        return false;
+    }
+    const std::vector<core::GeneratorValues> variants = type->galleryVariants();
+    return variant >= 0 && variant < static_cast<int>(variants.size()) &&
+           setGeneratorValues(step->id, variants[static_cast<std::size_t>(variant)],
+                              "generatorVariant");
 }
 
 QString DocumentModel::applyFit(const QString& bodyId, const QVariantList& faceNumbers,
@@ -8117,7 +10195,8 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
                               type == "fillet" || type == "chamfer" || type == "pushFace" ||
                               type == "stretch" || type == "removeFaces" || type == "offsetFaces" ||
                               type == "tiltFace" || type == "hole" || type == "thread" ||
-                              type == "fit" || type == "shell" || type == "draft";
+                              type == "fit" || type == "shell" || type == "draft" ||
+                              type == "perforate" || type == "knurl" || type == "emboss";
         anchor[QStringLiteral("arrow")] = combined && !m_history.document().consumerOf(body->id);
     } catch (const geo::GeometryError&) {
         anchor[QStringLiteral("valid")] = false;

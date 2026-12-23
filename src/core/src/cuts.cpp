@@ -4,6 +4,7 @@
 #include "fission/core/cuts.h"
 
 #include <algorithm>
+#include <set>
 #include <vector>
 
 #include "fission/core/commands.h"
@@ -160,16 +161,63 @@ bool isException(const Document& document, const Body& hole, const BodyId& head)
            hole.cutExceptions.end();
 }
 
+// The automatic cuts at the end of the recipe: nothing but other such cuts uses their result.
+std::set<FeatureId> trailingCuts(const Document& document) {
+    std::set<FeatureId> cuts;
+    std::set<BodyId> usedElsewhere;
+    const auto& steps = document.features();
+    for (auto step = steps.rbegin(); step != steps.rend(); ++step) {
+        const bool free =
+            std::none_of(step->outputs.begin(), step->outputs.end(),
+                         [&usedElsewhere](const BodyId& id) { return usedElsewhere.contains(id); });
+        if (isAutoCut(*step) && free) {
+            cuts.insert(step->id);
+        } else {
+            usedElsewhere.insert(step->inputs.begin(), step->inputs.end());
+        }
+    }
+    return cuts;
+}
+
+// The body itself, or the one that went into the cuts that were not calculated.
+BodyId calculatedBase(const Document& document, const std::set<FeatureId>& skipped, BodyId body) {
+    for (;;) {
+        const Body* found = document.findBody(body);
+        if (found == nullptr || !skipped.contains(found->createdBy)) {
+            return body;
+        }
+        body = document.findFeature(found->createdBy)->inputs.front();
+    }
+}
+
+// Does one of the bodies that go into the chain of cuts ending in `cut` have no exact faces?
+bool cutsFreeBodies(const Document& document, const RecomputeResult& result,
+                    const std::set<FeatureId>& skipped, const FeatureId& cut) {
+    for (const Feature* step = document.findFeature(cut);
+         step != nullptr && skipped.contains(step->id);) {
+        for (const BodyId& input : step->inputs) {
+            const auto made = result.bodies.find(input);
+            if (made != result.bodies.end() && made->second.isFree()) {
+                return true;
+            }
+        }
+        const Body* target = document.findBody(step->inputs.front());
+        step = target != nullptr ? document.findFeature(target->createdBy) : nullptr;
+    }
+    return false;
+}
+
 // The bodies on show that are not holes, with what a hole is tested against.
 struct Head {
     BodyId body;             // the body as it is now (the end of a chain of cuts)
     const BodyResult* shape; // what a hole is tested against
 };
 
-std::vector<Head> headsOf(const Document& document, const RecomputeResult& result) {
+std::vector<Head> headsOf(const Document& document, const RecomputeResult& result,
+                          const std::set<FeatureId>& skipped = {}) {
     std::vector<Head> heads;
     for (const Body& body : document.bodies()) {
-        const BodyResult* shape = resultOf(result, body.id);
+        const BodyResult* shape = resultOf(result, calculatedBase(document, skipped, body.id));
         if (!body.hole && body.visible && shape != nullptr && !document.consumerOf(body.id)) {
             heads.push_back({body.id, shape});
         }
@@ -214,8 +262,40 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     if (!hasCuttingParts) {
         return false;
     }
-    const std::optional<RecomputeResult> calculated =
-        recompute(document, registry, kernel, cache, {}, nullptr, meshKernel);
+    // What a hole leaves of a large mesh takes long to calculate and is not needed here: a hole is
+    // tested against the body before its cuts. (That a hole then keeps a cut although it lies
+    // wholly within another one changes nothing in the result.) Exact bodies are tested as they
+    // are after the cuts.
+    std::set<FeatureId> skipped;
+    const auto calculate = [&] {
+        return recompute(document, registry, kernel, cache, {}, nullptr, meshKernel, &skipped);
+    };
+    std::optional<RecomputeResult> calculated;
+    if (meshKernel != nullptr && std::any_of(document.features().begin(), document.features().end(),
+                                             [](const Feature& step) {
+                                                 return step.type == "importMesh" ||
+                                                        step.type == "heightmap" ||
+                                                        step.type == "deform" ||
+                                                        step.type == "texture" ||
+                                                        step.type == "smoothCombine";
+                                             })) {
+        skipped = trailingCuts(document);
+        calculated = calculate();
+        if (calculated) {
+            std::set<FeatureId> freeCuts;
+            for (const FeatureId& id : skipped) {
+                if (cutsFreeBodies(document, *calculated, skipped, id)) {
+                    freeCuts.insert(id);
+                }
+            }
+            if (freeCuts != skipped) {
+                skipped = std::move(freeCuts);
+                calculated = calculate();
+            }
+        }
+    } else {
+        calculated = calculate();
+    }
     if (!calculated) {
         return false;
     }
@@ -235,7 +315,8 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
         if (cut == nullptr) {
             continue;
         }
-        const BodyResult* target = resultOf(result, cut->inputs.front());
+        const BodyResult* target =
+            resultOf(result, calculatedBase(document, skipped, cut->inputs.front()));
         std::vector<BodyId> kept{cut->inputs.front()};
         for (std::size_t i = 1; i < cut->inputs.size(); ++i) {
             const Body* tool = document.findBody(cut->inputs[i]);
@@ -260,7 +341,7 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     }
 
     // 2. Holes that touch a body they do not cut yet get a cut.
-    std::vector<Head> heads = headsOf(document, result);
+    std::vector<Head> heads = headsOf(document, result, skipped);
     std::vector<BodyId> holes;
     for (const Body& body : document.bodies()) {
         if (body.hole && body.visible && resultOf(result, body.id) != nullptr) {

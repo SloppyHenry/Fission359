@@ -10,16 +10,19 @@ saved, and the export files. Usage: e2e_files.py <fission359> [runner...]
 
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 APP = sys.argv[1]
 RUNNER = sys.argv[2:]  # e.g. xvfb-run ...; empty on macOS
 
 
-def run(data, actions, *extra, expect_killed=False, first_run=False, start_page=False):
+def run(data, actions, *extra, expect_killed=False, first_run=False, start_page=False,
+        expect_failure=False):
     """One start of the program: a picture of the window is taken after the actions."""
     picture = os.path.join(data, "picture.png")
     env = dict(os.environ, FISSION_DATA_DIR=data, FISSION_PARK_WINDOW="1")
@@ -35,6 +38,8 @@ def run(data, actions, *extra, expect_killed=False, first_run=False, start_page=
         if result.returncode not in (-9, 137):
             fail("the program should have been killed (-9), exit code %s\n%s%s"
                  % (result.returncode, result.stdout, result.stderr))
+    elif expect_failure:
+        check(result.returncode != 0, "%r should have failed" % actions)
     elif result.returncode != 0:
         fail("exit code %s for %r\n%s%s" % (result.returncode, actions, result.stdout, result.stderr))
     return result
@@ -50,6 +55,44 @@ def check(condition, message):
         fail(message)
 
 
+def pixels(png):
+    """(width, height, [(r, g, b), ...]) of an 8 bit PNG without interlacing, as Qt writes it."""
+    position, packed, header = 8, b"", None
+    while position < len(png):
+        length, kind = struct.unpack(">I4s", png[position:position + 8])
+        content = png[position + 8:position + 8 + length]
+        if kind == b"IHDR":
+            header = struct.unpack(">IIBBBBB", content)
+        elif kind == b"IDAT":
+            packed += content
+        position += 12 + length
+    width, height, depth, colour = header[:4]
+    check(depth == 8 and colour in (2, 6) and header[6] == 0, "unexpected kind of PNG: %s" % (header,))
+    step = 3 if colour == 2 else 4
+    raw, row = zlib.decompress(packed), width * step
+    before, found = bytearray(row), []
+    for y in range(height):
+        start = y * (row + 1)
+        way, line = raw[start], bytearray(raw[start + 1:start + 1 + row])
+        for x in range(row):
+            left = line[x - step] if x >= step else 0
+            up = before[x]
+            corner = before[x - step] if x >= step else 0
+            if way == 1:
+                line[x] = (line[x] + left) & 255
+            elif way == 2:
+                line[x] = (line[x] + up) & 255
+            elif way == 3:
+                line[x] = (line[x] + (left + up) // 2) & 255
+            elif way == 4:
+                guess = left + up - corner
+                near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up), (abs(guess - corner), 2, corner))
+                line[x] = (line[x] + near[2]) & 255
+        found += [tuple(line[x:x + 3]) for x in range(0, row, step)]
+        before = line
+    return width, height, found
+
+
 with tempfile.TemporaryDirectory() as data:
     model = os.path.join(data, "model.fission")
 
@@ -61,8 +104,15 @@ with tempfile.TemporaryDirectory() as data:
         names = archive.namelist()
         check({"manifest.json", "document.json", "preview.png"} <= set(names), "parts missing: %s" % names)
         check(archive.read("preview.png")[:4] == b"\x89PNG", "the preview is not a picture")
+        # The picture is the 3D view alone: not as wide as the window (1280 x 800), at most 320 px,
+        # nothing of the blue buttons of the interface in it, and the bodies are there.
+        width, height, colours = pixels(archive.read("preview.png"))
+        check(max(width, height) == 320 and width / height < 1.4, "the preview is %d x %d" % (width, height))
+        buttons = sum(1 for r, g, b in colours if r < 70 and b > 190)
+        check(buttons < 60, "%d pixels of the preview look like buttons" % buttons)
+        check(sum(1 for c in colours if min(c) > 120) > 100, "no body in the preview")
         manifest = json.loads(archive.read("manifest.json"))
-        check(manifest["formatVersion"] == 9 and "document.json" in manifest["checksums"], "manifest")
+        check(manifest["formatVersion"] == 11 and "document.json" in manifest["checksums"], "manifest")
         document = json.loads(archive.read("document.json"))
         check([f["type"] for f in document["features"]] == ["box", "cylinder", "sphere"], "recipe in file")
     run(data, "recipe:box,cylinder,sphere;expectmodified:0", model)       # opened by argument
@@ -161,5 +211,15 @@ with tempfile.TemporaryDirectory() as data:
               "expectmessage:combineEmpty,,do not overlap;"
               "expectmessage:fontNotFound,Foo,is not on this computer;"
               "expectmessage:cancelled,,newer change")
+
+    # 13. A project that does not open: the log of the test says why, also for what Git LFS leaves
+    # in place of a file that was never fetched.
+    pointer = os.path.join(data, "pointer.fission")
+    with open(pointer, "w", encoding="utf-8") as file:
+        file.write("version https://git-lfs.github.com/spec/v1\noid sha256:%s\nsize 9000\n" % ("0" * 64))
+    for path, reason in ((pointer, "placeholder of Git LFS"), (os.path.join(data, "none.fission"), "cannot be read")):
+        result = run(data, "open:%s" % path, expect_failure=True)
+        said = result.stdout + result.stderr  # xvfb-run puts both into one
+        check(reason in said, "%s: %s" % (path, said))
 
 print("OK")

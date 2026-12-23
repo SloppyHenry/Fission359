@@ -295,6 +295,53 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "put:box;menu:printcheck;wait:2500;clickitem:printCheckLight;clickitem:printCheckAgain;wait:1500;clickitem:printCheckClose")
   set_tests_properties(app_printcheck PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-3.2b2: hollowed with 0.4 mm the box is not ready to print, and the heat map shows its wall in
+  # red; the colours go with the card.
+  foreach(_theme dark light)
+    add_test(NAME app_printcheck_heat_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-heat-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,35,120
+              --simulate "menu:selectnone;menu:shell;clickmm:0,0,20;recipe:box,shell;type:0.4,enter;near:thickness,0.4;menu:printcheck;wait:2500;expecttext:printCheckSummary,nicht druckbereit;expectheat:off;clickitem:segment_wall;expectheat:0,-10,10,#b3261e;clickitem:segment_overhang;expectheat:0,-10,10,#2b66b8;clickitem:printCheckClose;expectheat:off;menu:printcheck;wait:2500;expectheat:off;clickitem:segment_wall;expectheat:0,-10,10,#b3261e")
+    set_tests_properties(app_printcheck_heat_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  endforeach()
+  # AP-3.2d: hollowed with 0.4 mm: red. The solution sets the wall to that of the printer: green, with
+  # the heat map of the new shape. One undo brings the thin wall back.
+  foreach(_theme dark light)
+    add_test(NAME app_printcheck_solve_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-solve-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,35,120
+              --simulate "menu:selectnone;menu:shell;clickmm:0,0,20;recipe:box,shell;type:0.4,enter;near:thickness,0.4;menu:printcheck;wait:2500;clickitem:segment_wall;expectheat:0,-10,10,#b3261e;clickitem:printCheckSolve0;wait:2500;near:thickness,0.8;expecttext:printCheckSummary,Druckbereit;expectheat:0,-10,10,#7db8ee;menu:undo;wait:2500;near:thickness,0.4;expecttext:printCheckSummary,nicht druckbereit;menu:redo;wait:2500;near:thickness,0.8;expecttext:printCheckSummary,Druckbereit;expectheat:0,-10,10,#7db8ee")
+    set_tests_properties(app_printcheck_solve_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  endforeach()
+  # AP-3.2, AP-3.6c, AP-3.7: from a finding to the finished result, and back with one undo. A bowl on
+  # its round side is laid on its flat one; a box longer than the bed is split.
+  add_test(NAME app_printcheck_orient
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-orient.png" --language de --size 1280x800
+            --theme light --camera=35,30,220
+            --simulate "put:hemisphere;value:rotX,180;menu:printcheck;wait:2500;expecttext:printCheckSummary,mit Warnungen;clickitem:printCheckSolve0;wait:2500;clickitem:orientationApply0;wait:3000;expectundo:orientBody;expecttext:printCheckSummary,Druckbereit;menu:undo;wait:2500;near:rotX,180;expecttext:printCheckSummary,mit Warnungen")
+  add_test(NAME app_printcheck_split
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-split.png" --language de --size 1280x800
+            --theme dark --camera=35,30,600
+            --simulate "recipestep:0;value:width,400;menu:printcheck;wait:2500;expecttext:printCheckSummary,nicht druckbereit;clickitem:printCheckSolve0;wait:3000;recipe:box,split,place,place;expectundo:splitForPrint;expecttext:printCheckSummary,mit Warnungen;menu:undo;wait:2500;recipe:box;expecttext:printCheckSummary,nicht druckbereit;menu:redo;wait:3000;recipe:box,split,place,place")
+  set_tests_properties(app_printcheck_orient app_printcheck_split PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-3.6c: a load on the top face: the arrow stands there, is turned round, taken away and set
+  # again; the suggestions carry a picture. Laid down by the first one, the arrow lies too.
+  foreach(_theme dark light)
+    add_test(NAME app_orientation_load_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-load-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,25,330
+              --simulate "recipestep:0;value:height,60;menu:selectnone;clickmm:0,0,60;menu:printorientation;wait:2500;expecttext:orientationLoadText,Hängt etwas;clickitem:orientationSetLoad;wait:2500;expecttext:orientationLoadText,Der Pfeil;clickitem:loadArrowRemove;expecttext:orientationLoadText,Hängt etwas;clickitem:orientationSetLoad;wait:2500;clickitem:loadArrowFlip;expecttext:orientationLoadText,Der Pfeil;clickitem:orientationApply0;wait:3000;expectundo:orientBody;expecttext:orientationLoadText,Der Pfeil;menu:undo;wait:3000;expecttext:orientationLoadText,Der Pfeil")
+    set_tests_properties(app_orientation_load_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endforeach()
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
@@ -378,11 +425,90 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "selectall;menu:patternLinear;recipe:box,pattern;expectundo:pattern;menu:undo;recipe:box;selectall;menu:patternCircular;recipe:box,pattern;expectundo:pattern")
   set_tests_properties(app_pattern PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.7: the gallery "Decorate": a pattern waits for its face, the dice, bars too thin are put
+  # right with one click in the recipe.
+  add_test(NAME app_hole_pattern
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-hole-pattern.png" --language de --size 1280x800
+            --camera=20,55,190 --simulate "search:waben,menu.perforate;search:knurl,menu.knurl;menu:selectnone;flyout:decorate;clickitem:decor_voronoi;clickmm:3,3,20;recipe:box,perforate;expectundo:perforateFace;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_honeycomb;tool:size;grab:cellSize,8,16;least:cellSize,9;expectundo:setValue;recipe:box,perforate")
+  set_tests_properties(app_hole_pattern PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # macOS has these menus at the top of the screen, not in the window.
+  if(NOT APPLE)
+    # The menu "Body" with real clicks in a small window: into a submenu, down to its last entry.
+    add_test(NAME app_body_menu
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-body-menu.png" --language de --size 1000x700
+              --camera=35,35,200 --simulate "clickitem:menubar_3;expectbelow:menuentry_hole,menuentry_dropToBed,menuentry_seatOnFace,menuentry_combine,menuentry_modify,menuentry_repeat,menuentry_deform,menuentry_helpers;clickitem:menuentry_helpers;clickitem:menuentry_helperPoint;recipe:box,helperPoint;menu:undo;selectall;clickitem:menubar_3;clickitem:menuentry_dropToBed;clickitem:menubar_3;clickitem:menuentry_modify")
+    # ... and a submenu longer than the window scrolls. The entries for exact bodies say why they
+    # are greyed on a free-form one.
+    add_test(NAME app_body_menu_small
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-body-menu-small.png" --language de --size 640x480
+              --camera=35,35,200 --simulate "selectall;menu:deform.twist;recipe:box,deform;clickitem:menubar_3;clickitem:menuentry_modify;clickitem:menuentry_shell;expecthint:frei geformt;clickitem:menubar_3;clickitem:menuentry_modify;clickitem:menuentry_fitTest;wait:800;clickitem:menubar_3;clickitem:menuentry_modify")
+    set_tests_properties(app_body_menu app_body_menu_small PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endif()
+  # A greyed tile of the gallery says why: nothing is chosen, then a free-form body.
+  add_test(NAME app_decorate_reasons
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-decorate-reasons.png" --language de --size 1000x700
+            --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decorate_deform.twist;expecthint:Wähle zuerst;recipe:box;selectall;clickitem:decorate_deform.twist;recipe:box,deform;expectflyout:;flyout:decorate;clickitem:decor_circles;expecthint:frei geformt;recipe:box,deform")
+  set_tests_properties(app_decorate_reasons PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  add_test(NAME app_decorate_gallery
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-decorate-gallery.png" --language de --size 1280x800
+            --camera=20,55,110 --simulate "menu:selectnone;flyout:decorate;clickitem:decor_diamonds")
+  set_tests_properties(app_decorate_gallery PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-3.1: a body close to the build height shows the frame of the build volume; a low one does not.
+  add_test(NAME app_build_height
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-build-height.png" --language de --size 1280x800
+            --camera=30,20,900 --simulate "selectall;set:height,240;expect:height,240;menu:selectnone;wait:1500")
+  set_tests_properties(app_build_height PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.7d: a surface structure waits for its face; the body is free-form then, another structure
+  # is one click, and too deep a one is put right with one click. A ball cannot take one.
+  add_test(NAME app_surface_structure
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure.png" --language de --size 1280x800
+            --camera=20,55,90 --simulate "search:maserung,menu.texture;menu:selectnone;flyout:decorate;clickitem:decor_textureWood;clickmm:3,3,20;recipe:box,texture;expectundo:textureFace;expecthint:frei geformt;clickitem:rollSeed;expectundo:setValue;clickitem:decorWay_leather;wait:600;clickitem:decorWay_hammered;tool:size;wait:1500;grab:structureSize,6,12;least:structureSize,5;expectundo:setValue;recipe:box,texture")
+  add_test(NAME app_surface_structure_round
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure-round.png" --language en --size 1280x800
+            --camera=20,30,90 --simulate "selectall;menu:delete;put:cylinder;wait:300;menu:selectnone;clickmm:0,-10,10;menu:texture;recipe:cylinder,texture;expectundo:textureFace;near:depth,0.6")
+  add_test(NAME app_surface_structure_gallery
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-surface-structure-gallery.png" --language de --size 1280x800
+            --camera=20,30,110 --simulate "selectall;menu:delete;put:sphere;wait:300;menu:selectnone;clickmm:0,-10,10;flyout:decorate;clickitem:decor_textureWaves;expecthint:verzerrt;recipe:sphere")
+  set_tests_properties(app_surface_structure app_surface_structure_round app_surface_structure_gallery PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.4b: text on a face. Raised: the tile, then the face, words typed over "Text", the grips.
+  # Engraved on a wall: over the menu.
+  add_test(NAME app_emboss_text
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-text.png" --language de --size 1280x800
+            --camera=20,55,120 --simulate "search:namensschild,menu.embossText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
+  add_test(NAME app_engrave_text
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-text.png" --language en --size 1280x800
+            --camera=15,20,90 --simulate "search:engraving,menu.engraveText;menu:selectnone;clickmm:3,-10,14;menu:engraveText;recipe:box,emboss;expectundo:engraveText;near:height,0.4;value:height,25;value:height,1;value:textBend,60;tool:size;near:height,1;recipe:box,emboss")
+  set_tests_properties(app_emboss_text app_engrave_text PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
+  add_test(NAME app_grip_grooves
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-grip-grooves.png" --language en --size 1280x800
+            --camera=20,30,110 --simulate "selectall;menu:delete;put:cylinder;wait:300;menu:selectnone;clickmm:0,-10,10;flyout:decorate;clickitem:decor_knurlDiamond;recipe:cylinder,knurl;expectundo:knurlFace;near:depth,0.6")
+  set_tests_properties(app_grip_grooves PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.9: the kaleidoscope for bodies: one step, one undo step, the grip changes the number.
   add_test(NAME app_kaleidoscope
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-kaleidoscope.png" --language en --size 1280x800
-            --camera=35,35,300 --simulate "search:mandala,menu.kaleidoscope;search:schneeflocke,menu.kaleidoscope;selectall;menu:kaleidoscope;recipe:box,kaleidoscope;expectundo:kaleidoscope;grab:count,0,-40,6;least:count,7;clickitem:kaleidoscopeMirrored;recipe:box,kaleidoscope")
+            --camera=35,35,300 --simulate "search:mandala,menu.kaleidoscope;search:rosette,menu.kaleidoscope;selectall;menu:kaleidoscope;recipe:box,kaleidoscope;expectundo:kaleidoscope;grab:count,0,-40,6;least:count,7;clickitem:kaleidoscopeMirrored;recipe:box,kaleidoscope")
   set_tests_properties(app_kaleidoscope PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.9: the menu of the kaleidoscope fits into a small window, down to the last number field.
@@ -494,6 +620,40 @@ if(_fission_run_window_tests)
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE
       FIXTURES_REQUIRED ${_test}_file)
   endforeach()
+  # AP-4.1c: an STL with flaws comes in repaired, with a card that says so; one that cannot be
+  # repaired changes nothing. A tiny model is made larger with one click on the card.
+  add_test(NAME app_import_mesh_repaired
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-import-mesh.png" --language en --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/18_cube_with_fin.stl,meshTangled;clickitem:notice_cancel;recipe:box;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/13_gear_with_gaps.stl;recipe:box,importMesh;expectundo:importFile")
+  file(WRITE "${CMAKE_BINARY_DIR}/tiny_model.obj"
+    "v 0 0 0\nv 0.8 0 0\nv 0 0.8 0\nv 0 0 0.8\nf 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n")
+  add_test(NAME app_import_mesh_inches
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-import-inches.png" --language de --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_BINARY_DIR}/tiny_model.obj;recipe:box,importMesh;clickitem:notice_inches;expectundo:importUnit;menu:undo;expectundo:importFile")
+  set_tests_properties(app_import_mesh_repaired app_import_mesh_inches PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.1d, the remix flow: a gear from an STL (8132.7 mm³, 8 mm high) gets a hole of 10 mm
+  # through its middle, undo and redo take it away and bring it back; the exported files, read
+  # again into new projects, have the volume the program showed (up to the 0.01 mm of rule 12).
+  add_test(NAME app_remix
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-remix.png" --language en --size 1280x800
+            --camera=35,40,120 --simulate "clickitem:bodyRow_0;menu:delete;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/04_gear.stl;recipe:importMesh;samevolume:0,=8132.68,0.05;puthole:cylinder;value:radius,5;value:height,30;value:z,-5;value:y,0;value:x,0;recipe:importMesh,cylinder,combine;samevolume:2,=7504.36,1.3;menu:undo;samevolume:0,=8132.68,0.05;menu:redo;samevolume:2,=7504.36,1.3;export:${CMAKE_BINARY_DIR}/remix.stl;export:${CMAKE_BINARY_DIR}/remix.3mf;export:${CMAKE_BINARY_DIR}/remix.obj;menu:new;import:${CMAKE_BINARY_DIR}/remix.stl;samevolume:0,=7504.36,1.3;menu:new;import:${CMAKE_BINARY_DIR}/remix.3mf;samevolume:0,=7504.36,1.3;menu:new;import:${CMAKE_BINARY_DIR}/remix.obj;samevolume:0,=7504.36,1.3")
+  # The export page says before which bodies STEP leaves out, and offers 3MF; the picture shows it.
+  add_test(NAME app_export_step_free_form
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-export-step-free-form.png" --language de --size 1280x800
+            --camera=35,30,160 --simulate "import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/04_gear.stl;menu:export;clickitem:segment_other;clickitem:exportLeftOut")
+  # Measure, section view and print check beside a drilled free-form body: the cut face is filled,
+  # the measure card says why nothing exact can be measured.
+  add_test(NAME app_free_body_views
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-free-body-views.png" --language en --size 1280x800
+            --camera=35,30,120 --simulate "clickitem:bodyRow_0;menu:delete;import:${CMAKE_SOURCE_DIR}/tests/fixtures/stl/10_hollow_cube.stl;menu:printcheck;wait:2500;clickitem:printCheckLight;clickitem:printCheckClose;menu:section;expectsection:x;clickitem:sectionFlip;expectsection:-x;menu:measure;clickmm:5,-5,20;clickitem:measureHint")
+  set_tests_properties(app_remix app_export_step_free_form app_free_body_views PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-2.1b: the command search finds the sketch ("zeichnen", "2D", "outline"), "Sketch" waits for
   # the click on a plane, a click on the ground makes a sketch step that is the active one, "Done"
   # takes an empty sketch away again (one undo step), and Esc does the same.
@@ -711,6 +871,17 @@ if(_fission_run_window_tests)
             --camera=0,90,260 --simulate "menu:sketch;expectsketch:picking;click:366,341;expectsketch:active;expectsketchplane:face;search:körperkante,sketch.takeover;search:include edge,sketch.takeover;key:U;expectsketchtool:takeover;sketchtake:F1/box/top;expectsketchlinked:4;expectundo:takeOverEdges;menu:undo;expectsketchlinked:0;menu:redo;expectsketchlinked:4;key:Escape;expectsketchtool:;menu:sketchdone;expectsketch:idle;step:0;value:width,30;expectsketchfollow:30,20;recipe:box,sketch")
   set_tests_properties(app_sketch_take_over PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-3.7: a body of 700 mm is cut twice in one undo step; a peg is left out with a click on its
+  # number on the cut, brought back in the panel, and undone.
+  foreach(_theme dark light)
+    add_test(NAME app_split_print_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-split-print-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=35,30,1300
+              --simulate "recipestep:0;value:width,700;value:depth,120;value:height,60;selectall;menu:splitForPrint;wait:800;recipe:box,split,split,place,place,place;expecthint:3 Teile;menu:undo;recipe:box;menu:redo;recipe:box,split,split,place,place,place;recipestep:1;wait:500;clickitem:connectorKnob1;wait:500;expectundo:setText;clickitem:connectorOn1;wait:500;clickitem:connectorKnob2;wait:800")
+    set_tests_properties(app_split_print_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endforeach()
   # AP-1.7e: one body is split through the menu Body: the cut, and one placing step per part.
   add_test(NAME app_split_menu
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
@@ -908,6 +1079,38 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_versions PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
+  # AP-5.7b: variants added, named, switched, undone and saved through the table of measures.
+  add_test(NAME app_variants
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_variants.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_variants PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 400 RUN_SERIAL TRUE)
+  # AP-3.4/AP-5.5: a coloured face and the materials in the view, pictures and the turntable.
+  add_test(NAME app_share
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_share.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_share PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 900 RUN_SERIAL TRUE)
+  # AP-4.8: the generators of the group "Decorate": star (flow C, step 1) and gear, gallery, dice.
+  add_test(NAME app_generators
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_generators.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_generators PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # AP-3.8: the triangles of the export in the view, and the picture with a typed width.
+  add_test(NAME app_export_view
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_export_view.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_export_view PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # The tooltip cards (rule 10) show their title and their sentence, of a tile and of a tool: once
+  # they had shrunk to a dot.
+  add_test(NAME app_tooltip_cards
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-tooltip-card.png" --language de --size 1280x800
+            --simulate "expectcard:group_combine;flyout:decorate;expectcard:generator_starGenerator")
+  set_tests_properties(app_tooltip_cards PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"
@@ -926,6 +1129,41 @@ if(_fission_run_window_tests)
             --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_lithophane;clickitem:segment_curved;clickitem:pictureImport;wait:1500;expect:width,100;near:minThickness,0.8;near:maxThickness,3.2;near:pointSpacing,0.2;set:pointSpacing,1;near:pointSpacing,1;grab:width,-30,0,6;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41;clickitem:slider_contrast;key:Right;near:contrast,1.2;menu:undo;near:contrast,1.1;menu:undo;near:contrast,1;menu:undo;near:radius,40;expect:width,101;clickitem:reliefShape_sphere;expect:radius,41")
   set_tests_properties(app_lithophane_from_picture PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # AP-4.6c: against the light, the three grey bands of a picture let 10 %, 30 % and 85 % of the light
+  # through (3.2, 2.0 and 0.8 mm), from the front and from the back. The switch is there only with a
+  # lithophane, and neither the recipe nor the thickness changes.
+  add_test(NAME app_lithophane_against_light
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-against-light.png" --language de --size 1280x800
+            --camera=0,89,200
+            --simulate "menu:selectall;menu:delete;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/bands.png;clickitem:segment_lithophane;clickitem:pictureImport;wait:4000;set:pointSpacing,0.5;near:width,100;recipe:heightmap;wait:8000;menu:selectnone;light:0,6,2,off;wait:1000;clickitem:againstLight;light:-31,6,3.2,0.10,0.02;light:0,6,2,0.292,0.03;light:31,6,0.8,0.85,0.04;recipe:heightmap;menu:bed;menu:view.bottom;wait:900;light:-31,6,0,0.10,0.02;light:5,6,0,0.292,0.03;light:31,6,0,0.85,0.04;clickitem:againstLight;light:31,6,0,off;clickitem:againstLight;menu:view.top;wait:900;light:31,6,0.8,0.85,0.04")
+  set_tests_properties(app_lithophane_against_light PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... the same with a lampshade: only the wall in front counts, not the far one behind it.
+  add_test(NAME app_lampshade_against_light
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-lampshade-light.png" --language en --size 1280x800
+            --camera=0,8,260
+            --simulate "menu:selectall;menu:delete;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_lithophane;clickitem:segment_cylinder;clickitem:pictureImport;wait:1500;set:pointSpacing,0.5;recipe:heightmap;menu:selectnone;clickitem:againstLight")
+  set_tests_properties(app_lampshade_against_light PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # AP-4.6d: a picture on the top of the box. The command starts without a face (it says what to do),
+  # then the card offers the face; the relief is pulled wider at its dot, moved and sunk in.
+  add_test(NAME app_face_relief
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-face-relief.png" --language de --size 1280x800
+            --camera=20,40,120
+            --simulate "menu:selectnone;menu:facerelief;expecthint:ebene Fläche;clickmm:0,0,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;clickitem:segment_face;clickitem:pictureImport;wait:1500;recipe:box,heightmap;near:u,0;near:maxThickness,1;value:width,14;near:width,14;value:u,2;near:u,2;clickitem:reliefSide_engraved;clickitem:reliefSide_raised;grab:maxThickness,0,-20;least:maxThickness,1.5")
+  set_tests_properties(app_face_relief PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and its card, with the face offered.
+  add_test(NAME app_face_relief_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-face-relief-card.png" --language de --size 1280x800
+            --camera=20,40,120
+            --simulate "menu:selectnone;menu:colorface;clickmm:0,0,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;clickitem:segment_face;clickitem:segment_engraved;wait:500;recipe:box")
+  set_tests_properties(app_face_relief_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # ... and the card with a relief chosen, before anything is imported (German, for its picture).
   add_test(NAME app_relief_card
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
@@ -933,6 +1171,55 @@ if(_fission_run_window_tests)
             --camera=20,35,200
             --simulate "import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pictures/hill.png;clickitem:segment_relief;wait:500;recipe:box")
   set_tests_properties(app_relief_card PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-4.3: a twisted vase from a polygon prism in three clicks at most: the prism is chosen, then
+  # "Decorate" and "Twist". The ring turns it further, and one undo takes back one change.
+  add_test(NAME app_twisted_vase
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-twisted-vase.png" --language de --size 1280x800
+            --camera=20,35,260
+            --simulate "put:prism;clickitem:group_decorate;expectflyout:decorate;clickitem:decorate_deform.twist;recipe:box,prism,deform;expect:twist,90;expectflyout:;wait:1500;grab:twist,-60,0,6;least:twist,95;menu:undo;expect:twist,90;menu:undo;recipe:box,prism;menu:redo;recipe:box,prism,deform")
+  set_tests_properties(app_twisted_vase PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... and the numbers of a bend with its axis in the right column (English, for its picture).
+  add_test(NAME app_deform_bend
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-deform-bend.png" --language en --size 1280x800
+            --camera=20,35,260
+            --simulate "selectall;menu:deform.bend;recipe:box,deform;expect:bend,45;clickitem:segment_x;wait:500;set:bend,60;expect:bend,60")
+  set_tests_properties(app_deform_bend PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # Ablauf C, steps 1, 2 and 6 (AP-4.2): star and ball are melted together, the slider makes them
+  # softer, and with 6 instead of 8 points everything is calculated again.
+  add_test(NAME app_flow_c_melt
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-flow-c-melt.png" --language de --size 1280x800
+            --camera=20,40,200
+            --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,35;value:innerRadius,17.5;value:height,6;value:x,0;value:y,0;put:sphere;value:radius,10;value:x,0;value:y,0;value:z,-4;recipe:star,sphere;selectall;flyout:combine;clickitem:combine_melt;recipe:star,sphere,smoothCombine;expect:softness,2;wait:1500;pullitem:slider_softness,-20,0,5;least:softness,3;menu:undo;expect:softness,2;menu:redo;least:softness,3;step:0;value:points,6;expect:points,6;wait:2500;step:2;least:softness,3;recipe:star,sphere,smoothCombine;wait:1500")
+  set_tests_properties(app_flow_c_melt PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # ... a soft cut, in English, for its picture.
+  add_test(NAME app_melt_subtract
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-melt-subtract.png" --language en --size 1280x800
+            --camera=20,40,120
+            --simulate "put:sphere;value:x,10;value:y,-10;value:z,10;selectall;menu:melt;recipe:box,sphere,smoothCombine;expect:softness,2;wait:1000;clickitem:segment_subtract;wait:1000;value:softness,4;expect:softness,4;wait:1500")
+  set_tests_properties(app_melt_subtract PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # Ablauf D step 7 (rule 11): "Distort" on a body with a hole asks first, and nothing has changed
+  # until it is confirmed; "Stretch instead" changes nothing either and offers the faces to pull.
+  add_test(NAME app_flow_d_distort
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-flow-d-distort.png" --language en --size 1280x800
+            --camera=0,90,260 --simulate "hover:10,10;hover:10,10;drophole:cylinder,366,341;recipe:box,cylinder,combine;step:2;menu:deform.distort;wait:300;recipe:box,cylinder,combine;clickitem:notice_stretch;expecthint:Click a face and pull it;recipe:box,cylinder,combine;menu:deform.distort;wait:300;recipe:box,cylinder,combine;clickitem:notice_distort;recipe:box,cylinder,combine,deform;expect:stretchX,100;menu:undo;recipe:box,cylinder,combine")
+  set_tests_properties(app_flow_d_distort PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 180 RUN_SERIAL TRUE)
+  # ... the card itself, in German, for its picture.
+  add_test(NAME app_distort_card
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-distort-card.png" --language de --size 1280x800
+            --camera=20,35,200 --simulate "selectall;menu:deform.distort;wait:300;recipe:box")
+  set_tests_properties(app_distort_card PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   add_test(NAME app_start_time
     COMMAND ${_fission_gui_runner} ${Python3_EXECUTABLE}

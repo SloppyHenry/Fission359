@@ -55,7 +55,12 @@ namespace fission::ui {
     X(shadow)                                                                                      \
     X(shadowUi)                                                                                    \
     X(handle)                                                                                      \
-    X(handleLine)
+    X(handleLine)                                                                                  \
+    X(heatBad)                                                                                     \
+    X(heatThin)                                                                                    \
+    X(heatGood)                                                                                    \
+    X(heatThick)                                                                                   \
+    X(heatNone)
 
 struct ThemeTokens {
 #define FISSION_TOKEN_MEMBER(name) QColor name;

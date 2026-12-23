@@ -7,6 +7,7 @@ set(_core_tests
   core/test_version.cpp
   core/test_expression.cpp
   core/test_measure_names.cpp
+  core/test_variants.cpp
   core/test_measures.cpp
   core/test_document.cpp
   core/test_move_feature.cpp
@@ -22,7 +23,13 @@ set(_core_tests
   core/test_body_looks.cpp
   core/test_resolve.cpp
   geometry/test_mesh_kernel.cpp
+  geometry/test_deform.cpp
+  geometry/test_low_poly.cpp
+  geometry/test_field.cpp
+  geometry/test_melt.cpp
+  geometry/test_export_accuracy.cpp
   geometry/test_mesh_file.cpp
+  geometry/test_mesh_healing.cpp
   naming/test_refs.cpp
   naming/test_scenarios.cpp
   naming/test_blend_scenarios.cpp
@@ -46,12 +53,17 @@ set(_core_tests
   features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
   features/test_thread_step.cpp
+  features/test_face_decor.cpp
   features/test_shell_draft.cpp
   features/test_text_feature.cpp
   features/test_import.cpp
   features/test_import_mesh.cpp
   features/test_free_combine.cpp
   features/test_heightmap.cpp
+  features/test_deform_step.cpp
+  features/test_texture_step.cpp
+  features/test_emboss_step.cpp
+  features/test_smooth_combine.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -67,6 +79,9 @@ set(_core_tests
   io/test_svg_import.cpp
   io/test_dxf_import.cpp
   io/test_trace.cpp
+  io/test_mesh_import.cpp
+  io/test_stl_catalogue.cpp
+  io/test_gif.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
@@ -96,13 +111,25 @@ set(_core_tests
   geometry/test_sweep.cpp
   geometry/test_loft.cpp
   geometry/test_pattern.cpp
+  geometry/test_pattern2d.cpp
+  geometry/test_surface_texture.cpp
+  geometry/test_text_layout.cpp
+  geometry/test_openings.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp
   geometry/test_sketch_solver.cpp
   analysis/test_material.cpp
   analysis/test_printcheck.cpp
   analysis/test_printcheck_catalog.cpp
-  analysis/test_orientation.cpp)
+  analysis/test_orientation.cpp
+  core/test_generator.cpp
+  features/generator_checks.cpp
+  features/test_star_generator.cpp
+  features/test_gear.cpp
+  features/test_box_with_lid.cpp
+  features/test_vase.cpp
+  features/test_bauble.cpp
+  features/test_snowflake.cpp)
 
 set(_app_tests
   services/test_settings.cpp
@@ -125,8 +152,11 @@ set(_app_tests
   ui/test_command_search.cpp
   ui/test_export_controller.cpp
   ui/test_import_controller.cpp
+  ui/test_import_meshes.cpp
+  ui/test_free_output.cpp
   ui/test_measure_controller.cpp
   ui/test_section_controller.cpp
+  ui/test_share_controller.cpp
   ui/test_print_check_controller.cpp
   ui/test_orientation_controller.cpp
   ui/test_measures_model.cpp
@@ -154,6 +184,9 @@ set(_app_tests
   ui/test_push_face_ui.cpp
   ui/test_pattern_ui.cpp
   ui/test_kaleidoscope_ui.cpp
+  ui/test_face_decor_ui.cpp
+  ui/test_deform_ui.cpp
+  ui/test_melt_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp
   interaction/test_snap.cpp
@@ -187,11 +220,23 @@ target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 
+# Surface structures refine a mesh in rounds: a loop without an end is to fail soon (sanitizers
+# are several times slower). Every other test keeps the limit of ctest.
+set(_fission_texture_timeout 60)
+if(FISSION_SANITIZE)
+  set(_fission_texture_timeout 300)
+endif()
 # Under AddressSanitizer, known leaks of third-party libraries are listed in tests/lsan.supp.
 if(FISSION_SANITIZE MATCHES "address")
-  catch_discover_tests(fission_unit_tests
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]"
     PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
     ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+    PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
+    TIMEOUT ${_fission_texture_timeout}
+    ${_fission_discovery})
 else()
-  catch_discover_tests(fission_unit_tests ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]" ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+    PROPERTIES TIMEOUT ${_fission_texture_timeout} ${_fission_discovery})
 endif()

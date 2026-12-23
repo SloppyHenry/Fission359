@@ -34,7 +34,7 @@ std::uint64_t stlFileSize(std::uint64_t triangles) noexcept;
 /// with "about".
 std::uint64_t estimate3mfSize(std::uint64_t triangles) noexcept;
 
-/// One body ready to be written: its mesh (from `GeometryKernel::tessellate` with
+/// One body ready to be written: its mesh (from `GeometryKernel::faceTriangles` with
 /// `exportTessellation`), the name and the colour the person gave it. Millimetres.
 struct MeshForExport {
     std::string name;
@@ -67,16 +67,22 @@ struct ColorChange {
 
 /// The filaments a set of bodies needs: every different colour is one filament, in the order the
 /// colours first appear: the colour of a body, then the colours of its faces (AP-3.4b). Names are
-/// "Filament 1", "Filament 2", …
+/// "Filament 1", "Filament 2", …, or the name the person gave the filament of exactly that colour
+/// (`known`), which then also brings its type.
 /// `maxSlots` > 0 (the number of colours of the printer, e.g. 4 with an AMS) limits the palette:
 /// the first `maxSlots` colours are filaments, every further colour is printed with the filament
 /// whose colour is nearest (`slotOf`). 0 = no limit.
 struct FilamentSlot {
     std::string name;
     core::Color color;
+    std::string type{}; ///< the plastic as slicers call it ("PLA", "PETG"); empty = not known
 };
 std::vector<FilamentSlot> filamentPalette(const std::vector<MeshForExport>& bodies,
-                                          std::size_t maxSlots = 0);
+                                          std::size_t maxSlots = 0,
+                                          const std::vector<FilamentSlot>& known = {});
+
+/// The plastic of a material, as slicers call it: "PETG", or "PLA" for all kinds of PLA.
+const char* plasticOf(core::FilamentMaterial material) noexcept;
 
 /// The filament (counted from 1) that prints `color`: the one of exactly that colour, else the
 /// nearest one by the distance of the red, green and blue values. 1 for an empty palette.
@@ -92,7 +98,8 @@ std::string slicerObjectSettings(const std::vector<MeshForExport>& bodies,
                                  std::size_t maxSlots = 0);
 
 /// The text of `Metadata/project_settings.config` (a JSON object holding only the filament
-/// colours, so the slicer knows how many filaments there are).
+/// colours, so the slicer knows how many filaments there are, and their plastic when every one is
+/// known). There is no place for the names in it: they are the names of the base materials.
 std::string slicerProjectSettings(const std::vector<FilamentSlot>& palette);
 
 /// The text of `Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml`: a colour change at each
@@ -109,9 +116,11 @@ std::string prusaColorChanges(const std::vector<ColorChange>& changes,
 /// A face with a colour of its own (`MeshForExport::faceColors`) is written as the property of its
 /// triangles (a base material per colour), so a slicer that reads them paints those faces; one
 /// that does not shows the whole object in the colour of the body. `maxFilaments` limits the
-/// filaments as `filamentPalette` does.
+/// filaments as `filamentPalette` does. `known` are the filaments of the project: a colour of
+/// theirs is written as a base material with that name ("Red PLA").
 bool export3mf(const std::vector<MeshForExport>& bodies, const std::filesystem::path& path,
-               const std::vector<ColorChange>& colorChanges = {}, std::size_t maxFilaments = 0);
+               const std::vector<ColorChange>& colorChanges = {}, std::size_t maxFilaments = 0,
+               const std::vector<FilamentSlot>& known = {});
 
 /// Writes a Wavefront OBJ file (and the colours as `<name>.mtl` next to it): one object per
 /// body with its name, in millimetres, shared corners merged, counter-clockwise triangles seen

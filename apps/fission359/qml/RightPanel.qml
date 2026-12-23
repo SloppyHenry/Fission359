@@ -115,22 +115,81 @@ Rectangle {
     readonly property bool wallFacesOn: stepValues.some(v => v.name === "wallThickness" && v.group === "size")
     property bool facesChosenForWall: false
     // A drilled hole (AP-2.7c): the screw it is for, and what the hole is to take.
-    readonly property bool isDrill: stepTexts.some(t => t.name === "kind")
+    readonly property bool isDrill: !isDeform && stepTexts.some(t => t.name === "kind")
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
     readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
     readonly property bool isThread: threadSizeText !== undefined
+    // A generator (AP-4.8): see `DocumentModel.generatorInfo` and GeneratorPanel.
+    property var generator: ({ valid: false })
+    readonly property bool isGenerator: generator.valid === true
+    signal variantChosen(int index)
+    signal surpriseRequested
+    /// The generator that made the chosen part (a box and its lid are moved by steps of their own),
+    /// or -1.
+    property int generatorBehind: -1
+    signal generatorStepRequested(int step)
+    // Hole pattern and grip grooves (AP-4.7): chosen in a gallery, like in the group "Decorate".
+    signal seedRolled
+    readonly property var holePatternText: stepTexts.find(t => t.name === "pattern")
+    readonly property bool isHolePattern: holePatternText !== undefined
+    readonly property var cutThroughText: stepTexts.find(t => t.name === "cutThrough")
+    readonly property var knurlText: stepTexts.find(t => t.name === "knurlStyle")
+    readonly property bool isKnurl: knurlText !== undefined
+    readonly property var textureText: stepTexts.find(t => t.name === "textureStyle")
+    readonly property bool isTexture: textureText !== undefined
+    // Lettering on a face (AP-4.4b).
+    readonly property var alignText: stepTexts.find(t => t.name === "align")
+    readonly property bool isLettering: alignText !== undefined
+    readonly property bool isEngraved: isLettering && stepTexts.some(t => t.name === "mode" && t.value === "engrave")
+    readonly property int patternSeed: {
+        const entry = stepValues.find(v => v.name === "seed")
+        return entry ? Math.max(0, Math.round(entry.value)) : 1
+    }
     // A relief from a picture (AP-4.6): shape and "dark is thick" are chosen here, contrast and the
     // middle tones have a slider next to their number.
     signal reliefWordChosen(string name, string value)
     property string reliefHint: ""
     readonly property var reliefShapeText: stepTexts.find(t => t.name === "shape")
     readonly property bool isRelief: reliefShapeText !== undefined
+    // On a face of a body it is raised or sunk in instead (AP-4.6d).
+    readonly property var reliefSideText: stepTexts.find(t => t.name === "side")
+    readonly property bool reliefOnFace: isRelief && reliefSideText !== undefined
+    readonly property var reliefSides: [
+        { word: "raised", label: qsTr("Raised") },
+        { word: "engraved", label: qsTr("Sunk in") }
+    ]
     readonly property var reliefShapes: [
         { word: "flat", label: qsTr("Flat") },
         { word: "curved", label: qsTr("Curved") },
         { word: "cylinder", label: qsTr("Cylinder") },
         { word: "sphere", label: qsTr("Dome") }
     ]
+    // A deform step (AP-4.3): its axis (see DocumentModel.deformAxes) and, for a twist, whether the
+    // angle is the whole one or for each millimetre.
+    signal deformWordChosen(string name, string value)
+    property var deformAxes: []
+    property string deformAxis: ""
+    readonly property var twistByText: stepTexts.find(t => t.name === "twistBy")
+    readonly property bool isDeform: twistByText !== undefined
+    readonly property bool isTwist: isDeform && stepTexts.some(t => t.name === "kind" && t.value === "twist")
+    // Melting together (AP-4.2): the way is chosen here, the softness has a slider.
+    readonly property var softnessValue: stepValues.find(v => v.group === "soft")
+    readonly property bool isMelt: softnessValue !== undefined
+    // Right after melting the slider is what comes next: it is scrolled into view (the facts of the
+    // body above it fill a small window). They appear only once the body is calculated and push the
+    // slider down again, so the panel follows until someone scrolls or takes the slider.
+    property bool followsMelt: false
+    function showMelt() {
+        followsMelt = true
+        meltScroll.restart()
+    }
+    Timer {
+        id: meltScroll
+
+        interval: 50 // the sections of the new step are laid out by then
+        onTriggered: if (root.followsMelt && meltSection.visible)
+            scroller.contentY = Math.max(0, Math.min(meltSection.y, scroller.contentHeight - scroller.height))
+    }
     // A fit step (AP-3.3): the kind of fit is chosen with buttons.
     readonly property var fitKindText: stepTexts.find(t => t.name === "fitKind")
     readonly property bool isFit: fitKindText !== undefined
@@ -143,6 +202,15 @@ Rectangle {
     // A split step (AP-3.7): how the parts are joined is chosen with buttons.
     readonly property var connectorText: stepTexts.find(t => t.name === "connector")
     readonly property bool isSplitConnector: connectorText !== undefined
+    // The connectors left out one by one (numbers from 1).
+    readonly property string withoutText: stepTexts.find(t => t.name === "without")?.value ?? ""
+    readonly property var withoutNumbers: withoutText.split(",").map(t => parseInt(t.trim())).filter(n => !isNaN(n))
+    function toggleConnector(number) {
+        const list = withoutNumbers.filter(n => n !== number)
+        if (list.length === withoutNumbers.length) { list.push(number) }
+        list.sort((a, b) => a - b)
+        textCommitted("without", list.join(", "))
+    }
     readonly property var connectorKinds: [
         { word: "none", label: qsTr("No connector") },
         { word: "pegs", label: qsTr("Pegs") },
@@ -206,7 +274,7 @@ Rectangle {
     property bool pickingNeutral: false
     signal neutralPickRequested()
     signal neutralReset()
-    readonly property bool isRevolve: stepTexts.some(t => t.name === "axis")
+    readonly property bool isRevolve: !isDeform && stepTexts.some(t => t.name === "axis")
     readonly property string revolveAxis: stepTexts.find(t => t.name === "axis")?.value ?? "auto"
     function revolveAxisLabel(entry) {
         if (entry.kind === "main") {
@@ -311,7 +379,7 @@ Rectangle {
         }
     }
     function focusText() {
-        wordRepeater.itemAt(0)?.focusAndSelect()
+        (isLettering ? linesRepeater : wordRepeater).itemAt(0)?.focusAndSelect()
     }
     readonly property var sizeValues: stepValues.filter(v => v.group === "size" && !v.advanced)
     readonly property var advancedSizeValues: stepValues.filter(v => v.group === "size" && v.advanced)
@@ -489,6 +557,8 @@ Rectangle {
     }
 
     Flickable {
+        id: scroller
+
         anchors.top: tabs.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -496,6 +566,7 @@ Rectangle {
         contentHeight: content.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        onMovementStarted: root.followsMelt = false
 
         Column {
             id: content
@@ -532,7 +603,7 @@ Rectangle {
                 visible: root.tab === "object" && root.mode === "bodies" && root.canCombine
                 heading: qsTr("Combine")
 
-                Row {
+                Flow {
                     width: parent.width
                     spacing: 8
 
@@ -548,6 +619,36 @@ Rectangle {
                             onClicked: root.combineRequested(modelData.id)
                         }
                     }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.generatorBehind >= 0
+                heading: qsTr("Sizes")
+
+                Btn {
+                    objectName: "toGenerator"
+                    iconName: "scale"
+                    text: qsTr("Change the sizes")
+                    onClicked: root.generatorStepRequested(root.generatorBehind)
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isGenerator
+                heading: qsTr("Suggestions")
+
+                GeneratorPanel {
+                    objectName: "generatorPanel"
+                    width: parent.width
+                    generator: root.generator
+                    valueNamed: name => root.valueNamed(name)
+                    onValueCommitted: (name, text) => root.valueCommitted(name, text)
+                    onDragStarted: name => root.dragStarted(name)
+                    onDragFinished: accepted => root.dragFinished(accepted)
+                    onSaveMeasureRequested: (name, suggested) => root.saveMeasureRequested(name, suggested)
+                    onVariantChosen: index => root.variantChosen(index)
+                    onSurpriseRequested: root.surpriseRequested()
                 }
             }
 
@@ -808,6 +909,155 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && root.isDeform && (root.deformAxis !== "" || root.reliefHint !== "")
+                heading: qsTr("Deform")
+
+                Txt {
+                    objectName: "deformHint"
+                    visible: text !== ""
+                    width: parent.width
+                    text: root.isDeform ? root.reliefHint : ""
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Txt {
+                    visible: root.deformAxis !== ""
+                    text: qsTr("Along the axis")
+                    color: Theme.fg2
+                }
+
+                Segmented {
+                    objectName: "deformAxisMain"
+                    visible: root.deformAxis !== ""
+                    accessibleName: qsTr("Along the axis")
+                    current: root.deformAxis
+                    model: root.deformAxes.filter(e => e.kind === "main").map(e => ({ value: e.value, text: e.name }))
+                    onActivated: value => root.deformWordChosen("axis", value)
+                }
+
+                Segmented {
+                    // The straight lines of the sketches (the first six; the chosen one always).
+                    objectName: "deformAxisLines"
+                    visible: model.length > 0
+                    accessibleName: qsTr("A line of a sketch")
+                    current: root.deformAxis
+                    model: root.deformAxes.filter(e => e.kind === "line")
+                                .filter((e, i) => i < 6 || e.value === root.deformAxis)
+                                .map(e => ({ value: e.value, text: qsTr("Line %1").arg(e.name) }))
+                    onActivated: value => root.deformWordChosen("axis", value)
+                }
+
+                Segmented {
+                    objectName: "twistBy"
+                    visible: root.isTwist
+                    accessibleName: qsTr("How the angle is meant")
+                    current: root.isTwist ? root.twistByText.value : "total"
+                    model: [{ value: "total", text: qsTr("Whole angle") }, { value: "perLength", text: qsTr("For each mm") }]
+                    onActivated: value => root.deformWordChosen("twistBy", value)
+                }
+            }
+
+            Section {
+                id: meltSection
+
+                visible: root.showsStep && root.isMelt
+                onVisibleChanged: meltScroll.restart()
+                onYChanged: meltScroll.restart()
+                heading: qsTr("Melt together")
+
+                Segmented {
+                    objectName: "meltMode"
+                    accessibleName: qsTr("What happens to the bodies")
+                    current: root.isMelt ? (root.stepTexts.find(t => t.name === "mode")?.value ?? "union") : "union"
+                    model: [{ value: "union", text: qsTr("Merge") }, { value: "subtract", text: qsTr("Subtract") }, { value: "intersect", text: qsTr("Overlap") }]
+                    onActivated: value => root.textCommitted("mode", value)
+                }
+
+                NumberField {
+                    id: softnessField
+
+                    objectName: "field_softness"
+                    width: parent.width
+                    label: root.isMelt ? root.valueNamed("softness").label : ""
+                    kind: "length"
+                    unit: Numbers.unit
+                    invalid: root.isMelt && root.softnessValue.error
+                    onTextCommitted: text => root.valueCommitted("softness", text)
+                    saveName: label
+                    onSaveAsMeasureRequested: name => root.saveMeasureRequested("softness", name)
+                    draggable: true
+                    onDragStarted: root.dragStarted("softness")
+                    onDragFinished: accepted => root.dragFinished(accepted)
+
+                    Binding {
+                        target: softnessField
+                        property: "value"
+                        value: root.isMelt ? root.softnessValue.value : 0
+                    }
+
+                    Binding {
+                        target: softnessField
+                        property: "expression"
+                        value: root.isMelt ? root.softnessValue.expression : ""
+                    }
+                }
+
+                SliderBar {
+                    id: softnessSlider
+
+                    objectName: "slider_softness"
+                    width: parent.width
+                    from: 0
+                    to: 20
+                    stepSize: 0.5
+                    snapMode: Slider.SnapAlways
+                    Accessible.name: softnessField.label
+                    // One pull is one step to undo; the arrow keys change it at once.
+                    onPressedChanged: {
+                        root.followsMelt = false
+                        pressed ? root.dragStarted("softness") : root.dragFinished(true)
+                    }
+                    onMoved: {
+                        wanted = value
+                        root.valueCommitted("softness", value.toFixed(1))
+                    }
+
+                    // Until the body is calculated the knob stays where it was put.
+                    property real wanted: NaN
+
+                    Connections {
+                        target: DocumentModel
+                        function onCalculatingChanged() {
+                            if (!DocumentModel.calculating && !softnessSlider.pressed) {
+                                softnessSlider.wanted = NaN
+                            }
+                        }
+                    }
+
+                    Binding {
+                        target: softnessSlider
+                        property: "value"
+                        value: !isNaN(softnessSlider.wanted) ? softnessSlider.wanted
+                                                             : root.isMelt ? root.softnessValue.value : 0
+                        when: !softnessSlider.pressed
+                        restoreMode: Binding.RestoreNone
+                    }
+                }
+
+                Txt {
+                    objectName: "meltHint"
+                    width: parent.width
+                    text: root.isMelt && root.reliefHint !== "" ? root.reliefHint
+                        : qsTr("The bodies flow into each other this far from where they meet. 0 combines them sharply.")
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.isPattern
                 heading: qsTr("Pattern")
 
@@ -998,6 +1248,68 @@ Rectangle {
             }
 
             Section {
+                visible: root.showsStep && (root.isHolePattern || root.isKnurl || root.isTexture)
+                heading: root.isTexture ? qsTr("Surface structure") : root.isKnurl ? qsTr("Grip grooves") : qsTr("Hole pattern")
+
+                DecorCatalog {
+                    id: decorCatalog
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.isHolePattern ? decorCatalog.patterns : root.isKnurl ? decorCatalog.grooves
+                             : root.isTexture ? decorCatalog.structures : []
+
+                        delegate: DecorTile {
+                            required property var modelData
+
+                            objectName: "decorWay_" + modelData.word
+                            width: Math.floor((parent.width - 6) / 2)
+                            text: modelData.name
+                            tipText: modelData.tip
+                            path: decorCatalog.picture(modelData, root.patternSeed)
+                            lines: root.isKnurl || root.isTexture
+                            checked: modelData.word === (root.isKnurl ? root.knurlText.value
+                                                       : root.isTexture ? root.textureText.value
+                                                       : root.isHolePattern ? root.holePatternText.value : "")
+                            onClicked: root.textCommitted(root.isKnurl ? "knurlStyle" : root.isTexture ? "textureStyle" : "pattern", modelData.word)
+                        }
+                    }
+                }
+
+                Btn {
+                    objectName: "rollSeed"
+                    visible: root.isHolePattern && root.holePatternText.value === "voronoi"
+                             || root.isTexture && root.textureText.value !== "waves"
+                    iconName: "dice"
+                    text: qsTr("Arrange anew")
+                    onClicked: root.seedRolled()
+                }
+
+                Segmented {
+                    objectName: "cutThrough"
+                    visible: root.isHolePattern
+                    accessibleName: qsTr("How deep")
+                    current: root.cutThroughText !== undefined ? root.cutThroughText.value : "wall"
+                    model: [{ value: "wall", text: qsTr("Through the wall") }, { value: "depth", text: qsTr("To a depth") }]
+                    onActivated: value => root.textCommitted("cutThrough", value)
+                }
+
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    color: Theme.fg2
+                    text: root.isTexture ? qsTr("The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.")
+                        : root.isKnurl ? qsTr("The grooves run from one end of the round face to the other. At most a third of the radius deep.")
+                                       : qsTr("The bars between the holes and the border never get thinner than your printer can print.")
+                }
+            }
+
+            Section {
                 visible: root.showsStep && root.isThread
                 heading: qsTr("Thread size")
 
@@ -1091,6 +1403,55 @@ Rectangle {
                             }
                         }
                     }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    visible: root.isSplitConnector && root.connectorText.value !== "none"
+
+                    Repeater {
+                        model: Math.max(0, Math.min(4, Math.round(root.valueNamed("pegCount").value)))
+
+                        delegate: AbstractButton {
+                            id: singleConnector
+
+                            required property int index
+                            readonly property bool leftOut: root.withoutNumbers.indexOf(index + 1) >= 0
+
+                            objectName: "connectorOn" + (index + 1)
+                            width: 30
+                            height: 28
+                            checkable: true
+                            checked: !leftOut
+                            hoverEnabled: true
+                            Accessible.name: qsTr("Connector %1").arg(index + 1)
+                            onClicked: root.toggleConnector(index + 1)
+
+                            contentItem: Txt {
+                                text: singleConnector.index + 1
+                                color: singleConnector.leftOut ? Theme.fg3 : Theme.fg
+                                font.strikeout: singleConnector.leftOut
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: singleConnector.leftOut ? Theme.raise : Theme.accentSoft
+                                border.width: 1
+                                border.color: singleConnector.leftOut ? Theme.line2 : Theme.accentLine
+                            }
+                        }
+                    }
+                }
+
+                Txt {
+                    visible: root.isSplitConnector && root.connectorText.value !== "none"
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    color: Theme.fg2
+                    text: qsTr("Click a number here or on the cut in the view to leave that connector out.")
                 }
 
                 Flow {
@@ -1417,10 +1778,19 @@ Rectangle {
                 visible: root.showsStep && root.stepTexts.some(t => t.kind === "text" || t.kind === "font" || t.kind === "style")
                 heading: qsTr("Text")
 
+                Segmented {
+                    objectName: "textMode"
+                    visible: root.isLettering
+                    accessibleName: qsTr("Raised or cut in")
+                    current: root.isEngraved ? "engrave" : "emboss"
+                    model: [{ value: "emboss", text: qsTr("Embossed") }, { value: "engrave", text: qsTr("Engraved") }]
+                    onActivated: value => root.textCommitted("mode", value)
+                }
+
                 Repeater {
                     id: wordRepeater
 
-                    model: root.stepTexts.filter(t => t.kind === "text")
+                    model: root.isLettering ? [] : root.stepTexts.filter(t => t.kind === "text")
 
                     delegate: WordField {
                         required property var modelData
@@ -1430,6 +1800,31 @@ Rectangle {
                         value: modelData.value
                         onCommitted: text => root.textCommitted(modelData.name, text)
                     }
+                }
+
+                Repeater {
+                    id: linesRepeater
+
+                    model: root.isLettering ? root.stepTexts.filter(t => t.kind === "text") : []
+
+                    delegate: LinesField {
+                        required property var modelData
+
+                        width: parent.width
+                        label: qsTr("Words")
+                        value: modelData.value
+                        onCommitted: text => root.textCommitted(modelData.name, text)
+                    }
+                }
+
+                Txt {
+                    visible: root.isLettering
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    color: Theme.fg3
+                    font.pixelSize: Theme.fontSizeSmall
+                    text: qsTr("Enter starts a new line; click beside the field when you are done.")
                 }
 
                 Repeater {
@@ -1469,6 +1864,15 @@ Rectangle {
                         enabled: root.fontStyles.indexOf(root.styleWith(root.isBold, !root.isItalic)) >= 0
                         onClicked: root.textCommitted("style", root.styleWith(root.isBold, !root.isItalic))
                     }
+                }
+
+                Segmented {
+                    objectName: "textAlign"
+                    visible: root.isLettering
+                    accessibleName: qsTr("Alignment of the lines")
+                    current: root.isLettering ? root.alignText.value : "centre"
+                    model: [{ value: "left", text: qsTr("Left") }, { value: "centre", text: qsTr("Centred") }, { value: "right", text: qsTr("Right") }]
+                    onActivated: value => root.textCommitted("align", value)
                 }
             }
 
@@ -1526,15 +1930,16 @@ Rectangle {
                     spacing: 6
 
                     Repeater {
-                        model: root.isRelief ? root.reliefShapes : []
+                        model: root.reliefOnFace ? root.reliefSides : root.isRelief ? root.reliefShapes : []
 
                         delegate: WordButton {
                             required property var modelData
 
-                            objectName: "reliefShape_" + modelData.word
+                            objectName: (root.reliefOnFace ? "reliefSide_" : "reliefShape_") + modelData.word
                             text: modelData.label
-                            checked: root.isRelief && root.reliefShapeText.value === modelData.word
-                            onClicked: root.reliefWordChosen("shape", modelData.word)
+                            checked: root.isRelief && modelData.word
+                                     === (root.reliefOnFace ? root.reliefSideText.value : root.reliefShapeText.value)
+                            onClicked: root.reliefWordChosen(root.reliefOnFace ? "side" : "shape", modelData.word)
                         }
                     }
                 }
@@ -1626,11 +2031,11 @@ Rectangle {
             }
 
             Section {
-                visible: root.showsStep && root.sizeValues.length > 0
+                visible: root.showsStep && !root.isGenerator && root.sizeValues.length > 0
                 heading: qsTr("Size")
 
                 Repeater {
-                    model: root.sizeNames
+                    model: root.isGenerator ? [] : root.sizeNames
 
                     delegate: NumberField {
                         id: sizeField

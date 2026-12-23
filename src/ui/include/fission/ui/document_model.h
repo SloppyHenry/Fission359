@@ -25,14 +25,18 @@
 #include "fission/core/element_names.h"
 #include "fission/core/expression.h"
 #include "fission/core/feature_type.h"
+#include "fission/core/generator.h"
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
+#include "fission/features/print_cuts.h"
 #include "fission/geo/kernel.h"
+#include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
 #include "fission/geo/sketch_solver.h"
 #include "fission/render/scene.h"
 #include "fission/services/printer_profiles.h"
 #include "fission/ui/clipboard_payload.h"
+#include "fission/ui/export_net.h"
 
 namespace fission::interaction {
 struct SketchEdit;
@@ -61,12 +65,18 @@ class DocumentModel : public QObject {
     /// unit ("mm" | "°" | ""), valid, value, error: { code, subject, path }, usedIn: [step index],
     /// usedInNumbers: [step number], usedByMeasures: [name], slider: { min, max, step } }].
     Q_PROPERTY(QVariantList measures READ measures NOTIFY measuresChanged)
+    /// The variants, sets of values for the measures (AP-5.7b): [{ index, name, active,
+    /// problems: [{ measure, code, subject, path }] }]. The problems are worked out for every
+    /// variant, also for those that are not active.
+    Q_PROPERTY(QVariantList variants READ variants NOTIFY variantsChanged)
     /// [{ index, type, number, name, color, visible, hole }]; `name` is empty unless the person
     /// named it. `hole` is true for a body marked "As hole".
     Q_PROPERTY(QVariantList bodies READ bodies NOTIFY bodiesChanged)
     /// The time marker "now": how many steps of the recipe count, -1 when all of them do. The
     /// steps behind it are not calculated, what they make is not shown.
     Q_PROPERTY(int marker READ marker NOTIFY recipeChanged)
+    /// There is a lithophane: the view can be held "against the light" (AP-4.6c).
+    Q_PROPERTY(bool hasLithophane READ hasLithophane NOTIFY recipeChanged)
     /// The colours on offer for bodies: [{ key, nameKey, color, custom }] (`nameKey`: the plain
     /// word for the colour now). The filament colours of the program, as adjusted for this project,
     /// then the person's own colours. A setting of the project for this session, not a step of the
@@ -96,6 +106,8 @@ class DocumentModel : public QObject {
     Q_PROPERTY(double workplaneZ READ workplaneZ NOTIFY workplaneChanged)
     Q_PROPERTY(QString workplaneBodyId READ workplaneBodyId NOTIFY workplaneChanged)
     Q_PROPERTY(bool calculating READ calculating NOTIFY calculatingChanged)
+    /// What is shown is only rough, because a value is being dragged; the fine result follows.
+    Q_PROPERTY(bool rough READ rough NOTIFY roughChanged)
     /// A step with a reference that "needs help" is being repaired: the next click on a face or
     /// edge (`repairKind`) of its body picks again (AP-2.10e).
     Q_PROPERTY(bool repairing READ repairing NOTIFY repairChanged)
@@ -166,12 +178,41 @@ public:
         geo::Solid solid;
         bool stale = false; ///< its step has an error: the geometry shown is an old one
         /// Faces with a colour of their own: face number -> colour (AP-3.4a).
-        std::map<std::uint32_t, core::Color> faceColors;
+        std::map<std::uint32_t, core::Color> faceColors{};
+        geo::MeshBody mesh{}; ///< Instead of `solid` for a free-form body (AP-4.1d).
+        std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
+        std::uint64_t shapeKey = 0; ///< Another number whenever the shape is another one.
+        /// The mesh on the screen (null when there is none), for its edges and corners.
+        std::shared_ptr<const geo::TriangleMesh> shown{};
+
+        bool isFree() const noexcept { return !mesh.empty(); }
+        /// The triangles of the body, with face numbers: an exact one stays within `params`
+        /// everywhere on its surface (rule 12), a free-form one is taken as it is. For files and
+        /// checks: without normals, edges and corners. Throws `GeometryError`. May run on any
+        /// thread.
+        geo::TriangleMesh triangles(const geo::GeometryKernel& kernel,
+                                    const geo::TessellationParams& params) const;
+        /// The exact box round the body. Throws `GeometryError`.
+        geo::Bounds bounds(const geo::GeometryKernel& kernel) const;
     };
     /// The bodies to export, in the order of the list of bodies; `onlyIds` empty = all of them.
     std::vector<ExportBody> exportBodies(const QStringList& onlyIds) const;
+    /// The colours of the faces of `body` that have one of their own, by the number the face has
+    /// now. Faces that cannot be found any more are left out (rule 6).
+    std::map<std::uint32_t, core::Color> faceColorsByNumber(const core::Body& body) const;
 
+    bool hasLithophane() const;
     QVariantList measures() const { return m_measureList; }
+    QVariantList variants() const { return m_variantList; }
+    /// Adds a variant with the values of now and switches to it. The first time the state so far
+    /// becomes a variant too: both are named `base` and a number. "" when it did not work.
+    Q_INVOKABLE QString addVariant(const QString& base);
+    /// "" when it was renamed, else "invalidName" (empty) or "duplicateName".
+    Q_INVOKABLE QString renameVariant(int index, const QString& name);
+    /// Removing the active one switches to its neighbour; the last one leaves its values.
+    Q_INVOKABLE bool removeVariant(int index);
+    /// Switches to a variant, as one step of the history.
+    Q_INVOKABLE bool activateVariant(int index);
     /// Adds a named measure at the end. "" when it was added, else why not: "invalidName" (letters,
     /// digits and _ only, starting with a letter) or "duplicateName". `kind`: length | angle |
     /// plain.
@@ -180,7 +221,8 @@ public:
     /// A name for a new measure that no measure has yet: `base` made into a valid name, numbered
     /// ("Breite2") when taken.
     Q_INVOKABLE QString suggestMeasureName(const QString& base) const;
-    /// Who uses a measure: { steps: [step index], numbers: [step number], measures: [name] }.
+    /// Who uses a measure: { steps: [step index], numbers: [step number], measures: [name],
+    /// variants: [name of a variant that is not active and uses it in a formula] }.
     Q_INVOKABLE QVariantMap measureUses(const QString& name) const;
     Q_INVOKABLE bool removeMeasure(const QString& name);
     Q_INVOKABLE bool setMeasureExpression(const QString& name, const QString& expression);
@@ -219,9 +261,39 @@ public:
     /// Returns the id of the new body, empty when nothing was added.
     QString addPictureRelief(const QString& fileName, std::vector<std::uint8_t> picture,
                              const QString& use, const QString& shape, double size);
-    /// Changes a word of a relief step ("shape", "invert") as one step of the history. A shape
-    /// that needs a larger radius for this width gets one.
+    /// A flat face a picture is to lie on (AP-4.6d), named so that it is found again after a
+    /// change.
+    struct ReliefFace {
+        core::BodyId body;
+        core::PersistentRef face;
+        double turn = 0.0; ///< Degrees, so that the picture stands upright.
+    };
+    /// Nothing for a face that is not flat, or on a body that is free-form or part of another one.
+    std::optional<ReliefFace> reliefFace(const QString& bodyId, int faceNumber) const;
+    /// How much room a picture has there: { ok, body, face, width, height } (mm, upright).
+    Q_INVOKABLE QVariantMap reliefRoom(const QString& bodyId, int faceNumber) const;
+    /// A picture as a relief on that face, `side` "raised" or "engraved", as one step of the
+    /// history. Returns the id of the new body, empty when nothing was added.
+    QString addFaceRelief(const QString& fileName, std::vector<std::uint8_t> picture,
+                          const ReliefFace& where, const QString& side, double width);
+    /// Changes a word of a relief step ("shape", "invert", "side") as one step of the history. A
+    /// shape that needs a larger radius for this width gets one.
     Q_INVOKABLE bool setReliefWord(int stepIndex, const QString& name, const QString& value);
+    /// One body of a mesh file that was read (AP-4.1c).
+    struct ImportedMeshInfo {
+        std::string name;
+        std::optional<core::Color> color;
+        std::vector<std::uint8_t> file; ///< As `geo::encodeMeshFile` writes it.
+        geo::Bounds box;                ///< Round the body, in millimetres of the file.
+    };
+    /// Embeds the bodies of a mesh file and adds one free-form step for each, as one step of the
+    /// history. They keep their places to one another; together they stand on the print bed, in its
+    /// middle. Returns the names of the embedded meshes, empty when nothing was added.
+    QStringList addImportedMeshes(const QString& fileName, std::vector<ImportedMeshInfo> bodies);
+    /// Puts right the unit of embedded meshes ("mm", "cm", "in", "m" or "um"), as one step of the
+    /// history: the bodies become larger or smaller about the middle of the bed, with the point
+    /// they turn about; a place that was typed as a formula is kept. False when nothing changed.
+    bool setMeshUnit(const QStringList& assets, const QString& unit);
     /// Puts right the unit of an embedded file (25.4 for "it was inches"): every step that reads
     /// it gets the factor, as one step of the history. False when no step reads that file.
     bool setImportUnitFactor(const QString& asset, double factor);
@@ -311,6 +383,7 @@ public:
     double workplaneZ() const noexcept { return m_workplaneZ; }
     QString workplaneBodyId() const { return m_workplaneBody; }
     bool calculating() const noexcept { return m_calculating; }
+    bool rough() const noexcept { return m_result && m_result->draft; }
     bool canUndo() const noexcept { return m_history.canUndo(); }
     bool canRedo() const noexcept { return m_history.canRedo(); }
     QVariantMap nextUndo() const;
@@ -371,15 +444,26 @@ public:
     /// The colour of a face of its own as "#rrggbb"; "" when it has the colour of the body.
     Q_INVOKABLE QString faceColorOf(const QString& bodyId, int faceNumber) const;
     /// Changes the colour of the palette entry `index` ("#rrggbb"). False for a bad index or
-    /// colour.
+    /// colour, or when another entry has this colour: bodies find their filament by its colour, so
+    /// there is one filament per colour.
     Q_INVOKABLE bool setPaletteColor(int index, const QString& color);
-    /// Adds an own colour to the palette; its position, or -1 for a bad colour.
+    /// Adds an own colour to the palette; its position, or -1 for a bad colour. A colour that is
+    /// there already is not added twice: the position of the entry that has it.
     Q_INVOKABLE int addPaletteColor(const QString& color);
     /// Takes an own colour out of the palette. Filament colours stay (False for those).
     Q_INVOKABLE bool removePaletteColor(int index);
-    /// Puts a filament colour back to its default. False for an own colour or one that is
-    /// unchanged.
+    /// Puts a filament back to its default colour, name and material. False for an own colour or
+    /// one that is unchanged.
     Q_INVOKABLE bool resetPaletteColor(int index);
+    /// Names the filament of the palette entry `index` ("Red PLA"); blank takes the name off.
+    /// Like the colours of the palette no step of the history, but saved with the project.
+    Q_INVOKABLE bool setFilamentName(int index, const QString& name);
+    /// What the filament is made of ("plaMatte", "silk", "petg", "clear", "marble", "wood"). It
+    /// decides how everything printed with it looks in the view (AP-5.5). False for an unknown
+    /// word or when nothing changes.
+    Q_INVOKABLE bool setFilamentMaterial(int index, const QString& material);
+    /// The position of the filament of exactly this colour, -1 if there is none.
+    Q_INVOKABLE int filamentIndexOf(const QString& color) const;
     // --- the recipe as the person edits it (AP-1.9) ---
     /// What deleting the step at `index` would do: { steps: [positions], dependents: [positions] }.
     /// `dependents` are steps that use a body the deleted steps make; they would "need help".
@@ -466,6 +550,8 @@ public:
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
     std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
+    /// True for a free-form body: it has no exact faces, edges and corners (AP-4.1).
+    Q_INVOKABLE bool isFreeForm(const QString& bodyId) const;
     /// The box round the bodies `bodyIds` together: { valid, min: [x, y, z], max: [x, y, z] } (mm).
     /// Not valid when none of them is calculated. For things that float beside a body.
     Q_INVOKABLE QVariantMap boundsOfBodies(const QStringList& bodyIds) const;
@@ -476,6 +562,19 @@ public:
     /// Lets the bodies fall on the print bed (or lifts them out of it): the lowest point of each
     /// ends at z = 0, its x and y stay. False when all of them stand there already.
     Q_INVOKABLE bool dropToBed(const QStringList& bodyIds);
+    /// `dropToBed` would move this body: all of it, and no formula would be overwritten.
+    bool canDropToBed(const QString& bodyId) const;
+    /// The wall of a "Hollow" step that a thin place belongs to.
+    struct ShellWall {
+        int step = -1; ///< position in the recipe
+        QString parameter;
+        double thickness = 0.0;
+    };
+    /// Which "Hollow" step made the thin place of `bodyId` with these faces and this measured
+    /// thickness. Nothing unless exactly one step fits and its wall is a plain number: a guess
+    /// would change the wrong wall.
+    std::optional<ShellWall>
+    shellWallAt(const QString& bodyId, const std::set<std::uint32_t>& faces, double measured) const;
     /// Lines the bodies up along `axis` (0 = x, 1 = y, 2 = z): `to` is min | centre | max.
     Q_INVOKABLE bool alignBodies(const QStringList& bodyIds, int axis, const QString& to);
     /// Lays the underside of an existing body on a face (AP-1.6b3 for a body that is already
@@ -535,6 +634,12 @@ public:
     /// largest that works (`numbers.maxValue`, rounded down to 0.01 mm) as one undo step. False
     /// when the problem names none.
     Q_INVOKABLE bool useMaximum(int stepIndex);
+    /// The same for a value that is too small: the smallest one that works.
+    Q_INVOKABLE bool useMinimum(int stepIndex);
+    /// Lettering on a face that has no room (AP-4.4b): back to the middle of the face, as large as
+    /// fits with a border; a bend too tight for the lines is straightened. One undo step. False
+    /// when not even small letters fit.
+    Q_INVOKABLE bool fitText(int stepIndex);
     /// "Try half the value": halves the main size of the step (its first size value: the radius of
     /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
     /// step, for a problem that names no largest value. False when the step has no such value or
@@ -615,6 +720,10 @@ public:
     /// when nothing changes). At least two profiles stay. False when it cannot be done.
     Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
+    /// The name a face keeps when the body is calculated again, and the number it has now (0: it is
+    /// gone).
+    QString faceNameOf(const QString& bodyId, int faceNumber) const;
+    int faceNumberOf(const QString& bodyId, const QString& name) const;
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Whether the face is a cylinder wall (a pin or a hole).
     Q_INVOKABLE bool faceIsRound(const QString& bodyId, int faceNumber) const;
@@ -757,6 +866,28 @@ public:
     /// body is joined with its own copies. Bodies built later are not part of it. Returns the ids
     /// of the new bodies in the order given, empty when nothing can be done.
     Q_INVOKABLE QStringList addKaleidoscope(const QStringList& bodyIds);
+    /// Deforms the body (AP-4.3), one step of the history: `kind` is "twist" (a quarter turn about
+    /// the upright axis), "bend", "taper", "waves", "bumps", "sphere", "lowPoly" or "distort" (at
+    /// 100 %, so nothing changes yet). The result is a free-form body; the numbers fit the size of
+    /// the body. Returns the id of the new body, empty when nothing can be done.
+    Q_INVOKABLE QString addDeform(const QString& bodyId, const QString& kind);
+    /// Lets the bodies flow into each other (AP-4.2): `mode` is "union", "subtract" (the others are
+    /// taken out of the first) or "intersect". One step of the history with a softness that suits
+    /// the smallest body; the new body takes the name and the colour of the first. Returns its id,
+    /// empty when there are fewer than two or one of them is part of another body.
+    Q_INVOKABLE QString meltBodies(const QStringList& bodyIds, const QString& mode);
+    /// The axes the step "deform" at `index` can work along: the main axes and every straight line
+    /// of the sketches before it. Each entry is { value, kind ("main", "line"), name, sketch (the
+    /// number of the sketch step in the recipe) }. Empty for a kind without an axis.
+    Q_INVOKABLE QVariantList deformAxes(int index) const;
+    /// The axis in use, as a value of `deformAxes`; empty when the step has none.
+    Q_INVOKABLE QString deformAxis(int index) const;
+    /// Changes a word of a deform step, one step of the history: "axis" (a value of `deformAxes`)
+    /// or "twistBy" ("total" or "perLength": the number is worked out anew, the shape stays).
+    Q_INVOKABLE bool setDeformWord(int index, const QString& name, const QString& value);
+    /// The axis of the chosen deform step, for drawing it: { valid, ax, ay, az, bx, by, bz } (mm,
+    /// from a to b, a little longer than the body).
+    Q_INVOKABLE QVariantMap deformAxisLine() const;
     /// Sets the way of the row (`circular` false: dirX/Y/Z) or the axis of the circle (dirs
     /// axisDx/Dy/Dz; also of a kaleidoscope) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one
     /// step of the history.
@@ -799,11 +930,48 @@ public:
     /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
     /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
     Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
+    /// Puts the lettering "Text" on a flat face (AP-4.4b): `mode` "emboss" raises it by 0.8 mm,
+    /// "engrave" cuts it in 0.4 mm deep. In the middle of the face, upright, as large as fits with
+    /// a border. Returns the new body, or "" (not flat, no room, or the body cannot be used).
+    Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode);
+    /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
+    /// behind a flat face (AP-4.7b). The bars between them start at twice the thinnest wall of the
+    /// chosen printer and never get thinner than that wall. Returns the new body, or "".
+    Q_INVOKABLE QString perforateFace(const QString& bodyId, int faceNumber,
+                                      const QString& pattern);
+    /// Cuts grip grooves ("straight" or "diamond") into the outside of a pin or knob (AP-4.7c).
+    /// Returns the new body, or "" when the face does not go all the way round.
+    Q_INVOKABLE QString knurlFace(const QString& bodyId, int faceNumber, const QString& style);
+    /// Presses a structure ("wood", "leather", "hammered", "waves") into a flat or round face
+    /// (AP-4.7d): the body becomes a free-form one. Returns the new body, or "".
+    Q_INVOKABLE QString textureFace(const QString& bodyId, int faceNumber, const QString& style);
+    /// Whether the face can take a structure: flat or round, on an exact body.
+    Q_INVOKABLE bool takesTexture(const QString& bodyId, int faceNumber) const;
+    /// A small piece of a structure for a preview tile, as the lines of an SVG path.
+    Q_INVOKABLE static QString texturePreview(const QString& style, int seed, double width,
+                                              double height);
+    /// Another arrangement for a pattern with a random number: one step to undo. The number is
+    /// drawn here once and kept in the step.
+    Q_INVOKABLE bool rollSeed(int stepIndex);
+    /// A small piece of a pattern for a preview tile, as an SVG path in a box of this size.
+    Q_INVOKABLE static QString openingsPreview(const QString& pattern, int seed, double width,
+                                               double height);
     /// The fit assistant (AP-3.3): gives the chosen faces of the receiving part air for a pair of
     /// parts. `kind` is loose, snap, press or turn; `clearance` the play per side in mm (the
     /// default 0.2 mm when 0 or less). Empty when a face or the kind is unknown.
     /// The standard play of the printer profile in use (mm per side), used by `applyFit`.
     Q_INVOKABLE double printerClearance() const;
+    /// The step `index` as a generator (AP-4.8): { valid, type, variants (how many tiles),
+    /// limits: [{ name, min, max, step, whole, toggle, choices, active }] }.
+    Q_INVOKABLE QVariantMap generatorInfo(int index) const;
+    /// The generator that made the part the step `index` puts in its place (a box and its lid are
+    /// moved by steps of their own), or -1.
+    Q_INVOKABLE int generatorBehind(int index) const;
+    /// Throws the dice for the values of a generator, inside its limits: one step in the history.
+    /// `seed` < 0: a new one every time.
+    Q_INVOKABLE bool surpriseStep(int index, qint64 seed = -1);
+    /// Takes over the values of a tile of the gallery: one step in the history.
+    Q_INVOKABLE bool applyGeneratorVariant(int index, int variant);
     Q_INVOKABLE QString applyFit(const QString& bodyId, const QVariantList& faceNumbers,
                                  const QString& kind, double clearance);
     /// Adds the calibration part (AP-3.3): a plate with five holes of 10 mm plus 0.10 ... 0.30 mm
@@ -874,10 +1042,14 @@ public:
     /// mesh, sorted; empty for an unknown body.
     Q_INVOKABLE QVariantList edgesOf(const QString& bodyId, const QString& which, int number) const;
     Q_INVOKABLE int splitBody(const QString& bodyId);
-    /// Splits across the longest side in the middle and joins the parts with pegs (AP-3.7): the
-    /// pegs grow out of the first part into the second, which gets holes with the play of the
+    /// Splits as often as it takes for every part to fit the bed of the printer, in one undo step;
+    /// a body that fits is split across its longest side in the middle. Joined with pegs (AP-3.7):
+    /// the pegs grow out of the first part into the second, which gets holes with the play of the
     /// printer. Returns the step like `splitBody`.
     Q_INVOKABLE int splitForPrint(const QString& bodyId);
+    /// Into how many parts `splitForPrint` cuts the body. 0: it cannot say, or it would be too
+    /// many.
+    Q_INVOKABLE int printPartCount(const QString& bodyId) const;
     /// True when the body is larger than the print bed of the printer in use on any side.
     Q_INVOKABLE bool exceedsBed(const QString& bodyId) const;
     Q_INVOKABLE QString combineBodies(const QStringList& bodyIds, const QString& mode);
@@ -934,6 +1106,8 @@ public:
     /// `commitChange` is one step in the history ("Box made larger to 150 %"); `cancelChange`
     /// takes it back. False when the step has no sizes or no place.
     Q_INVOKABLE bool beginScale();
+    /// Has the current step sizes that can grow together? A gear has not (AP-4.8).
+    bool canScale() const;
     /// Would the shape still be possible with every size times `factor` (from where `beginScale`
     /// started; checked without geometry)? Sizes stay between `kSmallestSize` and `kLargestSize`.
     bool acceptsScale(double factor) const;
@@ -953,19 +1127,22 @@ public:
     /// The level of the meshes that are on screen now (for tests and the log).
     int shownDetailLevel() const { return m_shownDetailLevel; }
 
-    /// The export preview (AP-3.8b): the view shows the meshes an export with these values would
-    /// write (chord error in mm, angle in degrees), made in the background like the detail
-    /// meshes. `off` goes back to the screen meshes. Not an undo step, nothing in the document.
-    Q_INVOKABLE void setExportPreview(bool on, double chordMm = 0.01, double angleDegrees = 5.0);
-    bool exportPreviewOn() const { return m_previewOn; }
+    /// The view shows these triangles instead of the bodies they were made from (AP-3.8, see
+    /// ExportController::setShowNet); an empty map: the bodies as always. A net whose body has
+    /// another shape by now is not shown (rule 6). Nothing in the document changes.
+    void setExportNets(std::map<core::BodyId, ExportNet> nets);
+    /// The nets shown are about to be replaced: their lines become pale until then.
+    void fadeExportNets();
 
 signals:
     void recipeChanged();
     void measuresChanged();
+    void variantsChanged();
     void bodiesChanged();
     void currentStepChanged();
     void stepValuesChanged();
     void calculatingChanged();
+    void roughChanged();
     void repairChanged();
     void activeSketchChanged();
     void fontsChanged();
@@ -989,6 +1166,13 @@ signals:
     void sceneReady(std::shared_ptr<const fission::render::RenderScene> scene);
 
 private:
+    /// The step `index` and its type, if it is a generator.
+    std::pair<const core::Feature*, const core::GeneratorType*> generatorAt(int index) const;
+    /// The values of a step as they are worked out now, its defaults where there are none.
+    core::ResolvedParams generatorParams(const core::Feature& step,
+                                         const core::GeneratorType& type) const;
+    bool setGeneratorValues(core::FeatureId id, const core::GeneratorValues& values,
+                            const char* historyKey);
     QString addHelperDatum(const char* typeName, const QString& bodyId, int faceNumber,
                            const char* faceMode);
     void onEngineEvent(const core::RecomputeEvent& event);
@@ -1000,11 +1184,16 @@ private:
     /// The named measures of the document as the number fields and the sketch formulas see them:
     /// the length measures of the last result, by name.
     core::NamedMeasures namedMeasureValues() const;
+    void rebuildVariants();
+    /// Runs one change of the variants; false when it was refused or something is being dragged.
+    bool changeVariants(std::unique_ptr<core::Command> command);
     int stepIndexOf(const core::FeatureId& id) const;
     /// A step that works on faces of one body (AP-2.4): the faces become references in `slot`,
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
     /// body. One transaction, one undo step. Empty when the body or a face cannot be used.
-    int splitBodyWith(const QString& bodyId, const std::string& connector);
+    int splitBodyWith(const QString& bodyId, const std::string& connector,
+                      const std::vector<features::PrintCut>& cuts);
+    std::vector<features::PrintCut> printCuts(const QString& bodyId) const;
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
@@ -1031,6 +1220,17 @@ private:
     /// The arc for the angle of a tilted face (AP-2.4): centred on the hinge, its zero along the
     /// face, rising the way a growing angle takes the face.
     QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The handles of a relief on a face: place, width and depth. They follow the face.
+    QVariantList reliefHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The box round a body of the last result; nothing when there is none.
+    std::optional<geo::Bounds> boundsOfResult(const core::BodyId& id) const;
+    /// The arrow for the softness of a step "smoothCombine" (AP-4.2).
+    QVariantList meltHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The grips of a deform step (AP-4.3): a ring for a twist, an arc for a bend, arrows else.
+    QVariantList deformHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// Axis, side and reach of the body a deform step works on; nothing when they are not known.
+    struct DeformPlace;
+    std::optional<DeformPlace> deformPlace(const core::Feature& feature, double sideDegrees) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
@@ -1120,6 +1320,7 @@ private:
 
     QVariantList m_recipe;
     QVariantList m_measureList;
+    QVariantList m_variantList;
     QVariantList m_bodies;
     QVariantList m_stepValues;
     QVariantList m_stepTexts;
@@ -1148,11 +1349,16 @@ private:
     int m_currentStep = -1;
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
-    bool m_dragging = false;   // between the begin and the end of a drag
-    bool m_draftAsked = false; // the newest calculation asked for is a coarse one
+    static QVariantMap textRing(const core::FeatureState& state);
+    /// The size of a lettering that fits in the middle of a flat face with a border; 0 for none.
+    double textSizeOn(const geo::Solid& solid, std::uint32_t faceId,
+                      const geo::LetteringSpec& lettering, double degrees) const;
+    std::string m_changeStartMode; ///< lettering: raised or engraved when `beginChange` came
+    bool m_dragging = false;       // between the begin and the end of a drag
+    bool m_draftAsked = false;     // the newest calculation asked for is a coarse one
 
     // Tessellations by result, made on the worker thread, read when the scene is put together.
-    std::mutex m_meshMutex;
+    mutable std::mutex m_meshMutex;
     std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> m_meshes;
     std::map<std::uint64_t, std::shared_ptr<const std::vector<geo::SnapPointGal>>>
         m_snapPoints; ///< by mesh key, guarded by m_meshMutex
@@ -1169,16 +1375,18 @@ private:
         QString key; ///< "black" … for the filament colours, "custom" for the person's own
         QColor color;
         bool custom = false;
+        QString name{}; ///< given by the person; empty: called after colour and material
+        core::FilamentMaterial material = core::FilamentMaterial::plaMatte;
     };
+    /// The filament of exactly this colour (the first one), or null.
+    const PaletteEntry* filamentOf(const QColor& color) const;
     std::vector<PaletteEntry> m_palette;
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;
     void paletteEdited();
-    bool m_previewOn = false;
-    bool m_shownPreview = false;
-    std::uint64_t m_previewSerial = 0;
-    double m_previewChord = 0.01;
-    double m_previewAngle = 5.0;
+    std::map<core::BodyId, ExportNet> m_exportNets;
+    bool m_netsPale = false;
+    std::uint64_t m_netSerial = 0; ///< tells the nets of one body with other values apart
     int m_detailLevel = 0;
     int m_shownDetailLevel = 0;
     std::uint64_t m_detailGeneration = 0;
