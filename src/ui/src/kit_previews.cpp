@@ -391,7 +391,8 @@ KitPreviews::draw(const Subject& subject, const Wanted& wanted, Memory& memory,
     for (const auto& [number, color] : core::paintedFaces(body->faceColors, names)) {
         painted[number] = colorOf(color);
     }
-    return std::pair{drawModelPicture(mesh, colorOf(body->color), painted, kSize), Picture{}};
+    return std::pair{drawModelPicture(mesh, colorOf(body->color), painted, subject.size),
+                     Picture{}};
 }
 
 } // namespace fission::ui

@@ -1,0 +1,15 @@
+{
+  "choices": {
+    "colours": "red",
+    "font": "italic",
+    "lettering": "raised",
+    "mount": "hang",
+    "rim": "narrow",
+    "shape": "star"
+  },
+  "format": 1,
+  "id": "combination-1",
+  "kit": "nameSign",
+  "name": "star-sign",
+  "seed": ""
+}

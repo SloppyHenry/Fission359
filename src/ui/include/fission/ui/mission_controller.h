@@ -79,6 +79,7 @@ public:
                       const QStringList& folders, QObject* parent = nullptr);
 
     QVariantList list() const;
+    bool has(const QString& id) const { return find(id) != nullptr; }
     bool active() const;
     bool guideShown() const;
     void setGuideShown(bool shown);

@@ -35,6 +35,8 @@ class KitPreviews : public QObject {
     Q_OBJECT
 
 public:
+    static constexpr QSize kSize{176, 112};
+
     /// Choice and option.
     using Id = std::pair<std::string, std::string>;
 
@@ -53,6 +55,7 @@ public:
         std::string language;
         /// What the program calculated for this very document, see `setResult`.
         std::shared_ptr<const core::RecomputeResult> result;
+        QSize size = kSize;
     };
     struct Picture {
         QString url; ///< Empty when there is none.
@@ -62,7 +65,6 @@ public:
     };
 
     static constexpr std::size_t kMost = 200;
-    static constexpr QSize kSize{176, 112};
 
     explicit KitPreviews(QObject* parent = nullptr);
     ~KitPreviews() override;

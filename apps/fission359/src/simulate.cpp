@@ -1738,6 +1738,40 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("gallery")) { // gallery:snowflake - "Made like this"
+            const QString id = action.mid(colon + 1).trimmed();
+            delay += 600;
+            scheduleAction(delay, viewport, [window, id] {
+                QMetaObject::invokeMethod(window, "openExample", Q_ARG(QVariant, id));
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectfocus")) {
+            // expectfocus:startTile_box - the item with the keyboard focus, or one round it;
+            // expectfocus:width - the cursor is in the field of that value;
+            // expectfocus:!startPage - the focus is not in there.
+            QString name = action.mid(colon + 1).trimmed();
+            const bool outside = name.startsWith(QLatin1Char('!'));
+            if (outside) {
+                name.remove(0, 1);
+            }
+            delay += 200;
+            waitUntil(
+                delay, viewport,
+                [window, name, outside] {
+                    const QQuickItem* item = window->activeFocusItem();
+                    while (item != nullptr && item->objectName() != name &&
+                           item->objectName() != QLatin1String("field_") + name) {
+                        item = item->parentItem();
+                    }
+                    return (item != nullptr) != outside;
+                },
+                [name, outside] {
+                    return outside ? QStringLiteral("the keyboard focus is still in %1").arg(name)
+                                   : QStringLiteral("the keyboard focus is not on %1").arg(name);
+                });
+            continue;
+        }
         if (kind == QLatin1String("expectmessage")) {
             // expectmessage:parameterOutOfRange,width,bigger than zero - what the message
             // catalogue says for that problem (a part of it).

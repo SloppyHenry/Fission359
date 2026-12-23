@@ -1,0 +1,15 @@
+{
+  "choices": {
+    "colours": "night",
+    "font": "plain",
+    "lettering": "engraved",
+    "mount": "glue",
+    "rim": "none",
+    "shape": "hexagon"
+  },
+  "format": 1,
+  "id": "combination-1",
+  "kit": "nameSign",
+  "name": "engraved-sign",
+  "seed": ""
+}

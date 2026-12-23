@@ -176,7 +176,7 @@ with tempfile.TemporaryDirectory() as data:
     run(skipped, "clickitem:firstRunLater;expectpref:firstRunDone,true", first_run=True)
 
     # 9. The start page: an example opens as a new project, a recent file opens, "New" is empty.
-    run(data, "clickitem:startExample_keychain;recipe:box,cylinder,combine;expectmodified:0",
+    run(data, "clickitem:startExample_keychain;recipe:box,cylinder,combine,text;expectmodified:0",
         start_page=True)
     run(data, "clickitem:startRecent_0;recipe:box,cylinder,sphere,cone;expectmodified:0;"
                "expectmenu:recent,1",

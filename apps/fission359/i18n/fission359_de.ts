@@ -5485,6 +5485,14 @@
         <translation>Kombination „%1“</translation>
     </message>
     <message>
+        <source>This is your own copy: change what you like, then save it.</source>
+        <translation>Das ist deine eigene Kopie: Ändere, was du magst, und speichere sie dann.</translation>
+    </message>
+    <message>
+        <source>Draw a closed outline, press Esc, then click inside it: it becomes the cookie cutter.</source>
+        <translation>Zeichne einen geschlossenen Umriss, drück Esc und klick hinein: Er wird zur Ausstechform.</translation>
+    </message>
+    <message>
         <source>Height of the belly (%)</source>
         <translation>Höhe des Bauchs (%)</translation>
     </message>
@@ -5593,6 +5601,33 @@
     <message>
         <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
         <translation>Dieser Körper ist frei geformt: Er hat keine exakten Flächen, Kanten oder Ecken zum Messen. Größe, Volumen und Gewicht stehen rechts im Panel.</translation>
+    </message>
+</context>
+<context>
+    <name>MeasureTipsCard</name>
+    <message>
+        <source>Measure first, then draw</source>
+        <translation>Erst messen, dann zeichnen</translation>
+    </message>
+    <message>
+        <source>Lay the part on squared paper and draw its outline: that shows which lines you need.</source>
+        <translation>Leg das Teil auf Karopapier und zeichne es nach: So siehst du, welche Linien du brauchst.</translation>
+    </message>
+    <message>
+        <source>Measure with a caliper: first the outside, then holes and their distance from the edge.</source>
+        <translation>Miss mit einem Messschieber: zuerst außen, dann die Löcher und ihren Abstand zum Rand.</translation>
+    </message>
+    <message>
+        <source>Draw roughly and type each size: the drawing follows. Then pull the area up.</source>
+        <translation>Zeichne grob und tippe jedes Maß ein: Die Zeichnung passt sich an. Dann zieh die Fläche hoch.</translation>
+    </message>
+    <message>
+        <source>Holes come out a little tight when printed. Add 0.2 mm where something has to fit.</source>
+        <translation>Löcher werden beim Drucken etwas enger. Gib 0,2 mm dazu, wo etwas hineinpassen soll.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Verstanden</translation>
     </message>
 </context>
 <context>
@@ -10366,22 +10401,6 @@
         <translation>Start</translation>
     </message>
     <message>
-        <source>Box with a hole</source>
-        <translation>Box mit Loch</translation>
-    </message>
-    <message>
-        <source>Keychain</source>
-        <translation>Schlüsselanhänger</translation>
-    </message>
-    <message>
-        <source>Star</source>
-        <translation>Stern</translation>
-    </message>
-    <message>
-        <source>Box with a lid</source>
-        <translation>Box mit Deckel</translation>
-    </message>
-    <message>
         <source>Back to the project</source>
         <translation>Zurück zum Projekt</translation>
     </message>
@@ -10394,10 +10413,6 @@
         <translation>Zuletzt geöffnet</translation>
     </message>
     <message>
-        <source>Examples</source>
-        <translation>Beispiele</translation>
-    </message>
-    <message>
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>Du nutzt die Browser-Version: Speichern lädt die Datei herunter, Öffnen holt sie von deinem Rechner. Deine Arbeit wird zusätzlich im Browser gesichert.</translation>
     </message>
@@ -10408,6 +10423,53 @@
     <message>
         <source>Short tasks on a real model. The guide checks whether it worked.</source>
         <translation>Kurze Aufgaben am echten Modell. Der Lotse prüft, ob es geklappt hat.</translation>
+    </message>
+    <message>
+        <source>What do you want to build?</source>
+        <translation>Was möchtest du bauen?</translation>
+    </message>
+    <message>
+        <source>Open …</source>
+        <translation>Öffnen …</translation>
+    </message>
+    <message>
+        <source>Not there any more: moved, renamed or deleted?</source>
+        <translation>Nicht mehr da: verschoben, umbenannt, gelöscht?</translation>
+    </message>
+    <message>
+        <source>Damaged. Click to see what can be saved.</source>
+        <translation>Beschädigt. Klick zeigt, was zu retten ist.</translation>
+    </message>
+    <message>
+        <source>Take off the list</source>
+        <translation>Aus der Liste</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>Meine Kombinationen</translation>
+    </message>
+    <message>
+        <source>What you kept in a kit. A click starts a new project with it.</source>
+        <translation>Was du in einem Baukasten gespeichert hast. Ein Klick beginnt damit ein neues Projekt.</translation>
+    </message>
+    <message>
+        <source>Its kit is not in this program.</source>
+        <translation>Der Baukasten dazu fehlt.</translation>
+    </message>
+    <message>
+        <source>Made like this</source>
+        <translation>So gemacht</translation>
+    </message>
+    <message>
+        <source>Finished things to look at, change and print. You get a copy; the example stays as it is.</source>
+        <translation>Fertige Sachen zum Ansehen, Ändern und Drucken. Du bekommst eine Kopie; das Beispiel bleibt, wie es ist.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n combination(s) cannot be read. The files were left alone: %1</source>
+        <translation>
+            <numerusform>%n Kombination ist nicht lesbar. Die Datei blieb unangetastet: %1</numerusform>
+            <numerusform>%n Kombinationen sind nicht lesbar. Die Dateien blieben unangetastet: %1</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -111,6 +111,7 @@ QString KitCombinations::pathOf(std::string_view id) const {
 
 void KitCombinations::reload() {
     all_.clear();
+    unreadable_.clear();
     if (folder_.isEmpty()) {
         return;
     }
@@ -130,6 +131,7 @@ void KitCombinations::reload() {
         }
         if (!read) {
             spdlog::warn("Combination {} left out: {}", name.toStdString(), problem);
+            unreadable_.push_back(name.toStdString());
             continue;
         }
         all_.push_back(std::move(*read));

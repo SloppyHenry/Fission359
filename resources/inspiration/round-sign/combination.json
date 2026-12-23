@@ -1,0 +1,15 @@
+{
+  "choices": {
+    "colours": "mint",
+    "font": "typewriter",
+    "lettering": "raised",
+    "mount": "glue",
+    "rim": "wide",
+    "shape": "round"
+  },
+  "format": 1,
+  "id": "combination-1",
+  "kit": "nameSign",
+  "name": "round-sign",
+  "seed": ""
+}

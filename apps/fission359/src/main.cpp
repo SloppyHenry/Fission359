@@ -91,6 +91,7 @@
 #include "fission/ui/sketch_controller.h"
 #include "fission/ui/slicer_controller.h"
 #include "fission/ui/snap_session.h"
+#include "fission/ui/start_controller.h"
 #include "fission/ui/theme.h"
 #include "fission/ui/viewport_3d.h"
 
@@ -259,6 +260,8 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "keeps the button down), "
             "drag:x,y,40,0,8 (press at a point of the 3D view, "
             "pull, let go), focus:width (the cursor into that field), key:Right (press a key), "
+            "gallery:snowflake (open that example of the start page), expectfocus:startTile_box "
+            "(the keyboard focus is on that item), "
             "expectextent:maxy,45 (so far do the bodies in the view reach, in mm), "
             "markcamera (store the camera distance), expectcamera:closer / expectcamera:farther "
             "(fail unless the camera came closer to / farther from its target since markcamera), "
@@ -737,6 +740,25 @@ int main(int argc, char* argv[]) {
     QObject::connect(&language, &fission::ui::Language::codeChanged, &kits,
                      [&] { kits.setLanguage(language.code()); });
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Kits", &kits);
+    // The start page (AP-5.4): a tile only shows what this program has.
+    fission::ui::StartController start(&files, &kits, [&](const QString& type, const QString& id) {
+        if (type == QLatin1String("kit")) {
+            return kits.knows(id);
+        }
+        if (type == QLatin1String("generator")) {
+            return documentModel.featureTypes().find(id.toStdString()) != nullptr;
+        }
+        if (type == QLatin1String("part")) {
+            return partLibrary.part(id) != nullptr;
+        }
+        return type == QLatin1String("mission") && preferences.missionGuide() && missions.has(id);
+    });
+    start.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &start,
+                     [&] { start.setLanguage(language.code()); });
+    QObject::connect(&preferences, &fission::ui::Preferences::missionGuideChanged, &start,
+                     &fission::ui::StartController::refresh);
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Start", &start);
     fission::ui::HandleController handles(&documentModel);
     handles.setStyle(preferences.handleStyle());
     QObject::connect(&preferences, &fission::ui::Preferences::handleStyleChanged, &handles,

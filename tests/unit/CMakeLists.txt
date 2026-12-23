@@ -195,7 +195,7 @@ set(_app_tests
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
   ui/test_make_parts.cpp ui/test_parts_ui.cpp
-  ui/test_own_parts_ui.cpp ui/test_kits_ui.cpp
+  ui/test_own_parts_ui.cpp ui/test_kits_ui.cpp ui/test_start_page.cpp
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
@@ -249,6 +249,7 @@ target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_MOTIFS_DIR="${CMAKE_SOURCE_DIR}/resources/motifs"
   FISSION_APP_QML_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/qml"
   FISSION_APP_MISSIONS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
+  FISSION_INSPIRATION_DIR="${CMAKE_SOURCE_DIR}/resources/inspiration"
   FISSION_KITS_DIR="${CMAKE_SOURCE_DIR}/resources/kits"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")

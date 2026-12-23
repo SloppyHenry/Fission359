@@ -122,6 +122,18 @@ OpenResult open(const std::vector<std::uint8_t>& bytes, const OpenOptions& optio
 /// empty when the file has none or cannot be read.
 std::vector<std::uint8_t> readPreview(const std::filesystem::path& path);
 
+/// What the start page shows of a file without opening it.
+struct Glance {
+    enum class State : std::uint8_t {
+        fine,
+        missing, ///< there is no such file
+        damaged  ///< it cannot be read, is no project, or what is in it was changed or cut off
+    };
+    State state = State::fine;
+    std::vector<std::uint8_t> previewPng; ///< empty when the file has none
+};
+Glance glance(const std::filesystem::path& path);
+
 // --- the history in the file (AP-5.7a) -----------------------------------------------------------
 // versions/<n>/document.json   the document as it was saved then
 // versions/<n>/preview.png     its small picture (may be missing)
