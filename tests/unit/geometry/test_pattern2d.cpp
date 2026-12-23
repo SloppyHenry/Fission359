@@ -72,6 +72,26 @@ TEST_CASE("openings: every web and margin holds in every pattern and on every ar
     }
 }
 
+TEST_CASE("openings: sides on one line do not count as crossing", "[pattern2d]") {
+    // The sides of diamonds and honeycombs lie on common lines; with rounding (fused arithmetic on
+    // arm64) they once counted as crossing, and openings far apart as overlapping.
+    const AreaLoops plate = rectangle(80, 50);
+    for (const OpeningPattern pattern : {OpeningPattern::honeycomb, OpeningPattern::diamonds}) {
+        for (const double size : {5.0, 7.0, 8.0, 9.3}) {
+            for (const double web : {0.8, 1.2, 2.0}) {
+                const OpeningSpec spec{pattern, size, web, 2.5, 4};
+                INFO("pattern " << static_cast<int>(pattern) << ", size " << size << ", web "
+                                << web);
+                checkWebs(patternOpenings(plate, spec), plate, spec);
+            }
+        }
+    }
+    // Segments that really cross still do.
+    const PatternCell flat{"a", {{0, 0}, {10, 0}}, 0.0};
+    const PatternCell upright{"b", {{5, -5}, {5, 5}}, 0.0};
+    CHECK(webBetween(flat, upright) == 0.0);
+}
+
 TEST_CASE("openings: the seed decides the Voronoi pattern, nothing else does", "[pattern2d]") {
     const AreaLoops plate = rectangle(60, 40);
     OpeningSpec spec;

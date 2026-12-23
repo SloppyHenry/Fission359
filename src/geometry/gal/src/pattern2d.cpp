@@ -89,14 +89,24 @@ double toSegment(Point2d a, Point2d b, Point2d from) {
     return length(minus(from, closestOn(a, b, from)));
 }
 
+// True when the ends of each segment lie on different sides of the other one, clearly so. Segments
+// on one line (the sides of diamonds and honeycombs) have signs that are nothing but rounding, and
+// not the same on every processor. A crossing with an end that close to the other segment is not
+// missed by the callers: the distance of that end is as good as 0.
+bool crossing(Point2d a, Point2d b, Point2d c, Point2d d) {
+    constexpr double kClearly = 1e-9; // mm
+    const auto apart = [](Point2d from, Point2d to, Point2d p, Point2d q) {
+        const Point2d way = minus(to, from);
+        const double noise = kClearly * length(way);
+        const double one = cross(way, minus(p, from));
+        const double other = cross(way, minus(q, from));
+        return (one > noise && other < -noise) || (one < -noise && other > noise);
+    };
+    return apart(a, b, c, d) && apart(c, d, a, b);
+}
+
 double segmentToSegment(Point2d a, Point2d b, Point2d c, Point2d d) {
-    const Point2d ab = minus(b, a);
-    const Point2d cd = minus(d, c);
-    const double s1 = cross(ab, minus(c, a));
-    const double s2 = cross(ab, minus(d, a));
-    const double s3 = cross(cd, minus(a, c));
-    const double s4 = cross(cd, minus(b, c));
-    if (s1 * s2 < 0.0 && s3 * s4 < 0.0) {
+    if (crossing(a, b, c, d)) {
         return 0.0;
     }
     return std::min(
@@ -448,9 +458,6 @@ bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance)
             square > 0.0 ? std::clamp(((p.x - a.x) * x + (p.y - a.y) * y) / square, 0.0, 1.0) : 0.0;
         return std::hypot(p.x - a.x - t * x, p.y - a.y - t * y);
     };
-    const auto turn = [](Point2d a, Point2d b, Point2d c) {
-        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    };
     for (const std::vector<Point2d>& loop : shape) {
         for (std::size_t i = 0; i < loop.size(); ++i) {
             const Point2d a = loop[i];
@@ -468,10 +475,9 @@ bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance)
                         std::max(c.y, d.y) < std::min(a.y, b.y) - clearance) {
                         continue;
                     }
-                    const bool cross =
-                        turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0;
-                    if (cross || std::min({toSide(a, c, d), toSide(b, c, d), toSide(c, a, b),
-                                           toSide(d, a, b)}) < clearance) {
+                    if (crossing(a, b, c, d) ||
+                        std::min({toSide(a, c, d), toSide(b, c, d), toSide(c, a, b),
+                                  toSide(d, a, b)}) < clearance) {
                         return false;
                     }
                 }
