@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <numbers>
@@ -253,6 +254,135 @@ TEST_CASE("estimate: a body with another shape is counted again", "[export][expo
     const double large = run();
     CHECK(large > small);
     CHECK(session.exporter.estimatedBytes() == 84.0 + 50.0 * large);
+}
+
+namespace {
+
+void waitForEstimate(const ExportController& exporter) {
+    QElapsedTimer clock;
+    clock.start();
+    while (exporter.estimating() && clock.elapsed() < 20000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    REQUIRE_FALSE(exporter.estimating());
+}
+
+const fission::render::RenderBody& shownBody(const DocumentModel& model, std::size_t index) {
+    return model.scene()->bodies.at(index);
+}
+
+} // namespace
+
+TEST_CASE("show triangles: the view has exactly the triangles of the file", "[export][net]") {
+    application();
+    Session session;
+    REQUIRE(session.model.addShape(QStringLiteral("cylinder"), false) == 1);
+    session.model.waitForCalculation();
+    const auto basic = shownBody(session.model, 1);
+    const auto estimate = [&](const QString& format, const QString& quality) {
+        session.exporter.estimate(format, quality, 0.01, 5.0, {});
+    };
+
+    // Counted first, shown later: the triangles are there already, only the net is made.
+    estimate(QStringLiteral("stl"), QStringLiteral("normal"));
+    waitForEstimate(session.exporter);
+    CHECK(shownBody(session.model, 1).net == nullptr);
+    session.exporter.setShowNet(true);
+    estimate(QStringLiteral("stl"), QStringLiteral("normal"));
+    waitForEstimate(session.exporter);
+    const auto net = shownBody(session.model, 1);
+    REQUIRE(net.net != nullptr);
+    CHECK_FALSE(net.netPale);
+    CHECK_FALSE(session.exporter.netTooLarge());
+    const auto count = [&] {
+        return static_cast<double>(shownBody(session.model, 0).mesh->triangleCount() +
+                                   shownBody(session.model, 1).mesh->triangleCount());
+    };
+    CHECK(count() == session.exporter.estimatedTriangles());
+    // Choosing goes on: the numbers of the edges and corners are those of the body.
+    CHECK(net.mesh->edges.size() == basic.mesh->edges.size());
+    CHECK(net.mesh->corners.size() == basic.mesh->corners.size());
+
+    // The file holds the same triangles, in the same order: 84 bytes, then 50 for each.
+    QTemporaryDir folder;
+    const QString path = folder.filePath(QStringLiteral("net.stl"));
+    REQUIRE(session.exporter.start(QStringLiteral("stl"), QStringLiteral("normal"), {},
+                                   QUrl::fromLocalFile(path), {}));
+    session.waitForAnswer();
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QByteArray read = file.readAll();
+    const std::vector<char> bytes(read.begin(), read.end());
+    std::vector<fission::geo::Point3f> shown = shownBody(session.model, 0).mesh->positions;
+    shown.insert(shown.end(), net.mesh->positions.begin(), net.mesh->positions.end());
+    REQUIRE(bytes.size() == 84 + 50 * (shown.size() / 3));
+    std::size_t different = 0;
+    for (std::size_t i = 0; i < shown.size(); ++i) {
+        std::array<float, 3> point{};
+        std::memcpy(point.data(), bytes.data() + 84 + 50 * (i / 3) + 12 + 12 * (i % 3),
+                    sizeof point);
+        different += point[0] == shown[i].x && point[1] == shown[i].y && point[2] == shown[i].z
+                         ? std::size_t{0}
+                         : std::size_t{1};
+    }
+    CHECK(different == 0);
+
+    // Another file type has the same triangles: the net stays as it is.
+    estimate(QStringLiteral("3mf"), QStringLiteral("normal"));
+    CHECK_FALSE(shownBody(session.model, 1).netPale);
+    waitForEstimate(session.exporter);
+    CHECK(shownBody(session.model, 1).net == net.net);
+
+    // Another quality: pale until the new one is there.
+    estimate(QStringLiteral("3mf"), QStringLiteral("coarse"));
+    CHECK(shownBody(session.model, 1).netPale);
+    CHECK(shownBody(session.model, 1).net == net.net);
+    waitForEstimate(session.exporter);
+    const auto coarse = shownBody(session.model, 1);
+    CHECK_FALSE(coarse.netPale);
+    CHECK(coarse.meshVersion != net.meshVersion);
+    CHECK(coarse.mesh->triangleCount() < net.mesh->triangleCount());
+    CHECK(count() == session.exporter.estimatedTriangles());
+
+    // Another shape: the old net is gone at once, the other body keeps its own.
+    session.model.setStepValue(1, QStringLiteral("radius"), QStringLiteral("30"));
+    session.model.waitForCalculation();
+    CHECK(shownBody(session.model, 1).net == nullptr);
+    CHECK(shownBody(session.model, 0).net != nullptr);
+    estimate(QStringLiteral("3mf"), QStringLiteral("coarse"));
+    waitForEstimate(session.exporter);
+    CHECK(shownBody(session.model, 1).net != nullptr);
+
+    // Only the chosen body goes into the file, so only that one has a net.
+    session.exporter.estimate(QStringLiteral("3mf"), QStringLiteral("coarse"), 0.01, 5.0,
+                              {session.model.bodyIdAt(1)});
+    waitForEstimate(session.exporter);
+    CHECK(shownBody(session.model, 0).net == nullptr);
+    CHECK(shownBody(session.model, 1).net != nullptr);
+
+    session.exporter.setShowNet(false);
+    CHECK(shownBody(session.model, 1).net == nullptr);
+    CHECK(session.exporter.estimatedTriangles() > 0);
+}
+
+TEST_CASE("show triangles: closing the page stops the work", "[export][net]") {
+    application();
+    Session session;
+    REQUIRE(session.model.addShape(QStringLiteral("cylinder"), false) == 1);
+    session.model.waitForCalculation();
+    session.exporter.setShowNet(true);
+    session.exporter.estimate(QStringLiteral("stl"), QStringLiteral("fine"), 0.01, 5.0, {});
+    CHECK(session.exporter.estimating());
+    session.exporter.setShowNet(false);
+    session.exporter.stopEstimate();
+    CHECK_FALSE(session.exporter.estimating());
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < 500) { // nothing arrives afterwards
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(session.exporter.estimatedTriangles() < 0);
+    CHECK(shownBody(session.model, 1).net == nullptr);
 }
 
 TEST_CASE("a colour change at a height goes into the 3MF", "[export][ui][colour]") {

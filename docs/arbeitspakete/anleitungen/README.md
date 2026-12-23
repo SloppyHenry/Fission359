@@ -86,6 +86,7 @@ Erledigt (Anleitungen in [erledigt/](erledigt/)): AP-2.1, AP-2.10, AP-2.13, AP-2
 |---|---|---|
 | 3.1 | [Druckerprofile](AP-3.1.md) | S |
 | 3.8 | [Exportqualität und Vorschau](AP-3.8.md) | S |
+| 3.9 | [glTF und USDZ](AP-3.9.md) | M |
 | 3.2 | [Druckcheck](AP-3.2.md) | L |
 | 3.3 | [Passungs-Assistent](AP-3.3.md) | M |
 | 3.4 | [Farben und Mehrfarbdruck](AP-3.4.md) | M |

@@ -463,6 +463,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true # the window tests open .fission files
 
       # The runner's image version is no workflow variable; make it one for the cache keys.
       - name: Note the runner image

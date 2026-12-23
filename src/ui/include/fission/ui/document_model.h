@@ -35,6 +35,7 @@
 #include "fission/render/scene.h"
 #include "fission/services/printer_profiles.h"
 #include "fission/ui/clipboard_payload.h"
+#include "fission/ui/export_net.h"
 
 namespace fission::interaction {
 struct SketchEdit;
@@ -179,6 +180,9 @@ public:
         std::map<std::uint32_t, core::Color> faceColors{};
         geo::MeshBody mesh{}; ///< Instead of `solid` for a free-form body (AP-4.1d).
         std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
+        std::uint64_t shapeKey = 0; ///< Another number whenever the shape is another one.
+        /// The mesh on the screen (null when there is none), for its edges and corners.
+        std::shared_ptr<const geo::TriangleMesh> shown{};
 
         bool isFree() const noexcept { return !mesh.empty(); }
         /// The triangles of the body, with face numbers: an exact one stays within `params`
@@ -1114,11 +1118,12 @@ public:
     /// The level of the meshes that are on screen now (for tests and the log).
     int shownDetailLevel() const { return m_shownDetailLevel; }
 
-    /// The export preview (AP-3.8b): the view shows the meshes an export with these values would
-    /// write (chord error in mm, angle in degrees), made in the background like the detail
-    /// meshes. `off` goes back to the screen meshes. Not an undo step, nothing in the document.
-    Q_INVOKABLE void setExportPreview(bool on, double chordMm = 0.01, double angleDegrees = 5.0);
-    bool exportPreviewOn() const { return m_previewOn; }
+    /// The view shows these triangles instead of the bodies they were made from (AP-3.8, see
+    /// ExportController::setShowNet); an empty map: the bodies as always. A net whose body has
+    /// another shape by now is not shown (rule 6). Nothing in the document changes.
+    void setExportNets(std::map<core::BodyId, ExportNet> nets);
+    /// The nets shown are about to be replaced: their lines become pale until then.
+    void fadeExportNets();
 
 signals:
     void recipeChanged();
@@ -1342,7 +1347,7 @@ private:
     bool m_draftAsked = false;     // the newest calculation asked for is a coarse one
 
     // Tessellations by result, made on the worker thread, read when the scene is put together.
-    std::mutex m_meshMutex;
+    mutable std::mutex m_meshMutex;
     std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> m_meshes;
     std::map<std::uint64_t, std::shared_ptr<const std::vector<geo::SnapPointGal>>>
         m_snapPoints; ///< by mesh key, guarded by m_meshMutex
@@ -1368,11 +1373,9 @@ private:
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;
     void paletteEdited();
-    bool m_previewOn = false;
-    bool m_shownPreview = false;
-    std::uint64_t m_previewSerial = 0;
-    double m_previewChord = 0.01;
-    double m_previewAngle = 5.0;
+    std::map<core::BodyId, ExportNet> m_exportNets;
+    bool m_netsPale = false;
+    std::uint64_t m_netSerial = 0; ///< tells the nets of one body with other values apart
     int m_detailLevel = 0;
     int m_shownDetailLevel = 0;
     std::uint64_t m_detailGeneration = 0;

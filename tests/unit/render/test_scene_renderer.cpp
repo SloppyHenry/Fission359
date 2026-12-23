@@ -56,6 +56,30 @@ struct Fixture {
 
 } // namespace
 
+TEST_CASE("the net of an export is sent without sending its body again",
+          "[render][scene-renderer][net]") {
+    Fixture f;
+    RenderScene scene;
+    scene.bodies = {body("a", 1)};
+    CHECK(f.upload(scene).netVertices == 0);
+    scene.bodies[0].net = std::make_shared<const std::vector<fission::geo::Point3f>>(
+        std::vector<fission::geo::Point3f>{{0, 0, 0}, {10, 0, 0}});
+    CHECK(f.upload(scene).netVertices == 2);
+    scene.bodies[0].netPale = true;
+    CHECK(f.upload(scene).kept == 1);
+    CHECK(f.upload(scene).netVertices == 2);
+    // A body that is painted dark gets light lines, and dark ones again when it is light.
+    CHECK(f.upload(scene).lightNets == 0);
+    scene.bodies[0].color = QColor(20, 20, 24);
+    CHECK(f.upload(scene).lightNets == 1);
+    CHECK(f.upload(scene).netVertices == 2);
+    scene.bodies[0].color = QColor(233, 234, 236);
+    CHECK(f.upload(scene).lightNets == 0);
+    scene.bodies[0].net.reset();
+    CHECK(f.upload(scene).netVertices == 0);
+    CHECK(f.upload(scene).uploaded == 0);
+}
+
 TEST_CASE("the frame of the build height shows only near it", "[render][scene-renderer][printer]") {
     Fixture f;
     RenderScene scene;

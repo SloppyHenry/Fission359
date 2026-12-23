@@ -2193,6 +2193,7 @@ Window {
                     BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
                 }
                 root.shareOpen = false
+                root.exportOpen = false
                 root.showHint(path.toLowerCase().endsWith(".gif")
                               ? qsTr("Turntable saved: %1 × %2 pixels, %3 MB.").arg(width).arg(height).arg(Numbers.format(bytes / 1000000, 1))
                               : qsTr("Picture saved: %1 × %2 pixels.").arg(width).arg(height))
@@ -2205,41 +2206,9 @@ Window {
         }
     }
 
-    // A picture of the view (AP-3.8b): twice the size on screen, with or without bed and grid.
-    function exportImage(file) {
-        const text = file.toString()
-        let path = text.startsWith("file://") ? decodeURIComponent(text.substring(7)) : text
-        if (!path.toLowerCase().endsWith(".png")) {
-            path += ".png"
-        }
-        const wasBed = root.bedVisible
-        if (exportCard.imageNoBed) {
-            root.bedVisible = false
-        }
-        Qt.callLater(() => {
-            const ok = viewport.grabToImage(result => {
-                const saved = result.saveToFile(path)
-                root.bedVisible = wasBed
-                if (saved) {
-                    if (Platform.browser) {
-                        BrowserFiles.download("file://" + path, path.substring(path.lastIndexOf("/") + 1))
-                    }
-                    root.showHint(qsTr("Picture saved."))
-                    root.exportOpen = false
-                } else {
-                    root.showHint(qsTr("The picture could not be saved."))
-                }
-            }, Qt.size(viewport.width * 2, viewport.height * 2))
-            if (!ok) {
-                root.bedVisible = wasBed
-                root.showHint(qsTr("The picture could not be saved."))
-            }
-        })
-    }
-
     function exportTo(file) {
         if (root.exportFormat === "png") {
-            root.exportImage(file)
+            Share.savePictureOfWidth(file, exportCard.imageWidth, exportCard.imageTransparent)
             return
         }
         if (root.exportFormat === "svg" || root.exportFormat === "dxf") {
@@ -2486,6 +2455,9 @@ Window {
         id: exportCard
 
         visible: root.exportOpen
+        maxHeight: parent.height - y - 40 // the status bar stays free
+        viewWidth: viewport.width
+        viewHeight: viewport.height
         anchors.top: docTabs.bottom
         anchors.topMargin: 10
         anchors.right: parent.right

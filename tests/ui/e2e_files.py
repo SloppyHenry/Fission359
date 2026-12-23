@@ -21,7 +21,8 @@ APP = sys.argv[1]
 RUNNER = sys.argv[2:]  # e.g. xvfb-run ...; empty on macOS
 
 
-def run(data, actions, *extra, expect_killed=False, first_run=False, start_page=False):
+def run(data, actions, *extra, expect_killed=False, first_run=False, start_page=False,
+        expect_failure=False):
     """One start of the program: a picture of the window is taken after the actions."""
     picture = os.path.join(data, "picture.png")
     env = dict(os.environ, FISSION_DATA_DIR=data, FISSION_PARK_WINDOW="1")
@@ -37,6 +38,8 @@ def run(data, actions, *extra, expect_killed=False, first_run=False, start_page=
         if result.returncode not in (-9, 137):
             fail("the program should have been killed (-9), exit code %s\n%s%s"
                  % (result.returncode, result.stdout, result.stderr))
+    elif expect_failure:
+        check(result.returncode != 0, "%r should have failed" % actions)
     elif result.returncode != 0:
         fail("exit code %s for %r\n%s%s" % (result.returncode, actions, result.stdout, result.stderr))
     return result
@@ -208,5 +211,15 @@ with tempfile.TemporaryDirectory() as data:
               "expectmessage:combineEmpty,,do not overlap;"
               "expectmessage:fontNotFound,Foo,is not on this computer;"
               "expectmessage:cancelled,,newer change")
+
+    # 13. A project that does not open: the log of the test says why, also for what Git LFS leaves
+    # in place of a file that was never fetched.
+    pointer = os.path.join(data, "pointer.fission")
+    with open(pointer, "w", encoding="utf-8") as file:
+        file.write("version https://git-lfs.github.com/spec/v1\noid sha256:%s\nsize 9000\n" % ("0" * 64))
+    for path, reason in ((pointer, "placeholder of Git LFS"), (os.path.join(data, "none.fission"), "cannot be read")):
+        result = run(data, "open:%s" % path, expect_failure=True)
+        said = result.stdout + result.stderr  # xvfb-run puts both into one
+        check(reason in said, "%s: %s" % (path, said))
 
 print("OK")

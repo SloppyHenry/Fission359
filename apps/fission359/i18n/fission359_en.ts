@@ -1678,14 +1678,6 @@
         <translation>Game engines and web or AR models come later.</translation>
     </message>
     <message>
-        <source>A picture of the view as it is now, twice the size.</source>
-        <translation>A picture of the view as it is now, twice the size.</translation>
-    </message>
-    <message>
-        <source>Without print bed and grid</source>
-        <translation>Without print bed and grid</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Change colour at a height</translation>
     </message>
@@ -1696,10 +1688,6 @@
     <message>
         <source>0 means no change. Slicers show the change at the nearest layer.</source>
         <translation>0 means no change. Slicers show the change at the nearest layer.</translation>
-    </message>
-    <message>
-        <source>Show the mesh in the view</source>
-        <translation>Show the mesh in the view</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1788,6 +1776,38 @@
     <message>
         <source>Export all as 3MF…</source>
         <translation>Export all as 3MF…</translation>
+    </message>
+    <message>
+        <source>A PNG picture of the visible bodies from where you look, without print bed and handles.</source>
+        <translation>A PNG picture of the visible bodies from where you look, without print bed and handles.</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels. More is not possible.</source>
+        <translation>%1 × %2 pixels. More is not possible.</translation>
+    </message>
+    <message>
+        <source>%1 × %2 pixels</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <source>Transparent background</source>
+        <translation>Transparent background</translation>
+    </message>
+    <message>
+        <source>Show triangles</source>
+        <translation>Show triangles</translation>
+    </message>
+    <message>
+        <source>Too many triangles to show. Exporting still works.</source>
+        <translation>Too many triangles to show. Exporting still works.</translation>
+    </message>
+    <message>
+        <source>Making the picture…</source>
+        <translation>Making the picture…</translation>
     </message>
 </context>
 <context>
@@ -3078,14 +3098,6 @@
     <message>
         <source>PNG pictures (*.png)</source>
         <translation>PNG pictures (*.png)</translation>
-    </message>
-    <message>
-        <source>Picture saved.</source>
-        <translation>Picture saved.</translation>
-    </message>
-    <message>
-        <source>The picture could not be saved.</source>
-        <translation>The picture could not be saved.</translation>
     </message>
     <message>
         <source>3MF files (*.3mf)</source>
