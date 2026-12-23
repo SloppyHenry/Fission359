@@ -61,6 +61,10 @@ class KitController : public QObject {
     Q_PROPERTY(QVariantMap pictures READ pictures NOTIFY picturesChanged)
     /// When the finished thing is larger than the bed: { x, y, z, bedX, bedY, bedZ }; else empty.
     Q_PROPERTY(QVariantMap tooLarge READ tooLarge NOTIFY tooLargeChanged)
+    /// Whether the finished thing fits the vase mode of a slicer, for a kit that asks for it:
+    /// { fits, problem ("inside", "islands" or "flatRoof"), height (mm), step (that shows it) };
+    /// else empty.
+    Q_PROPERTY(QVariantMap vaseMode READ vaseMode NOTIFY vaseModeChanged)
     /// Of the last throw of the dice: "7K3QX2"; empty when there was none.
     Q_PROPERTY(QString seed READ seed NOTIFY changed)
     /// What the person kept for this kit: { id, name }.
@@ -92,6 +96,7 @@ public:
     QVariantMap doubt() const;
     QVariantMap pictures() const;
     QVariantMap tooLarge() const { return m_tooLarge; }
+    QVariantMap vaseMode() const { return m_vaseMode; }
     QString seed() const;
     QVariantList combinations() const;
     QString removedCombination() const;
@@ -145,6 +150,7 @@ signals:
     void failed();
     void picturesChanged();
     void tooLargeChanged();
+    void vaseModeChanged();
     void combinationsChanged();
     /// "nothingToThrow", "badSeed", "notKept" or "oldCombination" (`names`: what is not there any
     /// more; the standard was taken).
@@ -177,6 +183,10 @@ private:
     /// Tells the previews what is needed now.
     void wantPictures();
     void checkSize();
+    void checkVaseMode();
+    void showVaseMode(QVariantMap found);
+    /// The body the open kit ends in; empty when there is none.
+    QString wholeBody() const;
 
     QPointer<DocumentModel> m_model;
     const PartController* m_parts;
@@ -195,6 +205,9 @@ private:
     std::unique_ptr<services::KitCombinations> m_combinations;
     std::optional<services::KitCombination> m_removed;
     QVariantMap m_tooLarge;
+    QVariantMap m_vaseMode;
+    std::uint64_t m_vaseModeRun = 0; ///< Only the newest one counts.
+    std::shared_ptr<const geo::TriangleMesh> m_vaseModeOf;
     std::map<KitPreviews::Id, QString> m_lastUrls; ///< Shown until the new picture is there.
     KitPreviews m_previews;
     mutable std::map<std::string, core::Lettering> m_letterings;

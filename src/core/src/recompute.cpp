@@ -831,7 +831,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                         outputs.push_back({geo::Solid{}, std::move(output.mesh), {}, {}});
                         continue;
                     }
-                    const geo::SolidReport report = kernel.measure(output.solid);
+                    const geo::SolidReport report = kernel.inspect(output.solid);
                     if (auto issue = checkNamingContract(output, report)) {
                         fail(std::move(*issue));
                         violated = true;

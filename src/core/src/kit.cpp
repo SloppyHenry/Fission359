@@ -259,6 +259,12 @@ private:
             unique(steps, step.key, "steps");
             both(step.name, where + ".name");
             both(step.tip, where + ".tip");
+            if (!step.note.empty()) {
+                both(step.note, where + ".note");
+            }
+            if (!step.check.empty() && step.check != kVaseModeCheck) {
+                say(where, "there is no check \"" + step.check + "\"");
+            }
             for (const std::string& key : step.texts) {
                 if (byKey(kit_.texts, key) == nullptr) {
                     say(where, "there is no text \"" + key + "\"");
@@ -305,7 +311,7 @@ private:
                 *value < measure.range.min || *value > measure.range.max) {
                 say(where, "its key, value or range cannot be used");
             } else {
-                known_[foldMeasureName(measure.key)] = *value;
+                known_[foldMeasureName(measure.key)] = {*value, dimensionOf(measure.kind)};
             }
         }
     }
@@ -379,7 +385,7 @@ private:
                 const auto known = draft.params.find(name);
                 if (known == draft.params.end()) {
                     say(here, "\"" + step.type + "\" has no value \"" + name + "\"");
-                } else if (!evaluateExpression(value, known->second.kind, known_)) {
+                } else if (!worksOut(value, known->second.kind)) {
                     say(here, "the formula \"" + value + "\" cannot be worked out");
                 }
             }
@@ -397,6 +403,20 @@ private:
         }
     }
 
+    bool worksOut(const std::string& formula, QuantityKind kind) const {
+        const auto parsed = Expression::parse(formula);
+        if (!parsed) {
+            return false;
+        }
+        EvaluationContext context;
+        context.kind = kind;
+        context.lookup = [this](std::string_view key) -> std::optional<Quantity> {
+            const auto found = known_.find(std::string(key));
+            return found != known_.end() ? std::optional(found->second) : std::nullopt;
+        };
+        return parsed.value().evaluate(context).ok();
+    }
+
     void part(const PlannedStep& step, const std::string& here) {
         const Part* part = parts_ ? parts_(step.type) : nullptr;
         if (part == nullptr) {
@@ -408,7 +428,7 @@ private:
             const Parameter* parameter = part->document.findParameter(name);
             if (known == part->info.measures.end() || parameter == nullptr) {
                 say(here, "\"" + step.type + "\" has no measure \"" + name + "\"");
-            } else if (!evaluateExpression(value, parameter->kind, known_)) {
+            } else if (!worksOut(value, parameter->kind)) {
                 say(here, "the formula \"" + value + "\" cannot be worked out");
             }
         }
@@ -422,7 +442,7 @@ private:
     const Kit& kit_;
     const FeatureRegistry& registry_;
     const PartsFn& parts_;
-    NamedMeasures known_;
+    std::map<std::string, Quantity> known_; ///< The measures with their standard values.
     std::vector<std::string> problems_;
 };
 

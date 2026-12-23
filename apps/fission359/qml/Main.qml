@@ -441,8 +441,10 @@ Window {
     property bool startOpen: AppOptions.startPage
     property bool searchOpen: false
     // A text field has the keyboard: keys such as Esc and Ctrl+A are for the text then.
-    readonly property bool typing: root.activeFocusItem !== null && root.activeFocusItem !== undefined
-                                   && root.activeFocusItem.cursorPosition !== undefined
+    // Set when the keyboard goes to another item, not a binding: that would hang on the cursor of
+    // the field too, and a field that is left moves its cursor while the keyboard is on its way.
+    property bool typing: false
+    onActiveFocusItemChanged: root.typing = root.activeFocusItem?.cursorPosition !== undefined
 
     readonly property string undoText: DocumentModel.canUndo
         ? qsTr("Undo: %1").arg(historyText(DocumentModel.nextUndo)) : qsTr("Undo")
@@ -551,7 +553,7 @@ Window {
             busy: Handles.editing || Gizmo.editing || Rotate.editing || Scale.editing || Placement.active,
             // Words that are not accepted yet, not the cursor alone: it stands in the field as soon
             // as a text is put on a face, and the guide would never say that it is too big.
-            typing: (root.typing && (root.activeFocusItem.pendingEdit ?? true)) || handleLayer.typing
+            typing: (root.typing && (root.activeFocusItem?.pendingEdit ?? true)) || handleLayer.typing
         })
     }
     Connections {

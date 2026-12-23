@@ -483,9 +483,33 @@ double exactVolume(const Solid& solid) {
     return volume.Mass();
 }
 
-SolidReport measure(const Solid& solid) {
+SolidReport inspect(const Solid& solid) {
     const TopoDS_Shape& shape = shapeOf(solid);
     SolidReport report;
+    try {
+        const auto count = [&shape](TopAbs_ShapeEnum type) {
+            ShapeMap map;
+            TopExp::MapShapes(shape, type, map);
+            return map.Extent();
+        };
+        report.solids = count(TopAbs_SOLID);
+        report.shells = count(TopAbs_SHELL);
+        report.faces = count(TopAbs_FACE);
+        report.edges = count(TopAbs_EDGE);
+        report.vertices = count(TopAbs_VERTEX);
+        // Several faces at once where there are many: faces with hundreds of edges take long.
+        report.valid = BRepCheck_Analyzer(shape, /*GeomControls=*/true,
+                                          /*theIsParallel=*/report.faces > 100)
+                           .IsValid();
+    } catch (const Standard_Failure&) {
+        throw GeometryError(GeometryErrorCode::kernelFailure, "inspect: the kernel failed");
+    }
+    return report;
+}
+
+SolidReport measure(const Solid& solid) {
+    const TopoDS_Shape& shape = shapeOf(solid);
+    SolidReport report = inspect(solid);
     try {
         GProp_GProps volume;
         BRepGProp::VolumeProperties(shape, volume);
@@ -501,21 +525,6 @@ SolidReport measure(const Solid& solid) {
             box.Get(report.boxMin.x, report.boxMin.y, report.boxMin.z, report.boxMax.x,
                     report.boxMax.y, report.boxMax.z);
         }
-
-        const auto count = [&shape](TopAbs_ShapeEnum type) {
-            ShapeMap map;
-            TopExp::MapShapes(shape, type, map);
-            return map.Extent();
-        };
-        report.solids = count(TopAbs_SOLID);
-        report.shells = count(TopAbs_SHELL);
-        report.faces = count(TopAbs_FACE);
-        report.edges = count(TopAbs_EDGE);
-        report.vertices = count(TopAbs_VERTEX);
-        // Several faces at once where there are many: faces with hundreds of edges take long.
-        report.valid = BRepCheck_Analyzer(shape, /*GeomControls=*/true,
-                                          /*theIsParallel=*/report.faces > 100)
-                           .IsValid();
     } catch (const Standard_Failure&) {
         throw GeometryError(GeometryErrorCode::kernelFailure, "measure: the kernel failed");
     }
@@ -797,6 +806,65 @@ TriangleSoup triangles(const Solid& solid, const TessellationParams& params,
     return soup;
 }
 
+namespace {
+
+bool isFreeForm(const TopoDS_Face& face) {
+    switch (BRepAdaptor_Surface(face).GetType()) {
+    case GeomAbs_Plane:
+    case GeomAbs_Cylinder:
+    case GeomAbs_Cone:
+    case GeomAbs_Sphere:
+    case GeomAbs_Torus:
+        return false;
+    default:
+        return true;
+    }
+}
+
+// Whether free-form faces on both sides of the edge look the same way all along it. `second` is the
+// same face as `first` at a seam.
+bool isSmooth(const TopoDS_Edge& edge, const TopoDS_Face& first, const TopoDS_Face& second) {
+    constexpr int kLooks = 6;
+    constexpr double kSameWay = 0.999; // 2.5 degrees
+    if (!isFreeForm(first) || !isFreeForm(second)) {
+        return false;
+    }
+    const bool seam = first.IsSame(second);
+    const auto normalsOf = [&](const TopoDS_Edge& side, const TopoDS_Face& face) {
+        std::vector<gp_Dir> normals;
+        double from = 0.0;
+        double to = 0.0;
+        const auto line = BRep_Tool::CurveOnSurface(side, face, from, to);
+        if (line.IsNull()) {
+            return normals;
+        }
+        const BRepAdaptor_Surface surface(face);
+        for (int i = 0; i < kLooks; ++i) {
+            const gp_Pnt2d at = line->Value(from + (to - from) * (i + 0.5) / kLooks);
+            BRepLProp_SLProps look(surface, at.X(), at.Y(), 1, 1e-7);
+            if (!look.IsNormalDefined()) {
+                return std::vector<gp_Dir>{};
+            }
+            normals.push_back(face.Orientation() == TopAbs_REVERSED ? look.Normal().Reversed()
+                                                                    : look.Normal());
+        }
+        return normals;
+    };
+    const auto here = normalsOf(edge, first);
+    const auto there = normalsOf(seam ? TopoDS::Edge(edge.Reversed()) : edge, second);
+    if (here.size() != kLooks || there.size() != kLooks) {
+        return false;
+    }
+    for (std::size_t i = 0; i < here.size(); ++i) {
+        if (here[i].Dot(there[i]) < kSameWay) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
 TriangleMesh tessellate(const Solid& solid, const TessellationParams& params) {
     TriangleMesh mesh;
     try {
@@ -840,6 +908,9 @@ TriangleMesh tessellate(const Solid& solid, const TessellationParams& params) {
             if (slot == 1) {
                 line.faces[1] = line.faces[0];
             }
+            line.smooth =
+                slot > 0 && isSmooth(edge, TopoDS::Face(faces(static_cast<int>(line.faces[0]))),
+                                     TopoDS::Face(faces(static_cast<int>(line.faces[1]))));
             TopoDS_Vertex first;
             TopoDS_Vertex last;
             TopExp::Vertices(edge, first, last);

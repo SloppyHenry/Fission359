@@ -261,6 +261,8 @@ core::KitStep stepFrom(Entry& entry) {
     step.key = entry.text("key");
     step.name = entry.texts("name");
     step.tip = entry.texts("tip");
+    step.note = entry.textsOr("note");
+    step.check = entry.has("check") ? entry.text("check") : std::string();
     step.texts = entry.words("texts");
     step.measures = entry.words("measures");
     step.choices = entry.each("choices", [](Entry& json) {

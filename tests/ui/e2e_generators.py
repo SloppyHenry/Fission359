@@ -120,6 +120,12 @@ with tempfile.TemporaryDirectory() as data:
         "step:1;clickitem:toGenerator;focus:width;key:Ctrl+A;typetext:100;save:%s" % model, model, language="de")
     check(float(step_of(model, "boxWithLid")["width"]) == 100, "the width did not arrive")
 
+    # Tab out of a field to a switch: the window must not go round in circles about who has the keyboard.
+    run(data, "window-generator-tab.png",
+        "selectall;menu:delete;flyout:decorate;clickitem:generator_starGenerator;focus:height;key:Ctrl+A;typetext:7;"
+        "key:Tab;wait:500;save:%s" % model, language="de")
+    check(float(step_of(model, "starGenerator")["height"]) == 7, "Tab did not take the value over")
+
     vase = alone("vase", "window-generator-vase.png", "clickitem:generatorVariant_2;expectundo:generatorVariant;")
     check(vase["corners"] == 12 and vase["twist"] == 45, "the tile gave %s" % vase)
     # AP-5.11: belly and neck go up and down on the side of the vase; another outline at the top, waves.
@@ -128,13 +134,13 @@ with tempfile.TemporaryDirectory() as data:
     run(data, "window-generator-vase-top.png",
         "selectall;menu:delete;flyout:decorate;clickitem:generator_vase;tool:size;grab:bellyHeight,0,-30,6;"
         "expectundo:setValue;clickitem:switch_topOwn;focus:topCorners;key:Ctrl+A;typetext:6;"
-        "focus:topFluting;key:Ctrl+A;typetext:100;focus:waves;key:Ctrl+A;typetext:0;wait:1500;save:%s" % model,
+        "focus:topFluting;key:Ctrl+A;typetext:100;focus:waves;key:Ctrl+A;typetext:0;key:Tab;wait:1500;save:%s" % model,
         *side, language="de", size="1280x1100")
     shaped = step_of(model, "vase")
     check(float(shaped["bellyHeight"]) > 42, "the belly stayed at %s" % shaped["bellyHeight"])
     check(float(shaped["topCorners"]) == 6 and float(shaped["topFluting"]) == 100, "the top is %s" % shaped)
     run(data, "window-generator-vase-waves.png",
-        "step:0;clickitem:switch_topOwn;focus:waves;key:Ctrl+A;typetext:8;key:Return;wait:5000", model, "--camera=20,35,420", language="de", size="1280x1100")
+        "step:0;clickitem:switch_topOwn;focus:waves;key:Ctrl+A;typetext:8;key:Tab;wait:5000", model, "--camera=20,35,420", language="de", size="1280x1100")
     run(data, "window-generator-vase-stop.png",
         "step:0;tool:size;grab:bellyDiameter,300,0,10,hold;expecttext:handleStopReason,Weiter geht es nicht",
         model, *side, language="de")

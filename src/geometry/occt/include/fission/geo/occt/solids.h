@@ -135,6 +135,8 @@ std::vector<std::uint32_t> tangentChainOf(const Solid& solid, std::uint32_t edge
 SolidReport measure(const Solid& solid);
 /// The volume as exact as the kernel can: for telling what a small change to a large body did.
 double exactVolume(const Solid& solid);
+/// The counts and the validity alone.
+SolidReport inspect(const Solid& solid);
 
 /// The box round a body, from its geometry (no mesh needed).
 Bounds bounds(const Solid& solid);

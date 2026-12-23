@@ -1901,6 +1901,10 @@
         <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
         <translation>For AR on iPhone and iPad: open the file there to put the body in your room.</translation>
     </message>
+    <message>
+        <source>Fits the vase mode: switch on “vase mode” in your slicer (also called “spiral mode”).</source>
+        <translation>Fits the vase mode: switch on “vase mode” in your slicer (also called “spiral mode”).</translation>
+    </message>
 </context>
 <context>
     <name>FilamentWords</name>
@@ -11311,6 +11315,22 @@
     <message>
         <source>Tip: %1</source>
         <translation>Tip: %1</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up there is a second outline inside the first, a wall or a hole.</source>
+        <translation>Does not fit the vase mode: %1 mm up there is a second outline inside the first, a wall or a hole.</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up there are separate parts beside each other.</source>
+        <translation>Does not fit the vase mode: %1 mm up there are separate parts beside each other.</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up a surface is so flat that the line would hang in the air.</source>
+        <translation>Does not fit the vase mode: %1 mm up a surface is so flat that the line would hang in the air.</translation>
+    </message>
+    <message>
+        <source>Fits the vase mode: one outline at every height and nothing hangs in the air. After exporting, switch on “vase mode” in your slicer (also called “spiral mode”).</source>
+        <translation>Fits the vase mode: one outline at every height and nothing hangs in the air. After exporting, switch on “vase mode” in your slicer (also called “spiral mode”).</translation>
     </message>
 </context>
 <context>

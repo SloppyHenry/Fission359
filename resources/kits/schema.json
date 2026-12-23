@@ -70,6 +70,8 @@
         "key": { "type": "string" },
         "name": { "$ref": "#/$defs/texts" },
         "tip": { "$ref": "#/$defs/texts" },
+        "note": { "$ref": "#/$defs/texts", "description": "Always in sight, for what must not be missed." },
+        "check": { "enum": ["vaseMode"], "description": "vaseMode: the step says whether the finished thing can be printed in the vase mode of a slicer." },
         "texts": { "type": "array", "items": { "type": "string" } },
         "measures": { "type": "array", "items": { "type": "string" }, "description": "Behind More." },
         "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } }

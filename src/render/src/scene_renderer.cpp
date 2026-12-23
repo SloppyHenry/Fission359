@@ -546,7 +546,7 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
                 }
             }
             for (const geo::EdgePolyline& edge : mesh.edges) {
-                for (std::size_t i = 0; i + 1 < edge.points.size(); ++i) {
+                for (std::size_t i = 0; !edge.smooth && i + 1 < edge.points.size(); ++i) {
                     const geo::Point3f& a = edge.points[i];
                     const geo::Point3f& b = edge.points[i + 1];
                     edgeLines.push_back(flatVertex(a.x, a.y, a.z, palette.edgeLine));

@@ -14,6 +14,7 @@
 #include <tuple>
 #include <vector>
 
+#include "fission/analysis/printcheck.h"
 #include "fission/core/generator.h"
 #include "fission/features/builtin.h"
 
@@ -282,6 +283,64 @@ TEST_CASE("vase: waves and a lip at the rim", "[generator]") {
     const geo::SolidReport report = made.kernel->measure(made.bodies[0].solid);
     CHECK(report.boxMax.x - report.boxMin.x == Approx(70.0).margin(0.01)); // with its lip
     CHECK(report.boxMax.z == Approx(100.0));
+}
+
+TEST_CASE("vase: the widest rim with the largest lip hangs nowhere", "[generator]") {
+    core::FeatureRegistry registry;
+    features::registerBuiltinFeatures(registry);
+    const auto* vase = dynamic_cast<const core::GeneratorType*>(registry.find("vase"));
+    REQUIRE(vase != nullptr);
+    int looked = 0;
+    for (const double height : {60.0, 120.0, 250.0}) {
+        for (const auto& [neck, corners] : {std::pair{30.0, 0.0}, std::pair{65.0, 0.0},
+                                            std::pair{85.0, 0.0}, std::pair{65.0, 4.0}}) {
+            core::ResolvedParams params = vase->defaults();
+            const auto set = [&](const char* name, double value) { params[name].value = value; };
+            const auto most = [&](const char* name) {
+                for (const core::ValueLimits& limit : vase->limits(params)) {
+                    if (limit.name == name) {
+                        return limit.max;
+                    }
+                }
+                FAIL("no such value");
+                return 0.0;
+            };
+            set("height", height);
+            for (const char* width : {"footDiameter", "bellyDiameter", "neckDiameter"}) {
+                set(width, 40);
+            }
+            set("bellyHeight", 15);
+            set("neckHeight", neck);
+            if (corners > 0.0) { // a corner that goes outwards as well: from square to round
+                set("corners", corners);
+                set("topOwn", 1);
+            }
+            set("rimDiameter", most("rimDiameter"));
+            for (const double part : {1.0, 0.3}) { // small lips are the steepest for their size
+                set("lip", 0);
+                set("lip", part * most("lip"));
+                REQUIRE_FALSE(vase->validate(params));
+                core::GeneratorValues values;
+                for (const auto& [name, value] : params) {
+                    values[name] = value.value;
+                }
+                CAPTURE(height, neck, corners, values["rimDiameter"], values["lip"]);
+                const Generated made = generate("vase", values);
+                REQUIRE(made.bodies.size() == 1);
+                const auto report = analysis::checkPrintability(
+                    made.kernel->tessellate(made.bodies[0].solid, {0.02, 0.1}),
+                    analysis::PrintLimits{});
+                REQUIRE(report);
+                for (const analysis::Finding& finding : report->findings) {
+                    CAPTURE(finding.value, finding.where.z);
+                    CHECK(finding.code != analysis::FindingCode::overhang);
+                    CHECK(finding.code != analysis::FindingCode::bridge);
+                }
+                ++looked;
+            }
+        }
+    }
+    CHECK(looked == 24);
 }
 
 TEST_CASE("vase: the wall is nowhere thinner than asked for", "[generator]") {

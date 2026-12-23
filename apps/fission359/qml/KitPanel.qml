@@ -17,7 +17,7 @@ Rectangle {
     readonly property var pictures: Kits.pictures
     readonly property bool locked: current.locked === true || current.changed === true
     readonly property var steps: Kits.steps
-    readonly property var current: Kits.step < steps.length ? steps[Kits.step] : ({ key: "", name: "", tip: "", changed: false, locked: false })
+    readonly property var current: Kits.step < steps.length ? steps[Kits.step] : ({ key: "", name: "", tip: "", changed: false, locked: false, note: "" })
     readonly property var choices: Kits.choices
     readonly property var texts: Kits.texts
     readonly property var measures: DocumentModel.measures.filter(m => Kits.measures.indexOf(m.name) >= 0)
@@ -27,6 +27,16 @@ Rectangle {
 
     function mm(value) {
         return Number(value).toLocaleString(Qt.locale(), "f", 1).replace(new RegExp("\\" + Qt.locale().decimalPoint + "0$"), "")
+    }
+
+    /// Whether the finished thing fits the vase mode, and what to do then.
+    function vaseModeText(found) {
+        switch (found.problem) {
+        case "inside": return qsTr("Does not fit the vase mode: %1 mm up there is a second outline inside the first, a wall or a hole.").arg(mm(found.height))
+        case "islands": return qsTr("Does not fit the vase mode: %1 mm up there are separate parts beside each other.").arg(mm(found.height))
+        case "flatRoof": return qsTr("Does not fit the vase mode: %1 mm up a surface is so flat that the line would hang in the air.").arg(mm(found.height))
+        default: return qsTr("Fits the vase mode: one outline at every height and nothing hangs in the air. After exporting, switch on “vase mode” in your slicer (also called “spiral mode”).")
+        }
     }
 
     /// What the printer does not have for an option, as a sentence.
@@ -230,6 +240,13 @@ Rectangle {
                 elide: Text.ElideNone
             }
 
+            KitNote {
+                visible: (root.current.note ?? "") !== ""
+                width: parent.width
+                textName: "kitStepNote"
+                text: root.current.note ?? ""
+            }
+
             Repeater {
                 model: root.texts.length
 
@@ -335,6 +352,15 @@ Rectangle {
                         }
                     }
                 }
+            }
+
+            KitNote {
+                visible: Kits.vaseMode.step === Kits.step
+                width: parent.width
+                iconName: Kits.vaseMode.fits ? "check" : "warn"
+                good: Kits.vaseMode.fits === true
+                textName: "kitVaseMode"
+                text: visible ? root.vaseModeText(Kits.vaseMode) : ""
             }
 
             FoldButton {

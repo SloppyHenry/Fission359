@@ -1901,6 +1901,10 @@
         <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
         <translation>Für AR auf iPhone und iPad: Öffne die Datei dort, dann steht der Körper in deinem Zimmer.</translation>
     </message>
+    <message>
+        <source>Fits the vase mode: switch on “vase mode” in your slicer (also called “spiral mode”).</source>
+        <translation>Passt zum Vasenmodus: Schalte im Slicer „Vasenmodus“ ein (heißt auch „Spiralmodus“).</translation>
+    </message>
 </context>
 <context>
     <name>FilamentWords</name>
@@ -11311,6 +11315,22 @@
     <message>
         <source>Tip: %1</source>
         <translation>Tipp: %1</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up there is a second outline inside the first, a wall or a hole.</source>
+        <translation>Passt nicht zum Vasenmodus: In %1 mm Höhe liegt ein zweiter Umriss im ersten, also eine Wand oder ein Loch.</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up there are separate parts beside each other.</source>
+        <translation>Passt nicht zum Vasenmodus: In %1 mm Höhe stehen getrennte Teile nebeneinander.</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up a surface is so flat that the line would hang in the air.</source>
+        <translation>Passt nicht zum Vasenmodus: In %1 mm Höhe ist eine Fläche so flach, dass die Linie in der Luft hinge.</translation>
+    </message>
+    <message>
+        <source>Fits the vase mode: one outline at every height and nothing hangs in the air. After exporting, switch on “vase mode” in your slicer (also called “spiral mode”).</source>
+        <translation>Passt zum Vasenmodus: auf jeder Höhe ein Umriss, und nichts hängt in der Luft. Schalte nach dem Export im Slicer „Vasenmodus“ ein (heißt auch „Spiralmodus“).</translation>
     </message>
 </context>
 <context>

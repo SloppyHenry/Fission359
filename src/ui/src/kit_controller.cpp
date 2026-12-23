@@ -3,14 +3,17 @@
 
 #include "fission/ui/kit_controller.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QRandomGenerator>
+#include <QThreadPool>
 
 #include <algorithm>
 #include <utility>
 
+#include "fission/analysis/vase_mode.h"
 #include "fission/core/kit_dice.h"
 #include "fission/io/kit_file.h"
 
@@ -33,6 +36,7 @@ KitController::KitController(DocumentModel* model, const PartController* parts, 
             m_previews.setResult(m_model->result());
             m_previews.setBlocked(m_model->calculating());
             checkSize();
+            checkVaseMode();
         });
         connect(m_model, &DocumentModel::printerChanged, this, [this] {
             checkSize();
@@ -137,6 +141,7 @@ QVariantList KitController::steps() const {
         list.push_back(QVariantMap{{QStringLiteral("key"), QString::fromStdString(step.key)},
                                    {QStringLiteral("name"), words(step.name)},
                                    {QStringLiteral("tip"), words(step.tip)},
+                                   {QStringLiteral("note"), words(step.note)},
                                    {QStringLiteral("changed"), changed},
                                    {QStringLiteral("locked"), m_locked.contains(step.key)}});
     }
@@ -384,6 +389,77 @@ void KitController::checkSize() {
     }
 }
 
+QString KitController::wholeBody() const {
+    const core::StepGroup* group = openGroup();
+    if (group == nullptr) {
+        return {};
+    }
+    for (const core::KitRole& role : group->kit->roles) {
+        const core::Feature* step = role.what == "place" && !role.steps.empty()
+                                        ? m_model->document().findFeature(role.steps.back())
+                                        : nullptr;
+        if (step != nullptr && !step->outputs.empty()) {
+            return QString::fromStdString(step->outputs.front().value);
+        }
+    }
+    return {};
+}
+
+void KitController::showVaseMode(QVariantMap found) {
+    if (found != m_vaseMode) {
+        m_vaseMode = std::move(found);
+        emit vaseModeChanged();
+    }
+}
+
+void KitController::checkVaseMode() {
+    int shownIn = -1;
+    for (std::size_t i = 0; m_kit != nullptr && i < m_kit->steps.size(); ++i) {
+        if (m_kit->steps[i].check == core::kVaseModeCheck) {
+            shownIn = static_cast<int>(i);
+        }
+    }
+    if (shownIn >= 0 && m_model->calculating()) {
+        return; // as it was, until the new shape is there
+    }
+    const QString body = shownIn >= 0 ? wholeBody() : QString();
+    const auto bodies =
+        body.isEmpty() ? std::vector<DocumentModel::ExportBody>{} : m_model->exportBodies({body});
+    const auto mesh = bodies.empty() || bodies.front().stale
+                          ? std::shared_ptr<const geo::TriangleMesh>()
+                          : bodies.front().shown;
+    if (mesh != nullptr && mesh == m_vaseModeOf) {
+        return;
+    }
+    m_vaseModeOf = mesh;
+    const std::uint64_t run = ++m_vaseModeRun;
+    if (mesh == nullptr) {
+        showVaseMode({});
+        return;
+    }
+    const QPointer<KitController> self(this);
+    QThreadPool::globalInstance()->start([self, run, mesh, shownIn] {
+        const analysis::VaseModeReport report = analysis::checkVaseMode(*mesh);
+        const QString problem =
+            report.problem == analysis::VaseModeProblem::inside     ? QStringLiteral("inside")
+            : report.problem == analysis::VaseModeProblem::islands  ? QStringLiteral("islands")
+            : report.problem == analysis::VaseModeProblem::flatRoof ? QStringLiteral("flatRoof")
+                                                                    : QString();
+        QVariantMap found{{QStringLiteral("fits"), report.fits()},
+                          {QStringLiteral("problem"), problem},
+                          {QStringLiteral("height"), report.height},
+                          {QStringLiteral("step"), shownIn}};
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [self, run, found = std::move(found)] {
+                if (self && self->m_vaseModeRun == run) {
+                    self->showVaseMode(found);
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 core::KitOutcome::State KitController::apply(core::KitRequest request,
                                              core::CommandDescription label) {
     const core::KitOutcome outcome = m_model->applyKit(*m_kit, tools(), request, std::move(label));
@@ -467,6 +543,7 @@ void KitController::close() {
     m_measures.clear();
     wantPictures();
     checkSize();
+    checkVaseMode();
     emit changed();
     emit picturesChanged();
     emit combinationsChanged();
@@ -491,6 +568,7 @@ void KitController::refresh() {
     emit changed();
     wantPictures();
     checkSize();
+    checkVaseMode();
     emit picturesChanged();
 }
 

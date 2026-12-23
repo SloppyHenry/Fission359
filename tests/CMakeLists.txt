@@ -1327,6 +1327,18 @@ if(_fission_run_window_tests)
               --smoke-test "${CMAKE_BINARY_DIR}/window-kits-dice-${_theme}.png" --language de
               --size 1280x900 --theme ${_theme} --camera=0,60,220
               --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;clickitem:kitStep_4;clickitem:kitLock;clickitem:kitSurprise;expectundo:kitThrow;menu:undo;expectundo:startKit;clickitem:kitMore;clickitem:kitSeed;typetext:7K3QX2;expectundo:kitThrow;clickitem:kitCombinations;clickitem:kitCombinationKeep;typetext:Nacht;clickitem:kitCombinationKeep;typetext:Flur;clickitem:kitCombinationRemove_1;expecttext:kitCombinationGone,Flur;kitpictures;wait:500")
+    # The vases (AP-5.11): the safety note of the first step, the vase mode of the last one, and what
+    # to do in the slicer when exporting.
+    add_test(NAME app_kits_vases_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-vases-${_theme}.png" --language de
+              --size 1280x1000 --theme ${_theme} --camera=20,25,520
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.vases;expecttext:kitStepNote,Nur mit LED-Teelicht;clickitem:kitStep_1;clickitem:kitOption_silhouette_amphora;expectundo:kitOption;clickitem:kitStep_2;clickitem:kitOption_section_star;clickitem:kitStep_3;clickitem:kitOption_twist_left;clickitem:kitStep_5;wait:2500;expecttext:kitVaseMode,Passt nicht;clickitem:kitOption_print_vaseMode;wait:2500;expecttext:kitVaseMode,Passt zum Vasenmodus;kitpictures;clickitem:kitStep_1;kitpictures;wait:500")
+    add_test(NAME app_kits_vases_print_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-vases-print-${_theme}.png" --language de
+              --size 1280x1000 --theme ${_theme} --camera=20,25,520
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.vases;clickitem:kitStep_5;clickitem:kitOption_print_vaseMode;menu:export;wait:2500;expecttext:exportVaseMode,Passt zum Vasenmodus;kitpictures;wait:500")
     # A small printer with a wide nozzle: greyed out, with the reason, and still there to take.
     set(_kit_data "${CMAKE_BINARY_DIR}/kit-printer-${_theme}")
     file(WRITE "${_kit_data}/settings.ini" "[General]\nprinterId=custom-1\nfirstRunDone=true\n")
