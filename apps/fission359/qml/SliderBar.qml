@@ -11,6 +11,8 @@ Slider {
 
     // The arrow keys are for the slider while it has the keyboard; they do not move the body then.
     readonly property bool takesArrowKeys: true
+    // On macOS Qt gives a slider the keyboard by Tab only, not by a click.
+    focusPolicy: Qt.StrongFocus
 
     implicitHeight: 22
     hoverEnabled: true
