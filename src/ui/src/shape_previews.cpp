@@ -90,20 +90,28 @@ Vec normalized(const Vec& v) {
 
 namespace {
 
-// The picture; the first `plain` triangles are a ground in a colour of its own.
-QImage drawPicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole, const QSize& size,
-                   std::size_t plain, const QColor& ground) {
+/// Where the picture is seen from, in degrees, and its margin.
+struct Look {
+    double yaw = -30.0;
+    double pitch = 30.0;
+    double margin = 0.08;
+};
+
+/// The picture; `paintOf` gives the colour of a triangle by its place in the mesh.
+template <class PaintOf>
+QImage drawPicture(const geo::TriangleMesh& mesh, bool hole, const QSize& size,
+                   const PaintOf& paintOf, const Look& look = {}) {
     QImage result(size, QImage::Format_ARGB32_Premultiplied);
     result.fill(Qt::transparent);
     if (mesh.empty() || size.isEmpty()) {
         return result;
     }
 
-    // The camera: yaw -30 degrees, 30 degrees above the bed, orthographic. `right` and `up`
-    // span the picture, `toEye` points to the eye (larger depth = nearer).
+    // The camera: usually yaw -30 degrees, 30 degrees above the bed, orthographic. `right` and
+    // `up` span the picture, `toEye` points to the eye (larger depth = nearer).
     constexpr double kPi = std::numbers::pi;
-    const double yaw = -30.0 * kPi / 180.0;
-    const double pitch = 30.0 * kPi / 180.0;
+    const double yaw = look.yaw * kPi / 180.0;
+    const double pitch = look.pitch * kPi / 180.0;
     const Vec toEye{std::sin(yaw) * std::cos(pitch), -std::cos(yaw) * std::cos(pitch),
                     std::sin(pitch)};
     const Vec right = normalized(cross({0.0, 0.0, 1.0}, toEye));
@@ -133,9 +141,8 @@ QImage drawPicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole
     constexpr int kScale = 3;
     const int width = size.width() * kScale;
     const int height = size.height() * kScale;
-    constexpr double kMargin = 0.08;
-    const double scale = std::min(width * (1.0 - 2.0 * kMargin) / std::max(maxX - minX, 1e-9),
-                                  height * (1.0 - 2.0 * kMargin) / std::max(maxY - minY, 1e-9));
+    const double scale = std::min(width * (1.0 - 2.0 * look.margin) / std::max(maxX - minX, 1e-9),
+                                  height * (1.0 - 2.0 * look.margin) / std::max(maxY - minY, 1e-9));
     const double centerX = (minX + maxX) / 2.0;
     const double centerY = (minY + maxY) / 2.0;
     const auto toBuffer = [&](const Vec& v) {
@@ -161,6 +168,7 @@ QImage drawPicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole
         if (std::abs(area) < 1e-9) {
             continue;
         }
+        const QColor paint = paintOf(t);
         const double light[3] = {lightAt(index[0]), lightAt(index[1]), lightAt(index[2])};
         const int x0 = std::max(0, static_cast<int>(std::floor(std::min({p0.x, p1.x, p2.x}))));
         const int x1 =
@@ -184,7 +192,6 @@ QImage drawPicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole
                     continue;
                 }
                 depth[at] = z;
-                const QColor& paint = t < plain ? ground : color;
                 const double lit = w0 * light[0] + w1 * light[1] + w2 * light[2];
                 pixels[at] = qRgb(std::min(255, static_cast<int>(paint.red() * lit)),
                                   std::min(255, static_cast<int>(paint.green() * lit)),
@@ -294,13 +301,23 @@ QImage drawPicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole
 
 QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole,
                         const QSize& size) {
-    return drawPicture(mesh, color, hole, size, 0, color);
+    return drawPicture(mesh, hole, size, [&](std::size_t) { return color; });
+}
+
+QImage drawModelPicture(const geo::TriangleMesh& mesh, const QColor& color,
+                        const std::map<std::uint32_t, QColor>& faces, const QSize& size) {
+    return drawPicture(mesh, false, size,
+                       [&](std::size_t t) {
+                           const auto painted = faces.find(mesh.faceIds[t]);
+                           return painted != faces.end() ? painted->second : color;
+                       },
+                       {-20.0, 52.0, 0.04});
 }
 
 QImage drawOnBedPicture(const geo::TriangleMesh& mesh, const std::array<double, 9>& rotation,
                         const QColor& color, const QSize& size) {
     if (mesh.indices.empty()) {
-        return drawPicture({}, color, false, size, 0, color);
+        return drawShapePicture({}, color, false, size);
     }
     const auto turned = [&](const geo::Point3f& p) {
         return Vec{rotation[0] * p.x + rotation[1] * p.y + rotation[2] * p.z,
@@ -341,7 +358,9 @@ QImage drawOnBedPicture(const geo::TriangleMesh& mesh, const std::array<double, 
         add(turned(mesh.positions[mesh.indices[i]]), turned(mesh.positions[mesh.indices[i + 1]]),
             turned(mesh.positions[mesh.indices[i + 2]]));
     }
-    return drawPicture(drawn, color, false, size, 2, QColor(120, 126, 136));
+    return drawPicture(drawn, false, size, [&](std::size_t t) {
+        return t < 2 ? QColor(120, 126, 136) : color; // the bed comes first
+    });
 }
 
 ShapePreviews::ShapePreviews(std::shared_ptr<const geo::GeometryKernel> kernel)

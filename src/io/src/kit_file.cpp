@@ -52,6 +52,16 @@ public:
         return value.get<std::string>();
     }
     std::string textOr(const char* key) { return has(key) ? text(key) : std::string(); }
+    bool yesOr(const char* key, bool standard) {
+        if (!has(key)) {
+            return standard;
+        }
+        const Json& value = need(key);
+        if (!value.is_boolean()) {
+            fail(key, "has to be true or false");
+        }
+        return value.get<bool>();
+    }
     double number(const char* key) {
         const Json& value = need(key);
         if (!value.is_number() || !std::isfinite(value.get<double>())) {
@@ -104,6 +114,14 @@ public:
             entry.finish();
         }
         return all;
+    }
+
+    /// Reads one object with `read(Entry&)`.
+    template <class Read> auto object(const char* key, const Read& read) {
+        Entry entry(need(key), (path_.empty() ? "" : path_ + ".") + key);
+        auto value = read(entry);
+        entry.finish();
+        return value;
     }
 
     void finish() const {
@@ -195,12 +213,45 @@ core::KitMeasure measureFrom(Entry& entry) {
     return measure;
 }
 
+core::KitNeeds needsFrom(Entry& entry) {
+    core::KitNeeds needs;
+    const auto size = [&](const char* key) -> std::optional<double> {
+        if (!entry.has(key)) {
+            return std::nullopt;
+        }
+        const double value = entry.number(key);
+        if (value <= 0.0) {
+            entry.fail(key, "has to be more than 0");
+        }
+        return value;
+    };
+    needs.bedX = size("bedX");
+    needs.bedY = size("bedY");
+    needs.bedZ = size("bedZ");
+    needs.nozzle = size("nozzle");
+    if (entry.has("colours")) {
+        needs.colours = entry.whole("colours");
+        if (*needs.colours < 2) {
+            entry.fail("colours", "has to be 2 or more");
+        }
+    }
+    needs.tip = entry.texts("tip");
+    if (!needs.any()) {
+        entry.fail("", "needs nothing");
+    }
+    return needs;
+}
+
 core::KitOption optionFrom(Entry& entry) {
     core::KitOption option;
     option.key = entry.text("key");
     option.name = entry.texts("name");
     option.tip = entry.textsOr("tip");
     option.picture = entry.text("picture");
+    if (entry.has("requires")) {
+        option.needs = entry.object("requires", needsFrom);
+    }
+    option.dice = entry.yesOr("dice", true);
     option.ops = entry.each("do", opFrom);
     return option;
 }

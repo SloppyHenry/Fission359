@@ -1322,6 +1322,23 @@ Window {
         function onFailed() {
             root.showHint(qsTr("This choice does not go with your changes. Nothing was changed."))
         }
+
+        function onNotice(code, names) {
+            switch (code) {
+            case "nothingToThrow":
+                root.showHint(qsTr("Every step is kept or adapted by you: nothing is left for the dice."))
+                break
+            case "badSeed":
+                root.showHint(qsTr("This is no dice code. It looks like 7K3QX2."))
+                break
+            case "notKept":
+                root.showHint(qsTr("The combination could not be saved. Is there room on the disk?"))
+                break
+            case "oldCombination":
+                root.showHint(qsTr("This kit does not have all of it any more; the usual was taken for: %1").arg(names))
+                break
+            }
+        }
     }
 
     function partPlaced(group) {
@@ -2859,6 +2876,7 @@ Window {
             width: root.leftWidth
             height: parent.height
             visible: Kits.open
+            problemText: root.problemText
         }
 
         LeftPanel {
@@ -3811,6 +3829,8 @@ Window {
         case "insertPart": return qsTr("%1 put in").arg(step.name)
         case "startKit": return qsTr("Kit “%1” started").arg(step.name)
         case "kitOption": return qsTr("%1: %2").arg(step.name).arg(step.value)
+        case "kitThrow": return qsTr("Surprise %1").arg(step.value)
+        case "kitCombination": return qsTr("Combination “%1”").arg(step.name)
         case "addGroup": return qsTr("Steps grouped as “%1”").arg(step.name)
         case "removeGroup": return qsTr("Group “%1” taken apart").arg(step.name)
         case "nameGroup": return qsTr("Group renamed to “%1”").arg(step.name)

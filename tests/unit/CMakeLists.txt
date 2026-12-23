@@ -70,7 +70,7 @@ set(_core_tests
   features/test_smooth_combine.cpp
   features/test_dock.cpp
   features/test_insert_part.cpp
-  features/test_kits.cpp
+  features/test_kits.cpp features/test_kit_dice.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -146,6 +146,7 @@ set(_core_tests
 set(_app_tests
   services/test_settings.cpp
   services/test_printer_profiles.cpp
+  services/test_kit_combinations.cpp
   services/test_platform.cpp
   services/test_browser_files.cpp
   services/test_slicers.cpp

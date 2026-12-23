@@ -5181,6 +5181,30 @@
         <source>Put on the nearest tip</source>
         <translation>An die nächste Spitze setzen</translation>
     </message>
+    <message>
+        <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
+        <translation>Du hast jeden Schritt festgehalten oder selbst angepasst: Für den Würfel bleibt nichts übrig.</translation>
+    </message>
+    <message>
+        <source>This is no dice code. It looks like 7K3QX2.</source>
+        <translation>Das ist kein Würfel-Code. Er sieht aus wie 7K3QX2.</translation>
+    </message>
+    <message>
+        <source>The combination could not be saved. Is there room on the disk?</source>
+        <translation>Die Kombination konnte nicht gespeichert werden. Ist noch Platz auf der Festplatte?</translation>
+    </message>
+    <message>
+        <source>This kit does not have all of it any more; the usual was taken for: %1</source>
+        <translation>Dieser Baukasten hat nicht mehr alles davon. Das Übliche wurde genommen für: %1</translation>
+    </message>
+    <message>
+        <source>Surprise %1</source>
+        <translation>Überraschung %1</translation>
+    </message>
+    <message>
+        <source>Combination “%1”</source>
+        <translation>Kombination „%1“</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -10505,6 +10529,37 @@
     </message>
 </context>
 <context>
+    <name>KitCombinations</name>
+    <message>
+        <source>Rename “%1”</source>
+        <translation>„%1“ umbenennen</translation>
+    </message>
+    <message>
+        <source>Delete “%1”</source>
+        <translation>„%1“ löschen</translation>
+    </message>
+    <message>
+        <source>“%1” deleted</source>
+        <translation>„%1“ gelöscht</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <source>Keep what you have chosen and use it for the next one. Your words are not part of it.</source>
+        <translation>Merke dir deine Auswahl und nimm sie für das nächste Stück. Deine Wörter gehören nicht dazu.</translation>
+    </message>
+    <message>
+        <source>Keep this combination</source>
+        <translation>Diese Kombination merken</translation>
+    </message>
+    <message>
+        <source>Combination %1</source>
+        <translation>Kombination %1</translation>
+    </message>
+</context>
+<context>
     <name>KitPanel</name>
     <message>
         <source>Close the kit; everything stays as it is</source>
@@ -10553,6 +10608,78 @@
     <message>
         <source>Next</source>
         <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>Does not fit on your bed (%1 × %2 mm).</source>
+        <translation>Passt nicht auf dein Druckbett (%1 × %2 mm).</translation>
+    </message>
+    <message>
+        <source>Is taller than your printer can print (%1 mm).</source>
+        <translation>Ist höher, als dein Drucker drucken kann (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Is too fine for your nozzle (%1 mm).</source>
+        <translation>Ist zu fein für deine Düse (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Needs more colours than your printer has.</source>
+        <translation>Braucht mehr Farben, als dein Drucker hat.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>You have adapted this step: the dice leave it alone.</source>
+        <translation>Diesen Schritt hast du selbst angepasst: Der Würfel lässt ihn in Ruhe.</translation>
+    </message>
+    <message>
+        <source>The dice leave “%1” alone. Click to let them choose again.</source>
+        <translation>Der Würfel lässt „%1“ in Ruhe. Klicke, damit er wieder mitwählt.</translation>
+    </message>
+    <message>
+        <source>Keep “%1” when the dice are thrown</source>
+        <translation>„%1“ beim Würfeln behalten</translation>
+    </message>
+    <message>
+        <source>With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.</source>
+        <translation>Mit %1 × %2 × %3 mm ist das größer, als dein Drucker drucken kann (%4 × %5 × %6 mm). Die Größe änderst du in den Schritten unter „Mehr“.</translation>
+    </message>
+    <message>
+        <source>“%1”: %2 Tip: %3</source>
+        <translation>„%1“: %2 Tipp: %3</translation>
+    </message>
+    <message>
+        <source>Rather not</source>
+        <translation>Lieber nicht</translation>
+    </message>
+    <message>
+        <source>Take it anyway</source>
+        <translation>Trotzdem nehmen</translation>
+    </message>
+    <message>
+        <source>Not possible with your model as it is: %1</source>
+        <translation>Geht mit deinem Modell so nicht: %1</translation>
+    </message>
+    <message>
+        <source>Does not go with your changes.</source>
+        <translation>Passt nicht zu deinen Änderungen.</translation>
+    </message>
+    <message>
+        <source>Dice code (can be typed)</source>
+        <translation>Würfel-Code (eintippbar)</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>Meine Kombinationen</translation>
+    </message>
+    <message>
+        <source>Tip: %1</source>
+        <translation>Tipp: %1</translation>
     </message>
 </context>
 <context>

@@ -723,6 +723,7 @@
                 "en": "No words"
               },
               "picture": "icon:close",
+              "dice": false,
               "do": [
                 {
                   "op": "removeStep",
@@ -769,6 +770,13 @@
                 "en": "Plain"
               },
               "picture": "icon:text",
+              "requires": {
+                "nozzle": 0.4,
+                "tip": {
+                  "de": "Nimm die kräftige Schrift, deren Striche sind breiter.",
+                  "en": "Take the bold font, its strokes are wider."
+                }
+              },
               "do": [
                 {
                   "op": "setText",
@@ -791,6 +799,13 @@
                 "en": "Italic"
               },
               "picture": "icon:text",
+              "requires": {
+                "nozzle": 0.4,
+                "tip": {
+                  "de": "Nimm die kräftige Schrift, deren Striche sind breiter.",
+                  "en": "Take the bold font, its strokes are wider."
+                }
+              },
               "do": [
                 {
                   "op": "setText",

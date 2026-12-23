@@ -187,3 +187,52 @@ TEST_CASE("a mistake in a kit is named with its place", "[kits]") {
         "cannot have the value");
     says([](Json& kit) { kit["measures"][1]["value"] = "Size / 5"; }, "cannot be used");
 }
+
+TEST_CASE("what an option needs from the printer is read and checked", "[kits]") {
+    const Json good =
+        Json::parse(textOfFile(fs::path(FISSION_TEST_FIXTURES_DIR) / "kits" / "tag.json"));
+    const auto opened = kitFromJson(good.dump());
+    REQUIRE(opened.kit);
+    const auto& options = opened.kit->steps[0].choices[0].options;
+    CHECK_FALSE(options[0].needs.any());
+    CHECK(options[1].needs.bedX == 300.0);
+    CHECK(options[1].needs.bedY == 150.0);
+    CHECK(opened.kit->steps[1].choices[1].options[1].needs.colours == 4);
+
+    const auto refused = [&](const std::function<void(Json&)>& change) {
+        Json json = good;
+        change(json["steps"][0]["choices"][0]["options"][1]["requires"]);
+        const auto read = kitFromJson(json.dump());
+        INFO(read.problem);
+        return !read.kit && read.problem.find("requires") != std::string::npos;
+    };
+    CHECK(refused([](Json& needs) { needs["bedX"] = 0; }));
+    CHECK(refused([](Json& needs) { needs["bedX"] = "wide"; }));
+    CHECK(refused([](Json& needs) { needs["colours"] = 1; }));
+    CHECK(refused([](Json& needs) { needs["weight"] = 1; }));
+    CHECK(refused([](Json& needs) { needs.erase("tip"); }));
+    CHECK(refused([](Json& needs) { // a tip alone says nothing
+        needs.erase("bedX");
+        needs.erase("bedY");
+    }));
+}
+
+TEST_CASE("an option of a kit can be kept from the dice", "[kits]") {
+    Json kit = Json::parse(textOfFile(fs::path(FISSION_KITS_DIR) / "nameSign.json"));
+    const auto opened = kitFromJson(kit.dump());
+    REQUIRE(opened.kit);
+    std::set<std::string> kept;
+    for (const KitStep& step : opened.kit->steps) {
+        for (const KitChoice& choice : step.choices) {
+            for (const KitOption& option : choice.options) {
+                if (!option.dice) {
+                    kept.insert(choice.key + "." + option.key);
+                }
+            }
+        }
+    }
+    CHECK(kept == std::set<std::string>{"lettering.none"}); // a sign without words
+    kit["steps"][0]["choices"][0]["options"][0]["dice"] = "no";
+    CHECK(kitFromJson(kit.dump()).problem.find("dice: has to be true or false") !=
+          std::string::npos);
+}

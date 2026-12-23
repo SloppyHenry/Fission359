@@ -571,6 +571,8 @@ public:
 
     // --- kits (AP-5.8, document_model_kits.cpp) ---
     const core::FeatureRegistry& featureTypes() const { return m_registry; }
+    /// The name the messages know a problem by ("kernelFailed").
+    static QString issueCode(core::FeatureIssueCode code);
     const core::StepGroup* stepGroup(const QString& id) const;
     std::set<std::string> changedKitRoles(const QString& group) const;
     core::Lettering letteringOf(const std::string& text, const std::string& font,

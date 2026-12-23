@@ -228,6 +228,7 @@ public:
         for (const auto& [key, text] : request_.texts) {
             state_.texts[key] = text;
         }
+        state_.seed = request_.seed.value_or(state_.seed);
         plan_ = planKit(kit_, state_.choices, state_.texts, tools_.language, tools_.lettering);
         before_ = planKit(kit_, old_.choices, old_.texts, tools_.language, tools_.lettering);
         typing_ = request_.group.has_value() && request_.choices.empty();
@@ -1040,6 +1041,13 @@ KitOutcome applyKit(History& history, const Kit& kit, const KitTools& tools,
     outcome.state = done ? KitOutcome::State::done : KitOutcome::State::failed;
     outcome.group = builder.group();
     return outcome;
+}
+
+std::vector<std::string> kitConflicts(const Document& document, const Kit& kit,
+                                      const KitTools& tools, const KitRequest& request) {
+    History trial(document);
+    Builder builder(trial, kit, tools, request);
+    return builder.prepare() ? builder.conflicts() : std::vector<std::string>{};
 }
 
 std::set<std::string> changedRoles(const Document& document, const FeatureRegistry& registry,

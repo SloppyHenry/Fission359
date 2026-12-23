@@ -10,15 +10,37 @@ import Fission359.Ui
 Rectangle {
     id: root
 
+    /// function (problem, step) -> the sentence of the message catalogue, set by the window.
+    property var problemText: (problem, step) => ""
     property bool moreOpen: false
+    property bool combinationsOpen: false
+    readonly property var pictures: Kits.pictures
+    readonly property bool locked: current.locked === true || current.changed === true
     readonly property var steps: Kits.steps
-    readonly property var current: Kits.step < steps.length ? steps[Kits.step] : ({ key: "", name: "", tip: "" })
+    readonly property var current: Kits.step < steps.length ? steps[Kits.step] : ({ key: "", name: "", tip: "", changed: false, locked: false })
     readonly property var choices: Kits.choices
     readonly property var texts: Kits.texts
     readonly property var measures: DocumentModel.measures.filter(m => Kits.measures.indexOf(m.name) >= 0)
     readonly property bool last: Kits.step >= steps.length - 1
 
     color: Theme.panel
+
+    function mm(value) {
+        return Number(value).toLocaleString(Qt.locale(), "f", 1).replace(new RegExp("\\" + Qt.locale().decimalPoint + "0$"), "")
+    }
+
+    /// What the printer does not have for an option, as a sentence.
+    function lacking(missing, printer) {
+        const words = missing.map(what => {
+            switch (what) {
+            case "bed": return qsTr("Does not fit on your bed (%1 × %2 mm).").arg(mm(printer.bedX)).arg(mm(printer.bedY))
+            case "height": return qsTr("Is taller than your printer can print (%1 mm).").arg(mm(printer.bedZ))
+            case "nozzle": return qsTr("Is too fine for your nozzle (%1 mm).").arg(mm(printer.nozzle))
+            default: return qsTr("Needs more colours than your printer has.")
+            }
+        })
+        return words.join(" ")
+    }
 
     // --- head: the name, and the steps -------------------------------------------------------
     Item {
@@ -79,7 +101,7 @@ Rectangle {
 
                 required property int index
                 readonly property var step: index < root.steps.length ? root.steps[index]
-                                                                      : ({ name: "", changed: false })
+                                                                      : ({ name: "", changed: false, locked: false })
                 readonly property bool here: Kits.step === index
 
                 objectName: "kitStep_" + index
@@ -123,6 +145,14 @@ Rectangle {
 
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: stop.step.locked
+                            name: "lock"
+                            size: 11
+                            color: stop.here ? Theme.accentFg : Theme.fg3
+                        }
+
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
                             visible: stop.step.changed
                             name: "pencil"
                             size: 11
@@ -154,6 +184,43 @@ Rectangle {
             width: parent.width - 28
             spacing: 10
 
+            Item {
+                width: parent.width
+                height: surprise.height
+
+                Btn {
+                    id: surprise
+
+                    objectName: "kitSurprise"
+                    small: true
+                    iconName: "dice"
+                    text: qsTr("Surprise me")
+                    onClicked: Kits.surprise()
+                }
+
+                IconBtn {
+                    objectName: "kitLock"
+                    anchors.right: parent.right
+                    buttonSize: surprise.height
+                    iconName: "lock"
+                    framed: root.locked
+                    enabled: !root.current.changed
+                    tip: root.current.changed ? qsTr("You have adapted this step: the dice leave it alone.")
+                       : root.locked ? qsTr("The dice leave “%1” alone. Click to let them choose again.").arg(root.current.name)
+                                     : qsTr("Keep “%1” when the dice are thrown").arg(root.current.name)
+                    onClicked: Kits.setLocked(root.current.key, !root.locked)
+                }
+            }
+
+            KitNote {
+                visible: Kits.tooLarge.x !== undefined
+                width: parent.width
+                textName: "kitTooLarge"
+                text: visible ? qsTr("With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.")
+                                .arg(root.mm(Kits.tooLarge.x)).arg(root.mm(Kits.tooLarge.y)).arg(root.mm(Kits.tooLarge.z))
+                                .arg(root.mm(Kits.tooLarge.bedX)).arg(root.mm(Kits.tooLarge.bedY)).arg(root.mm(Kits.tooLarge.bedZ)) : ""
+            }
+
             Txt {
                 objectName: "kitTip"
                 width: parent.width
@@ -180,64 +247,33 @@ Rectangle {
             }
 
             // The option would replace what the person changed: asked here, never in a dialog.
-            Rectangle {
+            KitNote {
                 visible: Kits.question.name !== undefined
                 width: parent.width
-                height: asked.implicitHeight + 20
-                radius: 8
-                color: Theme.field
-                border.width: 1
-                border.color: Theme.amber
+                iconName: "pencil"
+                textName: "kitQuestion"
+                text: qsTr("You have adapted this yourself. “%1” would replace your changes.").arg(Kits.question.name ?? "")
+                first: qsTr("Keep mine")
+                firstName: "kitKeep"
+                second: qsTr("Take it over")
+                secondName: "kitTakeOver"
+                onFirstChosen: Kits.keepMine()
+                onSecondChosen: Kits.takeOver()
+            }
 
-                Column {
-                    id: asked
-
-                    x: 12
-                    y: 10
-                    width: parent.width - 24
-                    spacing: 10
-
-                    Row {
-                        width: parent.width
-                        spacing: 8
-
-                        Icon {
-                            id: warning
-
-                            name: "pencil"
-                            size: 14
-                            color: Theme.amber
-                        }
-
-                        Txt {
-                            objectName: "kitQuestion"
-                            width: parent.width - warning.width - 8
-                            text: qsTr("You have adapted this yourself. “%1” would replace your changes.").arg(Kits.question.name ?? "")
-                            color: Theme.fg
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
-                        }
-                    }
-
-                    Flow {
-                        width: parent.width
-                        spacing: 8
-
-                        Btn {
-                            objectName: "kitKeep"
-                            small: true
-                            text: qsTr("Keep mine")
-                            onClicked: Kits.keepMine()
-                        }
-
-                        Btn {
-                            objectName: "kitTakeOver"
-                            small: true
-                            text: qsTr("Take it over")
-                            onClicked: Kits.takeOver()
-                        }
-                    }
-                }
+            // It does not suit the printer: said, never refused.
+            KitNote {
+                visible: Kits.doubt.name !== undefined
+                width: parent.width
+                iconName: "printer"
+                textName: "kitDoubt"
+                text: visible ? qsTr("“%1”: %2 Tip: %3").arg(Kits.doubt.name).arg(root.lacking(Kits.doubt.missing, Kits.doubt)).arg(Kits.doubt.advice) : ""
+                first: qsTr("Rather not")
+                firstName: "kitRatherNot"
+                second: qsTr("Take it anyway")
+                secondName: "kitTakeAnyway"
+                onFirstChosen: Kits.ratherNot()
+                onSecondChosen: Kits.takeAnyway()
             }
 
             Repeater {
@@ -275,7 +311,9 @@ Rectangle {
                                 required property int index
                                 readonly property var option: index < choice.entry.options.length
                                     ? choice.entry.options[index]
-                                    : ({ key: "", name: "", tip: "", picture: "", chosen: false, changed: false })
+                                    : ({ key: "", name: "", tip: "", picture: "", chosen: false, changed: false, missing: [], advice: "" })
+                                readonly property var shown: root.pictures[choice.entry.key + "/" + option.key]
+                                                             ?? ({ url: "", waiting: true, failed: false, type: "", problem: {} })
 
                                 objectName: "kitOption_" + choice.entry.key + "_" + option.key
                                 width: (choice.width - 2 * tiles.spacing) / 3
@@ -284,6 +322,14 @@ Rectangle {
                                 picture: option.picture
                                 chosen: option.chosen
                                 adapted: option.changed
+                                live: shown.url
+                                waiting: shown.waiting
+                                unsuited: option.missing.length > 0
+                                obstacle: option.missing.length > 0
+                                    ? root.lacking(option.missing, DocumentModel) + " " + qsTr("Tip: %1").arg(option.advice)
+                                    : !shown.failed ? ""
+                                    : shown.type !== "" ? qsTr("Not possible with your model as it is: %1").arg(root.problemText(shown.problem, { type: shown.type }))
+                                                        : qsTr("Does not go with your changes.")
                                 onClicked: Kits.choose(choice.entry.key, option.key)
                             }
                         }
@@ -291,41 +337,12 @@ Rectangle {
                 }
             }
 
-            AbstractButton {
-                id: more
-
+            FoldButton {
                 objectName: "kitMore"
-                visible: root.measures.length > 0
                 width: parent.width
-                height: Theme.smallControlHeight
-                hoverEnabled: true
-                Accessible.name: qsTr("More")
+                text: qsTr("More")
+                open: root.moreOpen
                 onClicked: root.moreOpen = !root.moreOpen
-
-                background: Focusring {
-                    visible: more.visualFocus
-                }
-
-                contentItem: Item {
-                    Icon {
-                        id: chevron
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "chev"
-                        rotation: root.moreOpen ? 0 : -90
-                        size: 13
-                        color: Theme.fg3
-                    }
-
-                    Txt {
-                        anchors.left: chevron.right
-                        anchors.leftMargin: 6
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("More")
-                        color: more.hovered ? Theme.fg : Theme.fg2
-                        elide: Text.ElideNone
-                    }
-                }
             }
 
             Repeater {
@@ -338,6 +355,60 @@ Rectangle {
                     measure: index < root.measures.length ? root.measures[index] : none
                     nameSuffix: "kit_" + index
                 }
+            }
+
+            // The seed: the same one gives the same options again.
+            Item {
+                visible: root.moreOpen
+                width: parent.width
+                height: seedField.height
+
+                WordField {
+                    id: seedField
+
+                    objectName: "kitSeed"
+                    width: parent.width - copy.width - 8
+                    label: qsTr("Dice code (can be typed)")
+                    value: Kits.seed
+                    onCommitted: text => {
+                        if (text.trim() === "" || !Kits.surpriseWith(text)) {
+                            refresh()
+                        }
+                    }
+                }
+
+                Btn {
+                    id: copy
+
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    enabled: Kits.seed !== ""
+                    text: qsTr("Copy")
+                    onClicked: {
+                        clipboard.text = Kits.seed
+                        clipboard.selectAll()
+                        clipboard.copy()
+                    }
+                }
+
+                TextEdit {
+                    id: clipboard
+
+                    visible: false
+                }
+            }
+
+            FoldButton {
+                objectName: "kitCombinations"
+                width: parent.width
+                text: qsTr("My combinations")
+                open: root.combinationsOpen
+                onClicked: root.combinationsOpen = !root.combinationsOpen
+            }
+
+            KitCombinations {
+                visible: root.combinationsOpen
+                width: parent.width
             }
         }
     }

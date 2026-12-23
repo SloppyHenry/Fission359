@@ -95,7 +95,24 @@
         "name": { "$ref": "#/$defs/texts" },
         "tip": { "$ref": "#/$defs/texts" },
         "picture": { "$ref": "#/$defs/picture" },
+        "requires": { "$ref": "#/$defs/requires" },
+        "dice": { "type": "boolean", "description": "false: Surprise me never takes this option. Without it: true." },
         "do": { "type": "array", "items": { "$ref": "#/$defs/operation" } }
+      }
+    },
+    "requires": {
+      "description": "What the option needs of the printer (mm). Without it the option is shown greyed out, with the tip, and can still be taken. Surprise me leaves it out.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 2,
+      "required": ["tip"],
+      "properties": {
+        "bedX": { "type": "number", "exclusiveMinimum": 0, "description": "At least; the bed may be used turned by 90 degrees." },
+        "bedY": { "type": "number", "exclusiveMinimum": 0 },
+        "bedZ": { "type": "number", "exclusiveMinimum": 0 },
+        "nozzle": { "type": "number", "exclusiveMinimum": 0, "description": "At most." },
+        "colours": { "type": "integer", "minimum": 2, "description": "At least." },
+        "tip": { "$ref": "#/$defs/texts" }
       }
     },
     "operation": {
