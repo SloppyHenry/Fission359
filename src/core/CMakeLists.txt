@@ -7,6 +7,7 @@ fission_add_library(fission_core
           src/sketch.cpp src/kaleidoscope.cpp src/sketch_solve.cpp src/loft_sections.cpp src/datum_ref.cpp src/docking.cpp src/part.cpp src/document.cpp src/feature_type.cpp src/generator.cpp src/recompute.cpp
           src/commands.cpp src/history.cpp src/element_names.cpp src/selection.cpp src/scaling.cpp src/cuts.cpp src/shown_place.cpp src/body_looks.cpp src/resolve.cpp src/serialize.cpp
           src/condition.cpp src/mission.cpp
+          src/body_edit.cpp
   PUBLIC fission_geometry nlohmann_json::nlohmann_json)
 
 target_compile_definitions(fission_core PRIVATE FISSION_VERSION_STRING="${PROJECT_VERSION}")

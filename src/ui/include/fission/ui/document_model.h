@@ -1244,6 +1244,9 @@ signals:
     void shapePlaced(int step, const QString& type);
     void workplaneChanged();
     void clipboardChanged();
+    /// A tool was not used on a hole because it would not cut any more: "holeGoesThrough" or
+    /// "holeCannotCut" (`holeNotice` in MessageCatalog.qml).
+    void bodyEditRefused(const QString& code);
     void historyChanged();
     void printerChanged();
     void printersChanged();
@@ -1314,6 +1317,13 @@ private:
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
     void finishTransaction();
+    // Steps that work on a body (document_model_edits.cpp, core/body_edit.h).
+    bool usedUp(const core::BodyId& body) const;
+    // Closes the transaction of a step on `edited`, with the cuts of holes. A hole that cuts and
+    // could not cut any more afterwards: everything is taken back, `bodyEditRefused` says why.
+    bool finishBodyEdit(const std::vector<core::BodyId>& edited);
+    bool carryOntoPlace(const core::BodyId& from, const std::optional<core::FeatureId>& place);
+    bool resultIsHole(const std::vector<core::BodyId>& bodies, const QString& mode) const;
     /// True when a body is marked as hole or a cut for a hole exists.
     bool hasCuttingParts() const;
     /// Runs one command and the cuts it needs as one step, described by `label`.

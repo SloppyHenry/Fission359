@@ -7,6 +7,7 @@
 #include <set>
 #include <vector>
 
+#include "fission/core/body_edit.h"
 #include "fission/core/commands.h"
 #include "fission/core/shown_place.h"
 #include "fission/geo/error.h"
@@ -14,17 +15,6 @@
 namespace fission::core {
 
 namespace {
-
-std::string wordOf(const Feature& step, const char* name) {
-    const auto found = step.texts.find(name);
-    return found != step.texts.end() ? found->second : std::string();
-}
-
-// A cut the program keeps up to date for holes.
-bool isAutoCut(const Feature& step) {
-    return step.type == "combine" && !step.suppressed && wordOf(step, "mode") == "subtract" &&
-           wordOf(step, "auto") == "yes" && step.inputs.size() >= 2;
-}
 
 geo::NamedSolid namedSolid(const BodyResult& body) {
     geo::NamedSolid named;
@@ -229,18 +219,46 @@ bool cutsFreeBodies(const Document& document, const RecomputeResult& result,
     return false;
 }
 
-// Did a part of the library go onto this body (AP-5.3)? Then the body with the part is the hole
-// now, or none any more if the mark was taken off it: the one from before must not cut beside it.
-bool livesOnWithPart(const Document& document, const BodyId& id) {
-    return std::ranges::any_of(document.features(), [&](const Feature& step) {
-        if (step.suppressed || step.type != "combine" || step.inputs.size() < 2 ||
-            step.inputs.front() != id) {
-            return false;
+// A step that works on a hole makes a new body (body_edit.h): that one is in the cut then, not the
+// hole from before; the other way round when the step is switched off. Bodies that come later in
+// the recipe than the cut stay out of it.
+void followEdits(History& history) {
+    const Document& document = history.document();
+    std::vector<std::pair<FeatureId, std::vector<BodyId>>> changed;
+    for (const Feature& cut : document.features()) {
+        if (!isAutoCut(cut)) {
+            continue;
         }
-        const Body* part = document.findBody(step.inputs[1]);
-        const Feature* put = part != nullptr ? document.findFeature(part->createdBy) : nullptr;
-        return put != nullptr && put->type == kDockType;
-    });
+        const std::size_t at = *document.indexOf(cut.id);
+        std::vector<BodyId> inputs{cut.inputs.front()};
+        const auto put = [&inputs](const BodyId& id) {
+            if (std::find(inputs.begin() + 1, inputs.end(), id) == inputs.end()) {
+                inputs.push_back(id);
+            }
+        };
+        for (std::size_t i = 1; i < cut.inputs.size(); ++i) {
+            const std::vector<BodyId> now = bodyNow(document, cut.inputs[i]);
+            const bool usable = std::all_of(now.begin(), now.end(), [&](const BodyId& id) {
+                const Body* body = document.findBody(id);
+                const auto maker =
+                    body != nullptr ? document.indexOf(body->createdBy) : std::nullopt;
+                return body != nullptr && body->hole && maker && *maker < at;
+            });
+            if (!usable) {
+                put(cut.inputs[i]);
+                continue;
+            }
+            for (const BodyId& id : now) {
+                put(id);
+            }
+        }
+        if (inputs != cut.inputs) {
+            changed.emplace_back(cut.id, std::move(inputs));
+        }
+    }
+    for (auto& [id, inputs] : changed) {
+        history.execute(makeSetFeatureInputs(id, std::move(inputs)));
+    }
 }
 
 // The bodies on show that are not holes, with what a hole is tested against.
@@ -298,6 +316,8 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     if (!hasCuttingParts) {
         return false;
     }
+    const std::uint64_t revisionBefore = document.revision();
+    followEdits(history);
     // What a hole leaves of a large mesh takes long to calculate and is not needed here: a hole is
     // tested against the body before its cuts. (That a hole then keeps a cut although it lies
     // wholly within another one changes nothing in the result.) Exact bodies are tested as they
@@ -333,11 +353,10 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
         calculated = calculate();
     }
     if (!calculated) {
-        return false;
+        return document.revision() != revisionBefore;
     }
     const RecomputeResult& result = *calculated;
     const Knowledge know{document, registry, kernel, result, meshKernel};
-    const std::uint64_t revisionBefore = document.revision();
     const auto placeOf = [&](const BodyId& hole) {
         return moment.held && moment.held->first == hole
                    ? moment.held->second
@@ -414,7 +433,7 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     std::vector<BodyId> holes;
     for (const Body& body : document.bodies()) {
         if (body.hole && body.visible && resultOf(result, body.id) != nullptr &&
-            !livesOnWithPart(document, body.id)) {
+            bodyNow(document, body.id) == std::vector{body.id}) {
             holes.push_back(body.id);
         }
     }
@@ -449,6 +468,10 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
         }
     }
     return document.revision() != revisionBefore;
+}
+
+BodyId cutRootOf(const Document& document, const BodyId& body) {
+    return rootOf(document, body);
 }
 
 std::vector<CutTarget> cutTargetsOf(const Document& document, const RecomputeResult& result,

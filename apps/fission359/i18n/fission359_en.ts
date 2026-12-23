@@ -5125,6 +5125,10 @@
         <source>File added</source>
         <translation>File added</translation>
     </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>Put on the nearest tip</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6763,6 +6767,14 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>The file in the project is damaged. Choose the logo again.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nothing was changed: with this tool the hole would not cut its body any more.</translation>
     </message>
     <message>
         <source>Put it at the nearest place</source>

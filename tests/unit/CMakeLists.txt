@@ -189,6 +189,7 @@ set(_app_tests
   ui/test_free_bodies.cpp
   ui/test_distances.cpp
   ui/test_body_edits.cpp
+  ui/test_hole_edits.cpp
   ui/test_align.cpp
   ui/test_repair.cpp
   ui/test_messages.cpp
