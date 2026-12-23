@@ -110,7 +110,7 @@
         "bedY": { "type": "number", "exclusiveMinimum": 0 },
         "bedZ": { "type": "number", "exclusiveMinimum": 0 },
         "nozzle": { "type": "number", "exclusiveMinimum": 0, "description": "At most." },
-        "colours": { "type": "integer", "minimum": 1, "description": "At least." },
+        "colours": { "type": "integer", "minimum": 2, "description": "At least." },
         "tip": { "$ref": "#/$defs/texts" }
       }
     },
