@@ -83,5 +83,6 @@ Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
   Auch ein kombinierter Körper, dessen Teile sich drehen ließen, bekommt diesen Schritt: nur so bleiben die Teile bei späteren Änderungen zueinander richtig.
 - Karte und Last folgen dem Körper zum neuen Schritt und beim Rückgängigmachen zurück.
 - Löcher vor einem drehenden `place`-Schritt gelten als Teil des Körpers: `reconcileCuts` schneidet sie nicht ein zweites Mal.
+- Vorschläge mit gleichen Gründen und gleichen Zahlen erscheinen nur einmal.
 - Offen: Die Geisterform eines Lochs steht nach dem Hinlegen weiter dort, wo das Loch vor der Drehung ist. Sie bleibt greifbar und ändert das Loch im
   gedrehten Körper; schöner wäre, sie läge mit.

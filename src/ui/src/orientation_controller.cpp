@@ -12,6 +12,7 @@
 #include <QMetaObject>
 
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <utility>
 
@@ -47,6 +48,18 @@ QString asUrl(const QImage& picture) {
     buffer.open(QIODevice::WriteOnly);
     picture.save(&buffer, "PNG");
     return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
+}
+
+// The person would read the same words and numbers: lying on the other of two equal sides, or only
+// turned about the vertical. One of them is enough.
+bool readsTheSame(const analysis::OrientationCandidate& a,
+                  const analysis::OrientationCandidate& b) {
+    const auto near = [](double x, double y) {
+        return std::abs(x - y) <= 1e-3 * std::max({1.0, std::abs(x), std::abs(y)});
+    };
+    return a.reasons == b.reasons && near(a.overhangShare * 100.0, b.overhangShare * 100.0) &&
+           near(a.baseArea, b.baseArea) && near(a.height, b.height) &&
+           near(a.loadAcross, b.loadAcross);
 }
 
 QVariantMap describe(const analysis::OrientationCandidate& c) {
@@ -185,8 +198,11 @@ void OrientationController::run(const QString& bodyId) {
             }
             result->any = !all->empty();
             for (const auto& c : *all) {
+                const bool shown =
+                    std::any_of(result->better.begin(), result->better.end(),
+                                [&c](const auto& other) { return readsTheSame(c, other); });
                 if (!c.isCurrent && !c.reasons.empty() && c.score > result->current.score + 0.05 &&
-                    result->better.size() < 3) {
+                    result->better.size() < 3 && !shown) {
                     result->better.push_back(c);
                 }
             }

@@ -363,3 +363,21 @@ TEST_CASE("orientation-ui: the load goes along with a drilled body, and back on 
     REQUIRE(w.orient.hasLoad());
     CHECK(w.orient.load()["dz"].toDouble() == Approx(1.0));
 }
+
+TEST_CASE("orientation-ui: positions that read the same are shown once", "[orientation-ui]") {
+    World w;
+    w.orient.run(w.id());
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    QStringList seen;
+    for (const QVariant& entry : w.orient.suggestions()) {
+        const QVariantMap one = entry.toMap();
+        const QString text = one["reasons"].toStringList().join(QLatin1Char(',')) +
+                             QString::number(one["height"].toDouble(), 'f', 2) +
+                             QString::number(one["base"].toDouble(), 'f', 1) +
+                             QString::number(one["overhang"].toDouble(), 'f', 1);
+        CHECK_FALSE(seen.contains(text));
+        seen << text;
+    }
+    // Lying on the wide side and on the narrow one: two ways, not four.
+    CHECK(w.orient.suggestions().size() == 2);
+}
