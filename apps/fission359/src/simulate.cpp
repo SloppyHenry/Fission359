@@ -665,7 +665,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         }
         if (kind == QLatin1String("grab")) {
             // grab:width,40,0,8 - press on the handle of "width", pull it 40 x 0 view pixels in
-            // 8 small moves, let go: real mouse events through the window, as a hand would do.
+            // 8 small moves, let go: real mouse events through the window, as a hand would do. With
+            // ",hold" at the end the button stays down.
             const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
             const int steps = spec.size() >= 4 ? std::max(1, spec[3].toInt()) : 8;
             const QString parameter = spec.value(0);
@@ -680,7 +681,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     }
                     return QPointF();
                 },
-                QPointF(spec.value(1).toDouble(), spec.value(2).toDouble()), steps, false, model);
+                QPointF(spec.value(1).toDouble(), spec.value(2).toDouble()), steps,
+                spec.value(4) == QLatin1String("hold"), model);
             continue;
         }
         if (kind == QLatin1String("gizmo")) {

@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <set>
+#include <tuple>
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -1062,7 +1063,8 @@ LoadResult fromJson(std::string_view text) {
              }
          }},
         // Version 13 (AP-5.8): a group can be the work of a kit; older groups are not.
-        {12, [](Json& root) {
+        {12,
+         [](Json& root) {
              const auto groups = root.find("groups");
              if (groups == root.end() || !groups->is_array()) {
                  return;
@@ -1070,6 +1072,34 @@ LoadResult fromJson(std::string_view text) {
              for (Json& group : *groups) {
                  if (group.is_object() && !group.contains("kit")) {
                      group["kit"] = nullptr;
+                 }
+             }
+         }},
+        // Version 14 (AP-5.11): a vase says where its belly and its neck are, how thick its floor
+        // is, and what its top and its rim look like. Older ones get what they were made with.
+        {13, [](Json& root) {
+             const auto features = root.find("features");
+             if (features == root.end() || !features->is_array()) {
+                 return;
+             }
+             for (Json& feature : *features) {
+                 if (!feature.is_object() || feature.value("type", Json{}) != "vase") {
+                     continue;
+                 }
+                 const auto params = feature.find("params");
+                 if (params == feature.end() || !params->is_object()) {
+                     continue;
+                 }
+                 for (const auto& [name, value, kind] :
+                      {std::tuple{"bellyHeight", "40", "plain"},
+                       std::tuple{"neckHeight", "78", "plain"}, std::tuple{"topOwn", "0", "plain"},
+                       std::tuple{"topCorners", "0", "plain"},
+                       std::tuple{"topFluting", "0", "plain"}, std::tuple{"floorOwn", "0", "plain"},
+                       std::tuple{"floor", "1.6", "length"}, std::tuple{"waves", "0", "plain"},
+                       std::tuple{"lip", "0", "length"}}) {
+                     if (!params->contains(name)) {
+                         (*params)[name] = {{"expression", value}, {"kind", kind}};
+                     }
                  }
              }
          }}};

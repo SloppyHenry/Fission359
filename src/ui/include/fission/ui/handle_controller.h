@@ -59,6 +59,9 @@ class HandleController : public QObject {
     Q_PROPERTY(QVariantList handles READ handles NOTIFY handlesChanged)
     /// A drag or typing is going on.
     Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
+    /// The pointer asks for more than the shape allows: the handle stands at its last possible
+    /// place. The interface says why (AP-5.11).
+    Q_PROPERTY(bool stopped READ stopped NOTIFY stoppedChanged)
     /// Digits start typing: a shape was just put down and nothing else was done since.
     Q_PROPERTY(bool armed READ armed WRITE setArmed NOTIFY armedChanged)
     /// The body is small on screen: only the dots are shown, a band and its label when the pointer
@@ -79,6 +82,7 @@ public:
 
     QVariantList handles() const { return m_handles; }
     bool editing() const noexcept { return m_editing; }
+    bool stopped() const noexcept { return m_stopped; }
     bool armed() const noexcept { return m_armed; }
     bool compact() const noexcept { return m_compact; }
     QVariantMap colours() const { return m_colourMap; }
@@ -137,6 +141,7 @@ public:
 signals:
     void handlesChanged();
     void editingChanged();
+    void stoppedChanged();
     void armedChanged();
     void compactChanged();
     void coloursChanged();
@@ -145,6 +150,7 @@ signals:
 
 private:
     void setEditing(bool editing);
+    void setStopped(bool stopped);
     /// Prepares catching for the handle grabbed (`m_dragAxis`, `m_dragOrigin` are set).
     void beginSnap(const QVariantMap& world);
     /// Ends catching: marks and grid of the view go.
@@ -211,6 +217,7 @@ private:
     // The drag in progress. The pointer is a ray into the scene; it is laid on a plane that holds
     // the axis of the handle and faces the viewer, and the handle follows where the ray meets it.
     bool m_dragging = false;
+    bool m_stopped = false;
     bool m_dragWhole = false;  ///< the value is a count: whole numbers only
     int m_dragIndex = -1;      ///< the handle as shown (position in `handles`)
     double m_dragExtent = 0.0; ///< the length it measured when grabbed

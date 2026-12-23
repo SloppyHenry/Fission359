@@ -159,14 +159,22 @@ struct ProfileSpec {
 /// Faces: "bottom", "top" (the rim of a hollow one), "side" (round) or "side1" … "sideN" (one for
 /// each edge of the polygon, side1 starts at the first corner); hollow also "floor", and "inside"
 /// or "inside1" … "insideN".
+/// The outline may also change its shape from level to level (AP-5.11): with `weights`, every level
+/// brings its own `corners` and `bends`, as many as the vessel has `corners`. The way from corner i
+/// to the next one is then the arc of a conic: it leaves and arrives in the direction of bend i,
+/// and weight i says how close it comes to it (a bend between its corners: a straight line; the
+/// cosine of half the angle: an exact arc of a circle).
 struct VesselSpec {
     /// The outline at one height; between the levels it changes smoothly.
     struct Level {
-        double z = 0.0;      ///< mm above the underside
-        double radius = 1.0; ///< mm for a length of 1 in `corners`
-        double turn = 0.0;   ///< radians, counter-clockwise seen from above
+        double z = 0.0;                    ///< mm above the underside
+        double radius = 1.0;               ///< mm for a length of 1 in `corners`
+        double turn = 0.0;                 ///< radians, counter-clockwise seen from above
+        std::vector<Point2d> corners = {}; ///< at radius 1; only with `weights`
+        std::vector<Point2d> bends = {};   ///< the same
     };
     std::vector<Point2d> corners; ///< counter-clockwise round the middle; empty = round
+    std::vector<double> weights;  ///< empty: every level has the outline `corners`
     std::vector<Level> outside;   ///< from z = 0 up, at least two
     std::vector<Level> inside;    ///< from the floor up to the top; empty = whole
 };

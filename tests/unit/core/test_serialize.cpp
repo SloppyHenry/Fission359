@@ -723,7 +723,7 @@ TEST_CASE("the face colour command colours, takes the colour off, and undoes",
 // --- filaments with a name and a material (format 11, AP-5.5) ---------------------------------
 
 TEST_CASE("filaments: name and material survive the file", "[serialize][filament]") {
-    CHECK(currentFormatVersion == 13);
+    CHECK(currentFormatVersion == 14);
     Document document(3);
     DocumentSettings settings;
     settings.palette = {
@@ -769,4 +769,39 @@ TEST_CASE("filaments: a file of format 10 gets matte PLA without a name", "[seri
     CHECK_FALSE(fromJson(json.dump()).document);
     json["settings"]["palette"][0]["material"] = 3;
     CHECK_FALSE(fromJson(json.dump()).document);
+}
+
+// --- vases that say more (format 14, AP-5.11) --------------------------------------------------
+
+TEST_CASE("vases: a file of format 13 gets the values its vases were made with", "[serialize]") {
+    Document document(3);
+    FeatureDraft draft;
+    draft.type = "vase";
+    draft.params["wall"] = {"wand * 2", QuantityKind::length};
+    draft.params["height"] = {"90", QuantityKind::length};
+    document.addFeature(draft);
+    draft.type = "box";
+    document.addFeature(draft);
+    Json json = Json::parse(toJson(document));
+    json["formatVersion"] = 13;
+    const LoadResult loaded = fromJson(json.dump());
+    REQUIRE(loaded.document);
+    CHECK(loaded.problems.empty());
+    const auto& params = loaded.document->features().at(0).params;
+    CHECK(params.at("wall").expression == "wand * 2");
+    CHECK(params.at("bellyHeight").expression == "40");
+    CHECK(params.at("neckHeight").expression == "78");
+    CHECK(params.at("floor").kind == QuantityKind::length);
+    for (const char* name : {"topOwn", "topCorners", "topFluting", "floorOwn", "waves", "lip"}) {
+        CAPTURE(name);
+        CHECK(params.at(name).expression == "0");
+    }
+    CHECK(loaded.document->features().at(1).params.size() == 2); // the box is left alone
+
+    // A vase of this format keeps what it has.
+    json = Json::parse(toJson(*loaded.document));
+    json["features"][0]["params"]["bellyHeight"]["expression"] = "55";
+    const LoadResult again = fromJson(json.dump());
+    REQUIRE(again.document);
+    CHECK(again.document->features().at(0).params.at("bellyHeight").expression == "55");
 }

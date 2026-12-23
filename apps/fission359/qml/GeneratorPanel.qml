@@ -150,7 +150,7 @@ Column {
                 width: parent.width
                 label: line.entry.label
                 kind: line.entry.kind
-                unit: line.entry.kind === "plain" ? "" : Numbers.unit
+                unit: line.entry.kind === "plain" ? "" : line.entry.kind === "angle" ? "°" : Numbers.unit
                 invalid: line.entry.error
                 onTextCommitted: text => root.valueCommitted(line.modelData, text)
                 saveName: line.entry.label
