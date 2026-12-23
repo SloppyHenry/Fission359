@@ -42,7 +42,7 @@
 ---
 
 ### AP-5.3 Bausteine-Bibliothek
-**Status:** in Arbeit (Teile a bis d gebaut, weitere Bausteine offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
+**Status:** erledigt (2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
 **Bauanleitung:** [anleitungen/AP-5.3.md](anleitungen/AP-5.3.md)
 
 **Umfang:**
@@ -60,7 +60,9 @@
 > für Einschmelzgewinde; Pfeile und Ring zum Verschieben und Drehen eines angedockten Bausteins.
 > **Teil d (2026-12-23):** Körper als eigenen Baustein speichern (Maße, Verwendung, Andockseite), „Meine Bausteine“ in der Bibliothek mit
 > Umbenennen, Löschen und Teilen als Datei; `.fissionpart` öffnen oder hineinziehen.
-> **Offen:** Schnappverschluss, Griffmulde, Box-Ecken, Logo-Platte.
+> **Teil e (2026-12-23):** Schnappverschluss (Haken und Raste, Dehnung für PLA auf 2 % begrenzt), Griffmulde, Eckwinkel, Logo-Platte;
+> die gewählte Andockseite eines eigenen Bausteins bleibt in der Ansicht markiert.
+> **Offen:** Andocken an Innenkanten (Eckwinkel sitzt auf einer Fläche); Doppelklick auf `.fissionpart` im Dateimanager.
 
 ---
 

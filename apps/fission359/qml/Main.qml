@@ -2839,6 +2839,12 @@ Window {
         picking: root.pickingSide
         onPickRequested: root.pickingSide = !root.pickingSide
         onCloseRequested: MyParts.close()
+
+        // The side it will stand on stays lit in the view.
+        readonly property string sideBody: MyParts.open && MyParts.draft.side > 0 ? MyParts.draft.body : ""
+        readonly property int sideFace: sideBody !== "" ? MyParts.draft.side : 0
+        onSideBodyChanged: viewport.markFace(sideBody, sideFace)
+        onSideFaceChanged: viewport.markFace(sideBody, sideFace)
     }
 
     NoticeCard {

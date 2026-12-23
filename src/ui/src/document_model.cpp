@@ -4934,6 +4934,26 @@ QVariantMap expressionErrorMap(const core::ExpressionError& error) {
             {QStringLiteral("path"), path}};
 }
 
+// Whether measure `at` is another one held back by a limit, "min(Wish, ...)", and the limit counts
+// right now: then its comment, which says why, is worth showing.
+bool heldBack(const std::vector<core::Parameter>& parameters,
+              const std::vector<core::MeasureResult>& results, std::size_t at) {
+    const std::string_view text = parameters[at].expression;
+    constexpr std::string_view kStart = "min(";
+    if (!text.starts_with(kStart)) {
+        return false;
+    }
+    const std::string_view rest = text.substr(kStart.size());
+    for (std::size_t i = 0; i < parameters.size(); ++i) {
+        const std::string& name = parameters[i].name;
+        if (i != at && rest.size() > name.size() && rest.starts_with(name) &&
+            (rest[name.size()] == ',' || rest[name.size()] == ';')) {
+            return results[i].value && results[at].value->value < results[i].value->value - 1e-9;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 void DocumentModel::rebuildMeasures() {
@@ -4966,6 +4986,8 @@ void DocumentModel::rebuildMeasures() {
             }
         }
         entry[QStringLiteral("valid")] = valid;
+        entry[QStringLiteral("limited")] =
+            valid && heldBack(parameters, m_result->measures.results, i);
         const core::Document::MeasureUse use = document.usesOfParameter(parameter.name);
         QVariantList steps;
         QVariantList numbers;

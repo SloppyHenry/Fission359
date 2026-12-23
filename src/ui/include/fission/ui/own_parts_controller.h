@@ -33,6 +33,7 @@ class OwnPartsController : public QObject {
     Q_PROPERTY(bool open READ isOpen NOTIFY draftChanged)
     /// What the card shows: { body, waiting, problem ("" when it can be saved), step (its position
     /// in the recipe, -1), stepNumber, hole, freeForm, underside (it stands on what is under it),
+    /// side (the number of the face it stands on, 0 when that is no single face),
     /// sizes: [{ id, measure, value, type, stepNumber, kind, now, min, max, chosen }] }.
     Q_PROPERTY(QVariantMap draft READ draft NOTIFY draftChanged)
     /// The building block is being calculated.
@@ -100,6 +101,7 @@ signals:
 private:
     struct Done;
     void refresh();
+    int sideNumber() const;
     void ended(std::uint64_t run, Done done);
     /// Keeps a part and gives the key it has then; "" when it cannot be written.
     QString keep(core::Part part);

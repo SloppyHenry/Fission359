@@ -163,8 +163,8 @@ TEST_CASE("own parts: a body is saved, listed, and put on a face of another proj
     REQUIRE(f.library->own().size() == 1);
     CHECK(f.nameOf(key) == QStringLiteral("Mein Klotz"));
     CHECK(f.library->own().first().toMap().value("picture").toString().size() > 200);
-    CHECK(f.library->parts().size() == 8);
-    CHECK(f.library->all().size() == 9);
+    CHECK(f.library->parts().size() == 13);
+    CHECK(f.library->all().size() == 14);
     // Nothing is known about whom it comes from.
     CHECK(f.library->part(key)->info.author.empty());
     CHECK(f.library->part(key)->info.license.empty());
@@ -210,6 +210,7 @@ TEST_CASE("own parts: what is in the way is said, and another side can be chosen
     int others = 0;
     for (int face = 1; face <= 6; ++face) {
         REQUIRE(f.own->chooseSide(body, face));
+        CHECK(f.own->draft().value("side").toInt() == face);
         others += f.own->draft().value("underside").toBool() ? 0 : 1;
     }
     CHECK(others == 5);

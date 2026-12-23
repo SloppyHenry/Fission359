@@ -5373,6 +5373,13 @@
     </message>
 </context>
 <context>
+    <name>MeasureRow</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+</context>
+<context>
     <name>MeasuresPanel</name>
     <message>
         <source>Named measures</source>
