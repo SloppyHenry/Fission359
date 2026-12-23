@@ -140,7 +140,7 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 **Akzeptanzkriterien:**
 - [x] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
 - [x] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
-- [x] Vorschau-Kacheln blockieren nie die UI; die erste Kachel erscheint in < 1 s (Schild: 0,2 s, alle 23 in 4,2 s, Oberfläche < 1 ms)
+- [ ] Vorschau-Kacheln blockieren nie die UI; die erste Kachel erscheint in < 1 s
 
 ---
 

@@ -51,6 +51,8 @@ public:
         const core::FeatureRegistry* registry = nullptr;
         std::shared_ptr<const geo::GeometryKernel> kernel;
         std::string language;
+        /// What the program calculated for this very document, see `setResult`.
+        std::shared_ptr<const core::RecomputeResult> result;
     };
     struct Picture {
         QString url; ///< Empty when there is none.
@@ -70,6 +72,9 @@ public:
     void want(Subject subject, std::vector<Wanted> wanted);
     /// Nothing is wanted; the pictures are forgotten.
     void clear();
+    /// The model as the program calculated it: the chosen option is drawn from it at once instead
+    /// of calculating it a second time. One of another revision of the document is left aside.
+    void setResult(std::shared_ptr<const core::RecomputeResult> result);
     /// The model itself is being calculated.
     void setBlocked(bool blocked);
     /// The person is busy with a handle or a field: a moment of rest.
@@ -86,6 +91,10 @@ public:
     /// thread was kept; milliseconds, of the present state of the group.
     double firstMilliseconds() const { return m_first; }
     double allMilliseconds() const { return m_all; }
+    /// When the first one could be begun: the model itself is calculated before.
+    double startedMilliseconds() const { return m_started; }
+    /// What the pictures took in their thread; the rest is waiting for the interface.
+    double workedMilliseconds() const { return m_worked; }
     double longestOnInterface() const { return m_longest; }
 
 signals:
@@ -142,6 +151,8 @@ private:
     mutable std::uint64_t m_clock = 0;
 
     QElapsedTimer m_since;
+    double m_started = 0.0;
+    double m_worked = 0.0;
     double m_first = 0.0;
     double m_all = 0.0;
     double m_longest = 0.0;

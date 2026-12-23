@@ -1327,8 +1327,12 @@ if(_fission_run_window_tests)
               --smoke-test "${CMAKE_BINARY_DIR}/window-kits-printer-${_theme}.png" --language de
               --size 1280x900 --theme ${_theme} --camera=0,60,220
               --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;clickitem:kitStep_2;expecttext:kitTooLarge,80;clickitem:kitOption_font_plain;expecttext:kitDoubt,0;clickitem:kitTakeAnyway;expectundo:kitOption;clickitem:kitOption_font_italic;kitpictures;wait:500")
+    add_test(NAME app_kits_printer_clean_${_theme} # no work of the last run to bring back
+      COMMAND ${CMAKE_COMMAND} -E rm -rf "${_kit_data}/recovery")
+    set_tests_properties(app_kits_printer_clean_${_theme} PROPERTIES FIXTURES_SETUP kit_printer_${_theme})
     set_tests_properties(app_kits_printer_${_theme} PROPERTIES
-      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env};FISSION_DATA_DIR=${_kit_data}" TIMEOUT 240 RUN_SERIAL TRUE)
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env};FISSION_DATA_DIR=${_kit_data}" TIMEOUT 240 RUN_SERIAL TRUE
+      FIXTURES_REQUIRED kit_printer_${_theme})
     set_tests_properties(app_kits_pictures_${_theme} app_kits_dice_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
     set_tests_properties(app_kits_sign_${_theme} app_kits_question_${_theme} PROPERTIES
