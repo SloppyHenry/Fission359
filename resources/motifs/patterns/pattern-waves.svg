@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="10mm" viewBox="0 0 20 10">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Waves</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-waves" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Wellen" en="Waves"/>
+<f:keywords de="Muster, Kachel, Meer, Wasser, maritim" en="tile, seamless, sea, water, nautical"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="waves" de="Wellen" en="Waves"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#a8d4ec">
+<path d="M0 10L20 10L20 0L0 0Z"/>
+</g>
+<g id="waves" fill="#2f74b5">
+<path d="M20 8.75L20 5.25C19.346 5.231 18.704 5.072 18.117 4.783C17.363 4.414 16.636 3.994 15.94 3.524C15.108 2.967 14.238 2.469 13.337 2.033C12.293 1.536 11.155 1.269 10 1.25C8.845 1.269 7.707 1.536 6.663 2.033C5.762 2.469 4.892 2.967 4.06 3.524C3.364 3.994 2.637 4.414 1.883 4.783C1.296 5.072 0.654 5.231 0 5.25L0 8.75C1.155 8.731 2.293 8.464 3.337 7.967C4.238 7.531 5.108 7.033 5.94 6.476C6.636 6.006 7.363 5.586 8.117 5.217C8.704 4.928 9.346 4.769 10 4.75C10.654 4.769 11.296 4.928 11.883 5.217C12.637 5.586 13.364 6.006 14.06 6.476C14.892 7.033 15.762 7.531 16.663 7.967C17.707 8.464 18.845 8.731 20 8.75Z"/>
+</g>
+</svg>

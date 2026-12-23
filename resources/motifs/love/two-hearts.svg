@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="14.463mm" viewBox="0 0 20 14.463">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Two hearts</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="two-hearts" category="love" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Zwei Herzen" en="Two hearts"/>
+<f:keywords de="Liebe, Paar, Hochzeit" en="love, couple, wedding"/>
+<f:layer id="large" de="Großes Herz" en="Large heart"/>
+<f:layer id="small" de="Kleines Herz" en="Small heart"/>
+</f:motif>
+</metadata>
+<g id="large" fill="#c8323c">
+<path d="M6.593 3.218C5.455 2.135 4.524 1.249 3.102 1.417C1.774 1.573 0.688 2.496 0.203 3.728C-0.307 5.024 0.23 6.381 0.872 7.542C1.663 8.973 3.283 9.556 4.593 10.424C5.873 11.272 7.102 11.905 8.604 12.679C9.553 11.496 10.347 10.505 11.097 9.377C11.09 9.319 11.084 9.261 11.081 9.201C11.037 8.33 11.11 7.374 11.784 6.756C12.191 6.383 12.705 6.153 13.238 6.109C13.414 5.712 13.538 5.293 13.578 4.841C13.692 3.519 13.631 2.062 12.638 1.085C11.694 0.156 10.325 -0.245 9.049 0.153C7.682 0.578 7.192 1.766 6.593 3.218Z"/>
+</g>
+<g id="small" fill="#ee9fb6">
+<path d="M15.706 8.295C15.345 7.328 15.051 6.537 14.163 6.226C13.334 5.936 12.426 6.168 11.784 6.756C11.11 7.374 11.037 8.33 11.081 9.201C11.136 10.274 11.925 11.086 12.448 11.975C12.961 12.845 13.504 13.573 14.168 14.463C15.172 13.989 15.993 13.601 16.854 13.074C17.734 12.534 18.811 12.188 19.364 11.266C19.812 10.518 20.196 9.64 19.891 8.777C19.6 7.956 18.908 7.325 18.04 7.192C17.11 7.05 16.478 7.61 15.706 8.295Z"/>
+</g>
+</svg>

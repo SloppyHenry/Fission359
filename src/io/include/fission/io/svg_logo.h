@@ -17,6 +17,8 @@ namespace fission::io {
 
 struct SvgLogo {
     geo::LogoDrawing drawing; ///< About 100 wide, y up.
+    geo::Point2d middle;      ///< What became 0, 0: its place in the file (px at 96 dpi, y up).
+    double perPixel = 1.0;    ///< How long a px of the file is in the drawing.
     double ratio = 1.0;       ///< Height of what is ink, for a width of 1.
     int closed = 0;           ///< Open outlines that were closed with a straight line.
     int lines = 0;            ///< Outlines drawn as a line only: the area inside them is taken.

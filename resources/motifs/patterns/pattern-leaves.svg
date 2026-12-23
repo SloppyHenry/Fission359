@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="26.667mm" viewBox="0 0 20 26.667">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Leaf vines</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-leaves" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Blätterranken" en="Leaf vines"/>
+<f:keywords de="Muster, Kachel, Blätter, Ranke, Natur" en="tile, seamless, vine, nature, foliage"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="leaves" de="Blätter" en="Leaves"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#f4f2e8">
+<path d="M0 26.667L20 26.667L20 0L0 0Z"/>
+</g>
+<g id="leaves" fill="#2e8b57">
+<path d="M8.8 26.667L11.2 26.667L11.2 25.357C12.827 25.364 14.222 25.211 15.485 24.252C17.351 22.836 17.61 20.748 17.927 18.196C15.356 18.244 13.252 18.284 11.649 19.991C11.481 20.17 11.332 20.353 11.2 20.542L11.2 12.024C12.827 12.031 14.222 11.878 15.485 10.919C17.351 9.503 17.61 7.415 17.927 4.863C15.356 4.911 13.252 4.95 11.649 6.658C11.481 6.836 11.332 7.02 11.2 7.209L11.2 0L8.8 0L8.8 7.209C8.668 7.02 8.519 6.836 8.351 6.658C6.748 4.95 4.644 4.911 2.073 4.863C2.39 7.415 2.649 9.503 4.515 10.919C5.778 11.878 7.173 12.031 8.8 12.024L8.8 20.542C8.668 20.353 8.519 20.17 8.351 19.991C6.748 18.284 4.644 18.244 2.073 18.196C2.39 20.748 2.649 22.836 4.515 24.252C5.778 25.211 7.173 25.364 8.8 25.357Z"/>
+</g>
+</svg>

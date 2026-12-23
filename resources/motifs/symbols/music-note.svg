@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="25.003mm" viewBox="0 0 20 25.003">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Music note</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="music-note" category="symbols" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Musiknote" en="Music note"/>
+<f:keywords de="Noten, Musik, Lied, Achtel" en="music, song, quaver, melody"/>
+<f:layer id="note" de="Note" en="Note"/>
+</f:motif>
+</metadata>
+<g id="note" fill="#36363c">
+<path d="M5.632 19.239C5.613 19.233 5.593 19.227 5.574 19.221C4.718 18.966 3.702 19.017 2.749 19.364C1.797 19.711 0.986 20.324 0.494 21.07C0.003 21.816 -0.129 22.632 0.129 23.34C0.386 24.047 1.012 24.588 1.868 24.843C2.723 25.099 3.739 25.047 4.692 24.7C5.644 24.354 6.456 23.74 6.947 22.995C7.329 22.415 7.493 21.794 7.427 21.213L7.434 21.213L7.434 7.629L18.191 4.766L18.191 17.055C18.171 17.049 18.152 17.043 18.132 17.037C17.277 16.782 16.261 16.833 15.308 17.18C14.356 17.527 13.544 18.14 13.053 18.886C12.562 19.631 12.43 20.448 12.688 21.155C12.945 21.863 13.571 22.404 14.426 22.659C15.282 22.914 16.298 22.863 17.251 22.516C18.203 22.17 19.014 21.556 19.506 20.81C19.888 20.231 20.052 19.609 19.986 19.029L19.992 19.029L19.992 0.273C19.992 0.094 19.822 -0.037 19.649 0.009L7.434 3.261L7.434 3.194L5.632 3.194Z"/>
+</g>
+</svg>

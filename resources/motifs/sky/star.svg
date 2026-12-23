@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="19.143mm" viewBox="0 0 20 19.143">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Star</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="star" category="sky" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Stern" en="Star"/>
+<f:keywords de="fünfzackig, Himmel, Auszeichnung" en="five-pointed, sky, award"/>
+<f:layer id="star" de="Stern" en="Star"/>
+</f:motif>
+</metadata>
+<g id="star" fill="#f6d04d">
+<path d="M11.133 0.746C10.705 -0.249 9.295 -0.249 8.867 0.746L6.839 5.456C6.732 5.705 6.497 5.875 6.227 5.9L1.121 6.374C0.043 6.474 -0.393 7.814 0.421 8.529L4.273 11.913C4.477 12.092 4.567 12.368 4.507 12.632L3.379 17.635C3.141 18.691 4.282 19.519 5.213 18.967L9.622 16.348C9.855 16.21 10.145 16.21 10.378 16.348L14.787 18.967C15.718 19.519 16.859 18.691 16.621 17.635L15.493 12.632C15.433 12.368 15.523 12.092 15.727 11.913L19.579 8.529C20.393 7.814 19.957 6.474 18.879 6.374L13.773 5.9C13.503 5.875 13.268 5.705 13.161 5.456Z"/>
+</g>
+</svg>

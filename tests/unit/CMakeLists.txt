@@ -88,6 +88,8 @@ set(_core_tests
   io/test_formats.cpp
   io/test_svg_import.cpp
   io/test_svg_logo.cpp
+  io/test_motif.cpp
+  io/test_library_motifs.cpp
   io/test_dxf_import.cpp
   io/test_trace.cpp
   io/test_mesh_import.cpp
@@ -150,6 +152,7 @@ set(_app_tests
   services/test_platform.cpp
   services/test_browser_files.cpp
   services/test_slicers.cpp
+  ui/test_motif_files.cpp
   ui/test_slicer_controller.cpp
   render/test_camera.cpp
   render/test_navigation.cpp
@@ -235,28 +238,30 @@ target_include_directories(fission_unit_tests SYSTEM PRIVATE "${FISSION_LIB3MF_C
 target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
   FISSION_PARTS_DIR="${CMAKE_SOURCE_DIR}/resources/parts"
+  FISSION_MOTIFS_DIR="${CMAKE_SOURCE_DIR}/resources/motifs"
   FISSION_APP_MISSIONS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
   FISSION_KITS_DIR="${CMAKE_SOURCE_DIR}/resources/kits"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 
 # Surface structures refine a mesh in rounds: a loop without an end is to fail soon (sanitizers
-# are several times slower). Every other test keeps the limit of ctest.
+# are several times slower). The motifs of the library (AP-5.9) are gone through
+# one by one. Every other test keeps the limit of ctest.
 set(_fission_texture_timeout 60)
-if(FISSION_SANITIZE)
+if(FISSION_SANITIZE OR FISSION_WEB_CORE)
   set(_fission_texture_timeout 300)
 endif()
 # Under AddressSanitizer, known leaks of third-party libraries are listed in tests/lsan.supp.
 if(FISSION_SANITIZE MATCHES "address")
-  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]"
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]~[motifs]"
     PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
     ${_fission_discovery})
-  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.],[motifs]"
     PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
     TIMEOUT ${_fission_texture_timeout}
     ${_fission_discovery})
 else()
-  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]" ${_fission_discovery})
-  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]~[motifs]" ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.],[motifs]"
     PROPERTIES TIMEOUT ${_fission_texture_timeout} ${_fission_discovery})
 endif()

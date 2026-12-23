@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="36.441mm" viewBox="0 0 20 36.441">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Lightning bolt</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="lightning" category="symbols" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Blitz" en="Lightning bolt"/>
+<f:keywords de="Strom, Energie, Gewitter, Achtung" en="power, energy, storm, electricity"/>
+<f:layer id="bolt" de="Blitz" en="Bolt"/>
+</f:motif>
+</metadata>
+<g id="bolt" fill="#f6d04d">
+<path d="M12.672 0C12.466 0 12.276 0.109 12.172 0.286L0.081 20.803C-0.147 21.19 0.132 21.679 0.582 21.679L7.773 21.679C8.136 21.679 8.409 22.007 8.345 22.363L5.91 35.754C5.796 36.383 6.632 36.708 6.973 36.167L19.91 15.6C20.153 15.214 19.875 14.71 19.418 14.71L12.441 14.71C12.025 14.71 11.744 14.287 11.905 13.904L17.42 0.806C17.582 0.423 17.301 0 16.885 0Z"/>
+</g>
+</svg>
