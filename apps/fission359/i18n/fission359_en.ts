@@ -1348,6 +1348,26 @@
         <translation>Choose one flat or round face, then the structure, its depth and its size in the panel.</translation>
     </message>
     <message>
+        <source>Emboss text</source>
+        <translation>Emboss text</translation>
+    </message>
+    <message>
+        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then type the words in the panel.</source>
+        <translation>Choose one flat face, then type the words in the panel.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Engrave text</translation>
+    </message>
+    <message>
+        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</translation>
+    </message>
+    <message>
         <source>Against the light</source>
         <translation>Against the light</translation>
     </message>
@@ -4733,6 +4753,54 @@
         <translation>Structure</translation>
     </message>
     <message>
+        <source>Emboss text</source>
+        <translation>Emboss text</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Engrave text</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
+    </message>
+    <message>
+        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
+        <translation>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
+        <translation>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</translation>
+    </message>
+    <message>
+        <source>This text has no room on the face, not even in small letters. Shorten it or choose a bigger face.</source>
+        <translation>This text has no room on the face, not even in small letters. Shorten it or choose a bigger face.</translation>
+    </message>
+    <message>
+        <source>Text on a face</source>
+        <translation>Text on a face</translation>
+    </message>
+    <message>
+        <source>Arch</source>
+        <translation>Arch</translation>
+    </message>
+    <message>
+        <source>Between letters</source>
+        <translation>Between letters</translation>
+    </message>
+    <message>
+        <source>Line spacing (times)</source>
+        <translation>Line spacing (times)</translation>
+    </message>
+    <message>
+        <source>Text embossed</source>
+        <translation>Text embossed</translation>
+    </message>
+    <message>
+        <source>Text engraved</source>
+        <translation>Text engraved</translation>
+    </message>
+    <message>
         <source>Against the light</source>
         <translation>Against the light</translation>
     </message>
@@ -4759,10 +4827,6 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Click a flat face first, then choose the picture.</translation>
-    </message>
-    <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
-        <translation>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
     </message>
 </context>
 <context>
@@ -6213,6 +6277,50 @@
         <translation>A structure needs a flat or an evenly round face. Choose such a face again.</translation>
     </message>
     <message>
+        <source>Fit into the middle</source>
+        <translation>Fit into the middle</translation>
+    </message>
+    <message>
+        <source>The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.</source>
+        <translation>The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.</translation>
+    </message>
+    <message>
+        <source>The text sticks out of the face.</source>
+        <translation>The text sticks out of the face.</translation>
+    </message>
+    <message>
+        <source>The text is deeper than the wall.</source>
+        <translation>The text is deeper than the wall.</translation>
+    </message>
+    <message>
+        <source>The arch is too tight.</source>
+        <translation>The arch is too tight.</translation>
+    </message>
+    <message>
+        <source>Text on a face needs an exact face.</source>
+        <translation>Text on a face needs an exact face.</translation>
+    </message>
+    <message>
+        <source>Here the letters fit up to a size of %1 mm.</source>
+        <translation>Here the letters fit up to a size of %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the text has no room. Move it, make it smaller or shorten it.</source>
+        <translation>At this place the text has no room. Move it, make it smaller or shorten it.</translation>
+    </message>
+    <message>
+        <source>The letters would go through the wall behind the face. Up to %1 mm deep it works.</source>
+        <translation>The letters would go through the wall behind the face. Up to %1 mm deep it works.</translation>
+    </message>
+    <message>
+        <source>Behind the letters there is a hollow. Engrave less deep or move the text.</source>
+        <translation>Behind the letters there is a hollow. Engrave less deep or move the text.</translation>
+    </message>
+    <message>
+        <source>The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.</source>
+        <translation>The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.</translation>
+    </message>
+    <message>
         <source>A relief needs an exact flat face.</source>
         <translation>A relief needs an exact flat face.</translation>
     </message>
@@ -7010,6 +7118,14 @@
         <translation>Structure “%1”, %2 mm deep, size %3 mm</translation>
     </message>
     <message>
+        <source>Text “%1” engraved, %2 mm deep</source>
+        <translation>Text “%1” engraved, %2 mm deep</translation>
+    </message>
+    <message>
+        <source>Text “%1” embossed, %2 mm high</source>
+        <translation>Text “%1” embossed, %2 mm high</translation>
+    </message>
+    <message>
         <source>Picture “%1” sunk into a face, %2 mm wide</source>
         <translation>Picture “%1” sunk into a face, %2 mm wide</translation>
     </message>
@@ -7791,6 +7907,38 @@
     <message>
         <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
         <translation>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</translation>
+    </message>
+    <message>
+        <source>Raised or cut in</source>
+        <translation>Raised or cut in</translation>
+    </message>
+    <message>
+        <source>Embossed</source>
+        <translation>Embossed</translation>
+    </message>
+    <message>
+        <source>Engraved</source>
+        <translation>Engraved</translation>
+    </message>
+    <message>
+        <source>Enter starts a new line; click beside the field when you are done.</source>
+        <translation>Enter starts a new line; click beside the field when you are done.</translation>
+    </message>
+    <message>
+        <source>Alignment of the lines</source>
+        <translation>Alignment of the lines</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Left</translation>
+    </message>
+    <message>
+        <source>Centred</source>
+        <translation>Centred</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Right</translation>
     </message>
     <message>
         <source>Raised</source>
@@ -9364,8 +9512,8 @@
         <translation>Spin</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
-        <translation>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
+        <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -9438,10 +9586,6 @@
         <translation>Two sets of grooves that cross and leave small diamonds: the best grip.</translation>
     </message>
     <message>
-        <source>Patterns, grooves, structures</source>
-        <translation>Patterns, grooves, structures</translation>
-    </message>
-    <message>
         <source>Click a tile, then the face – or the other way round.</source>
         <translation>Click a tile, then the face – or the other way round.</translation>
     </message>
@@ -9480,6 +9624,26 @@
     <message>
         <source>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
         <translation>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Emboss text</translation>
+    </message>
+    <message>
+        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters on a flat face. Type the words and choose the font in the panel.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Engrave text</translation>
+    </message>
+    <message>
+        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut into a flat face. Type the words and choose the font in the panel.</translation>
+    </message>
+    <message>
+        <source>Text, patterns, grooves, structures</source>
+        <translation>Text, patterns, grooves, structures</translation>
     </message>
 </context>
 </TS>

@@ -1348,6 +1348,26 @@
         <translation>Wähle eine ebene oder runde Fläche, dann rechts die Struktur, ihre Tiefe und ihre Größe.</translation>
     </message>
     <message>
+        <source>Emboss text</source>
+        <translation>Text prägen</translation>
+    </message>
+    <message>
+        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Hebt Buchstaben auf einer ebenen Fläche an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
+    </message>
+    <message>
+        <source>Choose one flat face, then type the words in the panel.</source>
+        <translation>Wähle eine ebene Fläche, dann tippe rechts die Wörter ein.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Text gravieren</translation>
+    </message>
+    <message>
+        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Schneidet Buchstaben in eine ebene Fläche: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
+    </message>
+    <message>
         <source>Against the light</source>
         <translation>Gegen Licht</translation>
     </message>
@@ -4733,6 +4753,54 @@
         <translation>Struktur</translation>
     </message>
     <message>
+        <source>Emboss text</source>
+        <translation>Text prägen</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Text gravieren</translation>
+    </message>
+    <message>
+        <source>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Text, Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
+    </message>
+    <message>
+        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
+        <translation>Text braucht eine ebene Fläche mit Platz in der Mitte, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
+        <translation>Tippe rechts die Wörter ein. Ziehst du den Text durch die Fläche, wird aus Prägen Gravieren und umgekehrt.</translation>
+    </message>
+    <message>
+        <source>This text has no room on the face, not even in small letters. Shorten it or choose a bigger face.</source>
+        <translation>Dieser Text hat auf der Fläche keinen Platz, auch nicht in kleinen Buchstaben. Kürze ihn oder wähle eine größere Fläche.</translation>
+    </message>
+    <message>
+        <source>Text on a face</source>
+        <translation>Text auf einer Fläche</translation>
+    </message>
+    <message>
+        <source>Arch</source>
+        <translation>Biegung</translation>
+    </message>
+    <message>
+        <source>Between letters</source>
+        <translation>Buchstabenabstand</translation>
+    </message>
+    <message>
+        <source>Line spacing (times)</source>
+        <translation>Zeilenabstand (fach)</translation>
+    </message>
+    <message>
+        <source>Text embossed</source>
+        <translation>Text geprägt</translation>
+    </message>
+    <message>
+        <source>Text engraved</source>
+        <translation>Text graviert</translation>
+    </message>
+    <message>
         <source>Against the light</source>
         <translation>Gegen Licht</translation>
     </message>
@@ -4759,10 +4827,6 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
-    </message>
-    <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
-        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
     </message>
 </context>
 <context>
@@ -6213,6 +6277,50 @@
         <translation>Eine Struktur braucht eine ebene oder gleichmäßig runde Fläche. Wähle so eine Fläche neu.</translation>
     </message>
     <message>
+        <source>Fit into the middle</source>
+        <translation>In die Mitte einpassen</translation>
+    </message>
+    <message>
+        <source>The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.</source>
+        <translation>Die Striche der Buchstaben sind nur etwa %1 mm breit, dünner als deine Düse (%2 mm). Größere oder fette Buchstaben lassen sich besser drucken.</translation>
+    </message>
+    <message>
+        <source>The text sticks out of the face.</source>
+        <translation>Der Text ragt über die Fläche hinaus.</translation>
+    </message>
+    <message>
+        <source>The text is deeper than the wall.</source>
+        <translation>Der Text ist tiefer als die Wand.</translation>
+    </message>
+    <message>
+        <source>The arch is too tight.</source>
+        <translation>Die Biegung ist zu eng.</translation>
+    </message>
+    <message>
+        <source>Text on a face needs an exact face.</source>
+        <translation>Text auf einer Fläche braucht eine präzise Fläche.</translation>
+    </message>
+    <message>
+        <source>Here the letters fit up to a size of %1 mm.</source>
+        <translation>Hier passen die Buchstaben bis zu einer Größe von %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the text has no room. Move it, make it smaller or shorten it.</source>
+        <translation>An dieser Stelle hat der Text keinen Platz. Verschiebe ihn, mach ihn kleiner oder kürze ihn.</translation>
+    </message>
+    <message>
+        <source>The letters would go through the wall behind the face. Up to %1 mm deep it works.</source>
+        <translation>Die Buchstaben würden durch die Wand hinter der Fläche gehen. Bis %1 mm Tiefe geht es.</translation>
+    </message>
+    <message>
+        <source>Behind the letters there is a hollow. Engrave less deep or move the text.</source>
+        <translation>Hinter den Buchstaben ist ein Hohlraum. Graviere weniger tief oder verschiebe den Text.</translation>
+    </message>
+    <message>
+        <source>The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.</source>
+        <translation>In einer so engen Biegung haben die Zeilen keinen Platz. Nimm einen kleineren Winkel oder weniger Zeilen.</translation>
+    </message>
+    <message>
         <source>A relief needs an exact flat face.</source>
         <translation>Ein Relief braucht eine exakte ebene Fläche.</translation>
     </message>
@@ -7010,6 +7118,14 @@
         <translation>Struktur „%1“, %2 mm tief, Größe %3 mm</translation>
     </message>
     <message>
+        <source>Text “%1” engraved, %2 mm deep</source>
+        <translation>Text „%1“ graviert, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>Text “%1” embossed, %2 mm high</source>
+        <translation>Text „%1“ geprägt, %2 mm hoch</translation>
+    </message>
+    <message>
         <source>Picture “%1” sunk into a face, %2 mm wide</source>
         <translation>Bild „%1“ in eine Fläche vertieft, %2 mm breit</translation>
     </message>
@@ -7791,6 +7907,38 @@
     <message>
         <source>The structure only goes into the material, at most half as deep as the wall is thick. It stops at the edge of the face.</source>
         <translation>Die Struktur geht nur nach innen, höchstens halb so tief, wie die Wand dick ist. Am Rand der Fläche läuft sie aus.</translation>
+    </message>
+    <message>
+        <source>Raised or cut in</source>
+        <translation>Erhaben oder vertieft</translation>
+    </message>
+    <message>
+        <source>Embossed</source>
+        <translation>Geprägt</translation>
+    </message>
+    <message>
+        <source>Engraved</source>
+        <translation>Graviert</translation>
+    </message>
+    <message>
+        <source>Enter starts a new line; click beside the field when you are done.</source>
+        <translation>Enter beginnt eine neue Zeile; klicke neben das Feld, wenn du fertig bist.</translation>
+    </message>
+    <message>
+        <source>Alignment of the lines</source>
+        <translation>Ausrichtung der Zeilen</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Centred</source>
+        <translation>Mittig</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
     </message>
     <message>
         <source>Raised</source>
@@ -9364,8 +9512,8 @@
         <translation>Drehen</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
-        <translation>Einen Körper verdrehen, biegen oder verformen, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
+        <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Einen Körper verdrehen, biegen oder verformen, Text prägen oder gravieren, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -9438,10 +9586,6 @@
         <translation>Zwei Scharen von Rillen, die sich kreuzen und kleine Rauten stehen lassen: der beste Griff.</translation>
     </message>
     <message>
-        <source>Patterns, grooves, structures</source>
-        <translation>Muster, Rillen, Strukturen</translation>
-    </message>
-    <message>
         <source>Click a tile, then the face – or the other way round.</source>
         <translation>Klicke eine Kachel an, dann die Fläche – oder umgekehrt.</translation>
     </message>
@@ -9480,6 +9624,26 @@
     <message>
         <source>Even, soft ripples like in sand. The body becomes free-form: its measures can still be changed in the earlier steps.</source>
         <translation>Gleichmäßige, weiche Wellen wie im Sand. Der Körper wird dabei frei geformt: Seine Maße änderst du weiter in den früheren Schritten.</translation>
+    </message>
+    <message>
+        <source>Emboss text</source>
+        <translation>Text prägen</translation>
+    </message>
+    <message>
+        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Erhabene Buchstaben auf einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+    </message>
+    <message>
+        <source>Engrave text</source>
+        <translation>Text gravieren</translation>
+    </message>
+    <message>
+        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
+        <translation>Vertiefte Buchstaben in einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+    </message>
+    <message>
+        <source>Text, patterns, grooves, structures</source>
+        <translation>Text, Muster, Rillen, Strukturen</translation>
     </message>
 </context>
 </TS>

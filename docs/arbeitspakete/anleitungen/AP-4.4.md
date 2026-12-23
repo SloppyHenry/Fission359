@@ -34,6 +34,19 @@ Reihenfolge a → b → c; d nach AP-4.1b; e (SVG) nach b. Jeder Teil ein PR.
 3. **Gravurtiefe** auf Netzen wird entlang der Flächennormale gemessen (Test: Abweichung ≤ 0,05 mm); Standardtiefe 0,4 mm (Düse), Hinweis bei Details unter der Düse.
 4. Ein Körper, der durch Prägen frei wird (Fall d), trägt das Badge; Fälle b, c bleiben präzise.
 
+## Festlegungen aus dem Bau (Teile a, b)
+- **Layout** (`geo/text_layout.h`): Laufweite in mm zwischen den Buchstaben, Zeilenabstand als Vielfaches des Schriftwerts, Biegung in Grad über die längste
+  Zeile (positiv = Bogen nach oben, höchstens ±340°). Buchstaben behalten ihre Breite; weitere Zeilen laufen auf konzentrischen Kreisen. Text auf einem Pfad
+  (`layOutTextOnPath`) rechnet auf der Linienkette einer Skizzen-Kurve; eine Bedienung dafür gibt es noch nicht.
+- **Lage:** `u`, `v` verschieben die Mitte der sichtbaren Schrift gegen die Flächenmitte, `angle` dreht um sie. Beim Anlegen steht der Text aufrecht
+  (Wand: nach oben, Deckel: von vorn lesbar), so groß, dass ringsum 2 mm Rand bleiben (wo das nicht geht 0,2 mm).
+- **`height` ist immer positiv**, das Wort `mode` sagt die Richtung. Durch die Fläche gezogen oder negativ getippt wechselt `mode`; während eines Zugs zählt die
+  Richtung vom Beginn des Zugs.
+- **Grenzen:** Der Text muss mit 0,01 mm Abstand ganz in der Fläche liegen (Löcher zählen als Rand). Sonst Meldung mit größter passender Größe oder „In die Mitte
+  einpassen“. Gravuren sind höchstens so tief, dass die Wand nicht durchbricht; vorgeschlagen wird Wand minus 0,4 mm.
+- **Namen:** `glyph<i>Top` (geprägt), `glyph<i>Floor` (graviert), `glyph<i>Side<k>`; weitere Teile eines Buchstabens (i-Punkt) `glyph<i>p<n>…`; Leerzeichen zählen nicht.
+- **Hinweis** unter der Düsenbreite: mittlere Strichbreite = 2 × Fläche / Umfang des dünnsten Buchstabens.
+
 ## Haltepunkte
 1. **Schriften:** Vorschlag 3–5 OFL-Schriften mit guter Druckbarkeit (z. B. eine fette Grotesk, eine runde, eine Schablonenschrift mit Stegen,
    eine Schreibschrift mit verbundenen Buchstaben). Auswahl vom Maintainer bestätigen lassen; Lizenzdateien mitliefern, `THIRD_PARTY_NOTICES.md`.

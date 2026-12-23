@@ -64,6 +64,11 @@ NamedSolid subtractMany(const NamedSolid& target, const std::vector<NamedSolid>&
 /// See `GeometryKernel::faceLoops`, `perforate` and `knurl`. Throw GeometryError.
 AreaLoops faceLoopsOf(const Solid& solid, std::uint32_t faceId, const SketchFrame& frame,
                       double deflection);
+NamedSolid embossNamed(const NamedSolid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                       const FontBook& fonts);
+double strokeWidthOf(const LetteringSpec& spec, const FontBook& fonts);
+double fittingTextSizeOn(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                         double margin, const FontBook& fonts);
 NamedSolid perforateNamed(const NamedSolid& solid, const PerforateSpec& spec);
 NamedSolid knurlNamed(const NamedSolid& solid, std::uint32_t faceId, const KnurlSpec& spec);
 

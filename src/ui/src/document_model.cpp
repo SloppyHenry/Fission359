@@ -1331,7 +1331,7 @@ void DocumentModel::rebuildLists() {
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
              type == "perforate" || type == "knurl" || type == "deform" || type == "texture" ||
-             type == "heightmap") &&
+             type == "heightmap" || type == "emboss") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             // A kaleidoscope has a result for each of its bodies; the others go on from the first.
@@ -1615,6 +1615,7 @@ QVariantList DocumentModel::buildStepValues() const {
                 ? QStringLiteral("hidden")
             : feature.type == "perforate" && openingsHide(feature, spec.name)
                 ? QStringLiteral("hidden")
+            : feature.type == "emboss" && spec.name == "nozzle" ? QStringLiteral("hidden")
             : feature.type == "texture" && textureHides(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
@@ -1705,8 +1706,8 @@ QVariantList DocumentModel::buildStepTexts() const {
                     feature.type == "deform" ||
                     (feature.type == "pattern" && spec.name == "skip") ||
                     (feature.type == "perforate" && spec.name == "pattern") ||
-                    spec.name == "knurlStyle" || spec.name == "textureStyle" ||
-                    spec.name == "cutThrough" ||
+                    spec.name == "align" || spec.name == "knurlStyle" ||
+                    spec.name == "textureStyle" || spec.name == "cutThrough" ||
                     (feature.type == "kaleidoscope" && spec.name == "mirrored") ||
                     spec.name == "sketch" || spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
@@ -1718,6 +1719,41 @@ QVariantList DocumentModel::buildStepTexts() const {
         texts.push_back(entry);
     }
     return texts;
+}
+
+// The ring that turns a lettering on its face; its dot stands above the letters.
+QVariantMap DocumentModel::textRing(const core::FeatureState& state) {
+    const auto number = [&](const std::string& name) { return state.params.at(name).value; };
+    const auto vector = [&](const std::string& prefix, const char* names) {
+        return geo::Point3d{number(prefix + names[0]), number(prefix + names[1]),
+                            number(prefix + names[2])};
+    };
+    const geo::Point3d from = vector("anchor", "XYZ");
+    const geo::Point3d u = vector("anchorU", "xyz");
+    const geo::Point3d v = vector("anchorV", "xyz");
+    const double du = number("u");
+    const double dv = number("v");
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("angle");
+    entry[QStringLiteral("kind")] = QStringLiteral("angle");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = from.x + du * u.x + dv * v.x;
+    entry[QStringLiteral("y")] = from.y + du * u.y + dv * v.y;
+    entry[QStringLiteral("z")] = from.z + du * u.z + dv * v.z;
+    entry[QStringLiteral("dx")] = v.x;
+    entry[QStringLiteral("dy")] = v.y;
+    entry[QStringLiteral("dz")] = v.z;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = -u.x;
+    entry[QStringLiteral("riseDy")] = -u.y;
+    entry[QStringLiteral("riseDz")] = -u.z;
+    entry[QStringLiteral("extent")] = 1.3 * number("size");
+    entry[QStringLiteral("turns")] = true;
+    entry[QStringLiteral("perValue")] = 1.0;
+    entry[QStringLiteral("value")] = number("angle");
+    return entry;
 }
 
 QVariantList DocumentModel::buildStepHandles() const {
@@ -1744,9 +1780,15 @@ QVariantList DocumentModel::buildStepHandles() const {
         !feature.suppressed) {
         return reliefHandles(feature, *state);
     }
+    // Lettering keeps them, too: moved off the face it is pulled back.
+    const bool lettering = feature.type == "emboss" && state != nullptr &&
+                           state->status == core::FeatureStatus::error && type != nullptr &&
+                           std::ranges::all_of(type->parameters(), [&](const core::ParamSpec& p) {
+                               return state->params.contains(p.name);
+                           });
     if (type == nullptr || state == nullptr || feature.suppressed ||
-        state->status == core::FeatureStatus::error ||
-        state->status == core::FeatureStatus::suppressed || !state->description) {
+        (state->status == core::FeatureStatus::error && !lettering) ||
+        state->status == core::FeatureStatus::suppressed || (!state->description && !lettering)) {
         return handles;
     }
     if (feature.type == core::kHelperPlaneType) {
@@ -1837,6 +1879,9 @@ QVariantList DocumentModel::buildStepHandles() const {
         entry[QStringLiteral("value")] = value->second.value;
         handles.push_back(entry);
     }
+    if (feature.type == "emboss" && !handles.isEmpty()) {
+        handles.push_back(textRing(*state));
+    }
     return handles;
 }
 
@@ -1856,7 +1901,9 @@ bool DocumentModel::acceptsValue(const QString& parameter, double value) const {
     if (found == params.end()) {
         return false;
     }
-    found->second.value = value;
+    // Lettering may be pulled through its face (`setStepValue`).
+    found->second.value =
+        feature.type == "emboss" && parameter == QLatin1String("height") ? std::abs(value) : value;
     return !type->validate(params).has_value();
 }
 
@@ -2134,8 +2181,27 @@ bool DocumentModel::setStepValue(int index, const QString& name, const QString& 
             }
         }
     }
+    std::string expression = text.toStdString();
+    {
+        // Lettering pulled through its face changes between raised and engraved (AP-4.4b). Its
+        // height stays positive; below zero means: the other way than when the change began.
+        const core::Feature& step = features[static_cast<std::size_t>(index)];
+        const auto mode = step.texts.find("mode");
+        if (step.type == "emboss" && name == QLatin1String("height") && mode != step.texts.end() &&
+            isPlainNumber(expression)) {
+            std::string wanted = m_dragging ? m_changeStartMode : mode->second;
+            if (core::evaluateExpression(expression, core::QuantityKind::length).value_or(0.0) <
+                0.0) {
+                wanted = wanted == "engrave" ? "emboss" : "engrave";
+                expression.erase(expression.find('-'), 1);
+            }
+            if (wanted != mode->second) {
+                wantedMode = wanted;
+            }
+        }
+    }
     const std::uint64_t before = m_history.document().revision();
-    auto command = core::makeSetFeatureValue(id, name.toStdString(), text.toStdString());
+    auto command = core::makeSetFeatureValue(id, name.toStdString(), std::move(expression));
     if (!wantedMode.empty()) {
         // The distance and the mode change in one step of the history.
         const bool own = !m_history.inTransaction();
@@ -2668,6 +2734,88 @@ bool DocumentModel::useMinimum(int stepIndex) {
     return setStepValue(stepIndex, toQString(name), QString::number(value, 'f', 2));
 }
 
+bool DocumentModel::fitText(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
+    }
+    const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
+    const core::FeatureState* state = m_result->state(step.id);
+    if (step.type != "emboss" || step.inputs.size() != 1 || state == nullptr) {
+        return false;
+    }
+    const auto made = m_result->bodies.find(step.inputs.front());
+    const auto face = state->refs.find("face");
+    if (made == m_result->bodies.end() || face == state->refs.end() || face->second.empty()) {
+        return false;
+    }
+    const auto number = [&](const char* name, double fallback) {
+        const auto found = state->params.find(name);
+        return found == state->params.end() ? fallback : found->second.value;
+    };
+    const auto word = [&](const char* name) {
+        const auto found = step.texts.find(name);
+        return found == step.texts.end() ? std::string() : found->second;
+    };
+    geo::LetteringSpec lettering;
+    lettering.text = word("text");
+    lettering.font = word("font");
+    lettering.style = geo::parseFontStyle(word("style")).value_or(geo::FontStyle::regular);
+    lettering.align = geo::parseTextAlign(word("align")).value_or(geo::TextAlign::centre);
+    lettering.letterSpacing = number("letterSpacing", 0.0);
+    lettering.lineSpacing = number("lineSpacing", 1.0);
+    lettering.bend = number("textBend", 0.0);
+    const std::uint32_t faceId = face->second.front().id;
+    double size = textSizeOn(made->second.solid, faceId, lettering, number("angle", 0.0));
+    const bool straighten = !(size > 0.0) && lettering.bend != 0.0;
+    if (straighten) {
+        lettering.bend = 0.0;
+        size = textSizeOn(made->second.solid, faceId, lettering, number("angle", 0.0));
+    }
+    if (!(size > 0.0)) {
+        return false;
+    }
+    const core::FeatureId id = step.id;
+    m_history.beginTransaction({"setValue", {{"field", "size"}}});
+    bool done = m_history.execute(core::makeSetFeatureValue(
+                    id, "size", QString::number(size, 'f', 1).toStdString())) &&
+                m_history.execute(core::makeSetFeatureValue(id, "u", "0")) &&
+                m_history.execute(core::makeSetFeatureValue(id, "v", "0"));
+    if (done && straighten) {
+        done = m_history.execute(core::makeSetFeatureValue(id, "textBend", "0"));
+    }
+    if (!done) {
+        m_history.cancelTransaction();
+        return false;
+    }
+    finishTransaction();
+    documentChanged();
+    return true;
+}
+
+double DocumentModel::textSizeOn(const geo::Solid& solid, std::uint32_t faceId,
+                                 const geo::LetteringSpec& lettering, double degrees) const {
+    constexpr double kBorder = 2.0; // mm, around the text; less where there is no room for it
+    try {
+        const geo::FlatFace face = m_kernel->flatFace(solid, faceId);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        geo::EmbossSpec spec;
+        spec.lettering = lettering;
+        spec.lettering.size = 10.0;
+        spec.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+        spec.degrees = degrees;
+        double size = m_kernel->fittingTextSize(solid, faceId, spec, kBorder);
+        if (size < 2.0) {
+            size = m_kernel->fittingTextSize(solid, faceId, spec, 0.1 * kBorder);
+        }
+        const double step = size >= 4.0 ? 0.5 : 0.1; // a plain number, a little smaller
+        return size < 1.0 ? 0.0 : std::floor(size / step) * step;
+    } catch (const geo::GeometryError&) {
+        return 0.0;
+    }
+}
+
 bool DocumentModel::halveValue(int stepIndex) {
     const auto& features = m_history.document().features();
     if (stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
@@ -2772,6 +2920,14 @@ void DocumentModel::beginChange(const QString& field) {
     m_changeStartRevision = m_history.document().revision();
     m_history.beginTransaction({"setValue", {{"field", field.toStdString()}}});
     m_dragging = true;
+    m_changeStartMode.clear();
+    if (const auto& features = m_history.document().features();
+        m_currentStep >= 0 && m_currentStep < static_cast<int>(features.size())) {
+        const core::Feature& step = features[static_cast<std::size_t>(m_currentStep)];
+        if (const auto mode = step.texts.find("mode"); mode != step.texts.end()) {
+            m_changeStartMode = mode->second;
+        }
+    }
 }
 
 void DocumentModel::scheduleLiveCuts() {
@@ -8610,6 +8766,55 @@ QString DocumentModel::cutThread(const QString& bodyId, int faceNumber) {
                        {{"threadSize", size}});
 }
 
+QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const QString& mode) {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || faceNumber < 1 || !m_result) {
+        return {};
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end()) {
+        return {};
+    }
+    const auto faceId = static_cast<std::uint32_t>(faceNumber);
+    const bool engrave = mode == QLatin1String("engrave");
+    std::map<std::string, double> values{{"height", engrave ? 0.4 : 0.8}, {"nozzle", nozzle()}};
+    try {
+        const geo::FlatFace face = m_kernel->flatFace(made->second.solid, faceId);
+        const core::SketchPlane plane =
+            core::planeOnFace(face.centre, face.normal, face.longestEdge);
+        const geo::Point3d u = plane.uAxis();
+        const geo::Point3d v = plane.vAxis();
+        putAnchor(values, plane.origin(), {{'D', face.normal}, {'U', u}, {'V', v}});
+        // Upright on a wall, and to be read from the front on a lid: of the four ways along the
+        // plane the one whose letters point up (or to the back) most.
+        const bool lying = std::abs(face.normal.z) > 0.7;
+        const double upOfU = lying ? u.y : u.z;
+        const double upOfV = lying ? v.y : v.z;
+        const std::pair<double, double> ways[] = {
+            {0.0, upOfV}, {90.0, -upOfU}, {-90.0, upOfU}, {180.0, -upOfV}};
+        double best = -2.0;
+        for (const auto& [degrees, up] : ways) {
+            if (up > best + 1e-9) {
+                best = up;
+                values["angle"] = degrees;
+            }
+        }
+    } catch (const geo::GeometryError&) {
+        return {}; // not a flat face
+    }
+    geo::LetteringSpec lettering;
+    const core::FeatureDraft draft = core::defaultDraft(*m_registry.find("emboss"));
+    lettering.text = draft.texts.at("text");
+    lettering.font = draft.texts.at("font");
+    values["size"] = textSizeOn(made->second.solid, faceId, lettering, values["angle"]);
+    if (!(values["size"] > 0.0)) {
+        return {}; // no room in the middle of the face
+    }
+    return addFaceStep(bodyId, "emboss", {faceId}, "face", values,
+                       engrave ? "engraveText" : "embossText", false,
+                       {{"mode", engrave ? "engrave" : "emboss"}});
+}
+
 QString DocumentModel::perforateFace(const QString& bodyId, int faceNumber,
                                      const QString& pattern) {
     const core::Body* target = findBody(bodyId);
@@ -9671,7 +9876,7 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
                               type == "stretch" || type == "removeFaces" || type == "offsetFaces" ||
                               type == "tiltFace" || type == "hole" || type == "thread" ||
                               type == "fit" || type == "shell" || type == "draft" ||
-                              type == "perforate" || type == "knurl";
+                              type == "perforate" || type == "knurl" || type == "emboss";
         anchor[QStringLiteral("arrow")] = combined && !m_history.document().consumerOf(body->id);
     } catch (const geo::GeometryError&) {
         anchor[QStringLiteral("valid")] = false;

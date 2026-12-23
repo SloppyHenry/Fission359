@@ -225,6 +225,12 @@ QtObject {
             const word = step.texts && step.texts.textureStyle ? step.texts.textureStyle : "wood"
             return qsTr("Structure “%1”, %2 mm deep, size %3 mm").arg(words[word] || word).arg(len(v[0])).arg(len(v[1]))
         }
+        if (step.type === "emboss" && v.length === 2) {
+            const words = (step.texts && step.texts.text !== undefined ? step.texts.text : "Text").replace(/\s+/g, " ")
+            return step.texts && step.texts.mode === "engrave"
+                ? qsTr("Text “%1” engraved, %2 mm deep").arg(words).arg(len(v[0]))
+                : qsTr("Text “%1” embossed, %2 mm high").arg(words).arg(len(v[0]))
+        }
         if (step.type === "tiltFace" && v.length === 1) {
             return qsTr("Face tilted by %1°").arg(n(v[0]))
         }
@@ -318,7 +324,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

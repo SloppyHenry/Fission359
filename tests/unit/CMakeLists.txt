@@ -61,6 +61,7 @@ set(_core_tests
   features/test_heightmap.cpp
   features/test_deform_step.cpp
   features/test_texture_step.cpp
+  features/test_emboss_step.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -110,6 +111,7 @@ set(_core_tests
   geometry/test_pattern.cpp
   geometry/test_pattern2d.cpp
   geometry/test_surface_texture.cpp
+  geometry/test_text_layout.cpp
   geometry/test_openings.cpp
   geometry/test_datum.cpp
   geometry/test_sketch_edge.cpp

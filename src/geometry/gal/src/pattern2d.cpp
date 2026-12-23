@@ -439,6 +439,53 @@ double webToEdge(const PatternCell& cell, const AreaLoops& area) {
     return least - cell.radius;
 }
 
+bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance) {
+    const auto toSide = [](Point2d p, Point2d a, Point2d b) {
+        const double x = b.x - a.x;
+        const double y = b.y - a.y;
+        const double square = x * x + y * y;
+        const double t =
+            square > 0.0 ? std::clamp(((p.x - a.x) * x + (p.y - a.y) * y) / square, 0.0, 1.0) : 0.0;
+        return std::hypot(p.x - a.x - t * x, p.y - a.y - t * y);
+    };
+    const auto turn = [](Point2d a, Point2d b, Point2d c) {
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    };
+    for (const std::vector<Point2d>& loop : shape) {
+        for (std::size_t i = 0; i < loop.size(); ++i) {
+            const Point2d a = loop[i];
+            const Point2d b = loop[(i + 1) % loop.size()];
+            if (!insideArea(area, a)) {
+                return false;
+            }
+            for (const std::vector<Point2d>& edge : area) {
+                for (std::size_t k = 0; k < edge.size(); ++k) {
+                    const Point2d c = edge[k];
+                    const Point2d d = edge[(k + 1) % edge.size()];
+                    if (std::min(c.x, d.x) > std::max(a.x, b.x) + clearance ||
+                        std::max(c.x, d.x) < std::min(a.x, b.x) - clearance ||
+                        std::min(c.y, d.y) > std::max(a.y, b.y) + clearance ||
+                        std::max(c.y, d.y) < std::min(a.y, b.y) - clearance) {
+                        continue;
+                    }
+                    const bool cross =
+                        turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0;
+                    if (cross || std::min({toSide(a, c, d), toSide(b, c, d), toSide(c, a, b),
+                                           toSide(d, a, b)}) < clearance) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    for (std::size_t k = 1; k < area.size(); ++k) {
+        if (!area[k].empty() && insideArea(shape, area[k].front())) {
+            return false;
+        }
+    }
+    return true;
+}
+
 double openingArea(const PatternCell& cell) {
     double around = 0.0;
     for (std::size_t i = 0; i < cell.core.size(); ++i) {

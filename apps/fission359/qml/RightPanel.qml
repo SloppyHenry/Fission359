@@ -137,6 +137,10 @@ Rectangle {
     readonly property bool isKnurl: knurlText !== undefined
     readonly property var textureText: stepTexts.find(t => t.name === "textureStyle")
     readonly property bool isTexture: textureText !== undefined
+    // Lettering on a face (AP-4.4b).
+    readonly property var alignText: stepTexts.find(t => t.name === "align")
+    readonly property bool isLettering: alignText !== undefined
+    readonly property bool isEngraved: isLettering && stepTexts.some(t => t.name === "mode" && t.value === "engrave")
     readonly property int patternSeed: {
         const entry = stepValues.find(v => v.name === "seed")
         return entry ? Math.max(0, Math.round(entry.value)) : 1
@@ -348,7 +352,7 @@ Rectangle {
         }
     }
     function focusText() {
-        wordRepeater.itemAt(0)?.focusAndSelect()
+        (isLettering ? linesRepeater : wordRepeater).itemAt(0)?.focusAndSelect()
     }
     readonly property var sizeValues: stepValues.filter(v => v.group === "size" && !v.advanced)
     readonly property var advancedSizeValues: stepValues.filter(v => v.group === "size" && v.advanced)
@@ -1597,10 +1601,19 @@ Rectangle {
                 visible: root.showsStep && root.stepTexts.some(t => t.kind === "text" || t.kind === "font" || t.kind === "style")
                 heading: qsTr("Text")
 
+                Segmented {
+                    objectName: "textMode"
+                    visible: root.isLettering
+                    accessibleName: qsTr("Raised or cut in")
+                    current: root.isEngraved ? "engrave" : "emboss"
+                    model: [{ value: "emboss", text: qsTr("Embossed") }, { value: "engrave", text: qsTr("Engraved") }]
+                    onActivated: value => root.textCommitted("mode", value)
+                }
+
                 Repeater {
                     id: wordRepeater
 
-                    model: root.stepTexts.filter(t => t.kind === "text")
+                    model: root.isLettering ? [] : root.stepTexts.filter(t => t.kind === "text")
 
                     delegate: WordField {
                         required property var modelData
@@ -1610,6 +1623,31 @@ Rectangle {
                         value: modelData.value
                         onCommitted: text => root.textCommitted(modelData.name, text)
                     }
+                }
+
+                Repeater {
+                    id: linesRepeater
+
+                    model: root.isLettering ? root.stepTexts.filter(t => t.kind === "text") : []
+
+                    delegate: LinesField {
+                        required property var modelData
+
+                        width: parent.width
+                        label: qsTr("Words")
+                        value: modelData.value
+                        onCommitted: text => root.textCommitted(modelData.name, text)
+                    }
+                }
+
+                Txt {
+                    visible: root.isLettering
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    color: Theme.fg3
+                    font.pixelSize: Theme.fontSizeSmall
+                    text: qsTr("Enter starts a new line; click beside the field when you are done.")
                 }
 
                 Repeater {
@@ -1649,6 +1687,15 @@ Rectangle {
                         enabled: root.fontStyles.indexOf(root.styleWith(root.isBold, !root.isItalic)) >= 0
                         onClicked: root.textCommitted("style", root.styleWith(root.isBold, !root.isItalic))
                     }
+                }
+
+                Segmented {
+                    objectName: "textAlign"
+                    visible: root.isLettering
+                    accessibleName: qsTr("Alignment of the lines")
+                    current: root.isLettering ? root.alignText.value : "centre"
+                    model: [{ value: "left", text: qsTr("Left") }, { value: "centre", text: qsTr("Centred") }, { value: "right", text: qsTr("Right") }]
+                    onActivated: value => root.textCommitted("align", value)
                 }
             }
 

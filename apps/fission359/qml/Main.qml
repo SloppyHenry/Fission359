@@ -212,6 +212,8 @@ Window {
                 { separator: true },
                 { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
                 { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
+                { id: "embossText", text: qsTr("Emboss text"), enabled: Selection.singleFaceChosen },
+                { id: "engraveText", text: qsTr("Engrave text"), enabled: Selection.singleFaceChosen },
                 { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
                 { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
                 { id: "texture", text: qsTr("Surface structure"), enabled: Selection.singleFaceChosen },
@@ -281,7 +283,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
-            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -875,6 +877,8 @@ Window {
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
+        case "embossText": decorate("textEmboss"); break
+        case "engraveText": decorate("textEngrave"); break
         case "perforate": decorate("voronoi"); break
         case "knurl": decorate("knurlStraight"); break
         case "texture": decorate("textureWood"); break
@@ -1465,12 +1469,13 @@ Window {
             ? qsTr("A structure needs a flat or an evenly round face. On this one it would be distorted.") : ""
     }
 
-    // Cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
+    // Puts a text on the chosen face, cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
     // waits for a face.
     function decorate(id) {
         const entry = decorCatalog.all.find(e => e.id === id)
         const grooves = entry.step === "knurl"
         const structure = entry.step === "texture"
+        const lettering = entry.step === "emboss"
         const freeForm = freeFormReason(entry.step) || (structure ? textureReason : "")
         if (freeForm !== "") {
             showHint(freeForm)
@@ -1484,11 +1489,14 @@ Window {
             return
         }
         const item = Selection.items[0]
-        const made = structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
+        const made = lettering ? DocumentModel.embossFace(item.body, item.number, entry.word)
+            : structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
             : grooves ? DocumentModel.knurlFace(item.body, item.number, entry.word)
             : DocumentModel.perforateFace(item.body, item.number, entry.word)
         if (made === "") {
-            showHint(structure
+            showHint(lettering
+                ? qsTr("Text needs a flat face with room in its middle, on a body that is not part of another body yet.")
+                : structure
                 ? qsTr("A structure needs a flat or round face of a body that is not part of another body yet.")
                 : grooves
                 ? qsTr("Grip grooves need the whole outside of a pin or a knob, on a body that is not part of another body yet.")
@@ -1497,7 +1505,12 @@ Window {
         }
         root.flyout = ""
         Selection.chooseBodies([made])
-        showHint(structure ? qsTr("Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.")
+        if (lettering) {
+            root.rightTab = "object"
+            Qt.callLater(() => rightPanel.focusText()) // typing replaces the word "Text"
+        }
+        showHint(lettering ? qsTr("Type the words in the panel. Pull the text through the face to switch between raised and engraved.")
+                         : structure ? qsTr("Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.")
                          : grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
                          : qsTr("Hole pattern cut. Choose another pattern, the size and the bars in the panel."))
     }
@@ -2682,6 +2695,10 @@ Window {
                     DocumentModel.useMaximum(index)
                 } else if (id === "useMinimum") {
                     DocumentModel.useMinimum(index)
+                } else if (id === "fitText") {
+                    if (!DocumentModel.fitText(index)) {
+                        root.showHint(qsTr("This text has no room on the face, not even in small letters. Shorten it or choose a bigger face."))
+                    }
                 } else if (id === "halveValue") {
                     DocumentModel.halveValue(index)
                 } else if (id === "makeFlush") {
@@ -2810,7 +2827,7 @@ Window {
                 id: handleLayer
 
                 anchors.fill: parent
-                labelFor: root.valueLabel
+                labelFor: root.stepValueLabel
                 obstacles: viewOverlay.obstacles
                 pullMode: {
                     DocumentModel.stepTexts
@@ -3369,6 +3386,7 @@ Window {
         if (type === "perforate") { return qsTr("Hole pattern") }
         if (type === "knurl") { return qsTr("Grip grooves") }
         if (type === "texture") { return qsTr("Structure") }
+        if (type === "emboss") { return qsTr("Text on a face") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
@@ -3384,6 +3402,13 @@ Window {
         if (type === "helperPoint") { return qsTr("Helper point") }
         const name = shapeCatalog.nameOf(type) || generatorCatalog.nameOf(type)
         return name !== "" ? name : qsTr("Body")
+    }
+
+    // The same for the chosen step: engraved letters have a depth, no height.
+    function stepValueLabel(name) {
+        const step = chosenStepData
+        return valueLabel(name === "height" && step && step.type === "emboss"
+                          && step.texts && step.texts.mode === "engrave" ? "depth" : name)
     }
 
     function valueLabel(name) {
@@ -3466,6 +3491,9 @@ Window {
         case "hubHeight": return qsTr("Height of the hub")
         case "hubDiameter": return qsTr("Hub diameter")
         case "size": return qsTr("Letter size")
+        case "textBend": return qsTr("Arch")
+        case "letterSpacing": return qsTr("Between letters")
+        case "lineSpacing": return qsTr("Line spacing (times)")
         case "scale": return qsTr("Size (times)")
         case "position": return qsTr("Position")
         case "thickness": return qsTr("Wall thickness")
@@ -3572,6 +3600,8 @@ Window {
         case "perforateFace": return qsTr("Hole pattern cut")
         case "knurlFace": return qsTr("Grip grooves cut")
         case "textureFace": return qsTr("Surface structure added")
+        case "embossText": return qsTr("Text embossed")
+        case "engraveText": return qsTr("Text engraved")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
@@ -3676,7 +3706,8 @@ Window {
         case "shell":
         case "draft": return "cube"
         case "place": return "move"
-        case "text": return "text"
+        case "text":
+        case "emboss": return "text"
         case "starGenerator": return "star"
         case "gear": return "gear"
         case "boxWithLid": return "boxlid"
@@ -3874,7 +3905,7 @@ Window {
 
     readonly property var stepValueList: DocumentModel.stepValues.map(value => ({
         name: value.name,
-        label: valueLabel(value.name),
+        label: stepValueLabel(value.name),
         group: value.group,
         axis: value.axis,
         expression: value.expression,
