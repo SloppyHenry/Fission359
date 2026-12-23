@@ -47,6 +47,7 @@ namespace {
 constexpr int kSamples = 32;        // of a curve, to tell what is inside
 constexpr double kLeastCell = 1e-5; // of a drawing 100 wide (mm²): less is rounding
 constexpr double kCellDeflection = 1e-3;
+constexpr double kSameLine = 1e-4; // of half the drawing: such lines are one
 
 using Loop = std::vector<Point2d>;
 
@@ -177,6 +178,48 @@ Point2d insideOf(const AreaLoops& area) {
     throw GeometryError(GeometryErrorCode::kernelFailure, std::string("logo: ") + why);
 }
 
+bool allValid(const TopoDS_Shape& areas) {
+    for (TopExp_Explorer it(areas, TopAbs_FACE); it.More(); it.Next()) {
+        if (!BRepCheck_Analyzer(it.Current()).IsValid()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The areas of ink. `fuzzy`: outlines this near lie on each other.
+TopoDS_Shape inkOf(const std::vector<Shape>& shapes, const NCollection_List<TopoDS_Shape>& edges,
+                   double reach, double fuzzy, const std::function<bool()>& stop) {
+    const double border = 1.5 * reach + 1.0;
+    NCollection_List<TopoDS_Shape> plane;
+    plane.Append(BRepBuilderAPI_MakeFace(gp_Pln(), -border, border, -border, border).Face());
+    BRepAlgoAPI_Splitter splitter;
+    splitter.SetArguments(plane);
+    splitter.SetTools(edges);
+    splitter.SetNonDestructive(true); // the edges may be needed again
+    splitter.SetFuzzyValue(fuzzy);
+    splitter.Build();
+    if (!splitter.IsDone() || splitter.HasErrors()) {
+        failed("the outlines did not cut the plane");
+    }
+
+    const BRep_Builder builder;
+    TopoDS_Compound ink;
+    builder.MakeCompound(ink);
+    for (TopExp_Explorer it(splitter.Shape(), TopAbs_FACE); it.More(); it.Next()) {
+        stopIfAsked(stop);
+        const TopoDS_Face cell = withoutLooseEnds(TopoDS::Face(it.Current()));
+        const AreaLoops outline = outlineOf(cell, kCellDeflection);
+        if (areaOf(outline) > kLeastCell && isInk(shapes, insideOf(outline))) {
+            builder.Add(ink, cell);
+        }
+    }
+    ShapeUpgrade_UnifySameDomain unify(ink, /*UnifyEdges=*/true, /*UnifyFaces=*/true,
+                                       /*ConcatBSplines=*/false);
+    unify.Build();
+    return unify.Shape();
+}
+
 } // namespace
 
 std::vector<TopoDS_Face> logoInk(const LogoDrawing& drawing, double width,
@@ -223,34 +266,19 @@ std::vector<TopoDS_Face> logoInk(const LogoDrawing& drawing, double width,
         refuseEmboss("the drawing is empty", "logoEmpty");
     }
 
-    const double border = 1.5 * reach + 1.0;
-    NCollection_List<TopoDS_Shape> plane;
-    plane.Append(BRepBuilderAPI_MakeFace(gp_Pln(), -border, border, -border, border).Face());
-    BRepAlgoAPI_Splitter splitter;
-    splitter.SetArguments(plane);
-    splitter.SetTools(edges);
-    splitter.Build();
-    if (!splitter.IsDone() || splitter.HasErrors()) {
-        failed("the outlines did not cut the plane");
-    }
-
-    const BRep_Builder builder;
-    TopoDS_Compound ink;
-    builder.MakeCompound(ink);
-    for (TopExp_Explorer it(splitter.Shape(), TopAbs_FACE); it.More(); it.Next()) {
-        stopIfAsked(stop);
-        const TopoDS_Face cell = withoutLooseEnds(TopoDS::Face(it.Current()));
-        const AreaLoops outline = outlineOf(cell, kCellDeflection);
-        if (areaOf(outline) > kLeastCell && isInk(shapes, insideOf(outline))) {
-            builder.Add(ink, cell);
+    // Two shapes side by side share a line, but a file rounds it for each of them, and cuts it at
+    // other places: no sliver may be left between them. Where that much tolerance spoils an area,
+    // less may do.
+    TopoDS_Shape ink;
+    for (const double fuzzy : {kSameLine * reach, 0.1 * kSameLine * reach, 0.0}) {
+        ink = inkOf(shapes, edges, reach, fuzzy, stop);
+        if (allValid(ink)) {
+            break;
         }
     }
-    ShapeUpgrade_UnifySameDomain unify(ink, /*UnifyEdges=*/true, /*UnifyFaces=*/true,
-                                       /*ConcatBSplines=*/false);
-    unify.Build();
 
     Bnd_Box box;
-    BRepBndLib::AddOptimal(unify.Shape(), box, /*useTriangulation=*/false,
+    BRepBndLib::AddOptimal(ink, box, /*useTriangulation=*/false,
                            /*useShapeTolerance=*/false);
     if (box.IsVoid()) {
         refuseEmboss("nothing in the drawing is ink", "logoEmpty");
@@ -264,7 +292,7 @@ std::vector<TopoDS_Face> logoInk(const LogoDrawing& drawing, double width,
     place.Multiply(middle);
 
     std::vector<std::pair<double, TopoDS_Face>> sorted;
-    const TopoDS_Shape put = BRepBuilderAPI_Transform(unify.Shape(), place, /*copy=*/true).Shape();
+    const TopoDS_Shape put = BRepBuilderAPI_Transform(ink, place, /*copy=*/true).Shape();
     for (TopExp_Explorer it(put, TopAbs_FACE); it.More(); it.Next()) {
         const TopoDS_Face face = TopoDS::Face(it.Current());
         if (!BRepCheck_Analyzer(face).IsValid()) {

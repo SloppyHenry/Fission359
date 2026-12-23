@@ -289,7 +289,18 @@ NamedSolid embossNamed(const NamedSolid& solid, std::uint32_t faceId, const Embo
         }
         stopIfAsked(spec.stop);
         if (raised) {
-            return booleanNamed(BooleanOp::merge, solid, tools);
+            NamedSolid made = booleanNamed(BooleanOp::merge, solid, tools);
+            // The kernel is not trusted blindly: what has to come out is known. Letters that lie
+            // on each other add less.
+            const double added = measure(made.solid).volume - measure(solid.solid).volume;
+            const double expected = covered * spec.height;
+            if (added > 1.02 * expected || added <= 0.0 ||
+                (added < 0.98 * expected && !lettersOverlap(letters))) {
+                throw GeometryError(GeometryErrorCode::invalidResult,
+                                    "emboss: a letter got lost, " + std::to_string(added) +
+                                        " mm3 instead of " + std::to_string(expected));
+            }
+            return made;
         }
         if (lettersOverlap(letters)) {
             return booleanNamed(BooleanOp::subtract, solid, tools);
