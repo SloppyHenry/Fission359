@@ -24,6 +24,8 @@
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 
+#include "../time_budget.h"
+
 using Catch::Approx;
 using namespace fission::geo;
 
@@ -428,7 +430,7 @@ TEST_CASE("field: ball and star in normal quality are quick", "[geometry][field]
     std::printf("ball and star, 256 cells: %.2f s, %zu triangles\n", took.count(),
                 made.body.triangleCount());
     CHECK_FALSE(made.coarser);
-    CHECK(took.count() < 5.0);
+    CHECK(took.count() < 5.0 * fission::test::kTimeFactor);
 }
 #endif
 

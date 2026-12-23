@@ -17,6 +17,8 @@
 #include "fission/geo/occt/kernel.h"
 #include "fission/geo/pattern2d.h"
 
+#include "../time_budget.h"
+
 using Catch::Approx;
 using namespace fission::geo;
 
@@ -25,12 +27,7 @@ namespace {
 constexpr double kPi = std::numbers::pi;
 
 #ifdef NDEBUG
-#ifdef __EMSCRIPTEN__
-// WebAssembly under Node, several test programs in parallel: the native budget does not apply.
-constexpr double kLongestCut = 20.0; // s
-#else
-constexpr double kLongestCut = 5.0; // s
-#endif
+constexpr double kLongestCut = 5.0 * fission::test::kTimeFactor; // s
 #endif
 
 std::uint32_t faceOf(const NamedSolid& solid, const std::string& role) {
