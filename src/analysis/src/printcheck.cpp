@@ -36,7 +36,8 @@ double length(const Vec& a) {
     return std::sqrt(dot(a, a));
 }
 
-constexpr double kBedEps = 0.05; // mm: "on the bed"
+constexpr double kBedEps = 0.05;     // mm: "on the bed"
+constexpr double kStartHeight = 0.2; // mm: grows this far alone before it meets the rest: a layer
 constexpr std::size_t kMaxMarked = 2000;
 
 struct Tri {
@@ -736,6 +737,122 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
                       1,
                       {l.second}};
             report.findings.push_back(std::move(f));
+        }
+    }
+
+    // 5b. Places that begin in mid-air. Going up through the heights, every lowest point of the
+    // surface begins a piece of its own, and an edge joins two pieces at its upper end; the one
+    // that began higher ends there. What stood alone for more than a layer was printed in the air.
+    // A flat underside, the roof of a hole or a round pin that sticks out sideways begins at
+    // something that is there already, so nothing stands alone.
+    {
+        const std::size_t points = comp.parent.size();
+        std::vector<double> height(points, 1e300);
+        std::vector<std::uint8_t> lowest(points, 1); // no neighbour is lower
+        for (std::size_t i = 0; i < triCount; ++i) {
+            for (int k = 0; k < 3; ++k)
+                height[corner(i, k)] = std::min(height[corner(i, k)], tris[i].p[k][2]);
+        }
+        std::vector<double> bodyLow(points, 1e300); // by the root of the body
+        std::vector<double> facing(points, 0.0);    // which way the surface looks there, up or down
+        for (std::size_t i = 0; i < triCount; ++i) {
+            for (int k = 0; k < 3; ++k) {
+                const std::uint32_t a = corner(i, k);
+                const std::uint32_t b = corner(i, (k + 1) % 3);
+                if (height[a] < height[b])
+                    lowest[b] = 0;
+                else if (height[b] < height[a])
+                    lowest[a] = 0;
+                const Vec u = sub(tris[i].p[(k + 1) % 3], tris[i].p[k]);
+                const Vec v = sub(tris[i].p[(k + 2) % 3], tris[i].p[k]);
+                const double both = length(u) * length(v);
+                if (both > 1e-18)
+                    facing[a] += tris[i].n[2] * std::acos(std::clamp(dot(u, v) / both, -1.0, 1.0));
+                double& low = bodyLow[comp.find(a)];
+                low = std::min(low, height[a]);
+            }
+        }
+        const auto begins = [&](std::uint32_t point) { // in the air, with material above it
+            return height[point] > kBedEps && facing[point] < 0.0 &&
+                   height[point] > bodyLow[comp.find(point)] + kBedEps;
+        };
+        bool any = false;
+        for (std::uint32_t p = 0; p < points && !any; ++p)
+            any = lowest[p] != 0 && height[p] < 1e299 && begins(p);
+        if (any) {
+            std::vector<std::pair<std::uint32_t, std::uint32_t>> joins;
+            joins.reserve(edges.size());
+            for (const auto& entry : edges)
+                joins.emplace_back(static_cast<std::uint32_t>(entry.first >> 32),
+                                   static_cast<std::uint32_t>(entry.first & 0xffffffffU));
+            const auto top = [&](const auto& e) {
+                return std::max(height[e.first], height[e.second]);
+            };
+            std::sort(joins.begin(), joins.end(), [&](const auto& a, const auto& b) {
+                const double x = top(a), y = top(b);
+                return x != y ? x < y : a < b;
+            });
+            if (cancel.stop_requested())
+                return std::nullopt;
+            Dsu pieces(points);
+            std::vector<std::uint32_t> first(points); // of each piece: its lowest point
+            for (std::uint32_t p = 0; p < points; ++p)
+                first[p] = p;
+            std::map<std::uint32_t, double> starts; // lowest point -> how far it grows alone
+            for (const auto& e : joins) {
+                const std::uint32_t a = pieces.find(e.first), b = pieces.find(e.second);
+                if (a == b)
+                    continue;
+                const std::uint32_t low =
+                    height[first[a]] <= height[first[b]] ? first[a] : first[b];
+                const std::uint32_t high = low == first[a] ? first[b] : first[a];
+                const double alone = top(e) - height[high];
+                if (alone > kStartHeight && begins(high))
+                    starts.emplace(high, alone);
+                pieces.join(a, b);
+                first[pieces.find(a)] = low;
+            }
+            // Something right below it, or another body it reaches into, holds it.
+            std::map<std::uint32_t, std::vector<std::uint32_t>> around;
+            for (std::size_t i = 0; i < triCount && !starts.empty(); ++i) {
+                for (int k = 0; k < 3; ++k) {
+                    const auto start = starts.find(corner(i, k));
+                    if (start != starts.end())
+                        around[start->first].push_back(static_cast<std::uint32_t>(i));
+                }
+            }
+            Finding air{FindingCode::startsInAir, Severity::warning, {}, 0, 0, 0, {}};
+            double longest = 0;
+            for (const auto& [point, alone] : starts) {
+                bool held = false;
+                Vec where{0, 0, 0};
+                const auto& near = around[point];
+                for (const std::uint32_t i : near) {
+                    for (int k = 0; k < 3; ++k) {
+                        if (corner(i, k) == point)
+                            where = tris[i].p[k];
+                    }
+                    Vec from = tris[i].centroid;
+                    for (int a = 0; a < 3; ++a) // close to the point, not across a big triangle
+                        from[a] = where[a] + (from[a] - where[a]) * 0.05;
+                    from[2] = height[point] - 1e-3;
+                    double th = 0;
+                    const long h = bvh.nearest(from, {0, 0, -1}, 0.0, 1e9, i, th);
+                    held = held || (h >= 0 && (th <= kBedEps || tris[h].n[2] < 0));
+                }
+                if (held)
+                    continue;
+                ++air.count;
+                for (const std::uint32_t i : near)
+                    addMarked(air, i);
+                if (alone > longest) {
+                    longest = alone;
+                    air.value = height[point];
+                    air.where = toPoint(where);
+                }
+            }
+            if (air.count > 0)
+                report.findings.push_back(std::move(air));
         }
     }
 

@@ -6628,6 +6628,26 @@
         <source>Split for printing</source>
         <translation>Split for printing</translation>
     </message>
+    <message>
+        <source>%1 places begin in mid-air, one of them %2 mm above the bed.</source>
+        <translation>%1 places begin in mid-air, one of them %2 mm above the bed.</translation>
+    </message>
+    <message>
+        <source>Something begins in mid-air here, %1 mm above the bed.</source>
+        <translation>Something begins in mid-air here, %1 mm above the bed.</translation>
+    </message>
+    <message>
+        <source>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</source>
+        <translation>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</translation>
+    </message>
+    <message>
+        <source>Each body fits, all of them together are %1 mm too big for the print bed.</source>
+        <translation>Each body fits, all of them together are %1 mm too big for the print bed.</translation>
+    </message>
+    <message>
+        <source>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</source>
+        <translation>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</translation>
+    </message>
 </context>
 <context>
     <name>RecipeRow</name>

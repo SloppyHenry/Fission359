@@ -6628,6 +6628,26 @@
         <source>Split for printing</source>
         <translation>Für den Druck teilen</translation>
     </message>
+    <message>
+        <source>%1 places begin in mid-air, one of them %2 mm above the bed.</source>
+        <translation>%1 Stellen beginnen mitten in der Luft, eine davon %2 mm über dem Bett.</translation>
+    </message>
+    <message>
+        <source>Something begins in mid-air here, %1 mm above the bed.</source>
+        <translation>Hier beginnt etwas mitten in der Luft, %1 mm über dem Bett.</translation>
+    </message>
+    <message>
+        <source>Nothing is below it when this place is printed. Turn the body, let the place reach the bed or print with supports.</source>
+        <translation>Unter dieser Stelle ist beim Drucken nichts. Drehe den Körper, führe die Stelle bis aufs Bett oder drucke mit Stützen.</translation>
+    </message>
+    <message>
+        <source>Each body fits, all of them together are %1 mm too big for the print bed.</source>
+        <translation>Jeder Körper passt, alle zusammen sind %1 mm zu groß für das Druckbett.</translation>
+    </message>
+    <message>
+        <source>Turn on “Arrange on the print bed” when exporting: the bodies are laid out on several plates.</source>
+        <translation>Schalte beim Exportieren „Auf dem Druckbett anordnen“ ein: Die Körper werden auf mehrere Platten verteilt.</translation>
+    </message>
 </context>
 <context>
     <name>RecipeRow</name>
