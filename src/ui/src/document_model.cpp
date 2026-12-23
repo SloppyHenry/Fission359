@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "fission/core/body_edit.h"
 #include "fission/core/body_looks.h"
 #include "fission/core/commands.h"
 #include "fission/core/cuts.h"
@@ -3805,11 +3806,17 @@ QString DocumentModel::cycleExtrudeMode(int index) {
         }
     }
     const core::FeatureId id = step.id;
+    const core::BodyId result = step.outputs.empty() ? core::BodyId{} : step.outputs.front();
     m_history.beginTransaction({"setText", {{"name", "mode"}}});
     bool ok =
         m_history.execute(core::makeSetFeatureText(id, "mode", next)) &&
         m_history.execute(core::makeSetFeatureInputs(
             id, next == "new" ? std::vector<core::BodyId>{} : std::vector<core::BodyId>{target}));
+    // Joined to a hole or cutting into it, the result is that hole; on its own it is material.
+    const core::Body* onto = m_history.document().findBody(target);
+    if (ok && onto != nullptr && onto->hole && !result.value.empty()) {
+        ok = m_history.execute(core::makeSetBodyHole(result, next != "new"));
+    }
     if (ok && !distanceText.empty()) {
         ok = m_history.execute(core::makeSetFeatureValue(id, "distance", distanceText));
     }
@@ -4556,22 +4563,20 @@ QString DocumentModel::orientBody(const QString& bodyId, const std::array<double
         setValueQuietly(id, "anchorX", pivot.x);
         setValueQuietly(id, "anchorY", pivot.y);
         setValueQuietly(id, "anchorZ", pivot.z);
-        if (!looks.name.empty()) {
-            m_history.execute(core::makeSetBodyName(result, looks.name));
-        }
-        m_history.execute(core::makeSetBodyColor(result, looks.color));
-        for (const core::FaceColor& painted : looks.faceColors) { // the faces keep their names
-            m_history.execute(core::makeSetFaceColor(result, painted.face, painted.color));
-        }
+        core::carryBody(m_history, looks, result);
     }
     setValueQuietly(id, "rotX", next.x);
     setValueQuietly(id, "rotY", next.y);
     setValueQuietly(id, "rotZ", next.z);
     setValueQuietly(id, "z", z);
+    if (own) {
+        finishTransaction();
+    } else if (!finishBodyEdit({looks.id})) {
+        return {};
+    }
     if (chosen) {
         m_currentFeature = id;
     }
-    finishTransaction();
     if (m_history.document().revision() != before) {
         documentChanged();
     }
@@ -5237,7 +5242,7 @@ geo::Point3d alongFace(const core::SketchPlane& plane, double a, double b) {
 std::optional<DocumentModel::ReliefFace> DocumentModel::reliefFace(const QString& bodyId,
                                                                    int faceNumber) const {
     const core::Body* target = findBody(bodyId);
-    if (target == nullptr || !m_result || m_history.document().consumerOf(target->id)) {
+    if (target == nullptr || !m_result || usedUp(target->id)) {
         return std::nullopt;
     }
     const auto made = m_result->bodies.find(target->id);
@@ -5335,8 +5340,7 @@ QString DocumentModel::addFaceRelief(const QString& fileName, std::vector<std::u
     const core::FeatureType* type = m_registry.find("heightmap");
     const core::Body* target = m_history.document().findBody(where.body);
     // The body may have been changed while the picture was read: the face is found by its name.
-    if (type == nullptr || !(width > 0.0) || target == nullptr ||
-        m_history.document().consumerOf(where.body)) {
+    if (type == nullptr || !(width > 0.0) || target == nullptr || usedUp(where.body)) {
         return {};
     }
     const double layer = printerLayerHeight() > 0.0 ? printerLayerHeight() : 0.2;
@@ -5355,16 +5359,25 @@ QString DocumentModel::addFaceRelief(const QString& fileName, std::vector<std::u
     draft.newBodies = 1;
     std::vector<core::ImportedPart> parts;
     parts.push_back({std::move(draft), target->name, target->color});
-    const std::size_t steps = m_history.document().features().size();
-    if (!m_history.execute(
-            core::makeImportFile(fileName.toStdString(), std::move(picture), std::move(parts)))) {
+    const core::Body before = *target;
+    auto put = core::makeImportFile(fileName.toStdString(), std::move(picture), std::move(parts));
+    m_history.beginTransaction(put->describe());
+    if (!m_history.execute(std::move(put))) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    const std::vector<core::BodyId> now = core::bodyNow(m_history.document(), before.id);
+    if (now.size() != 1 || now.front() == before.id) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    core::carryBody(m_history, before, now.front());
+    if (!finishBodyEdit({before.id})) {
         return {};
     }
     documentChanged();
-    const auto& features = m_history.document().features();
-    return features.size() > steps && !features[steps].outputs.empty()
-               ? toQString(features[steps].outputs.front().value)
-               : QString();
+    emit historyChanged();
+    return toQString(now.front().value);
 }
 
 QVariantList DocumentModel::reliefHandles(const core::Feature& feature,
@@ -5941,7 +5954,7 @@ int DocumentModel::splitBody(const QString& bodyId) {
 std::vector<features::PrintCut> DocumentModel::printCuts(const QString& bodyId) const {
     const core::Body* body = findBody(bodyId);
     const auto box = bodyBounds(bodyId);
-    if (body == nullptr || !box || !m_result || m_history.document().consumerOf(body->id)) {
+    if (body == nullptr || !box || !m_result || usedUp(body->id)) {
         return {};
     }
     const auto made = m_result->bodies.find(body->id);
@@ -5987,7 +6000,7 @@ bool DocumentModel::exceedsBed(const QString& bodyId) const {
 int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& connector,
                                  const std::vector<features::PrintCut>& cuts) {
     const core::Body* body = findBody(bodyId);
-    if (body == nullptr || cuts.empty() || m_history.document().consumerOf(body->id)) {
+    if (body == nullptr || cuts.empty() || usedUp(body->id)) {
         return -1;
     }
     const auto number = [](double value) {
@@ -6000,7 +6013,8 @@ int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& conne
         label.values["type"] = maker->type;
         label.values["number"] = std::to_string(maker->number);
     }
-    std::vector<core::BodyId> parts{body->id};
+    const core::BodyId edited = body->id;
+    std::vector<core::BodyId> parts{edited};
     std::optional<core::FeatureId> first;
     m_history.beginTransaction(std::move(label));
     for (const features::PrintCut& cut : cuts) {
@@ -6023,6 +6037,13 @@ int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& conne
             m_history.cancelTransaction();
             return -1;
         }
+        const core::Body whole = *m_history.document().findBody(parts[cut.part]);
+        for (const core::BodyId& output : std::vector<core::BodyId>(step->outputs)) {
+            core::Body part = whole;
+            part.name.clear(); // the halves are called after their step
+            core::carryBody(m_history, part, output);
+        }
+        step = m_history.document().findFeature(*split);
         parts[cut.part] = step->outputs[0];
         parts.insert(parts.begin() + static_cast<std::ptrdiff_t>(cut.part) + 1, step->outputs[1]);
         first = first ? first : split;
@@ -6032,12 +6053,14 @@ int DocumentModel::splitBodyWith(const QString& bodyId, const std::string& conne
     for (const core::BodyId& part : parts) {
         core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
         place.inputs = {part};
-        if (!m_history.addFeature(std::move(place))) {
+        if (!carryOntoPlace(part, m_history.addFeature(std::move(place)))) {
             m_history.cancelTransaction();
             return -1;
         }
     }
-    finishTransaction();
+    if (!finishBodyEdit({edited})) {
+        return -1;
+    }
     m_currentFeature = *first;
     documentChanged();
     return stepIndexOf(*first);
@@ -6053,12 +6076,14 @@ QString DocumentModel::combineBodies(const QStringList& bodyIds, const QString& 
     for (const QString& id : bodyIds) {
         const core::Body* body = findBody(id);
         if (body == nullptr || std::find(inputs.begin(), inputs.end(), body->id) != inputs.end() ||
-            m_history.document().consumerOf(body->id)) {
+            usedUp(body->id)) {
             return {};
         }
         inputs.push_back(body->id);
     }
     const core::Body target = *findBody(bodyIds.front());
+    const std::vector<core::BodyId> edited = inputs;
+    const bool staysHole = resultIsHole(edited, mode);
 
     core::FeatureDraft draft = core::defaultDraft(*m_registry.find("combine"));
     draft.texts["mode"] = mode.toStdString();
@@ -6075,11 +6100,10 @@ QString DocumentModel::combineBodies(const QStringList& bodyIds, const QString& 
         return {};
     }
     const core::BodyId result = feature->outputs.front();
-    if (!target.name.empty()) {
-        m_history.execute(core::makeSetBodyName(result, target.name));
+    core::carryBody(m_history, target, result, staysHole);
+    if (!finishBodyEdit(edited)) {
+        return {};
     }
-    m_history.execute(core::makeSetBodyColor(result, target.color));
-    m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
     return toQString(result.value);
@@ -6266,7 +6290,7 @@ QString DocumentModel::blendEdges(const QString& bodyId, const QVariantList& edg
     const core::FeatureType* stepType = m_registry.find(type);
     const core::Body* target = findBody(bodyId);
     if ((type != "fillet" && type != "chamfer") || stepType == nullptr || target == nullptr ||
-        edgeNumbers.isEmpty() || !m_result || m_history.document().consumerOf(target->id)) {
+        edgeNumbers.isEmpty() || !m_result || usedUp(target->id)) {
         return {};
     }
     const auto made = m_result->bodies.find(target->id);
@@ -6338,11 +6362,10 @@ QString DocumentModel::blendEdges(const QString& bodyId, const QVariantList& edg
         return {};
     }
     const core::BodyId result = feature->outputs.front();
-    if (!before.name.empty()) {
-        m_history.execute(core::makeSetBodyName(result, before.name));
+    core::carryBody(m_history, before, result);
+    if (!finishBodyEdit({before.id})) {
+        return {};
     }
-    m_history.execute(core::makeSetBodyColor(result, before.color));
-    m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
     return toQString(result.value);
@@ -6434,7 +6457,7 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
     const core::FeatureType* stepType = m_registry.find(type);
     const core::Body* target = findBody(bodyId);
     if (stepType == nullptr || target == nullptr || (faceNumbers.empty() && !allowNone) ||
-        !m_result || m_history.document().consumerOf(target->id)) {
+        !m_result || usedUp(target->id)) {
         return {};
     }
     const auto made = m_result->bodies.find(target->id);
@@ -6495,11 +6518,10 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
         return {};
     }
     const core::BodyId result = feature->outputs.front();
-    if (!before.name.empty()) {
-        m_history.execute(core::makeSetBodyName(result, before.name));
+    core::carryBody(m_history, before, result);
+    if (!finishBodyEdit({before.id})) {
+        return {};
     }
-    m_history.execute(core::makeSetBodyColor(result, before.color));
-    m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
     return toQString(result.value);
@@ -6633,6 +6655,7 @@ QString DocumentModel::addExtrude(const QString& sketchStep, const QString& regi
         draft.params.at(name).expression = digits(number);
     }
     draft.newBodies = 1;
+    std::optional<core::Body> joined;
 
     // A sketch on a face of a body that nothing uses yet: the pull joins that body (a negative
     // distance then cuts it, see setStepValue).
@@ -6643,6 +6666,7 @@ QString DocumentModel::addExtrude(const QString& sketchStep, const QString& regi
             if (target != nullptr && !m_history.document().consumerOf(target->id)) {
                 draft.texts["mode"] = "merge";
                 draft.inputs = {target->id};
+                joined = *target;
             }
         }
     }
@@ -6654,10 +6678,14 @@ QString DocumentModel::addExtrude(const QString& sketchStep, const QString& regi
         m_history.cancelTransaction();
         return {};
     }
+    const core::BodyId made = feature->outputs.front();
+    if (joined) {
+        core::carryBody(m_history, *joined, made);
+    }
     m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
-    return toQString(feature->outputs.front().value);
+    return toQString(made.value);
 }
 
 QString DocumentModel::addRevolve(const QString& sketchStep, const QString& regionId, double u,
@@ -8026,7 +8054,7 @@ QString DocumentModel::addPattern(const QString& bodyId, const QString& mode) {
     if (type == nullptr || target == nullptr || !m_result ||
         (mode != QLatin1String("linear") && mode != QLatin1String("circular") &&
          mode != QLatin1String("grid")) ||
-        m_history.document().consumerOf(target->id)) {
+        usedUp(target->id)) {
         return {};
     }
     const auto made = m_result->bodies.find(target->id);
@@ -8076,11 +8104,10 @@ QString DocumentModel::addPattern(const QString& bodyId, const QString& mode) {
         return {};
     }
     const core::BodyId result = feature->outputs.front();
-    if (!before.name.empty()) {
-        m_history.execute(core::makeSetBodyName(result, before.name));
+    core::carryBody(m_history, before, result);
+    if (!finishBodyEdit({before.id})) {
+        return {};
     }
-    m_history.execute(core::makeSetBodyColor(result, before.color));
-    m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id));
@@ -8097,7 +8124,7 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
     double high[3] = {0.0, 0.0, 0.0};
     for (const QString& id : bodyIds) {
         const core::Body* target = findBody(id);
-        if (target == nullptr || m_history.document().consumerOf(target->id) ||
+        if (target == nullptr || usedUp(target->id) ||
             std::ranges::any_of(before, [&](const core::Body& b) { return b.id == target->id; })) {
             return {};
         }
@@ -8130,6 +8157,7 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
         draft.inputs.push_back(body.id);
     }
     draft.newBodies = static_cast<int>(before.size());
+    const std::vector<core::BodyId> edited = draft.inputs;
 
     m_history.beginTransaction({"kaleidoscope", {{"count", std::to_string(before.size())}}});
     const auto id = m_history.addFeature(std::move(draft));
@@ -8141,10 +8169,7 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
     const std::vector<core::BodyId> outputs = feature->outputs;
     QStringList results;
     for (std::size_t i = 0; i < outputs.size(); ++i) {
-        if (!before[i].name.empty()) {
-            m_history.execute(core::makeSetBodyName(outputs[i], before[i].name));
-        }
-        m_history.execute(core::makeSetBodyColor(outputs[i], before[i].color));
+        core::carryBody(m_history, before[i], outputs[i]);
     }
     for (const core::BodyId& output : outputs) {
         core::BodyId shown = output;
@@ -8154,7 +8179,7 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
             const auto placed = m_history.addFeature(std::move(place));
             const core::Feature* step =
                 placed ? m_history.document().findFeature(*placed) : nullptr;
-            if (step == nullptr || step->outputs.empty()) {
+            if (step == nullptr || !carryOntoPlace(output, placed)) {
                 m_history.cancelTransaction();
                 return {};
             }
@@ -8162,7 +8187,9 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
         }
         results << toQString(shown.value);
     }
-    m_history.commitTransaction();
+    if (!finishBodyEdit(edited)) {
+        return {};
+    }
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id));
@@ -8201,7 +8228,7 @@ QString DocumentModel::meltBodies(const QStringList& bodyIds, const QString& mod
         const core::Body* body = findBody(id);
         if (body == nullptr ||
             std::find(draft.inputs.begin(), draft.inputs.end(), body->id) != draft.inputs.end() ||
-            m_history.document().consumerOf(body->id)) {
+            usedUp(body->id)) {
             return {};
         }
         draft.inputs.push_back(body->id);
@@ -8220,6 +8247,8 @@ QString DocumentModel::meltBodies(const QStringList& bodyIds, const QString& mod
     draft.texts["mode"] = mode.toStdString();
     draft.newBodies = 1;
     const core::Body target = *findBody(bodyIds.front());
+    const std::vector<core::BodyId> edited = draft.inputs;
+    const bool staysHole = resultIsHole(edited, mode);
 
     m_history.beginTransaction({"meltBodies", {{"count", std::to_string(bodyIds.size())}}});
     const auto id = m_history.addFeature(std::move(draft));
@@ -8229,11 +8258,10 @@ QString DocumentModel::meltBodies(const QStringList& bodyIds, const QString& mod
         return {};
     }
     const core::BodyId result = feature->outputs.front();
-    if (!target.name.empty()) {
-        m_history.execute(core::makeSetBodyName(result, target.name));
+    core::carryBody(m_history, target, result, staysHole);
+    if (!finishBodyEdit(edited)) {
+        return {};
     }
-    m_history.execute(core::makeSetBodyColor(result, target.color));
-    m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id));
@@ -8604,8 +8632,7 @@ QString DocumentModel::addDeform(const QString& bodyId, const QString& kind) {
     const core::FeatureType* type = m_registry.find("deform");
     const core::Body* target = findBody(bodyId);
     if (type == nullptr || target == nullptr || !m_result ||
-        !features::parseDeformKind(kind.toStdString()) ||
-        m_history.document().consumerOf(target->id)) {
+        !features::parseDeformKind(kind.toStdString()) || usedUp(target->id)) {
         return {};
     }
     core::FeatureDraft draft = core::defaultDraft(*type);
@@ -8644,11 +8671,10 @@ QString DocumentModel::addDeform(const QString& bodyId, const QString& kind) {
         return {};
     }
     const core::BodyId result = feature->outputs.front();
-    if (!before.name.empty()) {
-        m_history.execute(core::makeSetBodyName(result, before.name));
+    core::carryBody(m_history, before, result);
+    if (!finishBodyEdit({before.id})) {
+        return {};
     }
-    m_history.execute(core::makeSetBodyColor(result, before.color));
-    m_history.commitTransaction();
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id));
@@ -8661,7 +8687,7 @@ QString DocumentModel::addMirror(const QString& bodyId, const QString& mode) {
     if (type == nullptr || target == nullptr || !m_result ||
         (mode != QLatin1String("copy") && mode != QLatin1String("merge") &&
          mode != QLatin1String("only")) ||
-        m_history.document().consumerOf(target->id)) {
+        usedUp(target->id)) {
         return {};
     }
     const auto made = m_result->bodies.find(target->id);
@@ -8692,10 +8718,7 @@ QString DocumentModel::addMirror(const QString& bodyId, const QString& mode) {
     }
     const std::vector<core::BodyId> outputs = feature->outputs;
     for (const core::BodyId& output : outputs) {
-        if (!before.name.empty()) {
-            m_history.execute(core::makeSetBodyName(output, before.name));
-        }
-        m_history.execute(core::makeSetBodyColor(output, before.color));
+        core::carryBody(m_history, before, output);
     }
     // Two bodies from one step cannot be moved through it: each gets a step of its own that puts
     // it where it is wanted, as after a split (ADR-0010 point 3).
@@ -8703,13 +8726,15 @@ QString DocumentModel::addMirror(const QString& bodyId, const QString& mode) {
         for (const core::BodyId& output : outputs) {
             core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
             place.inputs = {output};
-            if (!m_history.addFeature(std::move(place))) {
+            if (!carryOntoPlace(output, m_history.addFeature(std::move(place)))) {
                 m_history.cancelTransaction();
                 return {};
             }
         }
     }
-    m_history.commitTransaction();
+    if (!finishBodyEdit({before.id})) {
+        return {};
+    }
     documentChanged();
     emit historyChanged();
     selectStep(stepIndexOf(*id));
@@ -10501,7 +10526,7 @@ QVariantList DocumentModel::faceFeature(const QString& bodyId, int faceNumber) c
 
 QString DocumentModel::roundVerticalEdges(const QString& bodyId) {
     const core::Body* body = findBody(bodyId);
-    if (body == nullptr || m_history.document().consumerOf(body->id)) {
+    if (body == nullptr || usedUp(body->id)) {
         return {};
     }
     const QVariantList vertical = edgesOf(bodyId, QStringLiteral("vertical"), 0);

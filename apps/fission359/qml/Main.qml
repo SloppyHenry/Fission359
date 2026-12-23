@@ -659,6 +659,9 @@ Window {
 
         // The question is about a recipe that is not there any more.
         function onRecipeChanged() { root.pendingDeletion = null }
+
+        // After the hint of the tool, which only knows that nothing came of it.
+        function onBodyEditRefused(code) { Qt.callLater(root.showHint, messageCatalog.holeNotice(code)) }
     }
 
     // Leaving the program: a project with a file is saved on the way out (nothing to ask).

@@ -5057,6 +5057,10 @@
         <source>File added</source>
         <translation>Datei hinzugefügt</translation>
     </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>An die nächste Spitze setzen</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6699,6 +6703,14 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>Die Datei im Projekt ist beschädigt. Wähle das Logo neu.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nichts geändert: Dieses Loch geht durch den ganzen Körper, seine Form ist aber kürzer. Mach das Loch lang genug oder schalte „Geht ganz durch“ aus und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nichts geändert: Mit diesem Werkzeug würde das Loch seinen Körper nicht mehr ausschneiden.</translation>
     </message>
 </context>
 <context>
