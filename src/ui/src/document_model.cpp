@@ -1150,10 +1150,34 @@ bool DocumentModel::hasLithophane() const {
 void DocumentModel::rebuildScene() {
     auto scene = std::make_shared<render::RenderScene>();
     if (m_result) {
+        // While a new place for a part is chosen, the body it goes on is in view as it was before
+        // the part was joined with it, instead of everything made of it.
+        std::optional<core::BodyId> bare;
+        std::set<std::string> madeOfIt;
+        if (repairsDock()) {
+            const core::Feature* dock = m_history.document().findFeature(m_repairFeature);
+            bare = dock->inputs.size() > 1 ? std::optional(dock->inputs[1]) : std::nullopt;
+            for (auto at = bare; at;) {
+                const auto consumer = m_history.document().consumerOf(*at);
+                const core::Feature* step =
+                    consumer ? m_history.document().findFeature(*consumer) : nullptr;
+                at.reset();
+                for (const core::BodyId& made :
+                     step != nullptr ? step->outputs : std::vector<core::BodyId>{}) {
+                    madeOfIt.insert(made.value);
+                    at = made;
+                }
+            }
+        }
         const std::lock_guard lock(m_meshMutex);
         for (const core::Body& body : m_history.document().bodies()) {
             const auto made = m_result->bodies.find(body.id);
-            const BodyPart part = partOf(m_history.document(), m_result.get(), body);
+            BodyPart part = partOf(m_history.document(), m_result.get(), body);
+            if (bare == body.id) {
+                part = {};
+            } else if (madeOfIt.contains(body.id.value)) {
+                continue;
+            }
             if (!body.visible || made == m_result->bodies.end() || part.consumed) {
                 continue;
             }
@@ -1250,6 +1274,9 @@ void DocumentModel::rebuildLists() {
             }
         }
         entry[QStringLiteral("helperPlane")] = helperAt;
+        const core::StepGroup* group = m_history.document().groupOf(feature.id);
+        entry[QStringLiteral("group")] = group != nullptr ? toQString(group->id.value) : QString();
+        describeDock(feature, entry);
         QVariantList values;
         if (state != nullptr && state->description) {
             for (const core::Quantity& value : state->description->values) {
@@ -1286,9 +1313,10 @@ void DocumentModel::rebuildLists() {
                         problem[QStringLiteral("step")] = static_cast<int>(at) + 1;
                     }
                 }
-                problem[QStringLiteral("kind")] = state->issue->refKind == core::ElementKind::edge
-                                                      ? QStringLiteral("edge")
-                                                      : QStringLiteral("face");
+                problem[QStringLiteral("kind")] =
+                    entry[QStringLiteral("dockOn")] == QLatin1String("tip") ? QStringLiteral("tip")
+                    : state->issue->refKind == core::ElementKind::edge      ? QStringLiteral("edge")
+                                                                       : QStringLiteral("face");
             }
             QVariantMap numbers;
             for (const auto& [name, value] : state->issue->numbers) {
@@ -1338,8 +1366,8 @@ void DocumentModel::rebuildLists() {
         std::string name = body.name;
         const bool continues =
             maker != nullptr &&
-            (type == "combine" || type == "place" || type == "split" || type == "fillet" ||
-             type == "chamfer" || type == "pushFace" || type == "stretch" ||
+            (type == "combine" || type == "place" || type == core::kDockType || type == "split" ||
+             type == "fillet" || type == "chamfer" || type == "pushFace" || type == "stretch" ||
              type == "removeFaces" || type == "offsetFaces" || type == "tiltFace" ||
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
@@ -2554,13 +2582,14 @@ static QVariantList positionsOf(const core::Document& document,
 
 QVariantMap DocumentModel::deletionOfStep(int index) const {
     const auto& features = m_history.document().features();
-    QVariantMap plan;
-    plan[QStringLiteral("steps")] = QVariantList{};
-    plan[QStringLiteral("dependents")] = QVariantList{};
     if (index < 0 || index >= static_cast<int>(features.size())) {
-        return plan;
+        return deletionOf({});
     }
-    const std::vector<core::FeatureId> steps{features[static_cast<std::size_t>(index)].id};
+    return deletionOf({features[static_cast<std::size_t>(index)].id});
+}
+
+QVariantMap DocumentModel::deletionOf(const std::vector<core::FeatureId>& steps) const {
+    QVariantMap plan;
     plan[QStringLiteral("steps")] = positionsOf(m_history.document(), steps);
     plan[QStringLiteral("dependents")] = dependentsOutside(m_history.document(), steps);
     return plan;
@@ -3836,7 +3865,9 @@ bool DocumentModel::finishPlacing() {
     emit historyChanged();
     emit placingChanged();
     emit workplaneChanged();
-    emit shapePlaced(placedStep, placedType);
+    if (placed == nullptr || m_history.document().groupOf(placed->id) == nullptr) {
+        emit shapePlaced(placedStep, placedType); // a part has no size to type at once
+    }
     // Pflege P8: while nothing else happens, a typed size keeps the underside on the wall.
     if (onFace) {
         m_freshSeat = FreshSeat{m_placingFeature, m_placingSeatPoint, m_placingSeatNormal,
@@ -5387,7 +5418,16 @@ bool DocumentModel::setCutTarget(int holeIndex, int rootIndex, bool cut) {
     return true;
 }
 
+bool DocumentModel::repairsDock() const {
+    const core::Feature* step =
+        repairing() ? m_history.document().findFeature(m_repairFeature) : nullptr;
+    return step != nullptr && step->type == core::kDockType;
+}
+
 QString DocumentModel::repairKind() const {
+    if (repairsDock()) {
+        return QStringLiteral("any"); // a part goes on a face, an edge or a tip
+    }
     return m_repairElementKind == core::ElementKind::edge ? QStringLiteral("edge")
                                                           : QStringLiteral("face");
 }
@@ -5412,6 +5452,9 @@ bool DocumentModel::startRepair(int stepIndex) {
     m_repairSlot = state->issue->subject;
     m_repairIndex = state->issue->refIndex;
     m_repairElementKind = slot->second[m_repairIndex].kind;
+    if (repairsDock()) {
+        rebuildScene();
+    }
     emit repairChanged();
     return true;
 }
@@ -5420,13 +5463,18 @@ void DocumentModel::cancelRepair() {
     if (!repairing()) {
         return;
     }
+    const bool dock = repairsDock();
     m_repairFeature = {};
     m_repairSlot.clear();
+    if (dock) {
+        rebuildScene();
+    }
     emit repairChanged();
 }
 
 bool DocumentModel::completeRepair(const QString& bodyId, const QString& kind, int number) {
-    if (!repairing() || !m_result || number <= 0 || kind != repairKind()) {
+    if (!repairing() || !m_result || number <= 0 ||
+        (kind != repairKind() && repairKind() != QLatin1String("any"))) {
         return false;
     }
     const core::Feature* step = m_history.document().findFeature(m_repairFeature);
@@ -5446,20 +5494,26 @@ bool DocumentModel::completeRepair(const QString& bodyId, const QString& kind, i
         return false;
     }
     std::optional<core::PersistentRef> picked;
-    try {
-        const core::BodyLooks looks =
-            core::describeBody(body->second.faces, m_kernel->signatures(body->second.solid));
-        const auto& list =
-            m_repairElementKind == core::ElementKind::face ? looks.faces : looks.edges;
-        for (const core::NamedLook& entry : list) {
-            if (entry.id == static_cast<std::uint32_t>(number)) {
-                picked = core::makeRef(looks, m_repairElementKind, entry.id,
-                                       core::placementOf(m_history.document(), m_registry,
-                                                         m_result->features, entry.name));
-            }
+    if (step->type == core::kDockType) {
+        if (const auto spot = dockSpot(bodyId, kind, number)) {
+            picked = spot->ref;
         }
-    } catch (const geo::GeometryError&) {
-        return false;
+    } else {
+        try {
+            const core::BodyLooks looks =
+                core::describeBody(body->second.faces, m_kernel->signatures(body->second.solid));
+            const auto& list =
+                m_repairElementKind == core::ElementKind::face ? looks.faces : looks.edges;
+            for (const core::NamedLook& entry : list) {
+                if (entry.id == static_cast<std::uint32_t>(number)) {
+                    picked = core::makeRef(looks, m_repairElementKind, entry.id,
+                                           core::placementOf(m_history.document(), m_registry,
+                                                             m_result->features, entry.name));
+                }
+            }
+        } catch (const geo::GeometryError&) {
+            return false;
+        }
     }
     if (!picked) {
         return false; // without a name it could not be found again after the next change
@@ -5502,7 +5556,9 @@ QVariantMap DocumentModel::repairGhost() const {
         points.push_back(entry);
     }
     ghost[QStringLiteral("valid")] = !points.isEmpty();
-    ghost[QStringLiteral("kind")] = repairKind();
+    ghost[QStringLiteral("kind")] = m_repairElementKind == core::ElementKind::edge
+                                        ? QStringLiteral("edge")
+                                        : QStringLiteral("face");
     ghost[QStringLiteral("points")] = points;
     return ghost;
 }

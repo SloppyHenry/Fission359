@@ -1145,6 +1145,18 @@ if(_fission_run_window_tests)
             --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,35;value:innerRadius,17.5;value:height,6;value:x,0;value:y,0;put:sphere;value:radius,10;value:x,0;value:y,0;value:z,-4;recipe:star,sphere;selectall;flyout:combine;clickitem:combine_melt;recipe:star,sphere,smoothCombine;expect:softness,2;wait:1500;pullitem:slider_softness,-20,0,5;least:softness,3;menu:undo;expect:softness,2;menu:redo;least:softness,3;step:0;value:points,6;expect:points,6;wait:2500;step:2;least:softness,3;recipe:star,sphere,smoothCombine;wait:1500")
   set_tests_properties(app_flow_c_melt PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # Ablauf C, step 3 (AP-5.3): the hanging loop is dragged out of the library onto a tip of the
+  # star, where it catches (the tip lies 30 mm from the middle, the loop is 10 mm high beyond it).
+  # A larger star takes it along; with 6 points its tip is still there.
+  foreach(_theme light dark)
+    add_test(NAME app_flow_c_loop_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-flow-c-loop-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,70,220
+              --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;expectextent:maxy,30;clickitem:segment_library;wait:600;pullitem:part_eyelet,430,-20,12;wait:1500;expectextent:maxy,40;step:0;value:radius,35;expectextent:maxy,45;value:points,6;expectextent:maxy,45;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;wait:1000")
+    set_tests_properties(app_flow_c_loop_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
   # ... a soft cut, in English, for its picture.
   add_test(NAME app_melt_subtract
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

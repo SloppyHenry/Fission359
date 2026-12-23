@@ -264,12 +264,19 @@ Window {
     // tool group, what is under the pointer, the tool when something is chosen, and at rest what
     // to do next. Everything that wants to tell the person something goes through here (AP-1.12c).
     readonly property string currentHint: DocumentModel.repairing
-            ? (DocumentModel.repairKind === "edge" ? qsTr("Click the edge that was meant. Esc cancels.")
+            ? (DocumentModel.repairKind === "any" ? qsTr("Click a flat face, a straight edge or a tip. Esc cancels.")
+               : DocumentModel.repairKind === "edge" ? qsTr("Click the edge that was meant. Esc cancels.")
                                                     : qsTr("Click the face that was meant. Esc cancels."))
             : root.seating ? qsTr("Click the face the body should lie on. Esc cancels.")
             : Sketch.picking ? qsTr("Click a flat face, a helper plane or the ground plane. Esc cancels.")
             // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
             : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
+            : Parts.target === "tip" ? qsTr("Let go to put it on this tip. Esc takes it back.")
+            : Parts.target === "edge" ? qsTr("Let go to put it on this edge. Esc takes it back.")
+            : Parts.target === "face" ? qsTr("Let go to put it on this face; it catches in the middle. Esc takes it back.")
+            : Parts.target === "freeForm" ? qsTr("This body is free-form: a building block cannot hold on to it for sure. It stands by itself here.")
+            : Parts.target === "round" ? qsTr("A building block goes on flat faces, straight edges and tips. Here it stands by itself.")
+            : Parts.target === "ground" ? qsTr("Drag it onto a body to put it there. Here it stands by itself. Esc takes it back.")
             : Placement.active ? qsTr("Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.").arg(Qt.platform.os === "osx" ? "⌥" : "Alt")
             : Gizmo.editing ? qsTr("Type a distance to move exactly (Tab for the next direction), Enter accepts, Esc puts it back.")
             : Rotate.editing ? qsTr("Type an angle to turn exactly (Tab for the next ring), Enter accepts, Esc puts it back.")
@@ -586,6 +593,7 @@ Window {
                 Placement.add(command.run.id, false)
             }
             break
+        case "part": addPart(command.run.id); break
         case "menu": run(command.run.id); break
         }
         return true
@@ -1206,6 +1214,22 @@ Window {
         return DocumentModel.generatorInfo(DocumentModel.currentStep)
     }
 
+    // A building block (AP-5.3) goes on the chosen face or edge, or else on a free place.
+    function addPart(key) {
+        const item = Selection.count === 1 ? Selection.items[0] : null
+        const group = item !== null && (item.kind === "face" || item.kind === "edge")
+            ? Parts.add(key, item.body, item.kind, item.number) : Parts.add(key)
+        if (group !== "") {
+            partPlaced(group)
+        }
+    }
+
+    function partPlaced(group) {
+        Selection.clear()
+        leftPanel.openGroup(group, true)
+        showHint(qsTr("The building block is a group in the recipe now: open it to change its measures."))
+    }
+
     // A generator goes on a free place of the bed, with its panel open.
     function addGenerator(type) {
         if (Placement.add(type, false) < 0) {
@@ -1763,8 +1787,8 @@ Window {
                 root.neutralStep = -1
                 root.filterBeforeRepair = Selection.filter
                 Selection.clear()
-                Selection.filter = DocumentModel.repairKind
-            } else if (Selection.filter === "face" || Selection.filter === "edge") {
+                Selection.filter = DocumentModel.repairKind === "any" ? "all" : DocumentModel.repairKind
+            } else if (Selection.filter === "face" || Selection.filter === "edge" || Selection.filter === "all") {
                 Selection.filter = root.filterBeforeRepair
             }
         }
@@ -1801,7 +1825,9 @@ Window {
             if (DocumentModel.completeRepair(item.body, item.kind, item.number)) {
                 Selection.clear()
             } else {
-                root.showHint(DocumentModel.repairKind === "edge"
+                root.showHint(DocumentModel.repairKind === "any"
+                              ? qsTr("Click a flat face, a straight edge or a tip of the body it was on.")
+                              : DocumentModel.repairKind === "edge"
                               ? qsTr("Click an edge of the body this step works on.")
                               : qsTr("Click a face of the body this step works on."))
                 Selection.clear()
@@ -2664,6 +2690,16 @@ Window {
         onExportRequested: root.run("export")
     }
 
+    // A building block on its way from the library into the view (AP-5.3).
+    PartDragLayer {
+        id: partDrag
+
+        anchors.fill: parent
+        z: 30
+        view: viewport
+        onPlaced: group => root.partPlaced(group)
+    }
+
     Item {
         id: middle
 
@@ -2716,12 +2752,22 @@ Window {
                     }
                 } else if (id === "halveValue") {
                     DocumentModel.halveValue(index)
+                } else if (id === "nextTip") {
+                    DocumentModel.putOnNearestTip(index)
                 } else if (id === "makeFlush") {
                     DocumentModel.setStepText(index, "fuzzy", "yes")
                 } else if (id === "copyDetails") {
                     DocumentModel.copyProblemDetails(index)
                 }
             }
+            groups: DocumentModel.groups
+            onGroupRenamed: (id, text) => DocumentModel.renameGroup(id, text)
+            onGroupDissolved: id => DocumentModel.dissolveGroup(id)
+            onGroupDeleteRequested: id => root.requestDeletion(DocumentModel.deletionOfGroup(id), true)
+            onPartChosen: key => root.addPart(key)
+            onPartDragged: (part, x, y) => partDrag.moveTo(part, x, y)
+            onPartDropped: partDrag.drop()
+            onPartDragCancelled: partDrag.cancel()
             onStepDeleteRequested: index => root.requestDeletion(DocumentModel.deletionOfStep(index), true)
             onStepMoveRequested: (from, to) => DocumentModel.moveStep(from, to)
             onDeleteConfirmed: {
@@ -3410,6 +3456,7 @@ Window {
         if (type === "deform") { return qsTr("Deforming") }
         if (type === "smoothCombine") { return qsTr("Melting together") }
         if (type === "place") { return qsTr("Placing") }
+        if (type === "dock") { return qsTr("Putting on") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "heightmap") { return qsTr("Relief") }
         if (type === "sketch") { return qsTr("Sketch") }
@@ -3433,6 +3480,9 @@ Window {
         case "depth": return qsTr("Depth")
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
+        case "away": return qsTr("Distance from the place")
+        case "along": return qsTr("Shifted along")
+        case "across": return qsTr("Shifted across")
         case "minThickness": return qsTr("Thinnest")
         case "maxThickness":
             return root.chosenStepData && root.chosenStepData.texts && root.chosenStepData.texts.side === "engraved"
@@ -3564,6 +3614,12 @@ Window {
         const body = step.name !== undefined && step.name !== "" ? step.name : typeLabel(step.type)
         switch (step.key) {
         case "addFeature": return qsTr("%1 added").arg(typeLabel(step.type))
+        case "nextTip": return qsTr("Put on the nearest tip")
+        case "insertPart": return qsTr("%1 put in").arg(step.name)
+        case "addGroup": return qsTr("Steps grouped as “%1”").arg(step.name)
+        case "removeGroup": return qsTr("Group “%1” taken apart").arg(step.name)
+        case "nameGroup": return qsTr("Group renamed to “%1”").arg(step.name)
+        case "addAsset": return qsTr("File added")
         case "removeFeature": return qsTr("%1 removed").arg(typeLabel(step.type))
         case "moveFeature": return qsTr("%1 moved in the recipe").arg(typeLabel(step.type))
         case "setValue":
@@ -3724,7 +3780,8 @@ Window {
         case "removeFaces": return "scissors"
         case "shell":
         case "draft": return "cube"
-        case "place": return "move"
+        case "place":
+        case "dock": return "move"
         case "text":
         case "emboss": return "text"
         case "starGenerator": return "star"
@@ -3754,6 +3811,7 @@ Window {
         label: step.label,
         state: step.state,
         type: step.type,
+        group: step.group,
         active: step.active,
         problemTitle: step.problem ? messageCatalog.title(step.problem, step) : "",
         problem: step.problem ? problemText(step.problem, step) : "",

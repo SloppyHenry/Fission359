@@ -938,6 +938,40 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("expectextent")) {
+            // expectextent:maxy,45 - so far do the bodies in the view reach (minx, maxx, miny ...
+            // maxz, in mm, within 0.1); otherwise the program ends with an error (for the tests).
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const QString side = spec.value(0).trimmed();
+            const double wanted = spec.value(1).toDouble();
+            delay += 500;
+            scheduleAction(delay, viewport, [viewport, model, side, wanted] {
+                whenCalculated(viewport, model, [model, side, wanted] {
+                    const int axis = side.right(1).at(0).unicode() - 'x';
+                    const bool least = side.startsWith(QLatin1String("min"));
+                    double found = least ? 1e9 : -1e9;
+                    if (const auto scene = model->scene()) {
+                        for (const auto& body : scene->bodies) {
+                            for (const auto& p : body.geometry().positions) {
+                                const double at = static_cast<double>(axis == 0   ? p.x
+                                                                      : axis == 1 ? p.y
+                                                                                  : p.z);
+                                found = least ? std::min(found, at) : std::max(found, at);
+                            }
+                        }
+                    }
+                    if (std::abs(found - wanted) > 0.1) {
+                        qWarning().noquote() << QStringLiteral("the bodies reach to %1 = %2, "
+                                                               "expected %3")
+                                                    .arg(side)
+                                                    .arg(found)
+                                                    .arg(wanted);
+                        g_simulationFailure = 21;
+                    }
+                });
+            });
+            continue;
+        }
         if (kind == QLatin1String("expectcamera")) {
             // expectcamera:closer / expectcamera:farther - the camera stands closer to its
             // target / farther from it than at the last markcamera (the zoom keys + and -);

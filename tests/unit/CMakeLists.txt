@@ -76,6 +76,7 @@ set(_core_tests
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
   io/test_part_file.cpp
+  io/test_library_parts.cpp
   io/test_versions.cpp
   io/test_print_parts.cpp
   io/test_export.cpp
@@ -174,6 +175,7 @@ set(_app_tests
   ui/test_placement.cpp
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
+  ui/test_make_parts.cpp ui/test_parts_ui.cpp
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
@@ -221,6 +223,7 @@ target_include_directories(fission_unit_tests SYSTEM PRIVATE "${FISSION_LIB3MF_C
 
 target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
+  FISSION_PARTS_DIR="${CMAKE_SOURCE_DIR}/resources/parts"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 
