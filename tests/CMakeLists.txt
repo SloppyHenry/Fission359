@@ -1024,6 +1024,14 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_generators PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # The tooltip cards (rule 10) show their title and their sentence, of a tile and of a tool: once
+  # they had shrunk to a dot.
+  add_test(NAME app_tooltip_cards
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-tooltip-card.png" --language de --size 1280x800
+            --simulate "expectcard:group_combine;flyout:decorate;expectcard:generator_starGenerator")
+  set_tests_properties(app_tooltip_cards PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
   # Meilenstein M1, flow A (the keychain): plate, text, hole with a distance, red text, 3MF.
   add_test(NAME app_flow_a_keychain
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_keychain.py"
