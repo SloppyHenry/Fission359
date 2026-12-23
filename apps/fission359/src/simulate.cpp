@@ -1934,6 +1934,10 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     ok = files->saveTo(QUrl::fromLocalFile(argument));
                     files->waitForSave();
                     ok = ok && !files->modified();
+                } else if (kind == QLatin1String("open") &&
+                           argument.endsWith(QLatin1String(".fissionpart"))) {
+                    QFileOpenEvent event(argument); // what a double click on the file sends
+                    QCoreApplication::sendEvent(QCoreApplication::instance(), &event);
                 } else if (kind == QLatin1String("open")) { // open:/path/file.fission
                     const QMetaObject::Connection refused = QObject::connect(
                         files, &fission::ui::FileController::fileProblem, files,

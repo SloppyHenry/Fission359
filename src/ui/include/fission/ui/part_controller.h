@@ -41,6 +41,9 @@ class PartController : public QObject {
     /// Where the part in hand is now: "tip", "edge", "face", "ground", "round" (a surface it
     /// cannot go on), "freeForm" (a body without exact faces); "" when none is in hand.
     Q_PROPERTY(QString target READ target NOTIFY targetChanged)
+    /// The bodies are still being calculated: where the part goes cannot be told yet. It is shown
+    /// as soon as they are there.
+    Q_PROPERTY(bool waiting READ waiting NOTIFY targetChanged)
 
 public:
     explicit PartController(DocumentModel* model, QObject* parent = nullptr);
@@ -62,6 +65,7 @@ public:
     void setSearch(const QString& text);
     bool active() const { return m_key.has_value(); }
     QString target() const { return m_target; }
+    bool waiting() const { return m_waiting.has_value(); }
 
     /// How near the pointer has to be to catch (pixels of the view).
     static constexpr double kTipReach = 28.0;
@@ -120,6 +124,13 @@ private:
     QString m_target;
     bool m_putting = false; ///< The model is being changed by this controller.
     std::optional<Choice> m_current;
+    struct Waiting {
+        QString key;
+        QPointF at;
+    };
+    std::optional<Waiting> m_waiting;
+    bool settled() const;
+    void wait(std::optional<Waiting> waiting);
     std::unique_ptr<render::RenderScene> m_scene;
     std::vector<Spot> m_tips;
     std::map<std::pair<QString, int>, std::optional<Spot>> m_faces;

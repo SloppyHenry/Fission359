@@ -69,7 +69,18 @@ PartController::PartController(DocumentModel* model, QObject* parent)
                 endDrag();
             }
         });
-        connect(m_model, &DocumentModel::documentReplaced, this, [this] { endDrag(); });
+        connect(m_model, &DocumentModel::documentReplaced, this, [this] {
+            wait(std::nullopt);
+            endDrag();
+        });
+        const auto goOn = [this] {
+            if (m_waiting && settled()) {
+                const Waiting now = *m_waiting;
+                dragTo(now.key, now.at.x(), now.at.y());
+            }
+        };
+        connect(m_model, &DocumentModel::calculatingChanged, this, goOn);
+        connect(m_model, &DocumentModel::elementsChanged, this, goOn);
     }
 }
 
@@ -178,6 +189,19 @@ const core::Part* PartController::part(const QString& key) const {
 double PartController::step() const {
     const double chosen = m_viewport != nullptr ? m_viewport->fixedSnapStep() : 0.0;
     return chosen > 0.0 ? chosen : 1.0;
+}
+
+// Faces and edges are looked up in the last result: an older one would put the part on nothing.
+bool PartController::settled() const {
+    return !m_model->calculating() && m_model->resultIsCurrent();
+}
+
+void PartController::wait(std::optional<Waiting> waiting) {
+    const bool changed = waiting.has_value() != m_waiting.has_value();
+    m_waiting = std::move(waiting);
+    if (changed) {
+        emit targetChanged();
+    }
 }
 
 void PartController::beginDrag(const QString& key) {
@@ -387,8 +411,13 @@ bool PartController::dragTo(const QString& key, double x, double y) {
     }
     if (m_key != key) {
         cancel();
+        if (!settled()) {
+            wait(Waiting{key, QPointF(x, y)});
+            return false;
+        }
         beginDrag(key);
     }
+    wait(std::nullopt);
     const auto choice = choiceAt(*entry, {x, y});
     if (!choice) {
         return m_model->placing();
@@ -404,6 +433,7 @@ bool PartController::dragTo(const QString& key, double x, double y) {
 }
 
 QString PartController::drop() {
+    wait(std::nullopt);
     if (!m_key || m_model == nullptr || !m_model->placing()) {
         cancel();
         return {};
@@ -417,6 +447,7 @@ QString PartController::drop() {
 }
 
 void PartController::cancel() {
+    wait(std::nullopt);
     if (!m_key) {
         return;
     }
@@ -433,6 +464,9 @@ QString PartController::add(const QString& key, const QString& body, const QStri
         return {};
     }
     cancel();
+    if (!body.isEmpty() && !settled()) {
+        return {}; // never somewhere else than on the chosen face
+    }
     Choice choice;
     choice.target = QStringLiteral("ground");
     if (!body.isEmpty() && !m_model->bodyIsUsedUp(body)) {

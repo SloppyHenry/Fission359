@@ -282,6 +282,7 @@ Window {
             : Sketch.picking ? qsTr("Click a flat face, a helper plane or the ground plane. Esc cancels.")
             // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
             : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
+            : Parts.waiting ? qsTr("One moment, still calculating.")
             : root.carriedPart !== null && Parts.target !== "" ? root.carryHint(Parts.target)
             : root.carriedPart !== null ? qsTr("Click where the building block goes. Esc leaves it in the library.")
             : Parts.target === "tip" ? qsTr("Let go to put it on this tip. Esc takes it back.")
@@ -1312,6 +1313,8 @@ Window {
             ? Parts.add(key, item.body, item.kind, item.number) : Parts.add(key)
         if (group !== "") {
             partPlaced(group)
+        } else if (DocumentModel.calculating) {
+            showHint(qsTr("One moment, still calculating."))
         }
     }
 
@@ -3039,6 +3042,7 @@ Window {
         z: 30
         view: viewport
         onPlaced: group => root.partPlaced(group)
+        onTooEarly: root.showHint(qsTr("One moment, still calculating."))
     }
 
     // A building block from a file follows the pointer until the next click.

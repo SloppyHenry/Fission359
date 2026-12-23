@@ -1350,8 +1350,7 @@ if(_fission_run_window_tests)
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-file.png" --language de --size 1280x800
             --camera=0,70,220
-            --simulate "step:0;value:width,60;value:depth,60;value:height,10;value:x,0;value:y,0;clickitem:viewport;expecthint:Der Baustein ist jetzt eine Gruppe;wait:1500;recipe:box,cylinder,box,combine,cylinder,combine,dock,combine;wait:500"
-            "${CMAKE_SOURCE_DIR}/resources/parts/eyelet.fissionpart")
+            --simulate "step:0;value:width,60;value:depth,60;value:height,10;value:x,0;value:y,0;open:${CMAKE_SOURCE_DIR}/resources/parts/eyelet.fissionpart;clickitem:viewport;expecthint:Der Baustein ist jetzt eine Gruppe;wait:1500;recipe:box,cylinder,box,combine,cylinder,combine,dock,combine;wait:500")
   set_tests_properties(app_own_part_menu app_own_part_file PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # ... the hook on an upright face, the hinge on the bed, and the library with all its blocks.
