@@ -378,6 +378,17 @@ template <class Fn> void parallelFor(std::size_t n, const core::CancelToken& can
 
 } // namespace
 
+WallClass wallClass(double thickness, const PrintLimits& limits) {
+    if (thickness < 0) {
+        return WallClass::none;
+    }
+    const double safe = std::max(limits.minWall, limits.nozzle);
+    if (thickness < safe - kWallSlack) {
+        return thickness <= limits.nozzle + kWallSlack ? WallClass::tooThin : WallClass::thin;
+    }
+    return thickness < 2.0 * safe ? WallClass::good : WallClass::thick;
+}
+
 std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
                                              const PrintLimits& limits,
                                              const core::CancelToken& cancel) {
@@ -616,11 +627,10 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
             return std::nullopt;
 
         // Group thin triangles that touch each other; judge each group.
-        const double thinLimit = std::max(limits.minWall, limits.nozzle);
         std::vector<std::uint32_t> thin;
         for (std::size_t i = 0; i < triCount; ++i) {
-            const float w = report.wallThickness[i];
-            if (w >= 0 && w < thinLimit)
+            const WallClass wall = wallClass(report.wallThickness[i], limits);
+            if (wall == WallClass::tooThin || wall == WallClass::thin)
                 thin.push_back(static_cast<std::uint32_t>(i));
         }
         Dsu groups(comp.parent.size());
@@ -657,14 +667,14 @@ std::optional<PrintReport> checkPrintability(const geo::TriangleMesh& mesh,
             std::array<double, 3> ext{g.hi[0] - g.lo[0], g.hi[1] - g.lo[1], g.hi[2] - g.lo[2]};
             std::sort(ext.begin(), ext.end(), std::greater<>());
             Finding* target = &wall;
-            if (g.minW < limits.nozzle) {
+            if (g.minW < limits.nozzle - 1e-4) { // 1e-4: the numbers of the mesh are floats
                 if (ext[0] <= 2.0)
                     target = &small;
                 else if (ext[1] <= 2.0 * limits.nozzle)
                     target = &spike;
-                else
-                    wall.severity = Severity::error;
             }
+            if (target == &wall && wallClass(g.minW, limits) == WallClass::tooThin)
+                wall.severity = Severity::error;
             target->count += g.n;
             for (auto t : g.tris)
                 addMarked(*target, t);

@@ -6548,6 +6548,86 @@
         <source>Close</source>
         <translation>Close</translation>
     </message>
+    <message>
+        <source>up to %1 mm: does not print</source>
+        <translation>up to %1 mm: does not print</translation>
+    </message>
+    <message>
+        <source>under %1 mm: not reliable</source>
+        <translation>under %1 mm: not reliable</translation>
+    </message>
+    <message>
+        <source>%1 to %2 mm: good</source>
+        <translation>%1 to %2 mm: good</translation>
+    </message>
+    <message>
+        <source>over %1 mm: thick</source>
+        <translation>over %1 mm: thick</translation>
+    </message>
+    <message>
+        <source>not measured: on the bed or no wall</source>
+        <translation>not measured: on the bed or no wall</translation>
+    </message>
+    <message>
+        <source>over %1°: hangs in the air</source>
+        <translation>over %1°: hangs in the air</translation>
+    </message>
+    <message>
+        <source>flat underside: spans open air</source>
+        <translation>flat underside: spans open air</translation>
+    </message>
+    <message>
+        <source>up to %1°: prints well</source>
+        <translation>up to %1°: prints well</translation>
+    </message>
+    <message>
+        <source>not measured: lies on the bed</source>
+        <translation>not measured: lies on the bed</translation>
+    </message>
+    <message>
+        <source>The model has changed since. Press “Check again”.</source>
+        <translation>The model has changed since. Press “Check again”.</translation>
+    </message>
+    <message>
+        <source>Colours in the view</source>
+        <translation>Colours in the view</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Wall</translation>
+    </message>
+    <message>
+        <source>Overhang</source>
+        <translation>Overhang</translation>
+    </message>
+    <message>
+        <source>&lt; 1 %</source>
+        <translation>&lt; 1 %</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Set the wall to %1 mm</source>
+        <translation>Set the wall to %1 mm</translation>
+    </message>
+    <message>
+        <source>Drop to bed</source>
+        <translation>Drop to bed</translation>
+    </message>
+    <message>
+        <source>Find the best position</source>
+        <translation>Find the best position</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Split for printing</translation>
+    </message>
 </context>
 <context>
     <name>RecipeRow</name>
@@ -8154,6 +8234,10 @@
     <message>
         <source>The next save of a project removes its earlier versions from the file.</source>
         <translation>The next save of a project removes its earlier versions from the file.</translation>
+    </message>
+    <message>
+        <source>Print check: check again after every change</source>
+        <translation>Print check: check again after every change</translation>
     </message>
 </context>
 <context>

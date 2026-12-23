@@ -928,8 +928,9 @@ Window {
     }
 
     // Splits a body that is too big for the bed in the middle and joins the parts with pegs.
-    function splitForPrintChosen() {
-        const body = root.chosenBodies[0]
+    function splitForPrintChosen() { splitForPrintOf(root.chosenBodies[0]) }
+
+    function splitForPrintOf(body) {
         const tooBig = DocumentModel.exceedsBed(body)
         if (DocumentModel.splitForPrint(body) < 0) {
             showHint(qsTr("This body cannot be split: it may be part of another body."))
@@ -2314,12 +2315,18 @@ Window {
         id: printCheckCard
 
         visible: PrintCheck.enabled
+        maxHeight: Math.max(240, root.height - y - 44)
         anchors.top: docTabs.bottom
         anchors.topMargin: Measure.enabled ? 330 : SectionView.enabled ? 280 : 10
         anchors.right: parent.right
         anchors.rightMargin: 16
         z: 19
         onCloseRequested: PrintCheck.enabled = false
+        onOrientRequested: body => {
+            PrintOrientation.run(body)
+            PrintOrientation.enabled = true
+        }
+        onSplitRequested: body => root.splitForPrintOf(body)
     }
 
     OrientationCard {

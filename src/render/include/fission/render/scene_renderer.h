@@ -146,6 +146,8 @@ public:
         bool axesVisible = true;
         /// Lithophanes are shown as if a light shone through them from behind (AP-4.6c).
         bool againstLight = false;
+        /// The bodies of the heat map (`setHeat`) are drawn in its colours; nothing tints them.
+        bool heatmap = false;
     };
 
     /// Creates buffers and loads the shaders. Needs a current RHI.
@@ -169,6 +171,11 @@ public:
     /// The cut faces of the section view, drawn on the plane with stripes, not cut themselves
     /// and not pickable. null: none (they are gone until a new set is there).
     void setCaps(std::shared_ptr<const CapSet> caps);
+
+    /// The colours of a check, shown while `Frame::heatmap` is on. null: none.
+    void setHeat(std::shared_ptr<const HeatSet> heat);
+    /// Triangles of the heat map on the graphics card, for the tests.
+    std::size_t heatTriangleCount() const;
 
     /// Draws everything into `target`, including the background gradient.
     void draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Frame& frame);
@@ -225,6 +232,14 @@ private:
     std::unique_ptr<QRhiBuffer> m_capIndices;
     std::size_t m_capIndexCount = 0;
     void uploadCaps(QRhiResourceUpdateBatch* updates);
+    struct GpuHeat {
+        std::unique_ptr<QRhiBuffer> vertices;
+        std::size_t vertexCount = 0;
+    };
+    std::shared_ptr<const HeatSet> m_heat;
+    bool m_heatDirty = false;
+    std::map<std::string, GpuHeat> m_gpuHeat;
+    void uploadHeat(QRhiResourceUpdateBatch* updates);
     QShader m_capFragment;
     std::unique_ptr<QRhiGraphicsPipeline> m_capPipeline;
     /// The images the shaders of the main pass read: whatever is there, else a white one.
@@ -246,6 +261,7 @@ private:
 
     /// The graphics buffers of one body.
     struct GpuBody {
+        std::string id;
         std::uint64_t meshVersion = 0;
         QColor color;
         std::map<std::uint32_t, QColor> faceColors;
@@ -404,7 +420,7 @@ private:
     void prepareHighlights(QRhiResourceUpdateBatch* updates, const Frame& frame,
                            const QSize& targetSize);
     /// Draws what `prepareHighlights` made. Inside the pass.
-    void drawHighlights(QRhiCommandBuffer* cb);
+    void drawHighlights(QRhiCommandBuffer* cb, const Frame& frame);
     struct TintDraw {
         const GpuBody* body = nullptr;
         int style = 0;          ///< index into the overlay colours

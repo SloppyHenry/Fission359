@@ -40,4 +40,13 @@ std::vector<QVector3D> buildHeightFrame(const BedSpec& bed, float top) {
     return lines;
 }
 
+bool heatFits(const HeatSet& heat, const RenderScene& scene) {
+    return std::all_of(heat.begin(), heat.end(), [&scene](const HeatBody& checked) {
+        return checked.shapeVersion != 0 &&
+               std::any_of(scene.bodies.begin(), scene.bodies.end(), [&](const RenderBody& body) {
+                   return body.id == checked.id && body.shapeVersion == checked.shapeVersion;
+               });
+    });
+}
+
 } // namespace fission::render

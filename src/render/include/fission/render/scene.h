@@ -27,6 +27,8 @@ namespace fission::render {
 struct RenderBody {
     std::string id;                ///< Stable for one body across rebuilds of the scene.
     std::uint64_t meshVersion = 0; ///< Changes whenever the tessellation is a different one.
+    /// Which shape it is, whatever mesh shows it (coarse or fine); 0: not told.
+    std::uint64_t shapeVersion = 0;
     std::shared_ptr<const geo::TriangleMesh> mesh;
     /// The exact points to catch on (pflege P7), worked out in the background with the mesh;
     /// null or empty: use the points of the mesh.
@@ -90,10 +92,23 @@ struct CapMesh {
 };
 using CapSet = std::vector<CapMesh>;
 
+/// The colours of a check on one body (AP-3.2b): they belong to the triangles of the mesh that was
+/// checked, so that mesh is drawn, in place of the one of the view.
+struct HeatBody {
+    std::string id;
+    std::uint64_t shapeVersion = 0; ///< the shape that was checked (`RenderBody::shapeVersion`)
+    std::shared_ptr<const geo::TriangleMesh> mesh;
+    std::vector<QRgb> colors; ///< one per triangle
+};
+using HeatSet = std::vector<HeatBody>;
+
 struct RenderScene {
     std::vector<RenderBody> bodies;
     BedSpec bed;
 };
+
+/// True if every body of the heat map is in the scene with the very shape that was checked.
+bool heatFits(const HeatSet& heat, const RenderScene& scene);
 
 /// Colours of the 3D view; they come from the theme tokens (docs/08-gestaltung.md §2).
 struct ViewPalette {

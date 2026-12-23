@@ -295,6 +295,28 @@ if(_fission_run_window_tests)
             --camera=35,35,200 --simulate "put:box;menu:printcheck;wait:2500;clickitem:printCheckLight;clickitem:printCheckAgain;wait:1500;clickitem:printCheckClose")
   set_tests_properties(app_printcheck PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  # AP-3.2b2: hollowed with 0.4 mm the box is not ready to print, and the heat map shows its wall in
+  # red; the colours go with the card.
+  foreach(_theme dark light)
+    add_test(NAME app_printcheck_heat_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-heat-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,35,120
+              --simulate "menu:selectnone;menu:shell;clickmm:0,0,20;recipe:box,shell;type:0.4,enter;near:thickness,0.4;menu:printcheck;wait:2500;expecttext:printCheckSummary,nicht druckbereit;expectheat:off;clickitem:segment_wall;expectheat:0,-10,10,#b3261e;clickitem:segment_overhang;expectheat:0,-10,10,#2b66b8;clickitem:printCheckClose;expectheat:off;menu:printcheck;wait:2500;expectheat:off;clickitem:segment_wall;expectheat:0,-10,10,#b3261e")
+    set_tests_properties(app_printcheck_heat_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  endforeach()
+  # AP-3.2d: hollowed with 0.4 mm: red. The solution sets the wall to that of the printer: green, with
+  # the heat map of the new shape. One undo brings the thin wall back.
+  foreach(_theme dark light)
+    add_test(NAME app_printcheck_solve_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-printcheck-solve-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,35,120
+              --simulate "menu:selectnone;menu:shell;clickmm:0,0,20;recipe:box,shell;type:0.4,enter;near:thickness,0.4;menu:printcheck;wait:2500;clickitem:segment_wall;expectheat:0,-10,10,#b3261e;clickitem:printCheckSolve0;wait:2500;near:thickness,0.8;expecttext:printCheckSummary,Druckbereit;expectheat:0,-10,10,#7db8ee;menu:undo;wait:2500;near:thickness,0.4;expecttext:printCheckSummary,nicht druckbereit;menu:redo;wait:2500;near:thickness,0.8;expecttext:printCheckSummary,Druckbereit;expectheat:0,-10,10,#7db8ee")
+    set_tests_properties(app_printcheck_solve_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 90 RUN_SERIAL TRUE)
+  endforeach()
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

@@ -6548,6 +6548,86 @@
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
+    <message>
+        <source>up to %1 mm: does not print</source>
+        <translation>bis %1 mm: geht nicht</translation>
+    </message>
+    <message>
+        <source>under %1 mm: not reliable</source>
+        <translation>unter %1 mm: nicht zuverlässig</translation>
+    </message>
+    <message>
+        <source>%1 to %2 mm: good</source>
+        <translation>%1 bis %2 mm: gut</translation>
+    </message>
+    <message>
+        <source>over %1 mm: thick</source>
+        <translation>über %1 mm: dick</translation>
+    </message>
+    <message>
+        <source>not measured: on the bed or no wall</source>
+        <translation>nicht gemessen: Bett oder keine Wand</translation>
+    </message>
+    <message>
+        <source>over %1°: hangs in the air</source>
+        <translation>über %1°: hängt in der Luft</translation>
+    </message>
+    <message>
+        <source>flat underside: spans open air</source>
+        <translation>flache Unterseite: frei gespannt</translation>
+    </message>
+    <message>
+        <source>up to %1°: prints well</source>
+        <translation>bis %1°: druckt gut</translation>
+    </message>
+    <message>
+        <source>not measured: lies on the bed</source>
+        <translation>nicht gemessen: liegt auf dem Bett</translation>
+    </message>
+    <message>
+        <source>The model has changed since. Press “Check again”.</source>
+        <translation>Das Modell hat sich seitdem geändert. Drücke „Erneut prüfen“.</translation>
+    </message>
+    <message>
+        <source>Colours in the view</source>
+        <translation>Farben in der Ansicht</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Wandstärke</translation>
+    </message>
+    <message>
+        <source>Overhang</source>
+        <translation>Überhang</translation>
+    </message>
+    <message>
+        <source>&lt; 1 %</source>
+        <translation>&lt; 1 %</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Set the wall to %1 mm</source>
+        <translation>Wand auf %1 mm setzen</translation>
+    </message>
+    <message>
+        <source>Drop to bed</source>
+        <translation>Aufs Bett legen</translation>
+    </message>
+    <message>
+        <source>Find the best position</source>
+        <translation>Beste Lage suchen</translation>
+    </message>
+    <message>
+        <source>Split for printing</source>
+        <translation>Für den Druck teilen</translation>
+    </message>
 </context>
 <context>
     <name>RecipeRow</name>
@@ -8154,6 +8234,10 @@
     <message>
         <source>The next save of a project removes its earlier versions from the file.</source>
         <translation>Beim nächsten Speichern eines Projekts werden seine früheren Versionen aus der Datei entfernt.</translation>
+    </message>
+    <message>
+        <source>Print check: check again after every change</source>
+        <translation>Druckcheck: nach jeder Änderung erneut prüfen</translation>
     </message>
 </context>
 <context>

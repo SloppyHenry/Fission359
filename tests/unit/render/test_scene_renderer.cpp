@@ -87,6 +87,53 @@ TEST_CASE("the frame of the build height shows only near it", "[render][scene-re
     CHECK_FALSE(f.upload(scene).heightFrame); // height not known
 }
 
+TEST_CASE("a heat map belongs to the very shape that was checked", "[render][heat]") {
+    Fixture f;
+    RenderScene scene;
+    scene.bodies = {body("a", 16), body("b", 32)};
+    scene.bodies[0].shapeVersion = 1;
+    scene.bodies[1].shapeVersion = 2;
+    auto heat = std::make_shared<HeatSet>();
+    heat->push_back({"a", 1, triangle(10.0F), {qRgb(179, 38, 30)}});
+    CHECK(heatFits(*heat, scene));
+
+    std::unique_ptr<QRhiTexture> picture(
+        f.rhi->newTexture(QRhiTexture::RGBA8, QSize(64, 64), 1, QRhiTexture::RenderTarget));
+    REQUIRE(picture->create());
+    std::unique_ptr<QRhiRenderBuffer> depth(
+        f.rhi->newRenderBuffer(QRhiRenderBuffer::DepthStencil, QSize(64, 64)));
+    REQUIRE(depth->create());
+    QRhiTextureRenderTargetDescription description{QRhiColorAttachment(picture.get())};
+    description.setDepthStencilBuffer(depth.get());
+    std::unique_ptr<QRhiTextureRenderTarget> target(f.rhi->newTextureRenderTarget(description));
+    std::unique_ptr<QRhiRenderPassDescriptor> pass(target->newCompatibleRenderPassDescriptor());
+    target->setRenderPassDescriptor(pass.get());
+    REQUIRE(target->create());
+    f.renderer->createPipelines(pass.get(), 1);
+    f.upload(scene);
+    const auto draw = [&](std::shared_ptr<const HeatSet> set) {
+        QRhiCommandBuffer* cb = nullptr;
+        REQUIRE(f.rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+        f.renderer->setHeat(std::move(set));
+        SceneRenderer::Frame frame;
+        frame.heatmap = true;
+        f.renderer->draw(cb, target.get(), frame);
+        f.rhi->endOffscreenFrame();
+        return f.renderer->heatTriangleCount();
+    };
+    CHECK(draw(heat) == 1);
+    // Colours that do not match the triangles are never drawn.
+    auto wrong = std::make_shared<HeatSet>(*heat);
+    wrong->front().colors.push_back(qRgb(0, 0, 0));
+    CHECK(draw(wrong) == 0);
+    CHECK(draw(nullptr) == 0);
+
+    scene.bodies[0].shapeVersion = 3; // changed since
+    CHECK_FALSE(heatFits(*heat, scene));
+    scene.bodies.erase(scene.bodies.begin()); // hidden or gone
+    CHECK_FALSE(heatFits(*heat, scene));
+}
+
 TEST_CASE("the frame of the build height has the size of the build volume", "[render][printer]") {
     BedSpec bed;
     bed.sizeX = 250.0F;

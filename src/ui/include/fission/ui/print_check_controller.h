@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,13 @@ class PrintCheckController : public QObject {
     /// The finding the view points at (-1: none): the camera went there, a ring marks it.
     Q_PROPERTY(int shown READ shown NOTIFY shownChanged)
     Q_PROPERTY(QVariantMap shownSpot READ shownSpot NOTIFY shownChanged)
+    /// The heat map in the view (AP-3.2b): "off", "wall" (thickness) or "overhang". Off again when
+    /// the check is turned off.
+    Q_PROPERTY(QString heat READ heat WRITE setHeat NOTIFY heatChanged)
+    /// The colours by class, from the design: too thin, thin, good, thick, not measured.
+    Q_PROPERTY(QVariantList heatColors READ heatColors WRITE setHeatColors NOTIFY heatChanged)
+    /// The legend of the heat map: [{ key, color, share }], `share` = percent of the surface.
+    Q_PROPERTY(QVariantList legend READ legend NOTIFY legendChanged)
     /// The printer's numbers the texts quote.
     Q_PROPERTY(double nozzle READ nozzle NOTIFY resultChanged)
     Q_PROPERTY(double minWall READ minWall NOTIFY resultChanged)
@@ -66,6 +74,11 @@ public:
     QVariantList findings() const { return m_findings; }
     int shown() const noexcept { return m_shown; }
     QVariantMap shownSpot() const;
+    QString heat() const { return m_heat; }
+    void setHeat(const QString& heat);
+    QVariantList heatColors() const { return m_heatColors; }
+    void setHeatColors(const QVariantList& colors);
+    QVariantList legend() const { return m_legend; }
     double nozzle() const noexcept { return m_nozzle; }
     double minWall() const noexcept { return m_minWall; }
 
@@ -73,6 +86,10 @@ public:
     Q_INVOKABLE void run();
     /// Takes the camera to finding `index` and marks it. -1 clears the mark.
     Q_INVOKABLE void showFinding(int index);
+    /// Applies the solution of a finding as one step that can be undone, and checks again. False if
+    /// it has none, the result is outdated, or the interface has to start a tool for it ("orient",
+    /// "split").
+    Q_INVOKABLE bool solve(int index);
     /// For tests: waits for the running check, up to `milliseconds`.
     bool waitUntilIdle(int milliseconds);
 
@@ -82,6 +99,8 @@ signals:
     void stateChanged();
     void resultChanged();
     void shownChanged();
+    void heatChanged();
+    void legendChanged();
     /// The check was asked for, but no body is shown.
     void nothingToCheck();
 
@@ -94,11 +113,32 @@ private:
         std::size_t count = 0;
         double x = 0.0, y = 0.0, z = 0.0;
         std::string body;
+        std::set<std::uint32_t> faces; ///< a thin wall: the faces of the body it lies on
+    };
+    struct Box {
+        std::string body;
+        geo::Bounds bounds;
+    };
+    /// What was measured on one body, per triangle of the mesh that was checked.
+    struct Checked {
+        std::string body;
+        std::uint64_t shapeVersion = 0;
+        std::shared_ptr<const geo::TriangleMesh> mesh;
+        std::vector<float> wallThickness;
+        std::vector<analysis::OverhangClass> overhangClass;
     };
     struct Result {
+        std::vector<Checked> bodies;
+        std::vector<Box> boxes; ///< of all bodies that were checked
+        analysis::PrintLimits limits;
         std::string traffic;
         std::vector<Row> rows;
     };
+    /// Hands the view the colours of the newest result, or none while it is outdated.
+    void showHeat();
+    /// The one way out that is offered for a finding: { solution, body, step, parameter, target },
+    /// empty if none is sure to help. solution: "shellThickness", "dropToBed", "orient", "split".
+    QVariantMap solutionFor(const Row& row, const Result& result) const;
     void finished(std::uint64_t generation, std::shared_ptr<const Result> result);
 
     QPointer<DocumentModel> m_model;
@@ -115,6 +155,11 @@ private:
     QString m_traffic = QStringLiteral("green");
     QVariantList m_findings;
     int m_shown = -1;
+    bool m_checkAfterSolving = false;
+    std::shared_ptr<const Result> m_result;
+    QString m_heat = QStringLiteral("off");
+    QVariantList m_heatColors;
+    QVariantList m_legend;
     double m_nozzle = 0.4;
     double m_minWall = 0.8;
 };
