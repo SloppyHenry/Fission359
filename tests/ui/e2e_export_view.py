@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 import zlib
 
 APP, PICTURES = sys.argv[1], sys.argv[2]
@@ -124,6 +125,22 @@ with tempfile.TemporaryDirectory() as data:
     run(data, "window-export-picture-dark.png", bodies + "menu:export;" + typed + "clickitem:pictureTransparent",
         language="de")
     run(data, "window-export-picture-light.png", bodies + "menu:export;clickitem:segment_image", "--theme", "light")
+
+    # The cards for games, web and AR; the files are written with the names of the bodies.
+    run(data, "window-export-game.png", bodies + "search:unity,menu.export;search:iphone,menu.export;menu:export;"
+        "clickitem:segment_game;wait:1500", language="de")
+    glb, usdz = os.path.join(data, "scene.glb"), os.path.join(data, "scene.usdz")
+    run(data, "window-export-glb.png", bodies + "export:%s" % glb)
+    run(data, "window-export-usdz.png", bodies + "export:%s" % usdz)
+    # On its own: a finished export closes the card.
+    run(data, "window-export-web.png", bodies + "menu:export;clickitem:segment_web;clickitem:segment_usdz;wait:1500",
+        "--theme", "light")
+    with open(glb, "rb") as file:
+        magic, version, length = struct.unpack("<4sII", file.read(12))
+    check(magic == b"glTF" and version == 2 and length == os.path.getsize(glb), "no GLB file")
+    with zipfile.ZipFile(usdz) as archive:
+        check(archive.testzip() is None and archive.namelist() == ["model.usda"], "no USDZ file")
+        check(archive.read("model.usda").count(b"def Mesh") == 3, "not three bodies in the USDZ file")
 
     # The picture has the typed width, a transparent background, and no lines of the net.
     picture = os.path.join(PICTURES, "export-picture.png")

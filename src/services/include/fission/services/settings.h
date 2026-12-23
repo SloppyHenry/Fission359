@@ -91,6 +91,11 @@ inline const Key<bool> keepVersions{"keepVersions", true, [](const bool&) { retu
 /// The print check runs again after every change while its card is open (AP-3.2b).
 inline const Key<bool> printCheckAutomatic{"printCheckAutomatic", true,
                                            [](const bool&) { return true; }};
+/// The guide of the missions shows its card (AP-5.1).
+inline const Key<bool> missionGuide{"missionGuide", true, [](const bool&) { return true; }};
+/// How far each mission is, as JSON: { "<id>": { "step", "done", "file" } }.
+inline const Key<QString> missionProgress{"missionProgress", QString(),
+                                          [](const QString&) { return true; }};
 /// The first-start assistant was shown (and finished or skipped).
 inline const Key<bool> firstRunDone{"firstRunDone", false, [](const bool&) { return true; }};
 

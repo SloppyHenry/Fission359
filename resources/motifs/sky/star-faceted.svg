@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="65mm" height="61.819mm" viewBox="0 0 65 61.819">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Faceted star</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="star-faceted" category="sky" min-width="43" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Facettenstern" en="Faceted star"/>
+<f:keywords de="Stern, zweifarbig, Sheriffstern" en="two-tone, nautical, barn star"/>
+<f:layer id="star" de="Stern" en="Star"/>
+<f:layer id="shade" de="Schattenseiten" en="Shaded sides"/>
+</f:motif>
+</metadata>
+<g id="star" fill="#dba62f">
+<path d="M32.5 0L24.466 23.114L0 23.613L19.5 38.396L12.414 61.819L32.5 47.842L52.586 61.819L45.5 38.396L65 23.613L40.534 23.114Z"/>
+</g>
+<g id="shade" fill="#f6d04d">
+<path d="M32.5 30.755L32.5 0L24.465 23.114L30.491 31.408C31.071 30.986 31.774 30.755 32.5 30.755ZM29.25 33.117L0 23.613L19.5 38.397L29.25 35.229C29.14 34.891 29.083 34.535 29.083 34.173C29.083 33.811 29.14 33.454 29.25 33.117ZM30.491 36.937L12.414 61.819L32.5 47.841L32.5 37.59C31.774 37.59 31.072 37.359 30.491 36.937ZM34.509 36.937L52.586 61.819L45.5 38.396L35.75 35.228C35.585 35.737 35.301 36.204 34.916 36.589C34.789 36.716 34.653 36.833 34.509 36.937ZM35.75 33.117L65 23.613L40.534 23.114L34.509 31.408C34.653 31.512 34.789 31.629 34.916 31.756C35.301 32.141 35.585 32.608 35.75 33.117Z"/>
+</g>
+</svg>

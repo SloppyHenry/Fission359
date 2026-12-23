@@ -503,7 +503,10 @@ SolidReport measure(const Solid& solid) {
         report.faces = count(TopAbs_FACE);
         report.edges = count(TopAbs_EDGE);
         report.vertices = count(TopAbs_VERTEX);
-        report.valid = BRepCheck_Analyzer(shape).IsValid();
+        // Several faces at once where there are many: faces with hundreds of edges take long.
+        report.valid = BRepCheck_Analyzer(shape, /*GeomControls=*/true,
+                                          /*theIsParallel=*/report.faces > 100)
+                           .IsValid();
     } catch (const Standard_Failure&) {
         throw GeometryError(GeometryErrorCode::kernelFailure, "measure: the kernel failed");
     }

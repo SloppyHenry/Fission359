@@ -28,6 +28,7 @@
 #include "fission/core/feature_type.h"
 #include "fission/core/generator.h"
 #include "fission/core/history.h"
+#include "fission/core/kit.h"
 #include "fission/core/part.h"
 #include "fission/core/recompute.h"
 #include "fission/core/shown_place.h"
@@ -390,6 +391,11 @@ public:
     double workplaneZ() const noexcept { return m_workplaneZ; }
     QString workplaneBodyId() const { return m_workplaneBody; }
     bool calculating() const noexcept { return m_calculating; }
+    /// True when `result()` belongs to the last change that needed a calculation. An older result
+    /// may still arrive after such a change and end `calculating` a moment too early.
+    bool resultIsCurrent() const noexcept {
+        return m_askedRevision == 0 || (m_result && m_result->revision >= m_askedRevision);
+    }
     bool rough() const noexcept { return m_result && m_result->draft; }
     bool canUndo() const noexcept { return m_history.canUndo(); }
     bool canRedo() const noexcept { return m_history.canRedo(); }
@@ -526,7 +532,8 @@ public:
 
     // --- parts of the library and groups of the recipe (AP-5.3) ---
     /// The groups in the order they were made: { id, name, part (key, "" for none), steps (their
-    /// places in the recipe), measures (the names of the measures its steps use) }.
+    /// places in the recipe), kit (key, "" for none), measures (the names of the measures its steps
+    /// use) }.
     QVariantList groups() const;
     Q_INVOKABLE bool renameGroup(const QString& id, const QString& name);
     /// Takes the group away; its steps stay.
@@ -562,6 +569,18 @@ public:
     /// The group of the part in hand.
     QString placingGroup() const;
 
+    // --- kits (AP-5.8, document_model_kits.cpp) ---
+    const core::FeatureRegistry& featureTypes() const { return m_registry; }
+    /// The name the messages know a problem by ("kernelFailed").
+    static QString issueCode(core::FeatureIssueCode code);
+    const core::StepGroup* stepGroup(const QString& id) const;
+    std::set<std::string> changedKitRoles(const QString& group) const;
+    core::Lettering letteringOf(const std::string& text, const std::string& font,
+                                const std::string& style) const;
+    /// `core::applyKit` with everything that hangs on a change; one step of the history.
+    core::KitOutcome applyKit(const core::Kit& kit, const core::KitTools& tools,
+                              const core::KitRequest& request, core::CommandDescription label);
+
     // --- putting shapes down (AP-1.5) ---
     /// Starts putting a shape of `type` ("sphere", "box" ...) down at (x, y) on the plane z, as
     /// one undo step that is only finished by `finishPlacing`. Returns its step number, or -1
@@ -593,6 +612,8 @@ public:
     /// The box that touches the body `bodyId` exactly (mm); nothing when it is not calculated.
     /// Where it is shown (a hole goes with the body it cuts).
     std::optional<geo::Bounds> bodyBounds(const QString& bodyId) const;
+    /// The volume of the body (mm³), exact or free-form; nothing when it is not calculated.
+    std::optional<double> bodyVolume(const QString& bodyId) const;
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
     std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
@@ -740,6 +761,24 @@ public:
     /// error on the step.
     Q_INVOKABLE QString addExtrude(const QString& sketchStep, const QString& regionId, double u,
                                    double v);
+    /// A cookie cutter round the region `regionId` of the sketch step `sketchStep` (AP-4.5d): a
+    /// step "cookieCutter" whose wall is as thick as two printed lines, 1 mm at least. Returns the
+    /// id of the new body, or "" when the sketch step has no result.
+    Q_INVOKABLE QString addCookieCutter(const QString& sketchStep, const QString& regionId);
+    /// What helps against a cut in the drawing that is too narrow for its cutter, with the numbers
+    /// of the hint of the step `index`: "thinner" makes the wall thinner, "larger" the whole
+    /// drawing larger. One step of the history. False when it does not work (a drawing that follows
+    /// edges of a body has its size from there).
+    Q_INVOKABLE bool fixCookieCutter(int index, const QString& way);
+    struct ImportedCutters {
+        QString asset;    ///< The embedded file; empty when nothing was added.
+        QStringList made; ///< The new bodies.
+        int left = 0;     ///< Areas that got no cutter because there were too many.
+    };
+    /// A traced picture as finished cutters: embeds the file, adds the sketch and a cutter round
+    /// every separate shape (the largest first), as one step of the history.
+    ImportedCutters addImportedCutters(const QString& fileName, std::vector<std::uint8_t> bytes,
+                                       core::SketchData sketch);
     /// Turns the region `regionId` of the sketch step `sketchStep` about the vertical axis of the
     /// sketch (through its origin) into a new body (AP-2.3c): a step "revolve" of 360 degrees.
     /// Returns the id of the new body, "" when the sketch step has no result.
@@ -863,6 +902,8 @@ public:
     const geo::SketchSolver* sketchSolver() const { return m_sketchSolver.get(); }
     /// The kernel, for the sketch tools that need crossings (trim, extend).
     const geo::GeometryKernel& sketchKernel() const { return *m_kernel; }
+    /// For free-form bodies; may be null.
+    const geo::MeshKernel* meshKernel() const { return m_meshKernel.get(); }
     /// The same kernel to be kept by a worker thread (the kernel does no state of its own).
     std::shared_ptr<const geo::GeometryKernel> sketchKernelShared() const { return m_kernel; }
 
@@ -1237,6 +1278,9 @@ signals:
     void shapePlaced(int step, const QString& type);
     void workplaneChanged();
     void clipboardChanged();
+    /// A tool was not used on a hole because it would not cut any more: "holeGoesThrough" or
+    /// "holeCannotCut" (`holeNotice` in MessageCatalog.qml).
+    void bodyEditRefused(const QString& code);
     void historyChanged();
     void printerChanged();
     void printersChanged();
@@ -1307,6 +1351,14 @@ private:
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
     void finishTransaction();
+    // Steps that work on a body (document_model_edits.cpp, core/body_edit.h).
+    bool usedUp(const core::BodyId& body) const;
+    // Closes the transaction of a step on `edited`, with the cuts of holes. A hole that cuts and
+    // could not cut any more afterwards: everything is taken back, `bodyEditRefused` says why.
+    bool finishBodyEdit(const std::vector<core::BodyId>& edited);
+    QVariantList dockHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    bool carryOntoPlace(const core::BodyId& from, const std::optional<core::FeatureId>& place);
+    bool resultIsHole(const std::vector<core::BodyId>& bodies, const QString& mode) const;
     /// True when a body is marked as hole or a cut for a hole exists.
     bool hasCuttingParts() const;
     /// Runs one command and the cuts it needs as one step, described by `label`.
@@ -1466,6 +1518,7 @@ private:
     int m_currentStep = -1;
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
+    std::uint64_t m_askedRevision = 0; ///< the revision the last calculation was asked for
     static QVariantMap textRing(const core::FeatureState& state);
     /// The size of a lettering that fits on a face with a border (0: none), and where: in the
     /// middle or, when that is taken, where the most room is.

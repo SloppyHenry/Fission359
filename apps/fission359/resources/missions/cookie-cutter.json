@@ -1,0 +1,183 @@
+{
+  "id": "cookie-cutter",
+  "number": 5,
+  "icon": "image",
+  "minutes": 5,
+  "title": {
+    "de": "Ausstechform aus einer Zeichnung",
+    "en": "A cookie cutter from a drawing"
+  },
+  "description": {
+    "de": "Aus einem Foto oder einer Skizze wird eine Form für Plätzchen.",
+    "en": "A photo or a sketch becomes a shape for cookies."
+  },
+  "finished": {
+    "de": "Deine Ausstechform ist fertig. Spül sie vor dem Backen und nimm sie nicht in die Spülmaschine: Viele Kunststoffe werden dort weich.",
+    "en": "Your cookie cutter is done. Wash it before baking, but not in the dishwasher: many plastics get soft there."
+  },
+  "steps": [
+    {
+      "title": {
+        "de": "Deine Zeichnung",
+        "en": "Your drawing"
+      },
+      "text": {
+        "de": "Mal eine Form mit Filzstift. Zieh ein Foto davon ins Fenster, wähle „Kontur“ und klick auf „Als Ausstechform“.",
+        "en": "Draw a shape with a felt pen. Drag a photo of it into the window, choose “Outline” and click “As a cookie cutter”."
+      },
+      "highlight": [
+        "pictureCutter",
+        "group_sketch"
+      ],
+      "condition": "step(cookieCutter).exists",
+      "reward": {
+        "de": "Fertig! Die Zeichnung ist so groß wie das Plätzchen, die Wand steht außen herum.",
+        "en": "Done! The drawing is the size of the cookie, the wall stands around it."
+      },
+      "hint": {
+        "de": "Kein Bild da? Zeichne mit „Skizze“ eine geschlossene Form, klick hinein und dann auf „Ausstechform“.",
+        "en": "No picture? Draw a closed shape with “Sketch”, click into it, then on “Cookie cutter”."
+      },
+      "hintAfterSeconds": 45,
+      "wrongWay": [
+        {
+          "when": "step(heightmap).exists and not step(cookieCutter).exists",
+          "text": {
+            "de": "Das ist ein Relief. Nimm es zurück und wähle beim Importieren „Kontur“.",
+            "en": "That is a relief. Undo it and choose “Outline” when importing."
+          }
+        },
+        {
+          "when": "step(extrude).exists and not step(cookieCutter).exists",
+          "text": {
+            "de": "Das ist die ganze Form, massiv. Nimm es zurück und klick auf „Ausstechform“ statt auf „Ziehen“.",
+            "en": "That is the whole shape, solid. Undo it and click “Cookie cutter” instead of “Pull”."
+          }
+        },
+        {
+          "when": "step(sketch).exists and not step(cookieCutter).exists and not sketch.open",
+          "text": {
+            "de": "Das ist erst die Zeichnung. Wähle „Deko“ und dort „Ausstechform“, dann klick in die Form.",
+            "en": "This is only the drawing. Choose “Decorate” and there “Cookie cutter”, then click into the shape."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Hoch genug für den Teig",
+        "en": "Tall enough for the dough"
+      },
+      "text": {
+        "de": "Zieh am Pfeil nach oben oder tippe rechts bei „Höhe“ 15 ein.",
+        "en": "Pull the arrow up, or type 15 for “Height” on the right."
+      },
+      "highlight": [
+        "field_height",
+        {
+          "step": "cookieCutter",
+          "at": "top"
+        }
+      ],
+      "condition": "step(cookieCutter).height > 13.9 and step(cookieCutter).height < 25.1",
+      "stays": true,
+      "reward": {
+        "de": "15 mm hoch: So bleiben die Finger vom Teig weg.",
+        "en": "15 mm tall: your fingers stay off the dough."
+      },
+      "hint": {
+        "de": "Die Form muss ausgewählt sein: Klick sie an.",
+        "en": "The cutter has to be chosen: click it."
+      },
+      "wrongWay": [
+        {
+          "when": "step(cookieCutter).height < 11.9",
+          "text": {
+            "de": "Das ist zu flach für einen Teig. Tippe 15.",
+            "en": "That is too low for dough. Type 15."
+          }
+        },
+        {
+          "when": "step(cookieCutter).height > 25.1",
+          "text": {
+            "de": "So hoch wird die Form wackelig. 15 reicht.",
+            "en": "That tall, the cutter gets wobbly. 15 is enough."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Eine scharfe Schneide",
+        "en": "A sharp blade"
+      },
+      "text": {
+        "de": "Schalte rechts „Schneide schärfen“ ein. Oben wird die Wand dann dünner und geht leichter durch den Teig.",
+        "en": "Switch on “Sharpen the blade” on the right. The wall gets thinner at the top and goes through the dough more easily."
+      },
+      "highlight": [
+        "switch_sharpen"
+      ],
+      "condition": "step(cookieCutter).sharpen > 0.5",
+      "reward": {
+        "de": "Unten breit zum Drücken, oben schmal zum Schneiden.",
+        "en": "Wide at the bottom to press on, thin at the top to cut."
+      },
+      "hint": {
+        "de": "Der Schalter steht rechts unter „Ausstechform“. Ist er nicht da, klick die Form an.",
+        "en": "The switch is on the right under “Cookie cutter”. Not there? Click the cutter."
+      }
+    },
+    {
+      "title": {
+        "de": "Druckcheck",
+        "en": "Print check"
+      },
+      "text": {
+        "de": "Öffne links „Prüfen“ und dann „Druckcheck“. Das Programm sieht nach, ob sich alles drucken lässt.",
+        "en": "Open “Check” on the left, then “Print check”. The program looks whether everything can be printed."
+      },
+      "highlight": [
+        "printCheckLight",
+        "group_check"
+      ],
+      "condition": "card == 'printcheck' and (printcheck.light == 'green' or printcheck.light == 'yellow')",
+      "reward": {
+        "de": "Geprüft! Das kann in den Drucker.",
+        "en": "Checked! This can go to the printer."
+      },
+      "hint": {
+        "de": "Du findest den Druckcheck auch mit der Befehlssuche: tippe „Druckcheck“.",
+        "en": "The command search finds it, too: type “print check”."
+      },
+      "wrongWay": [
+        {
+          "when": "card == 'printcheck' and printcheck.light == 'red'",
+          "text": {
+            "de": "Hier stimmt noch etwas nicht. Klick auf eine Meldung, dann siehst du die Stelle.",
+            "en": "Something is not right yet. Click a message to see the place."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Für den Drucker speichern",
+        "en": "Save it for the printer"
+      },
+      "text": {
+        "de": "Klick oben rechts auf „Exportieren“ und dann auf „Im Slicer öffnen“ oder „Exportieren …“.",
+        "en": "Click “Export” at the top right, then “Open in slicer” or “Export…”."
+      },
+      "highlight": [
+        "exportStart",
+        "exportButton"
+      ],
+      "condition": "project.exported",
+      "hint": {
+        "de": "„3D-Druck“ und der Dateityp 3MF sind schon richtig eingestellt.",
+        "en": "“3D printing” and the file type 3MF are already right."
+      }
+    }
+  ]
+}

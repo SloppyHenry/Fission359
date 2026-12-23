@@ -24,7 +24,7 @@ namespace fission::core {
 /// Version 9 (AP-3.4b): a body may carry `faceColors`: [{face, color}], sorted by face name.
 /// Version 10 (AP-5.7b): `variants` and `activeVariant`, sets of values for the measures.
 /// Version 11 (AP-5.5): every entry of `settings.palette` has a `name` and a `material`.
-inline constexpr int currentFormatVersion = 12;
+inline constexpr int currentFormatVersion = 13;
 
 /// What went wrong or looked odd while reading. Codes only: the interface turns them into
 /// sentences (rule 5), nothing is built as text here.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Moroccan</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-quatrefoil" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Marokkanisch" en="Moroccan"/>
+<f:keywords de="Muster, Kachel, Vierpass, Orient, Fliese, Gitter" en="tile, seamless, quatrefoil, lattice, oriental"/>
+<f:layer id="lattice" de="Gitter" en="Lattice"/>
+<f:layer id="fields" de="Felder" en="Fields"/>
+</f:motif>
+</metadata>
+<g id="lattice" fill="#dba62f">
+<path d="M0 20L20 20L20 0L0 0Z"/>
+</g>
+<g id="fields" fill="#27406b">
+<path d="M0 20L6 20L1.909 18.091L0 14ZM14 20L20 20L20 14L18.091 18.091ZM20 6L20 0L14 0L18.091 1.909ZM6 0L0 0L0 6L1.909 1.909ZM14.195 5.805C14.147 4.762 13.711 3.772 12.97 3.03C12.182 2.242 11.114 1.8 10 1.8C8.886 1.8 7.818 2.242 7.03 3.03C6.289 3.772 5.853 4.762 5.805 5.805C4.762 5.853 3.772 6.289 3.03 7.03C2.242 7.818 1.8 8.886 1.8 10C1.8 11.114 2.242 12.182 3.03 12.97C3.772 13.711 4.762 14.147 5.805 14.195C5.853 15.238 6.289 16.228 7.03 16.97C7.818 17.758 8.886 18.2 10 18.2C11.114 18.2 12.182 17.758 12.97 16.97C13.711 16.228 14.147 15.238 14.195 14.195C15.238 14.147 16.228 13.711 16.97 12.97C17.758 12.182 18.2 11.114 18.2 10C18.2 8.886 17.758 7.818 16.97 7.03C16.228 6.289 15.238 5.853 14.195 5.805Z"/>
+</g>
+</svg>

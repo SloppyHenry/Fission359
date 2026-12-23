@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fission359 kit",
+  "description": "A way through the decisions of one object (docs/07-baukaesten.md, ADR-0018). The loader is src/io/src/kit_file.cpp; core::kitProblems also tries every option.",
+  "$ref": "#/$defs/kit",
+  "$defs": {
+    "texts": {
+      "description": "One text per language.",
+      "type": "object",
+      "required": ["de", "en"],
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "strings": { "type": "object", "additionalProperties": { "type": "string" } },
+    "kit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kitFormat", "key", "version", "name", "description", "keywords", "picture", "author", "license", "measures", "texts", "start", "steps"],
+      "properties": {
+        "kitFormat": { "const": 1 },
+        "key": { "type": "string", "description": "The file is called <key>.json." },
+        "version": { "type": "integer", "minimum": 1 },
+        "name": { "$ref": "#/$defs/texts" },
+        "description": { "$ref": "#/$defs/texts" },
+        "keywords": { "$ref": "#/$defs/texts" },
+        "picture": { "$ref": "#/$defs/picture" },
+        "author": { "type": "string" },
+        "license": { "type": "string", "description": "SPDX identifier" },
+        "measures": { "type": "array", "items": { "$ref": "#/$defs/measure" } },
+        "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "start": { "type": "array", "items": { "$ref": "#/$defs/operation" }, "description": "Done before the options." },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+      }
+    },
+    "picture": {
+      "type": "string",
+      "pattern": "^(shape:[a-zA-Z]+|icon:[a-zA-Z0-9-]+|colour:#[0-9a-fA-F]{6})$"
+    },
+    "measure": {
+      "description": "Becomes a named measure with a slider. Formulas call it by its key.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name", "comment", "value", "kind", "min", "max", "step"],
+      "properties": {
+        "key": { "type": "string" },
+        "name": { "$ref": "#/$defs/texts" },
+        "comment": { "$ref": "#/$defs/texts" },
+        "value": { "type": "string" },
+        "kind": { "enum": ["length", "angle", "plain"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number" }
+      }
+    },
+    "text": {
+      "description": "Words the person types. {key} stands for them in the texts of a step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "value"],
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "$ref": "#/$defs/texts" },
+        "value": { "$ref": "#/$defs/texts" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name", "tip", "texts", "measures", "choices"],
+      "properties": {
+        "key": { "type": "string" },
+        "name": { "$ref": "#/$defs/texts" },
+        "tip": { "$ref": "#/$defs/texts" },
+        "texts": { "type": "array", "items": { "type": "string" } },
+        "measures": { "type": "array", "items": { "type": "string" }, "description": "Behind More." },
+        "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } }
+      }
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name", "default", "options"],
+      "properties": {
+        "key": { "type": "string", "description": "Different from all other choices of the kit." },
+        "name": { "$ref": "#/$defs/texts" },
+        "default": { "type": "string" },
+        "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/option" } }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name", "picture", "do"],
+      "properties": {
+        "key": { "type": "string" },
+        "name": { "$ref": "#/$defs/texts" },
+        "tip": { "$ref": "#/$defs/texts" },
+        "picture": { "$ref": "#/$defs/picture" },
+        "requires": { "$ref": "#/$defs/requires" },
+        "dice": { "type": "boolean", "description": "false: Surprise me never takes this option. Without it: true." },
+        "do": { "type": "array", "items": { "$ref": "#/$defs/operation" } }
+      }
+    },
+    "requires": {
+      "description": "What the option needs of the printer (mm). Without it the option is shown greyed out, with the tip, and can still be taken. Surprise me leaves it out.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 2,
+      "required": ["tip"],
+      "properties": {
+        "bedX": { "type": "number", "exclusiveMinimum": 0, "description": "At least; the bed may be used turned by 90 degrees." },
+        "bedY": { "type": "number", "exclusiveMinimum": 0 },
+        "bedZ": { "type": "number", "exclusiveMinimum": 0 },
+        "nozzle": { "type": "number", "exclusiveMinimum": 0, "description": "At most." },
+        "colours": { "type": "integer", "minimum": 2, "description": "At least." },
+        "tip": { "$ref": "#/$defs/texts" }
+      }
+    },
+    "operation": {
+      "description": "The whole language of a kit. All chosen options together say what the recipe is to look like; only what differs is changed.",
+      "oneOf": [
+        { "$ref": "#/$defs/addStep" },
+        { "$ref": "#/$defs/removeStep" },
+        { "$ref": "#/$defs/setValue" },
+        { "$ref": "#/$defs/setMeasure" },
+        { "$ref": "#/$defs/setText" },
+        { "$ref": "#/$defs/placePart" },
+        { "$ref": "#/$defs/setColour" }
+      ]
+    },
+    "addStep": {
+      "description": "Adds a step, or puts another one in the place of the step with this role. An input is a role, or \"body\" for the body as it is so far; the step then carries the body on. In the values of a step with a text, {textWidth} and {textHeight} are the room its words take with capitals 1 mm high.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "role", "type"],
+      "properties": {
+        "op": { "const": "addStep" },
+        "role": { "type": "string" },
+        "type": { "type": "string" },
+        "values": { "$ref": "#/$defs/strings" },
+        "texts": { "$ref": "#/$defs/strings" },
+        "inputs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "removeStep": {
+      "description": "Takes a step out, and the steps that work on it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "role"],
+      "properties": { "op": { "const": "removeStep" }, "role": { "type": "string" } }
+    },
+    "setValue": {
+      "description": "Sets a value of a step. {value} stands for the one before.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "role", "name", "value"],
+      "properties": {
+        "op": { "const": "setValue" },
+        "role": { "type": "string" },
+        "name": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "setMeasure": {
+      "description": "Sets a measure of the kit, at the moment the option is chosen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "measure", "value"],
+      "properties": {
+        "op": { "const": "setValue" },
+        "measure": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "setText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "role", "name", "value"],
+      "properties": {
+        "op": { "const": "setText" },
+        "role": { "type": "string" },
+        "name": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "placePart": {
+      "description": "Puts a building block of the library on the first face of the list whose step is there. The values are for its measures.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "role", "part", "on"],
+      "properties": {
+        "op": { "const": "placePart" },
+        "role": { "type": "string" },
+        "part": { "type": "string" },
+        "values": { "$ref": "#/$defs/strings" },
+        "on": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/spot" } }
+      }
+    },
+    "spot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "face", "looks"],
+      "properties": {
+        "role": { "type": "string" },
+        "face": { "type": "string", "description": "Its name in the step, like \"top\"." },
+        "looks": { "enum": ["up", "down", "front", "back", "left", "right"] }
+      }
+    },
+    "setColour": {
+      "description": "The colour of the whole (role \"body\") or of the letters of a step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "role", "value"],
+      "properties": {
+        "op": { "const": "setColour" },
+        "role": { "type": "string" },
+        "value": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    }
+  }
+}

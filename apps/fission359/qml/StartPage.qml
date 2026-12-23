@@ -17,6 +17,12 @@ Rectangle {
     signal openRequested(string path)
     signal exampleRequested(string name)
     signal closeRequested
+    signal missionRequested(string id, bool again)
+
+    /// Scrolls to the missions (Help > Missions).
+    function showMissions() {
+        scroll.contentY = Math.max(0, Math.min(missionsTitle.y + column.y - 16, scroll.contentHeight - scroll.height))
+    }
 
     color: Theme.chrome
     Accessible.name: qsTr("Start")
@@ -92,6 +98,8 @@ Rectangle {
     }
 
     Flickable {
+        id: scroll
+
         anchors.fill: parent
         contentWidth: width
         contentHeight: column.implicitHeight + 64
@@ -160,6 +168,46 @@ Rectangle {
                     text: qsTr("You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.")
                     color: Theme.fg
                     wrapMode: Text.WordWrap
+                }
+            }
+
+            Column {
+                id: missionsTitle
+
+                visible: Preferences.missionGuide && Missions.list.length > 0
+                width: parent.width
+                spacing: 2
+
+                Txt {
+                    text: qsTr("Missions")
+                    color: Theme.fg
+                    font.weight: Font.DemiBold
+                }
+                Txt {
+                    width: parent.width
+                    text: qsTr("Short tasks on a real model. The guide checks whether it worked.")
+                    color: Theme.fg3
+                    font.pixelSize: Theme.fontSizeSmall
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            Flow {
+                visible: missionsTitle.visible
+                width: parent.width
+                spacing: 14
+
+                Repeater {
+                    model: Missions.list
+
+                    MissionTile {
+                        required property var modelData
+
+                        objectName: "mission_" + modelData.id
+                        mission: modelData
+                        onStartRequested: root.missionRequested(modelData.id, false)
+                        onRestartRequested: root.missionRequested(modelData.id, true)
+                    }
                 }
             }
 

@@ -168,6 +168,7 @@ Rectangle {
 
         Btn {
             anchors.verticalCenter: parent.verticalCenter
+            objectName: "exportButton"
             variant: "primary"
             iconName: "upload"
             text: qsTr("Export")

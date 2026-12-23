@@ -1,0 +1,1088 @@
+{
+  "kitFormat": 1,
+  "key": "nameSign",
+  "version": 1,
+  "name": {
+    "de": "Namens- und Türschild",
+    "en": "Name and door sign"
+  },
+  "description": {
+    "de": "Ein Schild mit deinem Text, zum Kleben, Schrauben oder Aufhängen.",
+    "en": "A sign with your words, to glue, screw or hang up."
+  },
+  "keywords": {
+    "de": "Namensschild Türschild Schild Name Klingel Zimmer Tür Beschriftung",
+    "en": "name sign door plate nameplate label room bell"
+  },
+  "picture": "icon:text",
+  "author": "Fission359",
+  "license": "CC0-1.0",
+  "measures": [
+    {
+      "key": "Width",
+      "name": {
+        "de": "Schildbreite",
+        "en": "Sign_width"
+      },
+      "comment": {
+        "de": "Breite des Schilds",
+        "en": "Width of the sign"
+      },
+      "value": "90",
+      "kind": "length",
+      "min": 60,
+      "max": 250,
+      "step": 1
+    },
+    {
+      "key": "Height",
+      "name": {
+        "de": "Schildhöhe",
+        "en": "Sign_height"
+      },
+      "comment": {
+        "de": "Höhe des Schilds (bei Rechtecken)",
+        "en": "Height of the sign (rectangles)"
+      },
+      "value": "40",
+      "kind": "length",
+      "min": 30,
+      "max": 150,
+      "step": 1
+    },
+    {
+      "key": "Thickness",
+      "name": {
+        "de": "Schilddicke",
+        "en": "Sign_thickness"
+      },
+      "comment": {
+        "de": "Dicke des Schilds",
+        "en": "Thickness of the sign"
+      },
+      "value": "4",
+      "kind": "length",
+      "min": 3,
+      "max": 12,
+      "step": 0.5
+    },
+    {
+      "key": "Rim",
+      "name": {
+        "de": "Randbreite",
+        "en": "Rim_width"
+      },
+      "comment": {
+        "de": "Breite des Rands",
+        "en": "Width of the rim"
+      },
+      "value": "2",
+      "kind": "length",
+      "min": 1,
+      "max": 5,
+      "step": 0.5
+    },
+    {
+      "key": "Letters",
+      "name": {
+        "de": "Buchstabenhöhe",
+        "en": "Letter_height"
+      },
+      "comment": {
+        "de": "So hoch werden Buchstaben höchstens",
+        "en": "The letters get no higher than this"
+      },
+      "value": "14",
+      "kind": "length",
+      "min": 4,
+      "max": 80,
+      "step": 1
+    },
+    {
+      "key": "Relief",
+      "name": {
+        "de": "Reliefhöhe",
+        "en": "Relief_height"
+      },
+      "comment": {
+        "de": "So weit stehen Schrift und Rand vor",
+        "en": "How far letters and rim stand out"
+      },
+      "value": "1.2",
+      "kind": "length",
+      "min": 0.4,
+      "max": 3,
+      "step": 0.2
+    },
+    {
+      "key": "Margin",
+      "name": {
+        "de": "Textabstand",
+        "en": "Text_margin"
+      },
+      "comment": {
+        "de": "Platz neben dem Text",
+        "en": "Room beside the words"
+      },
+      "value": "3",
+      "kind": "length",
+      "min": 1,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "key": "Hole",
+      "name": {
+        "de": "Aufhängeloch",
+        "en": "Hanging_hole"
+      },
+      "comment": {
+        "de": "Durchmesser des Lochs zum Aufhängen",
+        "en": "Diameter of the hole to hang it up"
+      },
+      "value": "4",
+      "kind": "length",
+      "min": 2,
+      "max": 6,
+      "step": 0.5
+    }
+  ],
+  "texts": [
+    {
+      "key": "name",
+      "label": {
+        "de": "Dein Text",
+        "en": "Your words"
+      },
+      "value": {
+        "de": "Willkommen",
+        "en": "Welcome"
+      }
+    }
+  ],
+  "start": [
+    {
+      "op": "addStep",
+      "role": "plate",
+      "type": "box",
+      "values": {
+        "width": "Width",
+        "depth": "Height",
+        "height": "Thickness"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "recess",
+      "type": "box"
+    },
+    {
+      "op": "addStep",
+      "role": "rim",
+      "type": "combine",
+      "texts": {
+        "mode": "subtract"
+      },
+      "inputs": [
+        "body",
+        "recess"
+      ]
+    },
+    {
+      "op": "placePart",
+      "role": "screws",
+      "part": "screwHoles",
+      "values": {
+        "Columns": "2",
+        "Rows": "1"
+      },
+      "on": [
+        {
+          "role": "recess",
+          "face": "bottom",
+          "looks": "up"
+        },
+        {
+          "role": "plate",
+          "face": "top",
+          "looks": "up"
+        }
+      ]
+    },
+    {
+      "op": "addStep",
+      "role": "text",
+      "type": "text",
+      "values": {
+        "height": "Relief",
+        "z": "Thickness"
+      },
+      "texts": {
+        "text": "{name}"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "lettering",
+      "type": "combine",
+      "texts": {
+        "mode": "merge"
+      },
+      "inputs": [
+        "body",
+        "text"
+      ]
+    },
+    {
+      "op": "addStep",
+      "role": "hole",
+      "type": "cylinder",
+      "values": {
+        "radius": "Hole / 2",
+        "height": "Thickness + 2",
+        "z": "-1"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "holeCut",
+      "type": "combine",
+      "texts": {
+        "mode": "subtract"
+      },
+      "inputs": [
+        "body",
+        "hole"
+      ]
+    },
+    {
+      "op": "addStep",
+      "role": "whole",
+      "type": "place",
+      "inputs": [
+        "body"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "key": "shape",
+      "name": {
+        "de": "Form",
+        "en": "Shape"
+      },
+      "tip": {
+        "de": "Welche Form soll dein Schild haben?",
+        "en": "What shape should your sign have?"
+      },
+      "texts": [],
+      "measures": [
+        "Width",
+        "Height",
+        "Thickness"
+      ],
+      "choices": [
+        {
+          "key": "shape",
+          "name": {
+            "de": "Hintergrund",
+            "en": "Background"
+          },
+          "default": "rounded",
+          "options": [
+            {
+              "key": "rounded",
+              "name": {
+                "de": "Abgerundet",
+                "en": "Rounded"
+              },
+              "tip": {
+                "de": "Ein Rechteck mit runden Ecken.",
+                "en": "A rectangle with round corners."
+              },
+              "picture": "icon:round",
+              "do": [
+                {
+                  "op": "addStep",
+                  "role": "plate",
+                  "type": "box",
+                  "values": {
+                    "width": "Width",
+                    "depth": "Height",
+                    "cornerRadius": "min(Height / 4; 8)",
+                    "height": "Thickness"
+                  }
+                },
+                {
+                  "op": "addStep",
+                  "role": "recess",
+                  "type": "box",
+                  "values": {
+                    "width": "Width - 2 * Rim",
+                    "depth": "Height - 2 * Rim",
+                    "cornerRadius": "max(min(Height / 4; 8) - Rim; 0.5)",
+                    "height": "min(Relief; Thickness / 3) + 1",
+                    "z": "Thickness - min(Relief; Thickness / 3)"
+                  }
+                },
+                {
+                  "op": "setValue",
+                  "value": "min(Letters; (Width - 2 * Rim - 2 * Margin) / {textWidth}; (Height - 2 * Rim - 4) / {textHeight})",
+                  "role": "text",
+                  "name": "size"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Width - 2 * Rim - 12",
+                  "role": "screws",
+                  "name": "SpacingX"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Height / 2 - Rim - Hole / 2 - 1.5",
+                  "role": "hole",
+                  "name": "y"
+                }
+              ]
+            },
+            {
+              "key": "rectangle",
+              "name": {
+                "de": "Rechteck",
+                "en": "Rectangle"
+              },
+              "tip": {
+                "de": "Gerade Kanten, spitze Ecken.",
+                "en": "Straight edges, sharp corners."
+              },
+              "picture": "shape:box",
+              "do": [
+                {
+                  "op": "addStep",
+                  "role": "plate",
+                  "type": "box",
+                  "values": {
+                    "width": "Width",
+                    "depth": "Height",
+                    "cornerRadius": "0",
+                    "height": "Thickness"
+                  }
+                },
+                {
+                  "op": "addStep",
+                  "role": "recess",
+                  "type": "box",
+                  "values": {
+                    "width": "Width - 2 * Rim",
+                    "depth": "Height - 2 * Rim",
+                    "cornerRadius": "0",
+                    "height": "min(Relief; Thickness / 3) + 1",
+                    "z": "Thickness - min(Relief; Thickness / 3)"
+                  }
+                },
+                {
+                  "op": "setValue",
+                  "value": "min(Letters; (Width - 2 * Rim - 2 * Margin) / {textWidth}; (Height - 2 * Rim - 4) / {textHeight})",
+                  "role": "text",
+                  "name": "size"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Width - 2 * Rim - 12",
+                  "role": "screws",
+                  "name": "SpacingX"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Height / 2 - Rim - Hole / 2 - 1.5",
+                  "role": "hole",
+                  "name": "y"
+                }
+              ]
+            },
+            {
+              "key": "round",
+              "name": {
+                "de": "Rund",
+                "en": "Round"
+              },
+              "tip": {
+                "de": "Eine Scheibe, so breit wie das Schild.",
+                "en": "A disc as wide as the sign."
+              },
+              "picture": "shape:cylinder",
+              "do": [
+                {
+                  "op": "addStep",
+                  "role": "plate",
+                  "type": "cylinder",
+                  "values": {
+                    "radius": "Width / 2",
+                    "height": "Thickness"
+                  }
+                },
+                {
+                  "op": "addStep",
+                  "role": "recess",
+                  "type": "cylinder",
+                  "values": {
+                    "radius": "Width / 2 - Rim",
+                    "height": "min(Relief; Thickness / 3) + 1",
+                    "z": "Thickness - min(Relief; Thickness / 3)"
+                  }
+                },
+                {
+                  "op": "setValue",
+                  "value": "min(Letters; (Width - 2 * Rim - 2 * Margin) / sqrt({textWidth} * {textWidth} + {textHeight} * {textHeight}))",
+                  "role": "text",
+                  "name": "size"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Width - 2 * Rim - 12",
+                  "role": "screws",
+                  "name": "SpacingX"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Width / 2 - Rim - Hole / 2 - 1.5",
+                  "role": "hole",
+                  "name": "y"
+                }
+              ]
+            },
+            {
+              "key": "hexagon",
+              "name": {
+                "de": "Sechseck",
+                "en": "Hexagon"
+              },
+              "tip": {
+                "de": "Sechs gleiche Seiten.",
+                "en": "Six equal sides."
+              },
+              "picture": "shape:prism",
+              "do": [
+                {
+                  "op": "addStep",
+                  "role": "plate",
+                  "type": "prism",
+                  "values": {
+                    "sides": "6",
+                    "radius": "Width / 2",
+                    "height": "Thickness"
+                  }
+                },
+                {
+                  "op": "addStep",
+                  "role": "recess",
+                  "type": "prism",
+                  "values": {
+                    "sides": "6",
+                    "radius": "Width / 2 - Rim * 1.1547",
+                    "height": "min(Relief; Thickness / 3) + 1",
+                    "z": "Thickness - min(Relief; Thickness / 3)"
+                  }
+                },
+                {
+                  "op": "setValue",
+                  "value": "min(Letters; (0.866 * Width - 2 * Rim - 2 * Margin) / sqrt({textWidth} * {textWidth} + {textHeight} * {textHeight}))",
+                  "role": "text",
+                  "name": "size"
+                },
+                {
+                  "op": "setValue",
+                  "value": "0.866 * Width - 2 * Rim - 12",
+                  "role": "screws",
+                  "name": "SpacingX"
+                },
+                {
+                  "op": "setValue",
+                  "value": "0.433 * Width - Rim - Hole / 2 - 1.5",
+                  "role": "hole",
+                  "name": "y"
+                }
+              ]
+            },
+            {
+              "key": "star",
+              "name": {
+                "de": "Stern",
+                "en": "Star"
+              },
+              "tip": {
+                "de": "Acht Zacken, der Text steht in der Mitte.",
+                "en": "Eight points, the words are in the middle."
+              },
+              "picture": "shape:star",
+              "do": [
+                {
+                  "op": "addStep",
+                  "role": "plate",
+                  "type": "star",
+                  "values": {
+                    "points": "8",
+                    "radius": "Width / 2",
+                    "innerRadius": "0.39 * Width",
+                    "height": "Thickness"
+                  }
+                },
+                {
+                  "op": "addStep",
+                  "role": "recess",
+                  "type": "cylinder",
+                  "values": {
+                    "radius": "0.39 * Width - Rim",
+                    "height": "min(Relief; Thickness / 3) + 1",
+                    "z": "Thickness - min(Relief; Thickness / 3)"
+                  }
+                },
+                {
+                  "op": "setValue",
+                  "value": "min(Letters; (0.78 * Width - 2 * Rim - 2 * Margin) / sqrt({textWidth} * {textWidth} + {textHeight} * {textHeight}))",
+                  "role": "text",
+                  "name": "size"
+                },
+                {
+                  "op": "setValue",
+                  "value": "0.78 * Width - 2 * Rim - 12",
+                  "role": "screws",
+                  "name": "SpacingX"
+                },
+                {
+                  "op": "setValue",
+                  "value": "0.39 * Width - Rim - Hole / 2 - 1.5",
+                  "role": "hole",
+                  "name": "y"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "rim",
+      "name": {
+        "de": "Rand",
+        "en": "Rim"
+      },
+      "tip": {
+        "de": "Ein Rand fasst das Schild ein.",
+        "en": "A rim frames the sign."
+      },
+      "texts": [],
+      "measures": [
+        "Rim",
+        "Relief"
+      ],
+      "choices": [
+        {
+          "key": "rim",
+          "name": {
+            "de": "Rand",
+            "en": "Rim"
+          },
+          "default": "narrow",
+          "options": [
+            {
+              "key": "narrow",
+              "name": {
+                "de": "Schmal",
+                "en": "Narrow"
+              },
+              "picture": "icon:sketchoffset",
+              "do": [
+                {
+                  "op": "setValue",
+                  "value": "2",
+                  "measure": "Rim"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Thickness - min(Relief; Thickness / 3)",
+                  "role": "text",
+                  "name": "z"
+                }
+              ]
+            },
+            {
+              "key": "wide",
+              "name": {
+                "de": "Breit",
+                "en": "Wide"
+              },
+              "picture": "icon:hollow",
+              "do": [
+                {
+                  "op": "setValue",
+                  "value": "4",
+                  "measure": "Rim"
+                },
+                {
+                  "op": "setValue",
+                  "value": "Thickness - min(Relief; Thickness / 3)",
+                  "role": "text",
+                  "name": "z"
+                }
+              ]
+            },
+            {
+              "key": "none",
+              "name": {
+                "de": "Ohne",
+                "en": "None"
+              },
+              "picture": "icon:close",
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "recess"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "text",
+      "name": {
+        "de": "Text",
+        "en": "Words"
+      },
+      "tip": {
+        "de": "Was soll auf dem Schild stehen?",
+        "en": "What should the sign say?"
+      },
+      "texts": [
+        "name"
+      ],
+      "measures": [
+        "Letters",
+        "Margin"
+      ],
+      "choices": [
+        {
+          "key": "lettering",
+          "name": {
+            "de": "Schriftart",
+            "en": "Lettering"
+          },
+          "default": "raised",
+          "options": [
+            {
+              "key": "raised",
+              "name": {
+                "de": "Erhaben",
+                "en": "Raised"
+              },
+              "picture": "icon:text",
+              "do": [],
+              "tip": {
+                "de": "Die Buchstaben stehen vor.",
+                "en": "The letters stand out."
+              }
+            },
+            {
+              "key": "engraved",
+              "name": {
+                "de": "Vertieft",
+                "en": "Engraved"
+              },
+              "picture": "icon:layers",
+              "do": [
+                {
+                  "op": "setValue",
+                  "value": "({value}) - min(Relief; Thickness / 3)",
+                  "role": "text",
+                  "name": "z"
+                },
+                {
+                  "op": "setValue",
+                  "value": "min(Relief; Thickness / 3) + 1",
+                  "role": "text",
+                  "name": "height"
+                },
+                {
+                  "op": "setText",
+                  "role": "lettering",
+                  "name": "mode",
+                  "value": "subtract"
+                }
+              ],
+              "tip": {
+                "de": "Die Buchstaben sind eingelassen.",
+                "en": "The letters are cut in."
+              }
+            },
+            {
+              "key": "none",
+              "name": {
+                "de": "Ohne Text",
+                "en": "No words"
+              },
+              "picture": "icon:close",
+              "dice": false,
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "text"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "font",
+          "name": {
+            "de": "Schrift",
+            "en": "Font"
+          },
+          "default": "bold",
+          "options": [
+            {
+              "key": "bold",
+              "name": {
+                "de": "Kräftig",
+                "en": "Bold"
+              },
+              "picture": "icon:text",
+              "do": [
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "font",
+                  "value": "IBM Plex Sans"
+                },
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "style",
+                  "value": "bold"
+                }
+              ]
+            },
+            {
+              "key": "plain",
+              "name": {
+                "de": "Schlicht",
+                "en": "Plain"
+              },
+              "picture": "icon:text",
+              "requires": {
+                "nozzle": 0.4,
+                "tip": {
+                  "de": "Nimm die kräftige Schrift, deren Striche sind breiter.",
+                  "en": "Take the bold font, its strokes are wider."
+                }
+              },
+              "do": [
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "font",
+                  "value": "IBM Plex Sans"
+                },
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "style",
+                  "value": "regular"
+                }
+              ]
+            },
+            {
+              "key": "italic",
+              "name": {
+                "de": "Schräg",
+                "en": "Italic"
+              },
+              "picture": "icon:text",
+              "requires": {
+                "nozzle": 0.4,
+                "tip": {
+                  "de": "Nimm die kräftige Schrift, deren Striche sind breiter.",
+                  "en": "Take the bold font, its strokes are wider."
+                }
+              },
+              "do": [
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "font",
+                  "value": "IBM Plex Sans"
+                },
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "style",
+                  "value": "italic"
+                }
+              ]
+            },
+            {
+              "key": "typewriter",
+              "name": {
+                "de": "Schreibmaschine",
+                "en": "Typewriter"
+              },
+              "picture": "icon:text",
+              "do": [
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "font",
+                  "value": "IBM Plex Mono"
+                },
+                {
+                  "op": "setText",
+                  "role": "text",
+                  "name": "style",
+                  "value": "bold"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mount",
+      "name": {
+        "de": "Befestigung",
+        "en": "Mounting"
+      },
+      "tip": {
+        "de": "Wie kommt das Schild an seinen Platz?",
+        "en": "How does the sign get to its place?"
+      },
+      "texts": [],
+      "measures": [
+        "Hole"
+      ],
+      "choices": [
+        {
+          "key": "mount",
+          "name": {
+            "de": "Befestigung",
+            "en": "Mounting"
+          },
+          "default": "glue",
+          "options": [
+            {
+              "key": "glue",
+              "name": {
+                "de": "Kleben",
+                "en": "Glue"
+              },
+              "picture": "icon:ground",
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "hole"
+                },
+                {
+                  "op": "removeStep",
+                  "role": "screws"
+                },
+                {
+                  "op": "setValue",
+                  "value": "3",
+                  "measure": "Margin"
+                }
+              ],
+              "tip": {
+                "de": "Die Rückseite bleibt glatt.",
+                "en": "The back stays flat."
+              }
+            },
+            {
+              "key": "screws",
+              "name": {
+                "de": "Schrauben",
+                "en": "Screws"
+              },
+              "picture": "icon:hole",
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "hole"
+                },
+                {
+                  "op": "setValue",
+                  "value": "12",
+                  "measure": "Margin"
+                }
+              ],
+              "tip": {
+                "de": "Zwei Löcher mit Senkung für 4-mm-Schrauben.",
+                "en": "Two countersunk holes for 4 mm screws."
+              }
+            },
+            {
+              "key": "hang",
+              "name": {
+                "de": "Aufhängen",
+                "en": "Hang up"
+              },
+              "picture": "shape:torus",
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "screws"
+                },
+                {
+                  "op": "setValue",
+                  "value": "3",
+                  "measure": "Margin"
+                },
+                {
+                  "op": "setValue",
+                  "value": "({value}) * 0.7",
+                  "role": "text",
+                  "name": "size"
+                },
+                {
+                  "op": "setValue",
+                  "value": "-(Hole + 2) / 2",
+                  "role": "text",
+                  "name": "y"
+                }
+              ],
+              "tip": {
+                "de": "Ein Loch oben für Band oder Haken.",
+                "en": "A hole at the top for a ribbon or a hook."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "colours",
+      "name": {
+        "de": "Farben",
+        "en": "Colours"
+      },
+      "tip": {
+        "de": "Welche Farben hat dein Filament?",
+        "en": "Which colours is your filament?"
+      },
+      "texts": [],
+      "measures": [],
+      "choices": [
+        {
+          "key": "colours",
+          "name": {
+            "de": "Farben",
+            "en": "Colours"
+          },
+          "default": "night",
+          "options": [
+            {
+              "key": "night",
+              "name": {
+                "de": "Nachtblau und Weiß",
+                "en": "Navy and white"
+              },
+              "picture": "colour:#24406e",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#24406e"
+                },
+                {
+                  "op": "setColour",
+                  "role": "text",
+                  "value": "#f4f4f0"
+                }
+              ]
+            },
+            {
+              "key": "wood",
+              "name": {
+                "de": "Holz und Braun",
+                "en": "Wood and brown"
+              },
+              "picture": "colour:#d8b184",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#d8b184"
+                },
+                {
+                  "op": "setColour",
+                  "role": "text",
+                  "value": "#4b2e1b"
+                }
+              ]
+            },
+            {
+              "key": "mint",
+              "name": {
+                "de": "Mint und Grau",
+                "en": "Mint and grey"
+              },
+              "picture": "colour:#8fd3bd",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#8fd3bd"
+                },
+                {
+                  "op": "setColour",
+                  "role": "text",
+                  "value": "#34383f"
+                }
+              ]
+            },
+            {
+              "key": "white",
+              "name": {
+                "de": "Weiß und Schwarz",
+                "en": "White and black"
+              },
+              "picture": "colour:#f4f4f0",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#f4f4f0"
+                },
+                {
+                  "op": "setColour",
+                  "role": "text",
+                  "value": "#202124"
+                }
+              ]
+            },
+            {
+              "key": "red",
+              "name": {
+                "de": "Rot und Creme",
+                "en": "Red and cream"
+              },
+              "picture": "colour:#c23b3b",
+              "do": [
+                {
+                  "op": "setColour",
+                  "role": "body",
+                  "value": "#c23b3b"
+                },
+                {
+                  "op": "setColour",
+                  "role": "text",
+                  "value": "#fff3d9"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

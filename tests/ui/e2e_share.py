@@ -137,7 +137,7 @@ with tempfile.TemporaryDirectory() as data:
     with zipfile.ZipFile(model) as archive:
         document = json.loads(archive.read("document.json"))
     palette = document["settings"]["palette"]
-    check(document["formatVersion"] == 12 and palette[3]["name"] == "Mein Silk" and palette[3]["material"] == "silk"
+    check(document["formatVersion"] == 13 and palette[3]["name"] == "Mein Silk" and palette[3]["material"] == "silk"
           and palette[4]["material"] == "petg" and palette[0]["material"] == "plaMatte", "palette: %s" % palette)
 
     colours = [entry["color"] for entry in palette]

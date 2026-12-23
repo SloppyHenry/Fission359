@@ -69,6 +69,9 @@ public:
     /// millimetre) as ONE step of the history; the picture file is kept as an asset.
     Q_INVOKABLE QVariantMap traceOutline(int threshold, bool lightInk, bool evenOut);
     Q_INVOKABLE bool importImage(double widthMm, int threshold, bool lightInk, bool evenOut);
+    /// The same picture as a finished cookie cutter round every separate shape (AP-4.5d), as ONE
+    /// step of the history. The notes of `finished` then have `cutters` (how many) and `left`.
+    Q_INVOKABLE bool importCutter(double widthMm, int threshold, bool lightInk, bool evenOut);
     /// The picture read by `importFrom` as a relief or a lithophane (AP-4.6), see
     /// `DocumentModel::addPictureRelief`. The picture is prepared in a background thread (turned
     /// upright, made smaller when it is far finer than a printer can show); `finished` then
@@ -116,6 +119,9 @@ signals:
                   const QVariantMap& notes);
 
 private:
+    /// Traces the waiting picture; says with `finished` when nothing is found.
+    bool traceFor(double widthMm, int threshold, bool lightInk, bool evenOut,
+                  io::TraceResult& traced);
     /// The prepared SVG file, once it is known to be usable as a logo.
     struct ReadLogo {
         QString name;

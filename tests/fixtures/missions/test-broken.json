@@ -1,0 +1,14 @@
+{
+  "id": "test-broken",
+  "number": 91,
+  "title": {"de": "Kaputt", "en": "Broken"},
+  "description": {"de": "Fragt etwas, das es nicht gibt.", "en": "Asks something that does not exist."},
+  "finished": {"de": "Nie.", "en": "Never."},
+  "steps": [
+    {
+      "title": {"de": "Unbekannt", "en": "Unknown"},
+      "text": {"de": "Hier geht es nicht weiter.", "en": "This leads nowhere."},
+      "condition": "step(box).weight > 5"
+    }
+  ]
+}

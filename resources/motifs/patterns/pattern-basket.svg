@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Basket weave</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-basket" category="patterns" min-width="13" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Flechtwerk" en="Basket weave"/>
+<f:keywords de="Muster, Kachel, Korb, geflochten, Parkett" en="tile, seamless, woven, wicker, parquet"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="across" de="Quer" en="Across"/>
+<f:layer id="down" de="Längs" en="Down"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#80502f">
+<path d="M0 20L20 20L20 0L0 0Z"/>
+</g>
+<g id="across" fill="#bd8450">
+<path d="M0.8 19.15L9.2 19.15L9.2 15.65L0.8 15.65ZM0.8 14.35L9.2 14.35L9.2 10.85L0.8 10.85ZM10.8 9.15L19.2 9.15L19.2 5.65L10.8 5.65ZM10.8 4.35L19.2 4.35L19.2 0.85L10.8 0.85Z"/>
+</g>
+<g id="down" fill="#ecc99c">
+<path d="M10.85 19.2L14.35 19.2L14.35 10.8L10.85 10.8ZM15.65 19.2L19.15 19.2L19.15 10.8L15.65 10.8ZM0.85 9.2L4.35 9.2L4.35 0.8L0.85 0.8ZM5.65 9.2L9.15 9.2L9.15 0.8L5.65 0.8Z"/>
+</g>
+</svg>

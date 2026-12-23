@@ -546,6 +546,21 @@ bool needsBackgroundFix(const GrayImage& image) {
     if (image.width < 16 || image.height < 16) {
         return false;
     }
+    // A big filled drawing darkens the estimated paper, too, and evening it out would eat the
+    // drawing. But it has next to nothing between ink and paper, and its dark parts are as dark as
+    // ink; a shadow has many greys or is lighter than that.
+    std::vector<std::uint8_t> values = image.pixels;
+    std::sort(values.begin(), values.end());
+    const double darkest = values[values.size() / 20];
+    const double brightest = values[values.size() - 1 - values.size() / 20];
+    const double quarter = (brightest - darkest) / 4.0;
+    const auto between = std::count_if(values.begin(), values.end(), [&](std::uint8_t v) {
+        return v > darkest + quarter && v < brightest - quarter;
+    });
+    if (darkest < 0.35 * brightest &&
+        static_cast<double>(between) < 0.05 * static_cast<double>(values.size())) {
+        return false;
+    }
     const std::vector<double> paper = estimateBackground(image);
     std::vector<double> sorted = paper;
     std::sort(sorted.begin(), sorted.end());

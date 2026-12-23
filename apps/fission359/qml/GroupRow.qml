@@ -6,7 +6,7 @@ import QtQuick.Controls.Basic
 import Fission359.Ui
 
 // The head of a group in the recipe (AP-5.3): a click folds its steps in and out, a double click
-// renames it. Folded out it shows the measures its steps use, each as a field and a slider.
+// renames it or opens its kit. Folded out it shows the measures its steps use, each as a field and a slider.
 Rectangle {
     id: root
 
@@ -17,7 +17,10 @@ Rectangle {
     /// "warning" or "fails" when one of its steps has a problem, else "ok".
     property string state: "ok"
     readonly property var measures: DocumentModel.measures.filter(m => root.group.measures.indexOf(m.name) >= 0)
+    /// Made by a kit that is there: a double click opens it (AP-5.8), F2 and the menu rename.
+    readonly property bool ofKit: (group.kit ?? "") !== "" && Kits.knows(group.kit)
     signal openRequested(bool open)
+    signal kitRequested
     signal renamed(string text)
     signal menuRequested(real x, real y)
 
@@ -68,8 +71,10 @@ Rectangle {
             TapHandler {
                 acceptedButtons: Qt.LeftButton
                 gesturePolicy: TapHandler.ReleaseWithinBounds
+                // Folding out moves the row: the second click of a double click would miss it.
+                exclusiveSignals: root.ofKit ? TapHandler.SingleTap | TapHandler.DoubleTap : TapHandler.NotExclusive
                 onSingleTapped: if (!nameInput.visible) { root.openRequested(!root.open) }
-                onDoubleTapped: Qt.callLater(root.startRename)
+                onDoubleTapped: root.ofKit ? root.kitRequested() : Qt.callLater(root.startRename)
             }
 
             TapHandler {
@@ -94,7 +99,7 @@ Rectangle {
                 anchors.left: arrow.right
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                name: "folder"
+                name: root.ofKit ? "kit" : "folder"
                 size: 14
                 color: Theme.fg3
             }
@@ -165,76 +170,13 @@ Rectangle {
             // The rows stay while their values change: one of them may be in use.
             model: root.open ? root.measures.length : 0
 
-            delegate: Column {
-                id: row
-
+            delegate: MeasureRow {
                 required property int index
-                readonly property var measure: index < root.measures.length ? root.measures[index]
-                                                                            : ({ name: "", expression: "", kind: "length", unit: "", comment: "" })
-                readonly property bool plainNumber: !isNaN(Numbers.evaluate(measure.expression, "plain"))
 
                 x: 29
                 width: column.width - 39
-                bottomPadding: 6
-
-                Row {
-                    width: parent.width
-                    spacing: 8
-
-                    Txt {
-                        width: parent.width - field.width - 8
-                        height: field.height
-                        verticalAlignment: Text.AlignVCenter
-                        text: row.measure.name.replace(/_/g, " ")
-                        color: Theme.fg2
-                        font.pixelSize: Theme.fontSizeSmall
-
-                        HoverHandler {
-                            id: over
-                        }
-
-                        ToolTip.visible: over.hovered && row.measure.comment !== ""
-                        ToolTip.delay: 600
-                        ToolTip.text: row.measure.comment
-                    }
-
-                    NumberField {
-                        id: field
-
-                        objectName: "groupMeasure_" + root.position + "_" + row.index
-                        width: 92
-                        kind: row.measure.kind
-                        unit: row.measure.unit
-                        decimals: 2
-                        value: row.measure.value !== undefined ? row.measure.value : 0
-                        expression: row.plainNumber ? "" : row.measure.expression
-                        invalid: row.measure.error !== undefined
-                        onTextCommitted: text => DocumentModel.setMeasureExpression(row.measure.name, text)
-                    }
-                }
-
-                SliderBar {
-                    id: slider
-
-                    objectName: "groupSlider_" + root.position + "_" + row.index
-                    width: parent.width
-                    visible: row.measure.slider !== undefined
-                    from: row.measure.slider !== undefined ? row.measure.slider.min : 0
-                    to: row.measure.slider !== undefined ? row.measure.slider.max : 1
-                    stepSize: row.measure.slider !== undefined ? row.measure.slider.step : 1
-                    snapMode: Slider.SnapAlways
-                    Accessible.name: row.measure.name
-                    // One pull is one step to undo; the arrow keys change it at once.
-                    onPressedChanged: pressed ? DocumentModel.beginChange(row.measure.name)
-                                              : DocumentModel.commitChange()
-                    onMoved: DocumentModel.setMeasureExpression(row.measure.name, String(Number(value.toFixed(6))))
-
-                    Binding on value {
-                        when: !slider.pressed
-                        restoreMode: Binding.RestoreNone
-                        value: row.measure.value !== undefined ? row.measure.value : 0
-                    }
-                }
+                measure: index < root.measures.length ? root.measures[index] : none
+                nameSuffix: root.position + "_" + index
             }
         }
     }

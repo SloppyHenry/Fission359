@@ -39,6 +39,7 @@ struct FeatureState {
     std::optional<FeatureIssue> issue;
     std::optional<FeatureIssue> hint;       ///< Worth knowing, no problem (`FeatureType::hint`).
     std::vector<DecidedPlace> places;       ///< `FeatureResult::places`
+    std::vector<HandleSpec> handles;        ///< `FeatureResult::handles`
     std::optional<Description> description; ///< Set when the values could be worked out.
     ResolvedParams params;                  ///< The values as worked out (mm, degrees).
     /// The evaluated sketch measures of the step, by measure id; empty without a sketch.
@@ -156,6 +157,7 @@ private:
         std::optional<SketchResult> sketch;
         std::optional<FeatureIssue> hint; ///< `FeatureResult::hint`
         std::vector<DecidedPlace> places; ///< `FeatureResult::places`
+        std::vector<HandleSpec> handles;  ///< `FeatureResult::handles`
         std::uint64_t lastUsed = 0;
     };
 
@@ -163,7 +165,7 @@ private:
     const Entry& store(const std::string& key, std::vector<Output> outputs,
                        std::optional<SketchResult> sketch = std::nullopt,
                        std::optional<FeatureIssue> hint = std::nullopt,
-                       std::vector<DecidedPlace> places = {});
+                       std::vector<DecidedPlace> places = {}, std::vector<HandleSpec> handles = {});
     void trim();
     bool dropOldest(bool onlyMeshes);
     /// Tells contents of embedded files apart; worked out once for each.

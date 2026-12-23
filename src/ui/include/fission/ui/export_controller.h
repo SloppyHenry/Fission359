@@ -23,11 +23,11 @@ namespace fission::ui {
 
 class DocumentModel;
 
-/// Export to 3MF, STL, OBJ and STEP (AP-1.10e, AP-2.13), and the outline of a flat face as SVG or
-/// DXF. The bodies are meshed and written in a background thread; `progress` follows and `cancel`
-/// stops it (rule 9). Holes, bodies that are part of another body and hidden bodies are not
-/// exported, and neither is a body whose step has an error (rule 6: never quietly write something
-/// that is not what the person sees).
+/// Export to 3MF, STL, OBJ and STEP (AP-1.10e, AP-2.13), GLB and USDZ (AP-3.9), and the outline of
+/// a flat face as SVG or DXF. The bodies are meshed and written in a background thread; `progress`
+/// follows and `cancel` stops it (rule 9). Holes, bodies that are part of another body and hidden
+/// bodies are not exported, and neither is a body whose step has an error (rule 6: never quietly
+/// write something that is not what the person sees).
 class ExportController : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool exporting READ exporting NOTIFY exportingChanged)
@@ -45,7 +45,7 @@ class ExportController : public QObject {
     Q_PROPERTY(bool showNet READ showNet WRITE setShowNet NOTIFY showNetChanged)
     /// True when there are too many of them to show (`kMostNetTriangles`).
     Q_PROPERTY(bool netTooLarge READ netTooLarge NOTIFY estimateChanged)
-    /// True when `estimatedBytes` is exact (STL), false when it is only about right (3MF, OBJ).
+    /// True when `estimatedBytes` is exact (STL), false when it is only about right (the others).
     Q_PROPERTY(bool estimateExact READ estimateExact NOTIFY estimateChanged)
 
 public:
@@ -88,8 +88,8 @@ public:
     /// What the person sees as the names of the filaments ([{ color, name }], AP-3.4); a 3MF file
     /// carries them. Without this the names typed for them are used. Reset after each `start`.
     Q_INVOKABLE void setFilamentNames(const QVariantList& names);
-    /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step"; `quality` (not used by "step"):
-    /// "coarse" | "normal" | "fine" | "custom"
+    /// Starts the export. `format`: "3mf" | "stl" | "obj" | "step" | "glb" | "usdz"; `quality` (not
+    /// used by "step"): "coarse" | "normal" | "fine" | "custom"
     /// (`chordMm`, `angleDegrees`); `colorChanges` (3MF only):
     /// [{ height (mm), color ("#rrggbb") }] changes of filament at heights (AP-3.4d); `names`: body
     /// id to the name the person sees (used for the objects of a 3MF). False when it did not start;

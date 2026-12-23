@@ -444,14 +444,6 @@
         <translation>Export…</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Choose the file type and how fine the surface should be.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Open in slicer</translation>
     </message>
@@ -1420,6 +1412,30 @@
         <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model: the guide shows every step and checks whether it worked.</source>
+        <translation>Short tasks on a real model: the guide shows every step and checks whether it worked.</translation>
+    </message>
+    <message>
+        <source>Choose a mission. It starts in a project of its own, your work stays as it is.</source>
+        <translation>Choose a mission. It starts in a project of its own, your work stays as it is.</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+    <message>
+        <source>Shows or hides the help of the guide. The tools stay the same.</source>
+        <translation>Shows or hides the help of the guide. The tools stay the same.</translation>
+    </message>
+    <message>
+        <source>Switched off, a mission still counts what you do.</source>
+        <translation>Switched off, a mission still counts what you do.</translation>
+    </message>
+    <message>
         <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
         <translation>Choose a face or an edge first to put it there, or drag it from the library.</translation>
     </message>
@@ -1428,12 +1444,48 @@
         <translation>Emboss logo…</translation>
     </message>
     <message>
+        <source>Leads you step by step from one choice to the next.</source>
+        <translation>Leads you step by step from one choice to the next.</translation>
+    </message>
+    <message>
         <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
         <translation>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
     </message>
     <message>
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</translation>
+    </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Choose what the file is for and how fine the surface should be.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</translation>
+    </message>
+    <message>
+        <source>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</source>
+        <translation>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Save as building block…</translation>
+    </message>
+    <message>
+        <source>Keeps the chosen body in “My building blocks”, with the measures you want to change later.</source>
+        <translation>Keeps the chosen body in “My building blocks”, with the measures you want to change later.</translation>
+    </message>
+    <message>
+        <source>Choose its name, its measures and the side it stands on.</source>
+        <translation>Choose its name, its measures and the side it stands on.</translation>
     </message>
 </context>
 <context>
@@ -1485,6 +1537,10 @@
     <message>
         <source>Building block</source>
         <translation>Building block</translation>
+    </message>
+    <message>
+        <source>Kit</source>
+        <translation>Kit</translation>
     </message>
 </context>
 <context>
@@ -1694,10 +1750,6 @@
         <translation>Picture</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Game engines and web or AR models come later.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Change colour at a height</translation>
     </message>
@@ -1828,6 +1880,26 @@
     <message>
         <source>Making the picture…</source>
         <translation>Making the picture…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Game engines</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web and AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>For web pages and for AR on Android phones.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>For AR on iPhone and iPad: open the file there to put the body in your room.</translation>
     </message>
 </context>
 <context>
@@ -2029,16 +2101,28 @@
         <translation>You can change all of this later in the settings.</translation>
     </message>
     <message>
-        <source>Let&apos;s go</source>
-        <translation>Let&apos;s go</translation>
-    </message>
-    <message>
         <source>Next</source>
         <translation>Next</translation>
     </message>
     <message>
         <source>Later</source>
         <translation>Later</translation>
+    </message>
+    <message>
+        <source>Are you new here?</source>
+        <translation>Are you new here?</translation>
+    </message>
+    <message>
+        <source>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</source>
+        <translation>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</translation>
+    </message>
+    <message>
+        <source>Start a mission</source>
+        <translation>Start a mission</translation>
+    </message>
+    <message>
+        <source>Just get going</source>
+        <translation>Just get going</translation>
     </message>
 </context>
 <context>
@@ -2332,6 +2416,14 @@
         <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
         <translation>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</translation>
     </message>
+    <message>
+        <source>As a cookie cutter</source>
+        <translation>As a cookie cutter</translation>
+    </message>
+    <message>
+        <source>Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.</source>
+        <translation>Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.</translation>
+    </message>
 </context>
 <context>
     <name>LoadArrowLayer</name>
@@ -2512,6 +2604,22 @@
     <message>
         <source>Delete with its steps</source>
         <translation>Delete with its steps</translation>
+    </message>
+    <message>
+        <source>Open the kit</source>
+        <translation>Open the kit</translation>
+    </message>
+    <message>
+        <source>My building blocks</source>
+        <translation>My building blocks</translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Save as building block…</translation>
+    </message>
+    <message>
+        <source>Save as a file…</source>
+        <translation>Save as a file…</translation>
     </message>
 </context>
 <context>
@@ -4958,6 +5066,22 @@
         <translation>Click a flat face first, then choose the picture.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission done!</translation>
+    </message>
+    <message>
+        <source>The mission “%1” has a mistake and was ended. Your model stays as it is.</source>
+        <translation>The mission “%1” has a mistake and was ended. Your model stays as it is.</translation>
+    </message>
+    <message>
         <source>Emboss logo…</source>
         <translation>Emboss logo…</translation>
     </message>
@@ -5072,6 +5196,293 @@
     <message>
         <source>File added</source>
         <translation>File added</translation>
+    </message>
+    <message>
+        <source>Choose what you like. Everything stays changeable; undo takes one choice back.</source>
+        <translation>Choose what you like. Everything stays changeable; undo takes one choice back.</translation>
+    </message>
+    <message>
+        <source>This choice does not go with your changes. Nothing was changed.</source>
+        <translation>This choice does not go with your changes. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>Kit “%1” started</source>
+        <translation>Kit “%1” started</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB files (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ files (*.usdz)</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>Put on the nearest tip</translation>
+    </message>
+    <message>
+        <source>Slope of the sides</source>
+        <translation>Slope of the sides</translation>
+    </message>
+    <message>
+        <source>Head diameter</source>
+        <translation>Head diameter</translation>
+    </message>
+    <message>
+        <source>Head depth</source>
+        <translation>Head depth</translation>
+    </message>
+    <message>
+        <source>Nut width</source>
+        <translation>Nut width</translation>
+    </message>
+    <message>
+        <source>Nut depth</source>
+        <translation>Nut depth</translation>
+    </message>
+    <message>
+        <source>Correction</source>
+        <translation>Correction</translation>
+    </message>
+    <message>
+        <source>Peg diameter</source>
+        <translation>Peg diameter</translation>
+    </message>
+    <message>
+        <source>Peg length</source>
+        <translation>Peg length</translation>
+    </message>
+    <message>
+        <source>Number of pegs</source>
+        <translation>Number of pegs</translation>
+    </message>
+    <message>
+        <source>Number of rows</source>
+        <translation>Number of rows</translation>
+    </message>
+    <message>
+        <source>Distance between rows</source>
+        <translation>Distance between rows</translation>
+    </message>
+    <message>
+        <source>Point 1 x</source>
+        <translation>Point 1 x</translation>
+    </message>
+    <message>
+        <source>Point 1 y</source>
+        <translation>Point 1 y</translation>
+    </message>
+    <message>
+        <source>Point 1 z</source>
+        <translation>Point 1 z</translation>
+    </message>
+    <message>
+        <source>Point 2 x</source>
+        <translation>Point 2 x</translation>
+    </message>
+    <message>
+        <source>Point 2 y</source>
+        <translation>Point 2 y</translation>
+    </message>
+    <message>
+        <source>Point 2 z</source>
+        <translation>Point 2 z</translation>
+    </message>
+    <message>
+        <source>Point 3 x</source>
+        <translation>Point 3 x</translation>
+    </message>
+    <message>
+        <source>Point 3 y</source>
+        <translation>Point 3 y</translation>
+    </message>
+    <message>
+        <source>Point 3 z</source>
+        <translation>Point 3 z</translation>
+    </message>
+    <message>
+        <source>Start x</source>
+        <translation>Start x</translation>
+    </message>
+    <message>
+        <source>End x</source>
+        <translation>End x</translation>
+    </message>
+    <message>
+        <source>Start y</source>
+        <translation>Start y</translation>
+    </message>
+    <message>
+        <source>End y</source>
+        <translation>End y</translation>
+    </message>
+    <message>
+        <source>Start z</source>
+        <translation>Start z</translation>
+    </message>
+    <message>
+        <source>End z</source>
+        <translation>End z</translation>
+    </message>
+    <message>
+        <source>This area cannot become a cookie cutter.</source>
+        <translation>This area cannot become a cookie cutter.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel.</source>
+        <translation>Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel.</translation>
+    </message>
+    <message>
+        <source>The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.</source>
+        <translation>The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.</translation>
+    </message>
+    <message>
+        <source>Too narrow for this blade</source>
+        <translation>Too narrow for this blade</translation>
+    </message>
+    <message>
+        <source>Only %1 mm wide.</source>
+        <translation>Only %1 mm wide.</translation>
+    </message>
+    <message>
+        <source>This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch.</source>
+        <translation>This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made</source>
+        <translation>Cookie cutter made</translation>
+    </message>
+    <message>
+        <source>Drawing made larger</source>
+        <translation>Drawing made larger</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Blade</translation>
+    </message>
+    <message>
+        <source>Rim width</source>
+        <translation>Rim width</translation>
+    </message>
+    <message>
+        <source>Rim height</source>
+        <translation>Rim height</translation>
+    </message>
+    <message>
+        <source>Cut holes out, too</source>
+        <translation>Cut holes out, too</translation>
+    </message>
+    <message>
+        <source>Sharpen the blade</source>
+        <translation>Sharpen the blade</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n cookie cutters made, one round every separate shape.</source>
+        <translation>
+            <numerusform>%n cookie cutter made.</numerusform>
+            <numerusform>%n cookie cutters made, one round every separate shape.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Save as building block…</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes. Esc leaves it in the library.</source>
+        <translation>Click where the building block goes. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the building block will stand on. Esc cancels.</source>
+        <translation>Click the flat face the building block will stand on. Esc cancels.</translation>
+    </message>
+    <message>
+        <source>This is no flat face of the body. Click a flat one.</source>
+        <translation>This is no flat face of the body. Click a flat one.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this tip. Esc leaves it in the library.</source>
+        <translation>A click puts it on this tip. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this edge. Esc leaves it in the library.</source>
+        <translation>A click puts it on this edge. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this face; it catches in the middle. Esc leaves it in the library.</source>
+        <translation>A click puts it on this face; it catches in the middle. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes: on a body or here by itself. Esc leaves it in the library.</source>
+        <translation>Click where the building block goes: on a body or here by itself. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>Stopped. Nothing was saved.</source>
+        <translation>Stopped. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>Saved in “My building blocks”. Drag it onto a body to use it.</source>
+        <translation>Saved in “My building blocks”. Drag it onto a body to use it.</translation>
+    </message>
+    <message>
+        <source>The range of %1 was made smaller: beyond it the shape does not work.</source>
+        <translation>The range of %1 was made smaller: beyond it the shape does not work.</translation>
+    </message>
+    <message>
+        <source>%1 stays fixed: the shape does not work with other values.</source>
+        <translation>%1 stays fixed: the shape does not work with other values.</translation>
+    </message>
+    <message>
+        <source>“%1” was deleted from your building blocks. What you made with it stays.</source>
+        <translation>“%1” was deleted from your building blocks. What you made with it stays.</translation>
+    </message>
+    <message>
+        <source>Save building block as a file</source>
+        <translation>Save building block as a file</translation>
+    </message>
+    <message>
+        <source>Building blocks (*.fissionpart)</source>
+        <translation>Building blocks (*.fissionpart)</translation>
+    </message>
+    <message>
+        <source>Building block saved as a file. Whoever opens it finds it in “My building blocks”.</source>
+        <translation>Building block saved as a file. Whoever opens it finds it in “My building blocks”.</translation>
+    </message>
+    <message>
+        <source>Fission359 files (*.fission *.fissionpart)</source>
+        <translation>Fission359 files (*.fission *.fissionpart)</translation>
+    </message>
+    <message>
+        <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
+        <translation>Every step is kept or adapted by you: nothing is left for the dice.</translation>
+    </message>
+    <message>
+        <source>This is no dice code. It looks like 7K3QX2.</source>
+        <translation>This is no dice code. It looks like 7K3QX2.</translation>
+    </message>
+    <message>
+        <source>The combination could not be saved. Is there room on the disk?</source>
+        <translation>The combination could not be saved. Is there room on the disk?</translation>
+    </message>
+    <message>
+        <source>This kit does not have all of it any more; the usual was taken for: %1</source>
+        <translation>This kit does not have all of it any more; the usual was taken for: %1</translation>
+    </message>
+    <message>
+        <source>Surprise %1</source>
+        <translation>Surprise %1</translation>
+    </message>
+    <message>
+        <source>Combination “%1”</source>
+        <translation>Combination “%1”</translation>
     </message>
 </context>
 <context>
@@ -6713,6 +7124,14 @@
         <translation>The file in the project is damaged. Choose the logo again.</translation>
     </message>
     <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nothing was changed: with this tool the hole would not cut its body any more.</translation>
+    </message>
+    <message>
         <source>Put it at the nearest place</source>
         <translation>Put it at the nearest place</translation>
     </message>
@@ -6731,6 +7150,196 @@
     <message>
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
+    </message>
+    <message>
+        <source>At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.</source>
+        <translation>At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.</translation>
+    </message>
+    <message>
+        <source>Make the cut wider in the sketch if you need it.</source>
+        <translation>Make the cut wider in the sketch if you need it.</translation>
+    </message>
+    <message>
+        <source>This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.</source>
+        <translation>This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.</translation>
+    </message>
+    <message>
+        <source>A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.</source>
+        <translation>A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.</translation>
+    </message>
+    <message>
+        <source>Click the closed area the cookie should have.</source>
+        <translation>Click the closed area the cookie should have.</translation>
+    </message>
+    <message>
+        <source>This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.</source>
+        <translation>This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.</translation>
+    </message>
+    <message>
+        <source>The outline is not closed any more.</source>
+        <translation>The outline is not closed any more.</translation>
+    </message>
+    <message>
+        <source>The rim is too narrow.</source>
+        <translation>The rim is too narrow.</translation>
+    </message>
+    <message>
+        <source>The cutter is too low.</source>
+        <translation>The cutter is too low.</translation>
+    </message>
+    <message>
+        <source>The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.</source>
+        <translation>The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.</translation>
+    </message>
+    <message>
+        <source>The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.</source>
+        <translation>The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.</source>
+        <translation>The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>This building block was made with a newer Fission359 and cannot be read by this version.</source>
+        <translation>This building block was made with a newer Fission359 and cannot be read by this version.</translation>
+    </message>
+    <message>
+        <source>This building block is damaged: it does not match what was saved. It was not taken in.</source>
+        <translation>This building block is damaged: it does not match what was saved. It was not taken in.</translation>
+    </message>
+    <message>
+        <source>This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.</source>
+        <translation>This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.</translation>
+    </message>
+    <message>
+        <source>The building block could not be saved. Your project is unchanged. Is the disk full?</source>
+        <translation>The building block could not be saved. Your project is unchanged. Is the disk full?</translation>
+    </message>
+    <message>
+        <source>The building block could not be deleted. It is still there.</source>
+        <translation>The building block could not be deleted. It is still there.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?</source>
+        <translation>The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?</translation>
+    </message>
+    <message>
+        <source>A step of this body needs help. Put that right first, then save it.</source>
+        <translation>A step of this body needs help. Put that right first, then save it.</translation>
+    </message>
+    <message>
+        <source>This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.</source>
+        <translation>This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.</translation>
+    </message>
+    <message>
+        <source>This body holds on to another body that would not come along. Combine the two, or put this one down by itself.</source>
+        <translation>This body holds on to another body that would not come along. Combine the two, or put this one down by itself.</translation>
+    </message>
+    <message>
+        <source>The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.</source>
+        <translation>The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.</translation>
+    </message>
+    <message>
+        <source>The steps of this body make more than one body. A building block is one body: combine them first.</source>
+        <translation>The steps of this body make more than one body. A building block is one body: combine them first.</translation>
+    </message>
+    <message>
+        <source>This body has no flat side to stand on here. Choose a flat face in the view.</source>
+        <translation>This body has no flat side to stand on here. Choose a flat face in the view.</translation>
+    </message>
+    <message>
+        <source>By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.</source>
+        <translation>By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.</translation>
+    </message>
+    <message>
+        <source>There is no body to save any more.</source>
+        <translation>There is no body to save any more.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionGuide</name>
+    <message>
+        <source>“%1” is not there any more. No problem: do it again, or go on.</source>
+        <translation>“%1” is not there any more. No problem: do it again, or go on.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Step %1 of %2</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guide</translation>
+    </message>
+    <message>
+        <source>Guide · %1 · %2</source>
+        <translation>Guide · %1 · %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Switch the guide off</source>
+        <translation>Switch the guide off</translation>
+    </message>
+    <message>
+        <source>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</source>
+        <translation>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission done!</translation>
+    </message>
+    <message>
+        <source>All missions</source>
+        <translation>All missions</translation>
+    </message>
+    <message>
+        <source>Next mission</source>
+        <translation>Next mission</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Got it</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTile</name>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Step %1 of %2</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>about %1 min</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Start over</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Once more</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
     </message>
 </context>
 <context>
@@ -7677,6 +8286,10 @@
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo “%1” embossed, %2 mm high</translation>
     </message>
+    <message>
+        <source>Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm</source>
+        <translation>Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -8532,6 +9145,22 @@
         <source>Other file…</source>
         <translation>Other file…</translation>
     </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Make it larger (× %1)</source>
+        <translation>Make it larger (× %1)</translation>
+    </message>
+    <message>
+        <source>Thinner blade (%1 mm)</source>
+        <translation>Thinner blade (%1 mm)</translation>
+    </message>
+    <message>
+        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -8743,6 +9372,10 @@
         <source>Print check: check again after every change</source>
         <translation>Print check: check again after every change</translation>
     </message>
+    <message>
+        <source>Guide: show missions and their hints</source>
+        <translation>Guide: show missions and their hints</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -8816,6 +9449,10 @@
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>Kits</source>
+        <translation>Kits</translation>
     </message>
 </context>
 <context>
@@ -9621,6 +10258,14 @@
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</translation>
     </message>
+    <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model. The guide checks whether it worked.</source>
+        <translation>Short tasks on a real model. The guide checks whether it worked.</translation>
+    </message>
 </context>
 <context>
     <name>StatusBar</name>
@@ -10122,6 +10767,14 @@
         <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
         <translation>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</translation>
     </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</translation>
+    </message>
 </context>
 <context>
     <name>fission::ui::DocumentModel</name>
@@ -10284,6 +10937,278 @@
     <message>
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>A right click renames, deletes or saves it as a file.</source>
+        <translation>A right click renames, deletes or saves it as a file.</translation>
+    </message>
+</context>
+<context>
+    <name>KitCombinations</name>
+    <message>
+        <source>Rename “%1”</source>
+        <translation>Rename “%1”</translation>
+    </message>
+    <message>
+        <source>Delete “%1”</source>
+        <translation>Delete “%1”</translation>
+    </message>
+    <message>
+        <source>“%1” deleted</source>
+        <translation>“%1” deleted</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>Keep what you have chosen and use it for the next one. Your words are not part of it.</source>
+        <translation>Keep what you have chosen and use it for the next one. Your words are not part of it.</translation>
+    </message>
+    <message>
+        <source>Keep this combination</source>
+        <translation>Keep this combination</translation>
+    </message>
+    <message>
+        <source>Combination %1</source>
+        <translation>Combination %1</translation>
+    </message>
+</context>
+<context>
+    <name>KitPanel</name>
+    <message>
+        <source>Close the kit; everything stays as it is</source>
+        <translation>Close the kit; everything stays as it is</translation>
+    </message>
+    <message>
+        <source>Step %1: %2</source>
+        <translation>Step %1: %2</translation>
+    </message>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Adapted by you</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>You have adapted this yourself.</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself. “%1” would replace your changes.</source>
+        <translation>You have adapted this yourself. “%1” would replace your changes.</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Keep mine</translation>
+    </message>
+    <message>
+        <source>Take it over</source>
+        <translation>Take it over</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>More</translation>
+    </message>
+    <message>
+        <source>Go on freely</source>
+        <translation>Go on freely</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Next</translation>
+    </message>
+    <message>
+        <source>Does not fit on your bed (%1 × %2 mm).</source>
+        <translation>Does not fit on your bed (%1 × %2 mm).</translation>
+    </message>
+    <message>
+        <source>Is taller than your printer can print (%1 mm).</source>
+        <translation>Is taller than your printer can print (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Is too fine for your nozzle (%1 mm).</source>
+        <translation>Is too fine for your nozzle (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Needs more colours than your printer has.</source>
+        <translation>Needs more colours than your printer has.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>You have adapted this step: the dice leave it alone.</source>
+        <translation>You have adapted this step: the dice leave it alone.</translation>
+    </message>
+    <message>
+        <source>The dice leave “%1” alone. Click to let them choose again.</source>
+        <translation>The dice leave “%1” alone. Click to let them choose again.</translation>
+    </message>
+    <message>
+        <source>Keep “%1” when the dice are thrown</source>
+        <translation>Keep “%1” when the dice are thrown</translation>
+    </message>
+    <message>
+        <source>With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.</source>
+        <translation>With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.</translation>
+    </message>
+    <message>
+        <source>“%1”: %2 Tip: %3</source>
+        <translation>“%1”: %2 Tip: %3</translation>
+    </message>
+    <message>
+        <source>Rather not</source>
+        <translation>Rather not</translation>
+    </message>
+    <message>
+        <source>Take it anyway</source>
+        <translation>Take it anyway</translation>
+    </message>
+    <message>
+        <source>Not possible with your model as it is: %1</source>
+        <translation>Not possible with your model as it is: %1</translation>
+    </message>
+    <message>
+        <source>Does not go with your changes.</source>
+        <translation>Does not go with your changes.</translation>
+    </message>
+    <message>
+        <source>Dice code (can be typed)</source>
+        <translation>Dice code (can be typed)</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>My combinations</translation>
+    </message>
+    <message>
+        <source>Tip: %1</source>
+        <translation>Tip: %1</translation>
+    </message>
+</context>
+<context>
+    <name>KitTile</name>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Adapted by you</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>You have adapted this yourself.</translation>
+    </message>
+</context>
+<context>
+    <name>OwnPartCard</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+    <message>
+        <source>Save as building block</source>
+        <translation>Save as building block</translation>
+    </message>
+    <message>
+        <source>The step in the way: “%1”.</source>
+        <translation>The step in the way: “%1”.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Changeable measures</source>
+        <translation>Changeable measures</translation>
+    </message>
+    <message>
+        <source>%1 (%2 to %3)</source>
+        <translation>%1 (%2 to %3)</translation>
+    </message>
+    <message>
+        <source>That is as many as a building block can have.</source>
+        <translation>That is as many as a building block can have.</translation>
+    </message>
+    <message>
+        <source>They get a slider later. Both ends are calculated when you save.</source>
+        <translation>They get a slider later. Both ends are calculated when you save.</translation>
+    </message>
+    <message>
+        <source>This body is free-form: as a building block it is a body of its own and cannot be merged or cut out.</source>
+        <translation>This body is free-form: as a building block it is a body of its own and cannot be merged or cut out.</translation>
+    </message>
+    <message>
+        <source>The side it stands on</source>
+        <translation>The side it stands on</translation>
+    </message>
+    <message>
+        <source>Click a flat face …</source>
+        <translation>Click a flat face …</translation>
+    </message>
+    <message>
+        <source>Choose in the view</source>
+        <translation>Choose in the view</translation>
+    </message>
+    <message>
+        <source>Underside</source>
+        <translation>Underside</translation>
+    </message>
+    <message>
+        <source>The face you clicked. Its middle goes where you put the building block.</source>
+        <translation>The face you clicked. Its middle goes where you put the building block.</translation>
+    </message>
+    <message>
+        <source>The underside. Its middle goes where you put the building block.</source>
+        <translation>The underside. Its middle goes where you put the building block.</translation>
+    </message>
+    <message>
+        <source>Made by (only if you want it in the file)</source>
+        <translation>Made by (only if you want it in the file)</translation>
+    </message>
+    <message>
+        <source>Calculating both ends of every measure …</source>
+        <translation>Calculating both ends of every measure …</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>When it is put on a body</source>
+        <translation>When it is put on a body</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Merge</translation>
+    </message>
+    <message>
+        <source>Cut out</source>
+        <translation>Cut out</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Separate</translation>
     </message>
 </context>
 </TS>

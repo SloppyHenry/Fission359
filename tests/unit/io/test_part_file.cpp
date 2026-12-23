@@ -128,3 +128,46 @@ TEST_CASE("broken and foreign files are no parts", "[part-file]") {
     bytes.resize(bytes.size() / 2);
     CHECK_FALSE(openPart(bytes).part);
 }
+
+TEST_CASE("a part that is too large is not opened", "[part-file]") {
+    const TempFile file;
+    const auto problem = [&] {
+        const OpenPartResult opened = openPart(file.path);
+        CHECK_FALSE(opened.part);
+        REQUIRE(opened.problem);
+        return opened.problem->code;
+    };
+    // A small file that unpacks to more than is allowed; it is not unpacked for that.
+    Part part = samplePart();
+    part.info.keywords["en"] = "test";
+    SaveExtras extras;
+    extras.partJson = partToJson(part.info);
+    extras.previewPng.assign(static_cast<std::size_t>(kMaxPartContentBytes) + 1, 0);
+    REQUIRE(save(part.document, file.path, extras).ok);
+    CHECK(fs::file_size(file.path) < kMaxPartFileBytes);
+    CHECK(problem() == FileProblemCode::tooLarge);
+    CHECK(openPart(bytesIn(file.path)).problem->code == FileProblemCode::tooLarge);
+
+    fs::resize_file(file.path, kMaxPartFileBytes + 1); // a large file is not even read
+    CHECK(problem() == FileProblemCode::tooLarge);
+
+    CHECK(partFits(samplePart()));
+    part = samplePart();
+    part.info.author.assign(kMaxPartText + 1, 'x');
+    CHECK_FALSE(partFits(part));
+    REQUIRE(savePart(part, file.path).ok);
+    CHECK(problem() == FileProblemCode::tooLarge);
+    part = samplePart();
+    for (std::size_t i = 0; i < kMaxPartMeasures; ++i) {
+        part.document.addParameter({"M" + std::to_string(i), "1", QuantityKind::length, ""});
+    }
+    REQUIRE(savePart(part, file.path).ok);
+    CHECK(problem() == FileProblemCode::tooLarge);
+
+    // A part a person made need not tell a licence or who made it.
+    part = samplePart();
+    part.info.license.clear();
+    part.info.author.clear();
+    REQUIRE(savePart(part, file.path).ok);
+    CHECK(openPart(file.path).part);
+}

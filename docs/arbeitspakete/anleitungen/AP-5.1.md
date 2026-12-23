@@ -21,6 +21,47 @@ Mockup (Lotse „Schritt 1/8“); `docs/06-rueckfragen.md` R17 (kein Geführt/Ex
 2. **Missionsformat:** JSON in `resources/missions/<id>.json`, Texte als Übersetzungsschlüssel? Problem: `qsTr` liest keine JSON-Dateien. Empfehlung:
    Texte in einer QML/JS-Datei `MissionTexts.js` mit `qsTr` (Schlüssel = Missions-Id + Schritt), JSON nur für Ablauf und Bedingungen.
 
+## Festlegungen (2026-12-22)
+1. **Bedingungen:** eigene kleine Ausdruckssprache (`core::Condition`) auf dem Zahlen-Parser der Formeln, ausgewertet auf einem reinen
+   Lese-Modell (`ui::MissionContext`). Zahlen in mm, unabhängig von der Anzeige-Einheit. Fehlt das Gefragte noch (kein Quader da), ist der
+   Vergleich falsch; eine unbekannte Frage ist ein Defekt: Eintrag im Protokoll, die Mission endet höflich.
+2. **Texte stehen in der Missionsdatei**, immer `de` und `en`. Das ersetzt die Empfehlung aus Haltepunkt 2: Nur so kommt eine Mission ohne
+   Code-Änderung hinzu. `scripts/tools/check_missions.py` (Job „Checks“ und Test `missions_complete`) prüft Sprachen, Bedingungen und Hervorhebungen.
+3. **Ablauf:** Ein Schritt gilt, sobald sein Zustand erfüllt ist, auch beim Vorausarbeiten. Nach Rückgängig geht die Mission nicht zurück, der
+   Lotse weist nur darauf hin (`stays`). Eine Mission startet in einem neuen Projekt-Tab.
+4. **Lotse:** nicht modale Karte unten in der Ansicht; liegen dort Griffe, wandert sie nach oben, neben offene Galerien oder wird zur Pille.
+5. **Fortschritt** in den Einstellungen je Mission (`missionProgress`), Lotse ein/aus unter `missionGuide`. Abzeichen ist ein Haken „Geschafft“.
+
+## Abweichungen der Missionen von UX §11
+- **Schlüsselanhänger:** Das Loch sind zwei Schritte (Zylinder setzen, zum Loch machen). Am Ende gilt neben „Im Slicer öffnen“ auch das
+  Exportieren als Datei, denn nicht jeder hat einen Slicer auf demselben Rechner.
+- **Stern:** Die Aufhänger-Öse kommt erst mit AP-5.3. Bis dahin ein Loch für den Faden. Statt einer Gravur auf der Kugel zeigt der letzte
+  Schritt die Änderung im Rezept (8 → 6 Zacken).
+- **Wandhalterung:** Zwei gesetzte Bohrungen statt Reihen-Muster. Das L liegt schon richtig herum für den Druck, „breiter“ ist eine Änderung
+  der Ziehen-Höhe im Rezept.
+- **Box:** Spiel 0,3 mm und gravierter Deckel mit 8 mm Schrift (die vorgegebenen 10 mm passen nicht jedem Wort). Der Druckcheck
+  kommt vor dem Gravieren, denn schmale Stege zwischen Buchstaben meldet er rot.
+- **Ausstechform:** Seit AP-4.5d mit dem Generator: Bild als Ausstechform, Höhe 15, Schneide schärfen, prüfen, drucken.
+
+## So schreibst du eine Mission
+Eine Datei `apps/fission359/resources/missions/<id>.json` anlegen (am besten eine vorhandene kopieren) und `check_missions.py` laufen lassen.
+Zum Ausprobieren ohne Bauen: Ordner in `FISSION_MISSIONS_DIR` nennen. Jeder Text hat `de` und `en`.
+
+| Feld | Bedeutung |
+|---|---|
+| `id`, `number`, `icon`, `minutes` | Name der Datei, Platz in der Übersicht, Symbol, ungefähre Dauer |
+| `title`, `description`, `finished` | Übersicht und Schlusskarte |
+| `steps[].title`, `text`, `condition` | Was tun, und wann es geschafft ist |
+| `steps[].highlight` | `objectName` der Bedienelemente; das erste sichtbare bekommt den Rahmen |
+| `steps[].reward`, `hint`, `hintAfterSeconds` | Lob; Hilfe, wenn es länger dauert (Vorgabe 30 s) |
+| `steps[].stays` | Muss erfüllt bleiben: sonst Hinweis, kein Zurück |
+| `steps[].wrongWay[]` | `when` + `text`: sanfter Hinweis bei typischen Abweichungen |
+
+Bedingungen kennen `and`, `or`, `not`, Vergleiche, `abs` und diese Fragen (S = `last`, `chosen` oder ein Schritt-Typ wie `box`):
+`bodies.count|holes|colours`, `steps.count`, `steps(box).count`, `measures.count`, `selection.count|kind`,
+`step(S).exists|type|hole|colour|broken`, `step(S).<Maß>`, `body(S).width|depth|height|volume|hole|colour` und die Lage `left` bis `top`, `tool`,
+`flyout`, `card`, `sketch.open|tool`, `printcheck.light`, `project.saved|exported`. Beispiel: `abs(step(box).width - 50) < 0.5`.
+
 ## Schritte
 1. **Lese-Modell** (C++, `ui::MissionContext`): liefert Werte aus Dokument und Auswahl (Anzahl Körper, Typ/Werte des letzten oder gewählten Schritts,
    Farbe, ob Loch, Werkzeug aktiv). Nur lesend.

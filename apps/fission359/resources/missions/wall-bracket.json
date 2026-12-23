@@ -1,0 +1,298 @@
+{
+  "id": "wall-bracket",
+  "number": 3,
+  "icon": "pencil",
+  "minutes": 15,
+  "title": {
+    "de": "Eine Wandhalterung, die hält",
+    "en": "A wall bracket that holds"
+  },
+  "description": {
+    "de": "Von der Skizze zum Winkel mit Schraubenlöchern, der später noch breiter wird.",
+    "en": "From a sketch to a bracket with screw holes that gets wider later."
+  },
+  "finished": {
+    "de": "Deine Wandhalterung ist fertig. So liegt sie richtig: Die Druckschichten laufen durch die Ecke, dann bricht sie nicht.",
+    "en": "Your wall bracket is done. It lies the right way: the layers run through the corner, so it does not break."
+  },
+  "steps": [
+    {
+      "title": {
+        "de": "Ein L zeichnen",
+        "en": "Draw an L"
+      },
+      "text": {
+        "de": "Klick links auf „Skizze“ und dann aufs Druckbett. Zeichne mit „Linie“ ein L: 60 breit, 40 hoch, 5 dick. Du kannst jede Länge tippen. Ein Klick auf den Anfang schließt es.",
+        "en": "Click “Sketch” on the left, then the print bed. Draw an L with “Line”: 60 wide, 40 high, 5 thick. You can type every length. A click on the start closes it."
+      },
+      "highlight": [
+        "sketchTool_line",
+        "group_sketch"
+      ],
+      "condition": "step(sketch).exists and (step(extrude).exists or sketch.open)",
+      "reward": {
+        "de": "Los geht’s mit dem Stift.",
+        "en": "Here we go with the pencil."
+      },
+      "hint": {
+        "de": "Die Skizze steht links in der Leiste, unter „Formen“.",
+        "en": "The sketch is in the bar on the left, below “Shapes”."
+      },
+      "wrongWay": [
+        {
+          "when": "step(box).exists and not step(sketch).exists",
+          "text": {
+            "de": "Aus Quadern ginge es auch. Hier lernst du die Skizze: Klick links auf „Skizze“.",
+            "en": "Boxes would work, too. Here you learn the sketch: click “Sketch” on the left."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Das L ziehen",
+        "en": "Pull the L"
+      },
+      "text": {
+        "de": "Zeichne das L fertig. Klick dann in seine Fläche und auf „Ziehen“. Tippe 30.",
+        "en": "Finish the L. Then click into its area and on “Pull”. Type 30."
+      },
+      "highlight": [
+        "sketchPull",
+        "field_distance",
+        {
+          "step": "extrude",
+          "at": "top"
+        }
+      ],
+      "condition": "(abs(step(extrude).distance - 30) < 0.1 or abs(step(extrude).distance - 40) < 0.1) and abs(body(extrude).width - 60) < 1.1 and abs(body(extrude).depth - 40) < 1.1",
+      "stays": true,
+      "reward": {
+        "de": "Aus der Zeichnung ist ein Winkel geworden!",
+        "en": "The drawing has become a bracket!"
+      },
+      "hint": {
+        "de": "Dreh am Mausrad, um näher heranzugehen. „Ziehen“ geht erst, wenn das L geschlossen ist, dann wird seine Fläche farbig.",
+        "en": "Turn the mouse wheel to come closer. “Pull” works once the L is closed, its area gets a colour then."
+      },
+      "hintAfterSeconds": 60,
+      "wrongWay": [
+        {
+          "when": "step(extrude).exists and not (abs(body(extrude).width - 60) < 1.1 and abs(body(extrude).depth - 40) < 1.1)",
+          "text": {
+            "de": "Das L ist nicht 60 breit und 40 hoch. Öffne die Skizze im Rezept mit einem Doppelklick und ändere die Längen.",
+            "en": "The L is not 60 wide and 40 high. Open the sketch in the recipe with a double click and change the lengths."
+          }
+        },
+        {
+          "when": "abs(body(extrude).width - 60) < 1.1 and abs(body(extrude).depth - 40) < 1.1 and abs(step(extrude).distance - 30) > 0.1 and abs(step(extrude).distance - 10) > 0.1",
+          "text": {
+            "de": "Der Winkel soll 30 mm breit werden. Tippe 30.",
+            "en": "The bracket should be 30 mm wide. Type 30."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Die Ecke stark machen",
+        "en": "Make the corner strong"
+      },
+      "text": {
+        "de": "Klick die Kante innen in der Ecke an, dann „Abrunden“. Tippe 6. Innen gerundet hält ein Winkel viel mehr aus.",
+        "en": "Click the edge inside the corner, then “Round”. Type 6. Rounded inside, a bracket holds much more."
+      },
+      "highlight": [
+        "context_round",
+        "field_radius",
+        {
+          "step": "extrude",
+          "at": "middle"
+        }
+      ],
+      "condition": "step(fillet).radius > 4.9",
+      "reward": {
+        "de": "Jetzt verteilt sich die Kraft.",
+        "en": "Now the force is spread."
+      },
+      "hint": {
+        "de": "Dreh die Ansicht mit der Maus, bis du in die Ecke siehst.",
+        "en": "Turn the view with the mouse until you look into the corner."
+      },
+      "wrongWay": [
+        {
+          "when": "step(chamfer).exists and not step(fillet).exists",
+          "text": {
+            "de": "Das ist eine Schräge. Eine Rundung hält mehr: Nimm „Abrunden“.",
+            "en": "That is a bevel. A rounding holds more: take “Round”."
+          }
+        },
+        {
+          "when": "step(fillet).radius < 4",
+          "text": {
+            "de": "Ein kleiner Radius hilft wenig. Tippe 6.",
+            "en": "A small radius does not help much. Type 6."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ein Loch für die Schraube",
+        "en": "A hole for the screw"
+      },
+      "text": {
+        "de": "Klick die Innenseite des kurzen Schenkels an. Dann oben im Menü „Körper“ auf „Ändern“ und „Bohren“. Wähle rechts M4 und „Senkkopfschraube“.",
+        "en": "Click the inner side of the short leg. Then “Modify” and “Drill hole” in the menu “Body” at the top. Choose M4 and “Countersunk screw” on the right."
+      },
+      "highlight": [
+        "drillKind_countersink",
+        "menubar_3",
+        {
+          "step": "extrude",
+          "at": "middle"
+        }
+      ],
+      "condition": "step(hole).kind == 'countersink' and step(hole).diameter > 3.9 and step(hole).diameter < 5.5",
+      "reward": {
+        "de": "Der Schraubenkopf verschwindet im Winkel.",
+        "en": "The head of the screw sinks into the bracket."
+      },
+      "hint": {
+        "de": "Klick genau eine ebene Fläche an, erst dann geht „Bohren“. Die Befehlssuche findet es auch.",
+        "en": "Click exactly one flat face, only then “Drill hole” works. The command search finds it, too."
+      },
+      "wrongWay": [
+        {
+          "when": "step(cylinder).hole and not step(hole).exists",
+          "text": {
+            "de": "Ein Loch, aber ohne Platz für den Schraubenkopf. „Bohren“ kennt die Schrauben.",
+            "en": "A hole, but without room for the head of the screw. “Drill hole” knows the screws."
+          }
+        },
+        {
+          "when": "step(hole).exists and step(hole).kind != 'countersink'",
+          "text": {
+            "de": "Die Bohrung passt noch nicht zur Schraube. Wähle rechts „Senkkopfschraube“.",
+            "en": "The hole does not fit the screw yet. Choose “Countersunk screw” on the right."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Zwei Löcher",
+        "en": "Two holes"
+      },
+      "text": {
+        "de": "Zwei Schrauben halten besser. Rück das Loch zur Seite: Trag rechts bei „Quer“ 8 ein. Bohr dann ein zweites und gib ihm -8.",
+        "en": "Two screws hold better. Move the hole aside: enter 8 under “Across” on the right. Then drill a second one and give it -8."
+      },
+      "highlight": [
+        "field_u",
+        "menubar_3"
+      ],
+      "condition": "steps(hole).count > 1 and not step(hole).broken and (abs(step(hole).u) > 5 or abs(step(hole).v) > 5)",
+      "reward": {
+        "de": "Damit dreht sich nichts mehr.",
+        "en": "Now nothing can turn."
+      },
+      "hint": {
+        "de": "Nimm bei beiden Löchern dasselbe Feld, einmal 8 und einmal -8.",
+        "en": "Use the same field for both holes, once 8 and once -8."
+      },
+      "wrongWay": [
+        {
+          "when": "steps(hole).count > 1 and abs(step(hole).u) < 5 and abs(step(hole).v) < 5",
+          "text": {
+            "de": "Das zweite Loch sitzt noch in der Mitte. Trag bei „Quer“ -8 ein.",
+            "en": "The second hole is still in the middle. Enter -8 under “Across”."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Druckcheck",
+        "en": "Print check"
+      },
+      "text": {
+        "de": "Öffne links „Prüfen“ und dann „Druckcheck“. Das Programm sieht nach, ob sich alles drucken lässt.",
+        "en": "Open “Check” on the left, then “Print check”. The program looks whether everything can be printed."
+      },
+      "highlight": [
+        "printCheckLight",
+        "group_check"
+      ],
+      "condition": "card == 'printcheck' and (printcheck.light == 'green' or printcheck.light == 'yellow')",
+      "reward": {
+        "de": "Geprüft! Das kann in den Drucker.",
+        "en": "Checked! This can go to the printer."
+      },
+      "hint": {
+        "de": "Du findest den Druckcheck auch mit der Befehlssuche: tippe „Druckcheck“.",
+        "en": "The command search finds it, too: type “print check”."
+      },
+      "wrongWay": [
+        {
+          "when": "card == 'printcheck' and printcheck.light == 'red'",
+          "text": {
+            "de": "Hier stimmt noch etwas nicht. Klick auf eine Meldung, dann siehst du die Stelle.",
+            "en": "Something is not right yet. Click a message to see the place."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Doch lieber breiter",
+        "en": "Wider after all"
+      },
+      "text": {
+        "de": "Klick links im Rezept auf „Ziehen“ und mach aus 30 mm 40. Schau, was mit den Löchern passiert.",
+        "en": "Click “Pull” in the recipe on the left and turn 30 mm into 40. Watch what happens to the holes."
+      },
+      "highlight": [
+        "field_distance",
+        "recipeRow_1"
+      ],
+      "condition": "abs(step(extrude).distance - 40) < 0.1 and not step(last).broken",
+      "reward": {
+        "de": "Alles hat sich angepasst, die Löcher sitzen noch richtig.",
+        "en": "Everything adapted, the holes are still in place."
+      },
+      "hint": {
+        "de": "Das Rezept ist die Liste links unten.",
+        "en": "The recipe is the list at the lower left."
+      },
+      "wrongWay": [
+        {
+          "when": "step(pushFace).exists or step(stretch).exists",
+          "text": {
+            "de": "Das geht auch. Im Rezept bleibt es aber einfacher: Nimm es zurück und ändere den Schritt „Ziehen“.",
+            "en": "That works, too. But the recipe stays simpler: undo it and change the step “Pull”."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Für den Drucker speichern",
+        "en": "Save it for the printer"
+      },
+      "text": {
+        "de": "Klick oben rechts auf „Exportieren“ und dann auf „Im Slicer öffnen“ oder „Exportieren …“.",
+        "en": "Click “Export” at the top right, then “Open in slicer” or “Export…”."
+      },
+      "highlight": [
+        "exportStart",
+        "exportButton"
+      ],
+      "condition": "project.exported",
+      "hint": {
+        "de": "„3D-Druck“ und der Dateityp 3MF sind schon richtig eingestellt.",
+        "en": "“3D printing” and the file type 3MF are already right."
+      }
+    }
+  ]
+}

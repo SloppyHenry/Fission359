@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="33.673mm" viewBox="0 0 20 33.673">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Snow shovel</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="snow-shovel" category="winter" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Schneeschaufel" en="Snow shovel"/>
+<f:keywords de="Schneeschieber, räumen, Winterdienst" en="shovelling, clear snow, tool"/>
+<f:layer id="handle" de="Stiel" en="Handle"/>
+<f:layer id="blade" de="Blatt" en="Blade"/>
+<f:layer id="snow" de="Schnee" en="Snow"/>
+</f:motif>
+</metadata>
+<g id="handle" fill="#bd8450">
+<path d="M11.11 17.292L11.11 2.59L13.7 2.59C14.313 2.59 14.81 2.093 14.81 1.48L14.81 1.11C14.81 0.497 14.313 0 13.7 0L6.3 0C5.687 0 5.19 0.497 5.19 1.11L5.19 1.48C5.19 2.093 5.687 2.59 6.3 2.59L8.89 2.59L8.89 17.292C9.269 17.353 9.64 17.392 10 17.392C10.36 17.392 10.731 17.353 11.11 17.292Z"/>
+</g>
+<g id="blade" fill="#2f74b5">
+<path d="M10 17.392C7.282 17.392 3.895 15.187 1.859 17.762C1.266 18.511 1.051 19.461 0.749 20.352C-0.641 24.454 0.151 28.27 1.119 32.933C4.367 33.34 7.024 33.673 10 33.673C12.976 33.673 15.633 33.34 18.881 32.933C19.849 28.27 20.641 24.454 19.251 20.352C18.949 19.461 18.734 18.511 18.141 17.762C16.105 15.187 12.718 17.392 10 17.392Z"/>
+</g>
+<g id="snow" fill="#f4f2e8">
+<path d="M2.599 27.013C2.175 28.241 2.306 29.594 2.969 30.713C4.474 33.251 7.637 31.453 10 31.453C12.363 31.453 15.434 33.103 17.031 30.713C17.911 29.395 17.959 27.732 17.401 26.272C16.879 24.91 15.965 23.553 14.44 23.312C12.938 23.075 12.147 24.981 10.74 25.162C9.173 25.364 7.872 23.723 6.3 24.052C4.666 24.394 3.158 25.395 2.599 27.013Z"/>
+</g>
+</svg>

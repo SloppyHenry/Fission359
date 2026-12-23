@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="18mm" viewBox="0 0 20 18">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Greek key</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-greek-key" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Mäander" en="Greek key"/>
+<f:keywords de="Muster, Kachel, Griechisch, Bordüre, antik" en="tile, seamless, meander, border, ancient"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="key" de="Mäander" en="Key"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#f4f2e8">
+<path d="M0 18L20 18L20 0L0 0Z"/>
+</g>
+<g id="key" fill="#2f74b5">
+<path d="M0 14.001L0 16.501L19.999 16.501L19.999 14.001L3.499 14.001L3.499 4.001L13.999 4.001L13.999 9.001L8.499 9.001L8.499 6.501L5.999 6.501L5.999 11.501L16.499 11.501L16.499 1.501L0.999 1.501L0.999 14.001Z"/>
+</g>
+</svg>

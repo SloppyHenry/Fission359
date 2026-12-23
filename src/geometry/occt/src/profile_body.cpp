@@ -29,6 +29,7 @@
 #include <Geom_Curve.hxx>
 #include <Geom_Line.hxx>
 #include <Geom_TrimmedCurve.hxx>
+#include <TopExp_Explorer.hxx>
 #include <TopoDS_Edge.hxx>
 #include <TopoDS_Shell.hxx>
 #include <TopoDS_Solid.hxx>
@@ -204,23 +205,50 @@ NamedSolid wheelWithHub(const ProfileSpec& spec, const Point3d& base, const Topo
 
 } // namespace
 
-NamedSolid closedBody(FaceRoles roles, const char* what) {
+std::vector<NamedSolid> closedBodies(FaceRoles roles, const char* what) {
     BRepBuilderAPI_Sewing sewing(1e-5);
     for (const auto& [role, face] : roles) {
         sewing.Add(face);
     }
     sewing.Perform();
     const TopoDS_Shape skin = sewing.SewedShape();
-    if (skin.IsNull() || skin.ShapeType() != TopAbs_SHELL || sewing.NbFreeEdges() != 0) {
+    if (skin.IsNull() || sewing.NbFreeEdges() != 0) {
         throw GeometryError(GeometryErrorCode::kernelFailure,
                             std::string(what) + ": the faces do not close");
     }
-    TopoDS_Solid solid = BRepBuilderAPI_MakeSolid(TopoDS::Shell(skin)).Solid();
-    BRepLib::OrientClosedSolid(solid);
     for (auto& [role, face] : roles) {
         face = sewing.ModifiedSubShape(face);
     }
-    return withRoles(solid, what, roles);
+    std::vector<NamedSolid> bodies;
+    std::size_t named = 0;
+    for (TopExp_Explorer shell(skin, TopAbs_SHELL); shell.More(); shell.Next()) {
+        TopoDS_Solid solid = BRepBuilderAPI_MakeSolid(TopoDS::Shell(shell.Current())).Solid();
+        BRepLib::OrientClosedSolid(solid);
+        ShapeMap faces;
+        TopExp::MapShapes(solid, TopAbs_FACE, faces);
+        FaceRoles own;
+        for (const auto& role : roles) {
+            if (faces.Contains(role.second)) {
+                own.push_back(role);
+            }
+        }
+        named += own.size();
+        bodies.push_back(withRoles(solid, what, own, /*parallel=*/own.size() > 100));
+    }
+    if (bodies.empty() || named != roles.size()) {
+        throw GeometryError(GeometryErrorCode::kernelFailure,
+                            std::string(what) + ": the faces do not close");
+    }
+    return bodies;
+}
+
+NamedSolid closedBody(FaceRoles roles, const char* what) {
+    std::vector<NamedSolid> bodies = closedBodies(std::move(roles), what);
+    if (bodies.size() != 1) {
+        throw GeometryError(GeometryErrorCode::kernelFailure,
+                            std::string(what) + ": the faces do not close");
+    }
+    return std::move(bodies.front());
 }
 
 NamedSolid makeProfileBody(const ProfileSpec& spec, const Point3d& base) {

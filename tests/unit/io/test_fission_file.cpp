@@ -25,12 +25,15 @@
 #include "fission/core/docking.h"
 #include "fission/core/feature_type.h"
 #include "fission/core/history.h"
+#include "fission/core/kit.h"
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/io/fission_file.h"
+
+#include "../kit_world.h"
 
 using Catch::Approx;
 using namespace fission::core;
@@ -421,8 +424,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
     // starGenerator, gear, boxWithLid, vase, bauble, snowflake (AP-4.8), emboss (AP-4.4),
-    // smoothCombine (AP-4.2), dock (AP-5.3)
-    const std::size_t newer = 27;
+    // smoothCombine (AP-4.2), dock (AP-5.3), cookieCutter (AP-4.5d)
+    const std::size_t newer = 28;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -1582,4 +1585,103 @@ TEST_CASE("the version 12 fixture file with a group still opens and calculates",
     for (const FeatureState& state : result->features) {
         CHECK(state.status == FeatureStatus::ok);
     }
+}
+
+TEST_CASE("write the version 13 fixture file with a kit", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v13") / "kit.fission";
+    fs::create_directories(fixtureFolder("v13"));
+    if (fs::exists(target)) {
+        return;
+    }
+    History history{Document(1000)};
+    const Kit kit = fission::testing::kitOf("tag", true);
+    const KitTools tools{world.registry, {}, {}, "de"};
+    KitRequest request;
+    request.choices = {{"base", "disc"}};
+    const KitOutcome made = applyKit(history, kit, tools, request, {"startKit", {}});
+    REQUIRE(made.state == KitOutcome::State::done);
+    // Adapted by the person: the drill stands off the middle.
+    const auto& steps = history.document().features();
+    REQUIRE(history.execute(makeSetFeatureValue(steps.at(1).id, "x", "3")));
+    Document document = history.document();
+    document.title = "Fixture kit v13";
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 13 fixture file with a kit still opens and goes on", "[fission-file]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v13") / "kit.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    const StepGroup group = opened.document->groups().at(0);
+    REQUIRE(group.kit);
+    CHECK(group.kit->kit == "tag");
+    CHECK(group.kit->choices.at("base") == "disc");
+    CHECK(changedRoles(*opened.document, world.registry, group) == std::set<std::string>{"drill"});
+    History history{std::move(*opened.document)};
+    KitRequest request;
+    request.group = group.id;
+    request.choices = {{"base", "square"}};
+    CHECK(applyKit(history, fission::testing::kitOf("tag", true), {world.registry, {}, {}, "de"},
+                   request, {"kitOption", {}})
+              .state == KitOutcome::State::done);
+    CHECK(history.document().features().at(0).type == "box");
+    CHECK(history.document().features().at(1).params.at("x").expression == "3");
+}
+
+// The first file with a cookie cutter (AP-4.5d; a new kind of step, no new format). Written once,
+// never changed.
+TEST_CASE("write the version 12 fixture file with a cookie cutter", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v12") / "cookie-cutter.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture cookie cutter v12";
+    FeatureDraft drawing = defaultDraft(*world.registry.find("sketch"));
+    drawing.sketch->elements = {
+        {"L1", SketchElementKind::line, {{0, 0}, {40, 0}}},
+        {"S1", SketchElementKind::spline, {{40, 0}, {48, 20}, {25, 32}, {20, 24}}},
+        {"L2", SketchElementKind::line, {{20, 24}, {0, 0}}}};
+    drawing.sketch->lastNumber[static_cast<std::size_t>(SketchElementKind::line)] = 2;
+    drawing.sketch->lastNumber[static_cast<std::size_t>(SketchElementKind::spline)] = 1;
+    const FeatureId sketch = *document.addFeature(std::move(drawing));
+    FeatureDraft cutter = defaultDraft(*world.registry.find("cookieCutter"));
+    cutter.texts["sketch"] = sketch.value;
+    cutter.texts["region"] = "L1+L2+S1";
+    cutter.params.at("height").expression = "15";
+    cutter.params.at("blade").expression = "1,2 mm";
+    cutter.params.at("sharpen").expression = "1";
+    document.addFeature(std::move(cutter));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 12 fixture file with a cookie cutter still opens and looks the same",
+          "[fission-file][cutter]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v12") / "cookie-cutter.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 12);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "cookieCutter");
+    CHECK(step.texts.at("region") == "L1+L2+S1");
+    CHECK(step.params.at("blade").expression == "1,2 mm");
+    CHECK(step.params.at("rim").expression == "6");
+    CHECK(step.params.at("sharpen").expression == "1");
+    const auto meshes = fission::geo::mesh::makeMeshKernel();
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache, {},
+                                  nullptr, meshes.get());
+    REQUIRE(result.has_value());
+    REQUIRE(result->state(step.id)->status == FeatureStatus::ok);
+    const auto report = world.kernel->measure(result->bodies.at(step.outputs.front()).solid);
+    CHECK(report.valid);
+    CHECK(report.boxMax.z == Approx(15.0).margin(1e-4));
+    CHECK(report.boxMin.x == Approx(-6.0).margin(1e-3));
 }

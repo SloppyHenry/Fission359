@@ -18,6 +18,8 @@ Item {
     readonly property bool active: key !== ""
     /// It was let go over the view: the id of the group it became.
     signal placed(string group)
+    /// It was let go while the bodies were still being calculated: nothing was put down.
+    signal tooEarly
 
     function moveTo(part, x, y) {
         if (root.key !== part.key) {
@@ -47,10 +49,13 @@ Item {
     }
 
     function drop() {
-        const group = Parts.active ? Parts.drop() : ""
+        const early = Parts.waiting
+        const group = Parts.active || early ? Parts.drop() : ""
         root.key = ""
         if (group !== "") {
             root.placed(group)
+        } else if (early) {
+            root.tooEarly()
         }
     }
 

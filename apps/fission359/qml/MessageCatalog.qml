@@ -51,6 +51,8 @@ QtObject {
         "detailReduced": { actions: [] },
         "transitionUnsure": { actions: [] },
         "connectorsLeftOut": { actions: [] },
+        "cutterNarrow": { actions: [] },
+        "cutterBlunt": { actions: [] },
         "referenceNeedsHelp": { actions: ["pickAgain", "hideStep"] }
     })
 
@@ -64,6 +66,12 @@ QtObject {
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
         "notAPart": { card: false, buttons: [] },
+        "newerPart": { card: false, buttons: [] },
+        "partDamaged": { card: false, buttons: [] },
+        "partTooLarge": { card: false, buttons: [] },
+        "partNotKept": { card: true, buttons: ["ok"] },
+        "partNotRemoved": { card: true, buttons: ["ok"] },
+        "partNotSaved": { card: true, buttons: ["ok"] },
         "documentUnreadable": { card: false, buttons: [] },
         "versionUnreadable": { card: false, buttons: [] },
         "versionsNotRemoved": { card: false, buttons: [] },
@@ -110,6 +118,9 @@ QtObject {
         case "edgesSome": return qsTr("Some edges of this face cannot be taken over yet. The others are in the sketch.")
         case "linked": return qsTr("This edge follows the body. Let go of the link to change it.")
         case "noSweepPath": return qsTr("No path fits this area yet. In another sketch, draw lines, arcs or a curve that start in the plane of the area and leave it at an angle, then use “Along Path”.")
+        case "cutterNoSketch": return qsTr("A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.")
+        case "cutterChoose": return qsTr("Click the closed area the cookie should have.")
+        case "cutterOpen": return qsTr("This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.")
         case "noLoftPartner": return qsTr("In another plane, draw a second closed shape, then use “Blend Between”.")
         case "loftKeepTwo": return qsTr("A blend needs at least two areas. Switch on another one first.")
         case "loftNoArea": return qsTr("This sketch has no closed area without a hole to blend.")
@@ -177,6 +188,18 @@ QtObject {
             return qsTr("This is not a Fission359 file.")
         case "notAPart":
             return qsTr("This is not a building block, or it comes from a newer Fission359.")
+        case "newerPart":
+            return qsTr("This building block was made with a newer Fission359 and cannot be read by this version.")
+        case "partDamaged":
+            return qsTr("This building block is damaged: it does not match what was saved. It was not taken in.")
+        case "partTooLarge":
+            return qsTr("This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.")
+        case "partNotKept":
+            return qsTr("The building block could not be saved. Your project is unchanged. Is the disk full?")
+        case "partNotRemoved":
+            return qsTr("The building block could not be deleted. It is still there.")
+        case "partNotSaved":
+            return qsTr("The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?")
         case "documentUnreadable":
             return qsTr("This file is damaged and could not be opened.")
         case "versionUnreadable":
@@ -186,6 +209,21 @@ QtObject {
         case "cannotRead":
         default:
             return qsTr("The file could not be read.")
+        }
+    }
+
+    /// Why a body cannot be saved as a building block (AP-5.3d), and what helps.
+    function partNotice(code) {
+        switch (code) {
+        case "partBroken": return qsTr("A step of this body needs help. Put that right first, then save it.")
+        case "partHelperPlane": return qsTr("This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.")
+        case "partOnOtherBody": return qsTr("This body holds on to another body that would not come along. Combine the two, or put this one down by itself.")
+        case "partSketchOnOther": return qsTr("The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.")
+        case "partSeveralBodies": return qsTr("The steps of this body make more than one body. A building block is one body: combine them first.")
+        case "partSideGone": return qsTr("This body has no flat side to stand on here. Choose a flat face in the view.")
+        case "partNotTheSame": return qsTr("By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.")
+        case "partNoBody":
+        default: return qsTr("There is no body to save any more.")
         }
     }
 
@@ -497,6 +535,13 @@ QtObject {
         if (hint && hint.code === "connectorsLeftOut") {
             return qsTr("%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.", "", hint.numbers.missing)
         }
+        if (hint && hint.code === "cutterNarrow") {
+            return qsTr("At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.").arg(mm(hint.numbers.gap))
+                + (hint.numbers.blade > 0 || hint.numbers.factor > 0 ? "" : " " + qsTr("Make the cut wider in the sketch if you need it."))
+        }
+        if (hint && hint.code === "cutterBlunt") {
+            return qsTr("This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.")
+        }
         if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
             return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
         }
@@ -546,6 +591,14 @@ QtObject {
             }
         case "parameterOutOfRange":
         case "kernelRejected":
+            if (step && step.type === "cookieCutter") {
+                switch (problem.field) {
+                case "region":
+                case "sketch": return qsTr("The outline is not closed any more.")
+                case "rim": return qsTr("The rim is too narrow.")
+                case "height": return qsTr("The cutter is too low.")
+                }
+            }
             if (step && step.type === "perforate") {
                 switch (problem.field) {
                 case "web": return qsTr("The bars are too thin.")
@@ -663,6 +716,13 @@ QtObject {
         case "cancelled": return qsTr("Calculation replaced.")
         default: return qsTr("That did not work.")
         }
+    }
+
+    /// Why a tool left a hole as it was (`DocumentModel.bodyEditRefused`): shown as a hint line.
+    function holeNotice(code) {
+        return code === "holeGoesThrough"
+                ? qsTr("Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.")
+                : qsTr("Nothing was changed: with this tool the hole would not cut its body any more.")
     }
 
     /// What the badge "free-form" means (AP-4.1, UX §6).
@@ -921,6 +981,14 @@ QtObject {
                     ? qsTr("An area with a hole cannot be blended yet. Choose areas without a hole.")
                     : qsTr("An area with a hole cannot be swept yet. Choose an area without a hole.")
             }
+            if (step && step.type === "cookieCutter") {
+                switch (problem.field) {
+                case "region":
+                case "sketch": return qsTr("The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.")
+                case "rim": return qsTr("The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.").arg(mm(problem.numbers.minValue))
+                case "height": return qsTr("The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.").arg(mm(problem.numbers.minValue))
+                }
+            }
             if (problem.field === "region" && step && step.type === "loft") {
                 return qsTr("A closed area of this blend is no longer in its sketch. Close the shape again, or switch to the areas of other sketches.")
             }
@@ -1024,6 +1092,8 @@ QtObject {
         case "pictureEmpty":
             return qsTr("Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.")
         case "connectorsLeftOut":
+        case "cutterNarrow":
+        case "cutterBlunt":
         case "detailReduced":
         case "transitionUnsure":
             return stepHint(problem)

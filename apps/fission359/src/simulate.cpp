@@ -73,7 +73,9 @@
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/handle_controller.h"
 #include "fission/ui/import_controller.h"
+#include "fission/ui/kit_controller.h"
 #include "fission/ui/language.h"
+#include "fission/ui/mission_controller.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/placement_controller.h"
 #include "fission/ui/preferences.h"
@@ -227,6 +229,29 @@ void scheduleAction(int delay, QObject* context, std::function<void()> step) {
     });
 }
 
+// Waits until `holds`, at most `patience` milliseconds, and then calls `then` with whether it did;
+// later steps of the simulation wait too. For what the interface does a moment after the click: a
+// double click is only told from two single ones when its time is over.
+void waitUntil(QObject* context, std::function<bool()> holds, std::function<void(bool)> then,
+               int patience) {
+    ++g_waitingSteps;
+    const auto look = [context, holds = std::move(holds), then = std::move(then),
+                       patience](const auto& again, int waited) -> void {
+        const bool there = holds();
+        if (!there && waited < patience) {
+            QTimer::singleShot(50, context, [again, waited] { again(again, waited + 50); });
+            return;
+        }
+        if (there && waited > 0) {
+            qInfo("waited %d ms for the interface", waited);
+        }
+        then(there);
+        --g_waitingSteps;
+        drainActions();
+    };
+    look(look, 0);
+}
+
 // The first item of the interface with this object name that is seen, or null.
 QQuickItem* seenItem(QQuickItem* item, const QString& name) {
     if (item->objectName() == name && item->isVisible()) {
@@ -329,6 +354,39 @@ void checkAfter(int delay, QObject* context, fission::ui::DocumentModel* model,
     scheduleAction(delay, context, [context, model, check = std::move(check)] {
         whenCalculatedInOrder(context, model, check);
     });
+}
+
+// A check of something that comes a little later than the model: looks again for up to 20 seconds
+// after the model has calculated, and the steps after it wait. `problem` says what was found
+// instead.
+void waitUntil(int delay, QObject* context, fission::ui::DocumentModel* model,
+               std::function<bool()> holds, std::function<QString()> problem) {
+    scheduleAction(delay, context,
+                   [context, model, holds = std::move(holds), problem = std::move(problem)] {
+                       ++g_waitingSteps;
+                       auto* timer = new QTimer(context);
+                       QElapsedTimer since;
+                       since.start();
+                       QObject::connect(timer, &QTimer::timeout, timer, [=]() mutable {
+                           const bool good = holds();
+                           if (!good && model->calculating()) {
+                               since.restart(); // the time limit of the test ends that
+                               return;
+                           }
+                           if (!good && since.elapsed() < 20000) {
+                               return;
+                           }
+                           if (!good) {
+                               qWarning().noquote() << problem();
+                               g_simulationFailure = 21;
+                           }
+                           timer->stop();
+                           timer->deleteLater();
+                           --g_waitingSteps;
+                           drainActions();
+                       });
+                       timer->start(100);
+                   });
 }
 
 // Calls `then` after the window has drawn `frames` more frames; after `patience` milliseconds
@@ -518,7 +576,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
                  fission::ui::ShareController* share, fission::ui::ImportController* importer,
-                 fission::ui::Preferences* preferences, const QString& actions,
+                 fission::ui::Preferences* preferences, fission::ui::MissionController* missions,
+                 fission::ui::KitController* kits, const QString& actions,
                  std::function<void()> done) {
     // All steps are timers counted from now. They are precise timers: a coarse one (Qt's
     // default above 2 s) may fire up to 5 % late, so a key could come after the check that
@@ -1056,7 +1115,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             const double wanted = spec.value(1).toDouble();
             delay += 500;
             scheduleAction(delay, viewport, [viewport, model, side, wanted] {
-                whenCalculated(viewport, model, [model, side, wanted] {
+                whenCalculatedInOrder(viewport, model, [model, side, wanted] {
                     const int axis = side.right(1).at(0).unicode() - 'x';
                     const bool least = side.startsWith(QLatin1String("min"));
                     double found = least ? 1e9 : -1e9;
@@ -1383,19 +1442,26 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             checkAfter(delay, viewport, model, [window, name] { expectTooltipCard(window, name); });
             continue;
         }
-        if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem")) {
+        if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem") ||
+            kind == QLatin1String("doubleclickitem")) {
             // clickitem:menu_rename - a click on the item of the interface with that object name
-            // (rightclickitem: the right button): real mouse events through the window.
+            // (rightclickitem: the right button; doubleclickitem: twice): real mouse events through
+            // the window.
             const QString name = action.mid(colon + 1).trimmed();
             const Qt::MouseButton button =
-                kind == QLatin1String("clickitem") ? Qt::LeftButton : Qt::RightButton;
+                kind == QLatin1String("rightclickitem") ? Qt::RightButton : Qt::LeftButton;
             // A step changed just before may still be calculated: what the click is aimed at (a
             // problem badge, its way out) only exists after that.
             delay += 350;
             scheduleAction(delay, viewport,
                            [viewport, model] { whenCalculatedInOrder(viewport, model, [] {}); });
-            for (const QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
-                delay += type == QEvent::MouseButtonPress ? 350 : 60;
+            std::vector<QEvent::Type> events{QEvent::MouseButtonPress, QEvent::MouseButtonRelease};
+            if (kind == QLatin1String("doubleclickitem")) {
+                events.insert(events.end(), {QEvent::MouseButtonPress, QEvent::MouseButtonRelease});
+            }
+            delay += 290;
+            for (const QEvent::Type type : events) {
+                delay += 60;
                 scheduleAction(delay, viewport, [window, name, type, button] {
                     std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
                         if (item->objectName() == name && item->isVisible() && item->isEnabled()) {
@@ -1612,6 +1678,52 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     g_simulationFailure = 7;
                 }
             });
+            continue;
+        }
+        if (kind == QLatin1String("mission")) { // mission:keychain - started from the overview
+            const QString id = action.mid(colon + 1).trimmed();
+            delay += 600;
+            scheduleAction(delay, viewport, [window, id] {
+                QMetaObject::invokeMethod(window, "startMission", Q_ARG(QVariant, id),
+                                          Q_ARG(QVariant, false));
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectmission")) {
+            // expectmission:keychain,done - this mission is done; expectmission:keychain,3 - its
+            // third step is the one to do now. The guide needs a moment to see it.
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            const auto now = [missions] {
+                return missions->finished() ? QStringLiteral("done")
+                                            : QString::number(missions->step());
+            };
+            delay += 700;
+            waitUntil(
+                delay, viewport, model,
+                [missions, spec, now] {
+                    return missions->id() == spec.value(0) && now() == spec.value(1);
+                },
+                [missions, spec, now] {
+                    return QStringLiteral("expected the mission %1 at %2; found %3 at %4 (%5)")
+                        .arg(spec.value(0), spec.value(1), missions->id(), now(),
+                             missions->stepTitle());
+                });
+            continue;
+        }
+        if (kind == QLatin1String("expectguide")) {
+            // expectguide:Radius - what the guide advises now holds these words; empty: nothing
+            const QString words = action.mid(colon + 1);
+            delay += 700;
+            waitUntil(
+                delay, viewport, model,
+                [missions, words] {
+                    const QString said = missions->advice();
+                    return words.isEmpty() ? said.isEmpty() : said.contains(words);
+                },
+                [missions, words] {
+                    return QStringLiteral("expected the guide to say \"%1\"; it says \"%2\"")
+                        .arg(words, missions->advice());
+                });
             continue;
         }
         if (kind == QLatin1String("example")) { // example:keychain - opened from the start page
@@ -1852,6 +1964,10 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     ok = files->saveTo(QUrl::fromLocalFile(argument));
                     files->waitForSave();
                     ok = ok && !files->modified();
+                } else if (kind == QLatin1String("open") &&
+                           argument.endsWith(QLatin1String(".fissionpart"))) {
+                    QFileOpenEvent event(argument); // what a double click on the file sends
+                    QCoreApplication::sendEvent(QCoreApplication::instance(), &event);
                 } else if (kind == QLatin1String("open")) { // open:/path/file.fission
                     const QMetaObject::Connection refused = QObject::connect(
                         files, &fission::ui::FileController::fileProblem, files,
@@ -1903,32 +2019,54 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("kitpictures")) {
+            // kitpictures - waits until every tile of the open kit shows the person's model, and
+            // writes down how long that took (fails when one is still missing after 150 s).
+            delay += 100;
+            checkAfter(delay, viewport, model, [kits] {
+                fission::ui::KitPreviews& previews = kits->previews();
+                const bool there = kits->isOpen() && previews.waitUntilIdle(150000);
+                qInfo().noquote() << QStringLiteral(
+                                         "kit pictures: %1, first after %2 ms, all after %3 ms, "
+                                         "interface kept %4 ms at most, begun after %5 ms, "
+                                         "worked %6 ms")
+                                         .arg(previews.count())
+                                         .arg(previews.firstMilliseconds(), 0, 'f', 0)
+                                         .arg(previews.allMilliseconds(), 0, 'f', 0)
+                                         .arg(previews.longestOnInterface(), 0, 'f', 1)
+                                         .arg(previews.startedMilliseconds(), 0, 'f', 0)
+                                         .arg(previews.workedMilliseconds(), 0, 'f', 0);
+                if (!there || previews.count() == 0) {
+                    qWarning() << "the pictures of the kit are not there";
+                    g_simulationFailure = 9;
+                }
+            });
+            delay += 300;
+            continue;
+        }
         if (kind == QLatin1String("expecttext")) {
             // expecttext:printCheckSummary,Ready - the text of the item with that object name
-            // holds these words.
+            // holds these words (it may take a moment to appear).
             const QString name = action.mid(colon + 1).section(QLatin1Char(','), 0, 0).trimmed();
             const QString words = action.mid(colon + 1).section(QLatin1Char(','), 1);
             delay += 600;
-            checkAfter(delay, viewport, model, [window, name, words] {
-                std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
-                    if (item->objectName() == name && item->isVisible()) {
-                        return item;
-                    }
-                    for (QQuickItem* child : item->childItems()) {
-                        if (QQuickItem* found = find(child)) {
-                            return found;
-                        }
-                    }
-                    return static_cast<QQuickItem*>(nullptr);
+            checkAfter(delay, viewport, model, [viewport, window, name, words] {
+                const auto shown = [window, name] {
+                    const QQuickItem* item = seenItem(window->contentItem(), name);
+                    return item != nullptr ? item->property("text").toString()
+                                           : QStringLiteral("(no such item)");
                 };
-                const QQuickItem* item = find(window->contentItem());
-                const QString text = item != nullptr ? item->property("text").toString()
-                                                     : QStringLiteral("(no such item)");
-                if (!text.contains(words)) {
-                    qWarning().noquote() << QStringLiteral("expected \"%1\" in %2; found \"%3\"")
-                                                .arg(words, name, text);
-                    g_simulationFailure = 9;
-                }
+                waitUntil(
+                    viewport, [shown, words] { return shown().contains(words); },
+                    [shown, name, words](bool there) {
+                        if (!there) {
+                            qWarning().noquote()
+                                << QStringLiteral("expected \"%1\" in %2; found \"%3\"")
+                                       .arg(words, name, shown());
+                            g_simulationFailure = 9;
+                        }
+                    },
+                    10000);
             });
             continue;
         }

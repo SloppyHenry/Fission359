@@ -180,6 +180,31 @@ std::optional<Bytes> readEntry(void* reader, std::int64_t size) {
     return data;
 }
 
+/// Whether the entries of a ZIP say they are larger than `most` bytes in all.
+bool isLargerThan(const Bytes& zip, std::uint64_t most) {
+    ZipReader reader;
+    if (zip.empty() || zip.size() > most ||
+        mz_zip_reader_open_buffer(reader.handle, const_cast<std::uint8_t*>(zip.data()),
+                                  static_cast<std::int32_t>(zip.size()), 0) != MZ_OK) {
+        return zip.size() > most;
+    }
+    std::uint64_t total = 0;
+    for (std::int32_t status = mz_zip_reader_goto_first_entry(reader.handle);
+         status == MZ_OK && total <= most; status = mz_zip_reader_goto_next_entry(reader.handle)) {
+        mz_zip_file* info = nullptr;
+        if (mz_zip_reader_entry_get_info(reader.handle, &info) != MZ_OK || info == nullptr) {
+            break;
+        }
+        // An entry that says less than nothing is as bad as one that says too much.
+        const std::uint64_t size = info->uncompressed_size < 0
+                                       ? most + 1
+                                       : static_cast<std::uint64_t>(info->uncompressed_size);
+        total = size > most ? most + 1 : total + size;
+    }
+    mz_zip_reader_close(reader.handle);
+    return total > most;
+}
+
 /// Reads the entries of a ZIP held in memory. nullopt when it is not a readable ZIP.
 std::optional<ZipContent> readZip(const Bytes& zip, History history) {
     ZipReader reader;
@@ -552,6 +577,9 @@ OpenResult open(const std::vector<std::uint8_t>& bytes, const OpenOptions& optio
         return std::move(result);
     };
 
+    if (options.maxBytes != 0 && isLargerThan(bytes, options.maxBytes)) {
+        return fail(FileProblemCode::tooLarge);
+    }
     // The history is not looked at: a damaged version never keeps the project from opening.
     const auto content = readZip(bytes, History::skip);
     const Entries* const entries = content ? &content->entries : nullptr;
