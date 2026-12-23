@@ -104,6 +104,8 @@ class DocumentModel : public QObject {
     Q_PROPERTY(double workplaneZ READ workplaneZ NOTIFY workplaneChanged)
     Q_PROPERTY(QString workplaneBodyId READ workplaneBodyId NOTIFY workplaneChanged)
     Q_PROPERTY(bool calculating READ calculating NOTIFY calculatingChanged)
+    /// What is shown is only rough, because a value is being dragged; the fine result follows.
+    Q_PROPERTY(bool rough READ rough NOTIFY roughChanged)
     /// A step with a reference that "needs help" is being repaired: the next click on a face or
     /// edge (`repairKind`) of its body picks again (AP-2.10e).
     Q_PROPERTY(bool repairing READ repairing NOTIFY repairChanged)
@@ -376,6 +378,7 @@ public:
     double workplaneZ() const noexcept { return m_workplaneZ; }
     QString workplaneBodyId() const { return m_workplaneBody; }
     bool calculating() const noexcept { return m_calculating; }
+    bool rough() const noexcept { return m_result && m_result->draft; }
     bool canUndo() const noexcept { return m_history.canUndo(); }
     bool canRedo() const noexcept { return m_history.canRedo(); }
     QVariantMap nextUndo() const;
@@ -859,6 +862,11 @@ public:
     /// 100 %, so nothing changes yet). The result is a free-form body; the numbers fit the size of
     /// the body. Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString addDeform(const QString& bodyId, const QString& kind);
+    /// Lets the bodies flow into each other (AP-4.2): `mode` is "union", "subtract" (the others are
+    /// taken out of the first) or "intersect". One step of the history with a softness that suits
+    /// the smallest body; the new body takes the name and the colour of the first. Returns its id,
+    /// empty when there are fewer than two or one of them is part of another body.
+    Q_INVOKABLE QString meltBodies(const QStringList& bodyIds, const QString& mode);
     /// The axes the step "deform" at `index` can work along: the main axes and every straight line
     /// of the sketches before it. Each entry is { value, kind ("main", "line"), name, sketch (the
     /// number of the sketch step in the recipe) }. Empty for a kind without an axis.
@@ -1120,6 +1128,7 @@ signals:
     void currentStepChanged();
     void stepValuesChanged();
     void calculatingChanged();
+    void roughChanged();
     void repairChanged();
     void activeSketchChanged();
     void fontsChanged();
@@ -1197,6 +1206,10 @@ private:
     QVariantList tiltHandles(const core::Feature& feature, const core::FeatureState& state) const;
     /// The handles of a relief on a face: place, width and depth. They follow the face.
     QVariantList reliefHandles(const core::Feature& feature, const core::FeatureState& state) const;
+    /// The box round a body of the last result; nothing when there is none.
+    std::optional<geo::Bounds> boundsOfResult(const core::BodyId& id) const;
+    /// The arrow for the softness of a step "smoothCombine" (AP-4.2).
+    QVariantList meltHandles(const core::Feature& feature, const core::FeatureState& state) const;
     /// The grips of a deform step (AP-4.3): a ring for a twist, an arc for a bend, arrows else.
     QVariantList deformHandles(const core::Feature& feature, const core::FeatureState& state) const;
     /// Axis, side and reach of the body a deform step works on; nothing when they are not known.

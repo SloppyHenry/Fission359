@@ -55,12 +55,27 @@ ADR festlegen; Gitter nur im Hüllquader + Rand. Parallel, abbrechbar.
 
 **Für Teil b zu beachten:**
 - `FieldBody::coarser` heißt: Es wurde gröber gerechnet als gewünscht. Dann einen Hinweis zeigen wie beim Relief.
-- **Löcher an dünnen Stellen (vor der Freigabe zu lösen):** Ist eine Stelle dünner als eine Zelle, kann das Netz dort kleine Löcher haben. Bei Kugel + Stern
-  traf das 4 von 12 Zellgrößen um die Normalqualität (Spitzen des Sterns, siehe Spike-Bericht). Der folgende Vorschlag behebt auch das außerhalb des Übergangs.
-- **Scharfe Kanten** werden auch außerhalb des Übergangs um bis zu eine Zelle gebrochen, das kann sichtbar sein. Vorschlag: nur den Übergangsbereich aus dem
-  Feld nehmen und den Rest aus den Ursprungsnetzen. Dazu das Ergebnis dort, wo nur ein Eingang näher als „Weichheit“ liegt, durch dessen Netz ersetzen und die
-  Naht mit Manifold schließen.
+- Dünne Stellen und scharfe Kanten leiden, wenn das ganze Ergebnis aus dem Feld kommt. Gelöst in Teil b: Nur der Übergang kommt aus dem Feld.
 - Das Netz ist dichter als nötig. Vereinfachen auf 0,002 mm verkleinerte es im Spike auf etwa ein Fünftel.
+
+## Festlegungen für Teil b und c (2026-12-22)
+1. **Nur der Übergang kommt aus dem Feld.** Die Körper werden scharf mit Manifold kombiniert. Was die Weichheit dazugibt oder wegnimmt, ist ein eigener
+   geschlossener Körper E aus dem Feld, der in die Eingänge hineinreicht: vereinen = A ∪ B ∪ E, abziehen = (A − B) − E, überlappen = (A ∩ B) − E
+   (`geo/melt.h`). Außerhalb des Übergangs bleiben Kanten scharf und dünne Stellen ganz.
+2. **Am Auslauf taucht E unter die Oberfläche ab**, statt dort zu enden. Sonst verhaken sich die Dreiecke, und es entstehen Krümel und Schlitze.
+3. Das Gitter liegt nur dort, wo der Übergang wirkt. Am Ende wird auf 0,002 mm vereinfacht.
+4. „Feinheit“ über 1 vergröbert nur bezogen auf die Düse, nie über ein Drittel der Weichheit hinaus; gröber franst der Übergang aus.
+   Krümel (eigene Teile oder Hohlräume unter dem Volumen einer Rasterzelle) werden entfernt. Weicht die Zahl der Teile oder Durchgänge vom scharfen
+   Ergebnis ab, wird mit halber Zellgröße und mit 5 % kleinerer und größerer Weichheit nachgerechnet; stimmen nicht alle Rechnungen überein, sagt der Schritt das
+   (`transitionUnsure`). Zwei Zellgrößen allein genügen nicht: Bei einer Haut dünner als eine Zelle stimmen sie manchmal zufällig überein.
+5. **Schritt `smoothCombine`:** zwei oder mehr Körper, Wort `mode` (`union`, `subtract`, `intersect`), Werte `softness` und `fineness`, dazu verborgen `nozzle`
+   (die Düse beim Anlegen, damit dieselbe Datei überall denselben Körper ergibt). Beim Abziehen ist der zuerst gewählte Körper das Ziel. Weichheit 0
+   kombiniert scharf. Vorgabe: 10 % der längsten Seite des kleinsten Körpers, 1 bis 10 mm, auf 0,5 gerundet.
+6. Präzise und freie Eingänge sind erlaubt, das Ergebnis ist frei. Unveränderte Grundformen rechnen mit ihrer Formel (`FeatureType::field`), sonst zählt das Netz.
+7. Ein Werkzeug „Weich verschmelzen“ statt dreier; Abziehen und Überlappen schaltet man im rechten Panel um. Keine neue Formatnummer (11 ist unveröffentlicht).
+
+8. Gleich nach dem Verschmelzen scrollt das rechte Panel zum Regler und folgt ihm, bis jemand scrollt oder ihn anfasst: Die „Eckdaten“ darüber erscheinen erst
+   mit dem Ergebnis und schöben ihn sonst aus einem kleinen Fenster.
 
 ## Teil 4.2b – Feature
 `smoothCombine`: Eingänge Körper, Wort `mode`, Werte `softness` (mm), `fineness` (▸ Mehr, Faktor). Vorschau beim Ziehen am Regler mit grober Auflösung

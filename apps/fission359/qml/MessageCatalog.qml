@@ -49,6 +49,7 @@ QtObject {
         "importFileEmpty": { actions: ["hideStep"] },
         "pictureEmpty": { actions: ["editValue", "hideStep"] },
         "detailReduced": { actions: [] },
+        "transitionUnsure": { actions: [] },
         "referenceNeedsHelp": { actions: ["pickAgain", "hideStep"] }
     })
 
@@ -438,11 +439,17 @@ QtObject {
         if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
             return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
         }
+        if (hint && hint.code === "transitionUnsure") {
+            return qsTr("Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.")
+        }
         if (hint && hint.code === "detailReduced" && hint.numbers.facets !== undefined) {
             return qsTr("This body needs at least %1 facets: every hole and every separate part takes some.").arg(hint.numbers.facets)
         }
         if (hint && hint.code === "detailReduced" && hint.type === "deform") {
             return qsTr("This body is so big that its points lie up to %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
+        }
+        if (hint && hint.code === "detailReduced" && hint.type === "smoothCombine") {
+            return qsTr("This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.").arg(mm(hint.numbers.spacing))
         }
         if (hint && hint.code === "detailReduced") {
             return qsTr("This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.").arg(mm(hint.numbers.spacing))
@@ -714,7 +721,7 @@ QtObject {
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
             }
-            if (step && (step.type === "deform" || step.type === "emboss") && problem.numbers && problem.numbers.highest !== undefined) {
+            if (step && (step.type === "deform" || step.type === "emboss" || step.type === "smoothCombine") && problem.numbers && problem.numbers.highest !== undefined) {
                 return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }
@@ -912,6 +919,7 @@ QtObject {
         case "pictureEmpty":
             return qsTr("Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.")
         case "detailReduced":
+        case "transitionUnsure":
             return stepHint(problem)
         case "inputFreeForm":
             return qsTr("This step needs exact edges and faces, and a free-form body has none. Use it on a body you made with shapes instead.")

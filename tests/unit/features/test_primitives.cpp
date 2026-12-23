@@ -111,17 +111,17 @@ TEST_CASE("the built-in feature types are registered", "[features]") {
     Setup setup;
     CHECK(setup.registry.ids() ==
           std::vector<std::string>{
-              "bauble",     "box",           "boxWithLid",   "chamfer",     "combine",
-              "cone",       "cylinder",      "deform",       "draft",       "emboss",
-              "extrude",    "fillet",        "fit",          "gear",        "heightmap",
-              "helperAxis", "helperPlane",   "helperPoint",  "hemisphere",  "hole",
-              "import",     "importMesh",    "kaleidoscope", "knurl",       "loft",
-              "mirror",     "offsetFaces",   "pattern",      "perforate",   "place",
-              "prism",      "pushFace",      "pyramid",      "removeFaces", "revolve",
-              "shell",      "sketch",        "snowflake",    "sphere",      "split",
-              "star",       "starGenerator", "stretch",      "sweep",       "text",
-              "texture",    "thread",        "tiltFace",     "torus",       "tube",
-              "vase",       "wedge"});
+              "bauble",     "box",         "boxWithLid",    "chamfer",     "combine",
+              "cone",       "cylinder",    "deform",        "draft",       "emboss",
+              "extrude",    "fillet",      "fit",           "gear",        "heightmap",
+              "helperAxis", "helperPlane", "helperPoint",   "hemisphere",  "hole",
+              "import",     "importMesh",  "kaleidoscope",  "knurl",       "loft",
+              "mirror",     "offsetFaces", "pattern",       "perforate",   "place",
+              "prism",      "pushFace",    "pyramid",       "removeFaces", "revolve",
+              "shell",      "sketch",      "smoothCombine", "snowflake",   "sphere",
+              "split",      "star",        "starGenerator", "stretch",     "sweep",
+              "text",       "texture",     "thread",        "tiltFace",    "torus",
+              "tube",       "vase",        "wedge"});
 }
 
 TEST_CASE("box: size, place, faces and their names", "[features]") {

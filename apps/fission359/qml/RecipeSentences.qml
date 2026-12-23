@@ -276,6 +276,13 @@ QtObject {
             default: return qsTr("Merged with %n body(ies)", "", v[0])
             }
         }
+        if (step.type === "smoothCombine" && v.length === 1) {
+            switch (step.texts.mode) {
+            case "subtract": return qsTr("Softly cut out, softness %1 mm").arg(len(v[0]))
+            case "intersect": return qsTr("Overlap softly kept, softness %1 mm").arg(len(v[0]))
+            default: return qsTr("Melted together, softness %1 mm").arg(len(v[0]))
+            }
+        }
         if (step.type === "mirror" && v.length === 6) {
             const n = [v[3], v[4], v[5]]
             let axis = 0
@@ -324,7 +331,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "smoothCombine", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

@@ -59,6 +59,12 @@ struct MeshReport {
     bool manifold = false; ///< Closed, every edge shared by exactly two triangles.
 };
 
+/// How a body hangs together.
+struct MeshTopology {
+    int parts = 0; ///< Separate pieces (a closed hollow inside counts as one of its own).
+    int holes = 0; ///< Ways through, of all pieces together: 1 for a ring.
+};
+
 class Field;
 
 /// A body made from a distance field.
@@ -98,7 +104,12 @@ public:
     virtual FieldBody fromField(const Field& field, double cell,
                                 const StopAsked& stop = {}) const = 0;
 
+    /// The body with fewer triangles: the surface moves by at most `tolerance` (mm), the body
+    /// hangs together as before.
+    virtual MeshBody simplified(const MeshBody& body, double tolerance) const = 0;
+
     virtual MeshReport report(const MeshBody& body) const = 0;
+    virtual MeshTopology topology(const MeshBody& body) const = 0;
 
     /// The box round a body (mm), exactly and quickly. The default asks `report`.
     virtual Bounds bounds(const MeshBody& body) const {

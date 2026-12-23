@@ -245,6 +245,22 @@
         <source>Choose one body, then Split. Pull the arrow or type a position; choose X, Y or Z for the direction of the cut.</source>
         <translation>Wähle einen Körper, dann Teilen. Zieh am Pfeil oder tippe eine Position; wähle X, Y oder Z als Richtung des Schnitts.</translation>
     </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Melt</source>
+        <translation>Weich</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body: its edges cannot be rounded or bevelled any more, the bodies in it can still be changed.</source>
+        <translation>Lässt die gewählten Körper weich ineinanderfließen. Das Ergebnis ist ein freier Körper: Seine Kanten lassen sich nicht mehr abrunden oder abschrägen, die Körper darin bleiben änderbar.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies, then Melt together. Pull the arrow or the slider for the softness; the panel also cuts out softly or keeps the overlap.</source>
+        <translation>Wähle zwei oder mehr Körper und dann Weich verschmelzen. Zieh am Pfeil oder am Regler für die Weichheit; im Panel kannst du auch weich ausschneiden oder die Überlappung behalten.</translation>
+    </message>
 </context>
 <context>
     <name>CombineFlyout</name>
@@ -1334,6 +1350,18 @@
     <message>
         <source>Again and again until you like it; undo goes back.</source>
         <translation>So oft, bis es dir gefällt. Rückgängig geht zurück.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body.</source>
+        <translation>Lässt die gewählten Körper weich ineinanderfließen. Das Ergebnis ist ein freier Körper.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies first (Shift+click), then pull the arrow for the softness.</source>
+        <translation>Wähle zuerst zwei oder mehr Körper (Umschalt+Klick), dann zieh am Pfeil für die Weichheit.</translation>
     </message>
     <message>
         <source>Surface structure</source>
@@ -4677,6 +4705,33 @@
         <translation>Stellt etwas Fertiges aufs Druckbett; die Werte stellst du rechts ein.</translation>
     </message>
     <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Melted together into a free-form body. Pull the arrow or the slider for the softness.</source>
+        <translation>Zu einem freien Körper verschmolzen. Zieh am Pfeil oder am Regler für die Weichheit.</translation>
+    </message>
+    <message>
+        <source>Melting together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>Softness</source>
+        <translation>Weichheit</translation>
+    </message>
+    <message>
+        <source>Fineness (smaller is finer)</source>
+        <translation>Feinheit (kleiner ist feiner)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) melted together</source>
+        <translation>
+            <numerusform>%n Körper weich verschmolzen</numerusform>
+            <numerusform>%n Körper weich verschmolzen</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Sliding lid</source>
         <translation>Schiebedeckel</translation>
     </message>
@@ -6225,6 +6280,14 @@
         <translation>„%1“ liegt hier zwischen %2 und %3 mm.</translation>
     </message>
     <message>
+        <source>This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.</source>
+        <translation>Dieser Übergang ist so groß, dass seine Punkte %1 mm auseinanderliegen, sonst würde es zu lange dauern. Weniger Weichheit bringt mehr Einzelheiten.</translation>
+    </message>
+    <message>
+        <source>Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.</source>
+        <translation>Wo die Körper dünn sind oder sich fast berühren, kann dieser Übergang winzige Lücken oder Brücken haben. Sieh ihn dir genau an oder ändere die Weichheit ein wenig.</translation>
+    </message>
+    <message>
         <source>Set the size to %1 mm</source>
         <translation>Größe auf %1 mm setzen</translation>
     </message>
@@ -7150,6 +7213,18 @@
         <translation>Zahnrad mit %1 Zähnen, Modul %2, Teilkreis %3 mm</translation>
     </message>
     <message>
+        <source>Softly cut out, softness %1 mm</source>
+        <translation>Weich ausgeschnitten, Weichheit %1 mm</translation>
+    </message>
+    <message>
+        <source>Overlap softly kept, softness %1 mm</source>
+        <translation>Überlappung weich behalten, Weichheit %1 mm</translation>
+    </message>
+    <message>
+        <source>Melted together, softness %1 mm</source>
+        <translation>Weich verschmolzen, Weichheit %1 mm</translation>
+    </message>
+    <message>
         <source>Box %1 × %2 × %3 mm with a sliding lid</source>
         <translation>Box %1 × %2 × %3 mm mit Schiebedeckel</translation>
     </message>
@@ -7971,6 +8046,30 @@
     <message>
         <source>Suggestions</source>
         <translation>Vorschläge</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Weich verschmelzen</translation>
+    </message>
+    <message>
+        <source>What happens to the bodies</source>
+        <translation>Was mit den Körpern geschieht</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Vereinen</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Ausschneiden</translation>
+    </message>
+    <message>
+        <source>Overlap</source>
+        <translation>Überlappung</translation>
+    </message>
+    <message>
+        <source>The bodies flow into each other this far from where they meet. 0 combines them sharply.</source>
+        <translation>So weit von der Stelle, an der sie sich treffen, fließen die Körper ineinander. 0 verbindet sie scharf.</translation>
     </message>
     <message>
         <source>Sizes</source>
@@ -9594,6 +9693,10 @@
     <message>
         <source>Spin</source>
         <translation>Drehen</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
     </message>
     <message>
         <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>

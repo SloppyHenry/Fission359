@@ -54,3 +54,6 @@ random number 42, on top of a box. Its volume is checked: the height functions m
 files with a step of a generator (AP-4.8); all other values are the defaults. The same for
 `v11/boxWithLid.fission` (sliding lid, two bodies), `v11/vase.fission` (6 corners),
 `v11/bauble.fission` (2 rings, two bodies) and `v11/snowflake.fission` (pattern number 12).
+
+`v11/melted.fission` is the first file with a step `smoothCombine` (AP-4.2): a star with 8 points and a
+ball that flow into each other with a softness of 2.5 mm.

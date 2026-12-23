@@ -186,6 +186,26 @@ public:
         return out;
     }
 
+    MeshBody simplified(const MeshBody& body, double tolerance) const override {
+        if (!std::isfinite(tolerance) || tolerance < 0.0) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "simplify: not a tolerance");
+        }
+        manifold::Manifold made = manifoldOf(body).Simplify(tolerance);
+        if (made.Status() != manifold::Manifold::Error::NoError || made.IsEmpty()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure, "simplify: no body left");
+        }
+        return wrap(std::move(made));
+    }
+
+    MeshTopology topology(const MeshBody& body) const override {
+        MeshTopology out;
+        for (const manifold::Manifold& part : manifoldOf(body).Decompose()) {
+            ++out.parts;
+            out.holes += part.Genus();
+        }
+        return out;
+    }
+
     MeshReport report(const MeshBody& body) const override {
         const manifold::Manifold& m = manifoldOf(body);
         const auto box = m.BoundingBox();

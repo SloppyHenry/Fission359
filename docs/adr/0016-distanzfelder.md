@@ -25,6 +25,10 @@ Vorgabe: Kugel + Stern (Ablauf C) in unter 2 s, auch im Browser lauffähig (ADR-
    zunächst geplanten `2·Weichheit`, denn weiter kann das Ergebnis nicht reichen.
 6. **Grenzen:** 40 Millionen Feldwerte (160 MB) und 3 Millionen Dreiecke. Darüber wird gröber gerechnet und das gemeldet (`FieldBody::coarser`).
 
+7. **Nachtrag (Teil b): Nur der Übergang kommt aus dem Feld.** Manifold kombiniert die Körper scharf; aus dem Feld entsteht nur der Körper, den die Weichheit
+   dazugibt (vereinen) oder wegnimmt (abziehen, überlappen). Er taucht am Auslauf unter die Oberfläche ab, damit keine Krümel entstehen. Punkt 5 und die
+   Grenzen gelten für das Gitter dieses Übergangs. Damit gelten die zwei folgenden Punkte zu Kanten und dünnen Stellen nur noch innerhalb des Übergangs.
+
 ## Konsequenzen
 - Das Ergebnis hängt nicht von der Zahl der Kerne ab, TBB ist nicht nötig.
 - Einzelheiten kleiner als eine Zelle gehen verloren, scharfe Kanten werden um bis zu eine Zelle abgeschnitten.

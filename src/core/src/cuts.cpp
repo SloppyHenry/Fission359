@@ -276,7 +276,8 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
                                                  return step.type == "importMesh" ||
                                                         step.type == "heightmap" ||
                                                         step.type == "deform" ||
-                                                        step.type == "texture";
+                                                        step.type == "texture" ||
+                                                        step.type == "smoothCombine";
                                              })) {
         skipped = trailingCuts(document);
         calculated = calculate();

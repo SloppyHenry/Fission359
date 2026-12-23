@@ -60,6 +60,13 @@ public:
         return result;
     }
 
+    geo::FieldPtr field(const ResolvedParams& params) const final {
+        return turnedField(
+            geo::primitiveField(spec(params),
+                                {valueOf(params, "x"), valueOf(params, "y"), valueOf(params, "z")}),
+            params, bodyCentre(params));
+    }
+
     std::vector<ParamSpec> parameters() const final { return withPlace(sizes(), prismatic()); }
 
     std::optional<ResolvedParams> throughParams(const ResolvedParams& params,

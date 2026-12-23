@@ -163,6 +163,8 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "importFileEmpty";
     case core::FeatureIssueCode::pictureEmpty:
         return "pictureEmpty";
+    case core::FeatureIssueCode::transitionUnsure:
+        return "transitionUnsure";
     case core::FeatureIssueCode::detailReduced:
         return "detailReduced";
     case core::FeatureIssueCode::referenceNeedsHelp:
@@ -304,9 +306,15 @@ struct BodyPart {
     bool cut = false; ///< Its result had something cut out of it (the symbol behind its name).
 };
 
-// The word "mode" of a combine step, empty for any other step.
+// A step that makes one body of several, sharply or softly: that body is moved, turned and scaled
+// through the bodies it is made of.
+bool combines(const core::Feature& step) {
+    return step.type == "combine" || step.type == "smoothCombine";
+}
+
+// The word "mode" of a combine step (sharp or soft), empty for any other step.
 std::string combineMode(const core::Feature* step) {
-    if (step == nullptr || step->type != "combine") {
+    if (step == nullptr || !combines(*step)) {
         return {};
     }
     const auto mode = step->texts.find("mode");
@@ -1054,7 +1062,11 @@ void DocumentModel::applyResult(std::shared_ptr<const core::RecomputeResult> res
     if (result->draft && !m_draftAsked) {
         return; // the drag is over, the full result is on its way
     }
+    const bool roughBefore = rough();
     m_result = std::move(result);
+    if (rough() != roughBefore) {
+        emit roughChanged();
+    }
     m_cutCache.learn(*m_result); // large meshes are not read from their files again for the cuts
     if (repairing()) {           // the problem is gone (or the step): nothing left to pick
         const core::FeatureState* state = m_result->state(m_repairFeature);
@@ -1332,7 +1344,7 @@ void DocumentModel::rebuildLists() {
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
              type == "perforate" || type == "knurl" || type == "deform" || type == "texture" ||
-             type == "heightmap" || type == "emboss") &&
+             type == "heightmap" || type == "emboss" || type == "smoothCombine") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             // A kaleidoscope has a result for each of its bodies; the others go on from the first.
@@ -1636,6 +1648,8 @@ QVariantList DocumentModel::buildStepValues() const {
             : feature.type == "heightmap" && heightmapHides(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "deform" ? deformGroup(feature, spec.name)
+            : feature.type == "smoothCombine" && spec.name == "softness" ? QStringLiteral("soft")
+            : feature.type == "smoothCombine" && spec.name == "nozzle"   ? QStringLiteral("hidden")
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
@@ -1776,6 +1790,9 @@ QVariantList DocumentModel::buildStepHandles() const {
     // They stay when a value does not work, so that it can be pulled back.
     if (feature.type == "deform" && state != nullptr && !feature.suppressed) {
         return deformHandles(feature, *state);
+    }
+    if (feature.type == "smoothCombine" && state != nullptr && !feature.suppressed) {
+        return meltHandles(feature, *state);
     }
     if (feature.type == "heightmap" && !feature.inputs.empty() && state != nullptr &&
         !feature.suppressed) {
@@ -2570,7 +2587,7 @@ QVariantMap DocumentModel::deletionOfBodies(const QStringList& bodyIds) const {
         const std::vector<core::FeatureId> now = steps;
         for (const core::FeatureId& id : now) {
             const core::Feature* step = document.findFeature(id);
-            if (step == nullptr || (step->type != "combine" && step->type != "split")) {
+            if (step == nullptr || (!combines(*step) && step->type != "split")) {
                 continue;
             }
             for (const core::BodyId& input : step->inputs) {
@@ -3052,7 +3069,7 @@ void DocumentModel::cancelChange() {
 std::optional<std::array<double, 3>> DocumentModel::currentPosition() const {
     const auto& steps = m_history.document().features();
     if (m_currentStep >= 0 && m_currentStep < static_cast<int>(steps.size()) &&
-        steps[static_cast<std::size_t>(m_currentStep)].type == "combine") {
+        combines(steps[static_cast<std::size_t>(m_currentStep)])) {
         return positionOfFeature(steps[static_cast<std::size_t>(m_currentStep)]);
     }
     std::array<double, 3> position{0.0, 0.0, 0.0};
@@ -3105,7 +3122,7 @@ bool DocumentModel::moveCurrent(const std::array<std::optional<double>, 3>& posi
     const std::uint64_t before = m_history.document().revision();
     static constexpr const char* kNames[3] = {"x", "y", "z"};
     bool done = true;
-    if (current.type == "combine") {
+    if (combines(current)) {
         // A combined body: every part moves by the same distance, so the first part ends where
         // the person put it (the others keep their distance to it).
         std::vector<const core::Feature*> forms;
@@ -3164,7 +3181,7 @@ bool DocumentModel::groupCanTurn(const core::Feature& step) const {
 std::optional<geo::Angles> DocumentModel::currentTurn() const {
     const auto& steps = m_history.document().features();
     if (m_currentStep >= 0 && m_currentStep < static_cast<int>(steps.size()) &&
-        steps[static_cast<std::size_t>(m_currentStep)].type == "combine") {
+        combines(steps[static_cast<std::size_t>(m_currentStep)])) {
         // A combined body has no turn of its own: it is turned from "not turned" by the amount
         // dragged, all its parts about the middle of the whole.
         return groupCanTurn(steps[static_cast<std::size_t>(m_currentStep)])
@@ -3194,7 +3211,7 @@ std::optional<geo::Angles> DocumentModel::currentTurn() const {
 std::optional<geo::Point3d> DocumentModel::currentTurnCentre() const {
     const auto& features = m_history.document().features();
     if (m_currentStep >= 0 && m_currentStep < static_cast<int>(features.size()) &&
-        features[static_cast<std::size_t>(m_currentStep)].type == "combine") {
+        combines(features[static_cast<std::size_t>(m_currentStep)])) {
         const auto box = currentBodyBounds();
         if (!box || !currentTurn()) {
             return std::nullopt;
@@ -3222,7 +3239,7 @@ bool DocumentModel::beginTurn() {
     }
     const core::Feature& feature = features[static_cast<std::size_t>(m_currentStep)];
     m_turnGroup.clear();
-    if (feature.type == "combine") {
+    if (combines(feature)) {
         const auto centre = currentTurnCentre();
         std::vector<const core::Feature*> forms;
         collectForms(feature, forms);
@@ -3425,7 +3442,7 @@ bool DocumentModel::beginScale() {
     const core::Feature& feature = features[static_cast<std::size_t>(m_currentStep)];
     // A combined body is made larger as every part it is made of, holes included.
     std::vector<const core::Feature*> forms;
-    if (feature.type == "combine") {
+    if (combines(feature)) {
         collectForms(feature, forms);
     } else {
         forms.push_back(&feature);
@@ -3956,7 +3973,7 @@ void DocumentModel::collectForms(const core::Feature& step,
         }
         return;
     }
-    if (step.type != "combine") {
+    if (!combines(step)) {
         return;
     }
     for (const core::BodyId& input : step.inputs) {
@@ -3971,7 +3988,7 @@ void DocumentModel::collectForms(const core::Feature& step,
 
 std::optional<std::array<double, 3>>
 DocumentModel::positionOfFeature(const core::Feature& feature) const {
-    if (feature.type == "combine") {
+    if (combines(feature)) {
         std::vector<const core::Feature*> forms;
         collectForms(feature, forms);
         return forms.empty() ? std::nullopt : positionOfFeature(*forms.front());
@@ -7728,6 +7745,115 @@ QStringList DocumentModel::addKaleidoscope(const QStringList& bodyIds) {
     return results;
 }
 
+// --- melting together (AP-4.2)
+// ---------------------------------------------------------------------------
+
+std::optional<geo::Bounds> DocumentModel::boundsOfResult(const core::BodyId& id) const {
+    if (!m_result) {
+        return std::nullopt;
+    }
+    const auto found = m_result->bodies.find(id);
+    if (found == m_result->bodies.end() || (found->second.isFree() && m_meshKernel == nullptr)) {
+        return std::nullopt;
+    }
+    try {
+        return found->second.isFree() ? m_meshKernel->bounds(found->second.mesh)
+                                      : m_kernel->exactBounds(found->second.solid);
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
+}
+
+QString DocumentModel::meltBodies(const QStringList& bodyIds, const QString& mode) {
+    const core::FeatureType* type = m_registry.find("smoothCombine");
+    if (type == nullptr || bodyIds.size() < 2 ||
+        (mode != QLatin1String("union") && mode != QLatin1String("subtract") &&
+         mode != QLatin1String("intersect"))) {
+        return {};
+    }
+    core::FeatureDraft draft = core::defaultDraft(*type);
+    double smallest = 0.0;
+    for (const QString& id : bodyIds) {
+        const core::Body* body = findBody(id);
+        if (body == nullptr ||
+            std::find(draft.inputs.begin(), draft.inputs.end(), body->id) != draft.inputs.end() ||
+            m_history.document().consumerOf(body->id)) {
+            return {};
+        }
+        draft.inputs.push_back(body->id);
+        if (const auto box = boundsOfResult(body->id)) {
+            const double size = std::max(
+                {box->max.x - box->min.x, box->max.y - box->min.y, box->max.z - box->min.z});
+            smallest = smallest > 0.0 ? std::min(smallest, size) : size;
+        }
+    }
+    // A tenth of the smallest body, so that it can be seen and swallows nothing.
+    if (smallest > 0.0) {
+        draft.params.at("softness").expression =
+            digits(std::round(std::clamp(smallest / 10.0, 1.0, 10.0) * 2.0) / 2.0);
+    }
+    draft.params.at("nozzle").expression = digits(nozzle());
+    draft.texts["mode"] = mode.toStdString();
+    draft.newBodies = 1;
+    const core::Body target = *findBody(bodyIds.front());
+
+    m_history.beginTransaction({"meltBodies", {{"count", std::to_string(bodyIds.size())}}});
+    const auto id = m_history.addFeature(std::move(draft));
+    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    if (feature == nullptr || feature->outputs.empty()) {
+        m_history.cancelTransaction();
+        return {};
+    }
+    const core::BodyId result = feature->outputs.front();
+    if (!target.name.empty()) {
+        m_history.execute(core::makeSetBodyName(result, target.name));
+    }
+    m_history.execute(core::makeSetBodyColor(result, target.color));
+    m_history.commitTransaction();
+    documentChanged();
+    emit historyChanged();
+    selectStep(stepIndexOf(*id));
+    return toQString(result.value);
+}
+
+// One arrow for the softness, beside the place where the first two bodies meet. It stays when the
+// value does not work, so that it can be pulled back.
+QVariantList DocumentModel::meltHandles(const core::Feature& feature,
+                                        const core::FeatureState& state) const {
+    const auto softness = state.params.find("softness");
+    if (feature.inputs.size() < 2 || softness == state.params.end()) {
+        return {};
+    }
+    const auto first = boundsOfResult(feature.inputs[0]);
+    const auto second = boundsOfResult(feature.inputs[1]);
+    if (!first || !second) {
+        return {};
+    }
+    const double value = std::max(softness->second.value, 0.0);
+    QVariantMap entry;
+    entry[QStringLiteral("parameter")] = QStringLiteral("softness");
+    entry[QStringLiteral("kind")] = QStringLiteral("distance");
+    entry[QStringLiteral("role")] = QStringLiteral("size");
+    entry[QStringLiteral("x")] = std::min(first->max.x, second->max.x);
+    entry[QStringLiteral("y")] =
+        (std::max(first->min.y, second->min.y) + std::min(first->max.y, second->max.y)) / 2.0;
+    entry[QStringLiteral("z")] = std::min(first->max.z, second->max.z) + value;
+    entry[QStringLiteral("dx")] = 0.0;
+    entry[QStringLiteral("dy")] = 0.0;
+    entry[QStringLiteral("dz")] = 1.0;
+    entry[QStringLiteral("sign")] = 1.0;
+    entry[QStringLiteral("travel")] = 1.0;
+    entry[QStringLiteral("rise")] = 0.0;
+    entry[QStringLiteral("riseDx")] = 0.0;
+    entry[QStringLiteral("riseDy")] = 0.0;
+    entry[QStringLiteral("riseDz")] = 1.0;
+    entry[QStringLiteral("extent")] = value;
+    entry[QStringLiteral("whole")] = false;
+    entry[QStringLiteral("value")] = softness->second.value;
+    return {entry};
+}
+
+// ---------------------------------------------------------------------------
 // --- deforming (AP-4.3)
 // ---------------------------------------------------------------------------
 

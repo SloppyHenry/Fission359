@@ -245,6 +245,22 @@
         <source>Choose one body, then Split. Pull the arrow or type a position; choose X, Y or Z for the direction of the cut.</source>
         <translation>Choose one body, then Split. Pull the arrow or type a position; choose X, Y or Z for the direction of the cut.</translation>
     </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>Melt</source>
+        <translation>Melt</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body: its edges cannot be rounded or bevelled any more, the bodies in it can still be changed.</source>
+        <translation>Lets the chosen bodies flow softly into each other. The result is a free-form body: its edges cannot be rounded or bevelled any more, the bodies in it can still be changed.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies, then Melt together. Pull the arrow or the slider for the softness; the panel also cuts out softly or keeps the overlap.</source>
+        <translation>Choose two or more bodies, then Melt together. Pull the arrow or the slider for the softness; the panel also cuts out softly or keeps the overlap.</translation>
+    </message>
 </context>
 <context>
     <name>CombineFlyout</name>
@@ -1334,6 +1350,18 @@
     <message>
         <source>Again and again until you like it; undo goes back.</source>
         <translation>Again and again until you like it; undo goes back.</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>Lets the chosen bodies flow softly into each other. The result is a free-form body.</source>
+        <translation>Lets the chosen bodies flow softly into each other. The result is a free-form body.</translation>
+    </message>
+    <message>
+        <source>Choose two or more bodies first (Shift+click), then pull the arrow for the softness.</source>
+        <translation>Choose two or more bodies first (Shift+click), then pull the arrow for the softness.</translation>
     </message>
     <message>
         <source>Surface structure</source>
@@ -4677,6 +4705,33 @@
         <translation>Puts something finished on the bed; you set the values in the panel.</translation>
     </message>
     <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>Melted together into a free-form body. Pull the arrow or the slider for the softness.</source>
+        <translation>Melted together into a free-form body. Pull the arrow or the slider for the softness.</translation>
+    </message>
+    <message>
+        <source>Melting together</source>
+        <translation>Melting together</translation>
+    </message>
+    <message>
+        <source>Softness</source>
+        <translation>Softness</translation>
+    </message>
+    <message>
+        <source>Fineness (smaller is finer)</source>
+        <translation>Fineness (smaller is finer)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies) melted together</source>
+        <translation>
+            <numerusform>%n body melted together</numerusform>
+            <numerusform>%n bodies melted together</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Sliding lid</source>
         <translation>Sliding lid</translation>
     </message>
@@ -6225,6 +6280,14 @@
         <translation>“%1” lies between %2 and %3 mm here.</translation>
     </message>
     <message>
+        <source>This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.</source>
+        <translation>This transition is so big that its points lie %1 mm apart, otherwise it would take too long. Less softness gives more detail.</translation>
+    </message>
+    <message>
+        <source>Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.</source>
+        <translation>Where the bodies are thin or almost touch, this transition may have tiny gaps or bridges. Look at it closely, or change the softness a little.</translation>
+    </message>
+    <message>
         <source>Set the size to %1 mm</source>
         <translation>Set the size to %1 mm</translation>
     </message>
@@ -7150,6 +7213,18 @@
         <translation>Gear with %1 teeth, module %2, pitch circle %3 mm</translation>
     </message>
     <message>
+        <source>Softly cut out, softness %1 mm</source>
+        <translation>Softly cut out, softness %1 mm</translation>
+    </message>
+    <message>
+        <source>Overlap softly kept, softness %1 mm</source>
+        <translation>Overlap softly kept, softness %1 mm</translation>
+    </message>
+    <message>
+        <source>Melted together, softness %1 mm</source>
+        <translation>Melted together, softness %1 mm</translation>
+    </message>
+    <message>
         <source>Box %1 × %2 × %3 mm with a sliding lid</source>
         <translation>Box %1 × %2 × %3 mm with a sliding lid</translation>
     </message>
@@ -7971,6 +8046,30 @@
     <message>
         <source>Suggestions</source>
         <translation>Suggestions</translation>
+    </message>
+    <message>
+        <source>Melt together</source>
+        <translation>Melt together</translation>
+    </message>
+    <message>
+        <source>What happens to the bodies</source>
+        <translation>What happens to the bodies</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Merge</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Subtract</translation>
+    </message>
+    <message>
+        <source>Overlap</source>
+        <translation>Overlap</translation>
+    </message>
+    <message>
+        <source>The bodies flow into each other this far from where they meet. 0 combines them sharply.</source>
+        <translation>The bodies flow into each other this far from where they meet. 0 combines them sharply.</translation>
     </message>
     <message>
         <source>Sizes</source>
@@ -9594,6 +9693,10 @@
     <message>
         <source>Spin</source>
         <translation>Spin</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Preview</translation>
     </message>
     <message>
         <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
