@@ -1420,6 +1420,30 @@
         <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model: the guide shows every step and checks whether it worked.</source>
+        <translation>Short tasks on a real model: the guide shows every step and checks whether it worked.</translation>
+    </message>
+    <message>
+        <source>Choose a mission. It starts in a project of its own, your work stays as it is.</source>
+        <translation>Choose a mission. It starts in a project of its own, your work stays as it is.</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+    <message>
+        <source>Shows or hides the help of the guide. The tools stay the same.</source>
+        <translation>Shows or hides the help of the guide. The tools stay the same.</translation>
+    </message>
+    <message>
+        <source>Switched off, a mission still counts what you do.</source>
+        <translation>Switched off, a mission still counts what you do.</translation>
+    </message>
+    <message>
         <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
         <translation>Choose a face or an edge first to put it there, or drag it from the library.</translation>
     </message>
@@ -2029,16 +2053,28 @@
         <translation>You can change all of this later in the settings.</translation>
     </message>
     <message>
-        <source>Let&apos;s go</source>
-        <translation>Let&apos;s go</translation>
-    </message>
-    <message>
         <source>Next</source>
         <translation>Next</translation>
     </message>
     <message>
         <source>Later</source>
         <translation>Later</translation>
+    </message>
+    <message>
+        <source>Are you new here?</source>
+        <translation>Are you new here?</translation>
+    </message>
+    <message>
+        <source>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</source>
+        <translation>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</translation>
+    </message>
+    <message>
+        <source>Start a mission</source>
+        <translation>Start a mission</translation>
+    </message>
+    <message>
+        <source>Just get going</source>
+        <translation>Just get going</translation>
     </message>
 </context>
 <context>
@@ -4958,6 +4994,22 @@
         <translation>Click a flat face first, then choose the picture.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission done!</translation>
+    </message>
+    <message>
+        <source>The mission “%1” has a mistake and was ended. Your model stays as it is.</source>
+        <translation>The mission “%1” has a mistake and was ended. Your model stays as it is.</translation>
+    </message>
+    <message>
         <source>Emboss logo…</source>
         <translation>Emboss logo…</translation>
     </message>
@@ -6731,6 +6783,92 @@
     <message>
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionGuide</name>
+    <message>
+        <source>“%1” is not there any more. No problem: do it again, or go on.</source>
+        <translation>“%1” is not there any more. No problem: do it again, or go on.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Step %1 of %2</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guide</translation>
+    </message>
+    <message>
+        <source>Guide · %1 · %2</source>
+        <translation>Guide · %1 · %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Switch the guide off</source>
+        <translation>Switch the guide off</translation>
+    </message>
+    <message>
+        <source>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</source>
+        <translation>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission done!</translation>
+    </message>
+    <message>
+        <source>All missions</source>
+        <translation>All missions</translation>
+    </message>
+    <message>
+        <source>Next mission</source>
+        <translation>Next mission</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Got it</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTile</name>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Step %1 of %2</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>about %1 min</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Start over</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Once more</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
     </message>
 </context>
 <context>
@@ -8743,6 +8881,10 @@
         <source>Print check: check again after every change</source>
         <translation>Print check: check again after every change</translation>
     </message>
+    <message>
+        <source>Guide: show missions and their hints</source>
+        <translation>Guide: show missions and their hints</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -9620,6 +9762,14 @@
     <message>
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</translation>
+    </message>
+    <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model. The guide checks whether it worked.</source>
+        <translation>Short tasks on a real model. The guide checks whether it worked.</translation>
     </message>
 </context>
 <context>

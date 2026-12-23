@@ -390,6 +390,11 @@ public:
     double workplaneZ() const noexcept { return m_workplaneZ; }
     QString workplaneBodyId() const { return m_workplaneBody; }
     bool calculating() const noexcept { return m_calculating; }
+    /// True when `result()` belongs to the last change that needed a calculation. An older result
+    /// may still arrive after such a change and end `calculating` a moment too early.
+    bool resultIsCurrent() const noexcept {
+        return m_askedRevision == 0 || (m_result && m_result->revision >= m_askedRevision);
+    }
     bool rough() const noexcept { return m_result && m_result->draft; }
     bool canUndo() const noexcept { return m_history.canUndo(); }
     bool canRedo() const noexcept { return m_history.canRedo(); }
@@ -593,6 +598,8 @@ public:
     /// The box that touches the body `bodyId` exactly (mm); nothing when it is not calculated.
     /// Where it is shown (a hole goes with the body it cuts).
     std::optional<geo::Bounds> bodyBounds(const QString& bodyId) const;
+    /// The volume of the body (mm³), exact or free-form; nothing when it is not calculated.
+    std::optional<double> bodyVolume(const QString& bodyId) const;
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
     std::optional<geo::MeshReport> freeBodyReport(const QString& bodyId) const;
@@ -1466,6 +1473,7 @@ private:
     int m_currentStep = -1;
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
+    std::uint64_t m_askedRevision = 0; ///< the revision the last calculation was asked for
     static QVariantMap textRing(const core::FeatureState& state);
     /// The size of a lettering that fits on a face with a border (0: none), and where: in the
     /// middle or, when that is taken, where the most room is.

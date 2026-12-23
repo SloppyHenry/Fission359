@@ -1420,6 +1420,30 @@
         <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model: the guide shows every step and checks whether it worked.</source>
+        <translation>Kurze Aufgaben am echten Modell: Der Lotse zeigt jeden Schritt und prüft, ob es geklappt hat.</translation>
+    </message>
+    <message>
+        <source>Choose a mission. It starts in a project of its own, your work stays as it is.</source>
+        <translation>Wähle eine Mission. Sie startet in einem eigenen Projekt, deine Arbeit bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+    <message>
+        <source>Shows or hides the help of the guide. The tools stay the same.</source>
+        <translation>Zeigt oder verbirgt die Hilfe des Lotsen. Die Werkzeuge bleiben dieselben.</translation>
+    </message>
+    <message>
+        <source>Switched off, a mission still counts what you do.</source>
+        <translation>Auch ausgeschaltet zählt eine Mission mit, was du machst.</translation>
+    </message>
+    <message>
         <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
         <translation>Wähle zuerst eine Fläche oder Kante, um ihn dort anzusetzen, oder ziehe ihn aus der Bibliothek.</translation>
     </message>
@@ -2029,16 +2053,28 @@
         <translation>Das kannst du später alles in den Einstellungen ändern.</translation>
     </message>
     <message>
-        <source>Let&apos;s go</source>
-        <translation>Los geht&apos;s</translation>
-    </message>
-    <message>
         <source>Next</source>
         <translation>Weiter</translation>
     </message>
     <message>
         <source>Later</source>
         <translation>Später</translation>
+    </message>
+    <message>
+        <source>Are you new here?</source>
+        <translation>Bist du neu hier?</translation>
+    </message>
+    <message>
+        <source>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</source>
+        <translation>In der ersten Mission baust du einen Schlüsselanhänger mit deinem Namen. Der Lotse zeigt dir jeden Schritt. Alle Missionen stehen auf der Startseite.</translation>
+    </message>
+    <message>
+        <source>Start a mission</source>
+        <translation>Mission starten</translation>
+    </message>
+    <message>
+        <source>Just get going</source>
+        <translation>Einfach loslegen</translation>
     </message>
 </context>
 <context>
@@ -4958,6 +4994,22 @@
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission geschafft!</translation>
+    </message>
+    <message>
+        <source>The mission “%1” has a mistake and was ended. Your model stays as it is.</source>
+        <translation>Die Mission „%1“ hat einen Fehler und wurde beendet. Dein Modell bleibt, wie es ist.</translation>
+    </message>
+    <message>
         <source>Emboss logo…</source>
         <translation>Logo prägen …</translation>
     </message>
@@ -6731,6 +6783,92 @@
     <message>
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionGuide</name>
+    <message>
+        <source>“%1” is not there any more. No problem: do it again, or go on.</source>
+        <translation>„%1“ fehlt jetzt wieder. Kein Problem: Mach es noch einmal oder arbeite einfach weiter.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Geschafft</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Lotse</translation>
+    </message>
+    <message>
+        <source>Guide · %1 · %2</source>
+        <translation>Lotse · %1 · %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Switch the guide off</source>
+        <translation>Lotse ausschalten</translation>
+    </message>
+    <message>
+        <source>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</source>
+        <translation>Der Lotse ist aus, die Mission läuft weiter. „Lotse zeigen“ im Menü „Hilfe“ holt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission geschafft!</translation>
+    </message>
+    <message>
+        <source>All missions</source>
+        <translation>Alle Missionen</translation>
+    </message>
+    <message>
+        <source>Next mission</source>
+        <translation>Nächste Mission</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTile</name>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Geschafft</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>ca. %1 Min.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Von vorn</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Weitermachen</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Noch einmal</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
     </message>
 </context>
 <context>
@@ -8743,6 +8881,10 @@
         <source>Print check: check again after every change</source>
         <translation>Druckcheck: nach jeder Änderung erneut prüfen</translation>
     </message>
+    <message>
+        <source>Guide: show missions and their hints</source>
+        <translation>Lotse: Missionen und Hinweise zeigen</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -9620,6 +9762,14 @@
     <message>
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>Du nutzt die Browser-Version: Speichern lädt die Datei herunter, Öffnen holt sie von deinem Rechner. Deine Arbeit wird zusätzlich im Browser gesichert.</translation>
+    </message>
+    <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model. The guide checks whether it worked.</source>
+        <translation>Kurze Aufgaben am echten Modell. Der Lotse prüft, ob es geklappt hat.</translation>
     </message>
 </context>
 <context>

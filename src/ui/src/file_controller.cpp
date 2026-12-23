@@ -113,6 +113,12 @@ QVariantList FileController::recentTiles() const {
     return tiles;
 }
 
+int FileController::tabWithId(int id) const {
+    const auto found = std::find_if(m_tabs.begin(), m_tabs.end(),
+                                    [id](const Tab& tab) { return tab.recoverySlot == id; });
+    return found == m_tabs.end() ? -1 : static_cast<int>(found - m_tabs.begin());
+}
+
 QStringList FileController::exampleNames() const {
     QStringList names;
     for (const QString& file :

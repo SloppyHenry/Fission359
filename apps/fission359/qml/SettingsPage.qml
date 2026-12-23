@@ -109,6 +109,13 @@ Float {
             }
 
             Toggle {
+                objectName: "missionGuide"
+                text: qsTr("Guide: show missions and their hints")
+                checked: Preferences.missionGuide
+                onToggled: Preferences.missionGuide = checked
+            }
+
+            Toggle {
                 objectName: "printCheckAutomatic"
                 text: qsTr("Print check: check again after every change")
                 checked: Preferences.printCheckAutomatic

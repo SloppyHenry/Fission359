@@ -96,6 +96,9 @@ int Preferences::autosaveMinutes() const {
 bool Preferences::keepVersions() const {
     return m_settings->value(keys::keepVersions);
 }
+bool Preferences::missionGuide() const {
+    return m_settings->value(keys::missionGuide);
+}
 bool Preferences::firstRunDone() const {
     return m_settings->value(keys::firstRunDone);
 }
@@ -225,6 +228,12 @@ void Preferences::setKeepVersions(bool value) {
     }
 }
 
+void Preferences::setMissionGuide(bool value) {
+    if (store(m_settings, keys::missionGuide, value)) {
+        emit missionGuideChanged();
+    }
+}
+
 void Preferences::setFirstRunDone(bool value) {
     if (store(m_settings, keys::firstRunDone, value)) {
         emit firstRunDoneChanged();
@@ -265,6 +274,7 @@ void Preferences::resetAll() {
     emit autosaveChanged();
     emit keepVersionsChanged();
     emit printCheckAutomaticChanged();
+    emit missionGuideChanged();
     emit firstRunDoneChanged();
 }
 

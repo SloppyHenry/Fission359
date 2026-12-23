@@ -119,7 +119,7 @@ struct NameReference {
 ///
 /// Grammar: numbers with comma or dot, `+ - * /`, brackets, units (`mm cm m in " ft zoll °`) after
 /// a plain number or bracket, named measures, and the functions `min(a; b…)`, `max`, `round(x)`,
-/// `round(x; step)`, `sin`, `cos` (angles in degrees) and `sqrt`. Function arguments are
+/// `round(x; step)`, `sin`, `cos` (angles in degrees), `sqrt` and `abs`. Function arguments are
 /// separated by `;` (a comma followed by a space works too, because `2,5` is a number).
 class Expression {
 public:

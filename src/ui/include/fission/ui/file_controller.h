@@ -75,6 +75,10 @@ public:
     QString filePath() const { return m_tabs[static_cast<std::size_t>(m_current)].path; }
     QVariantList tabs() const;
     int currentTab() const noexcept { return m_current; }
+    /// A number that stays with a tab while others are opened and closed, and the position of the
+    /// tab with that number (-1: closed).
+    int currentTabId() const { return cur().recoverySlot; }
+    int tabWithId(int id) const;
     QString fileName() const;
     bool modified() const noexcept { return m_modified; }
     bool saving() const noexcept { return m_saving; }

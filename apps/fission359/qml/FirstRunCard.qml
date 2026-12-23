@@ -5,16 +5,18 @@ import QtQuick
 import QtQuick.Controls.Basic
 import Fission359.Ui
 
-// The first start, in three small steps: language, printer, mouse. A card above the empty view,
+// The first start, in small steps: language, printer, mouse, and "Are you new here?". A card above the empty view,
 // not a dialog: it can be skipped at any time ("Later") and everything stays changeable in the
-// settings. Missions ("Are you new here?") come with AP-5.1; until then it ends with "Let's go".
+// settings. Its last question starts the first mission (AP-5.1) or leaves it at that.
 Float {
     id: root
 
     property int step: 0
-    readonly property int lastStep: 2
+    readonly property int lastStep: 3
 
     signal finished
+    /// "Start a mission": the first one begins.
+    signal missionRequested
     /// "Another printer": an own printer was made and the printer tab should open.
     signal otherPrinterRequested
 
@@ -38,7 +40,8 @@ Float {
         Txt {
             text: root.step === 0 ? qsTr("Welcome to Fission359! Which language do you prefer?")
                 : root.step === 1 ? qsTr("Which printer do you have?")
-                : qsTr("Which mouse controls are you used to?")
+                : root.step === 2 ? qsTr("Which mouse controls are you used to?")
+                : qsTr("Are you new here?")
             color: Theme.fg
             font.pixelSize: Theme.fontSizeTitle
             font.weight: Font.DemiBold
@@ -116,7 +119,15 @@ Float {
         }
 
         Txt {
-            visible: root.step !== 2
+            visible: root.step === 3
+            width: parent.width
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            text: qsTr("In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.")
+        }
+
+        Txt {
+            visible: root.step < 2
             width: parent.width
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -128,14 +139,26 @@ Float {
             spacing: 8
 
             Btn {
-                objectName: "firstRunNext"
-                text: root.step === root.lastStep ? qsTr("Let's go") : qsTr("Next")
+                objectName: "firstRunMission"
+                visible: root.step === root.lastStep
+                text: qsTr("Start a mission")
                 variant: "primary"
+                onClicked: {
+                    root.done()
+                    root.missionRequested()
+                }
+            }
+
+            Btn {
+                objectName: "firstRunNext"
+                text: root.step === root.lastStep ? qsTr("Just get going") : qsTr("Next")
+                variant: root.step === root.lastStep ? "default" : "primary"
                 onClicked: root.step === root.lastStep ? root.done() : root.step += 1
             }
 
             Btn {
                 objectName: "firstRunLater"
+                visible: root.step < root.lastStep
                 text: qsTr("Later")
                 onClicked: root.done()
             }

@@ -1018,6 +1018,7 @@ std::uint64_t DocumentModel::meshKey(const core::BodyResult& body) noexcept {
 
 void DocumentModel::requestRecompute() {
     setCalculating(true);
+    m_askedRevision = m_history.document().revision();
     // Steps that take long have a quick, coarse way for the moments of a drag.
     const auto& steps = m_history.document().features();
     m_draftAsked =
@@ -4225,6 +4226,25 @@ const core::Body* DocumentModel::findBody(const QString& bodyId) const {
 std::optional<geo::Bounds> DocumentModel::bodyBounds(const QString& bodyId) const {
     const core::Body* body = findBody(bodyId);
     return body != nullptr ? shownBounds(body->id) : std::nullopt;
+}
+
+std::optional<double> DocumentModel::bodyVolume(const QString& bodyId) const {
+    if (const auto free = freeBodyReport(bodyId)) {
+        return free->volume;
+    }
+    const core::Body* body = findBody(bodyId);
+    if (body == nullptr || !m_result) {
+        return std::nullopt;
+    }
+    const auto found = m_result->bodies.find(body->id);
+    if (found == m_result->bodies.end() || found->second.isFree()) {
+        return std::nullopt;
+    }
+    try {
+        return m_kernel->measure(found->second.solid).volume;
+    } catch (const geo::GeometryError&) {
+        return std::nullopt;
+    }
 }
 
 bool DocumentModel::isFreeForm(const QString& bodyId) const {
