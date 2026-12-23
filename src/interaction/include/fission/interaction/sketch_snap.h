@@ -28,8 +28,8 @@ std::optional<core::SketchPoint> planePoint(const PlaneRay& ray, const core::Ske
 
 /// What the pointer caught on, in the order of precedence: an end point or a point of the sketch
 /// beats a middle (of a line, the centre of a circle or an arc), which beats lining up with
-/// another point, which beats the grid.
-enum class SketchSnapKind { none, point, middle, alignment, grid };
+/// another point, which beats the grid. A border of the kaleidoscope comes after the middles.
+enum class SketchSnapKind { none, point, middle, border, alignment, grid };
 
 /// A dashed aid line from the point it lines up with to the caught position (plane coordinates).
 struct SketchGuide {
@@ -37,6 +37,12 @@ struct SketchGuide {
     core::SketchPoint to;
 
     bool operator==(const SketchGuide&) const = default;
+};
+
+/// A border of the first segment of the kaleidoscope (AP-4.9c): a ray from the centre.
+struct SketchBorder {
+    core::SketchPoint centre;
+    double angle = 0.0; ///< radians from the u axis
 };
 
 struct SketchSnapSettings {
@@ -48,6 +54,9 @@ struct SketchSnapSettings {
     double gridStep = 1.0;
     /// False when the person holds the key that switches snapping off: the position stays as it is.
     bool enabled = true;
+    /// Rays to catch on, so that curves end exactly on them and meet their copies. The distance
+    /// from the centre rests on the grid.
+    std::vector<SketchBorder> borders = {};
 };
 
 struct SketchSnap {

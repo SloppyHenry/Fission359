@@ -121,9 +121,8 @@ public:
                                      "sweep: the path has no element", "pathMissing");
         }
 
-        const SketchCurves built = sketchCurvesOf(profile->data.elements);
-        const SketchRegionSet regions =
-            computeSketchRegions(context.kernel, profile->data.elements);
+        const SketchCurves built = sketchCurvesOf(profile->data);
+        const SketchRegionSet regions = computeSketchRegions(context.kernel, profile->data);
         const std::string regionId = textOf(input.feature, "region", "");
         const SketchRegionInfo* region = nullptr;
         for (const SketchRegionInfo& info : regions.regions) {

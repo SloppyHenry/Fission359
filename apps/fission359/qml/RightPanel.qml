@@ -119,6 +119,18 @@ Rectangle {
     // A thread step (AP-2.7e): its size is chosen with buttons, like the size of a hole.
     readonly property var threadSizeText: stepTexts.find(t => t.name === "threadSize")
     readonly property bool isThread: threadSizeText !== undefined
+    // A relief from a picture (AP-4.6): shape and "dark is thick" are chosen here, contrast and the
+    // middle tones have a slider next to their number.
+    signal reliefWordChosen(string name, string value)
+    property string reliefHint: ""
+    readonly property var reliefShapeText: stepTexts.find(t => t.name === "shape")
+    readonly property bool isRelief: reliefShapeText !== undefined
+    readonly property var reliefShapes: [
+        { word: "flat", label: qsTr("Flat") },
+        { word: "curved", label: qsTr("Curved") },
+        { word: "cylinder", label: qsTr("Cylinder") },
+        { word: "sphere", label: qsTr("Dome") }
+    ]
     // A fit step (AP-3.3): the kind of fit is chosen with buttons.
     readonly property var fitKindText: stepTexts.find(t => t.name === "fitKind")
     readonly property bool isFit: fitKindText !== undefined
@@ -325,6 +337,9 @@ Rectangle {
         }
         return best
     }
+    // A kaleidoscope of bodies (AP-4.9d): the axis and the switch "Mirrored".
+    readonly property var mirroredText: stepTexts.find(t => t.name === "mirrored")
+    readonly property bool isKaleidoscope: mirroredText !== undefined
     // A pattern (AP-2.8b): a row or a circle of copies, its way or axis, and the copies left out.
     signal patternDirectionChosen(bool circular, int axis, int sign)
     readonly property bool isPattern: stepTexts.some(t => t.name === "skip")
@@ -764,6 +779,31 @@ Rectangle {
                                 .filter((e, i) => i < 6 || e.value === root.revolveAxis)
                                 .map(e => ({ value: e.value, text: root.revolveAxisLabel(e) }))
                     onActivated: value => root.revolveAxisChosen(value)
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isKaleidoscope
+                heading: qsTr("Kaleidoscope")
+
+                Txt {
+                    text: qsTr("Turn about the axis")
+                    color: Theme.fg2
+                }
+
+                Segmented {
+                    objectName: "kaleidoscopeAxis"
+                    accessibleName: qsTr("Turn about the axis")
+                    current: root.patternWay("axisD")
+                    model: [{ value: "x+", text: "X" }, { value: "y+", text: "Y" }, { value: "z+", text: "Z" }]
+                    onActivated: value => root.patternDirectionChosen(true, "xyz".indexOf(value.charAt(0)), 1)
+                }
+
+                Toggle {
+                    objectName: "kaleidoscopeMirrored"
+                    text: qsTr("Mirrored")
+                    checked: root.mirroredText !== undefined && root.mirroredText.value === "yes"
+                    onToggled: root.textCommitted("mirrored", checked ? "yes" : "no")
                 }
             }
 
@@ -1463,6 +1503,124 @@ Rectangle {
                         visible: root.neutralKind !== "values"
                         text: qsTr("Back to the bottom")
                         onClicked: root.neutralReset()
+                    }
+                }
+            }
+
+            Section {
+                visible: root.showsStep && root.isRelief
+                heading: qsTr("Picture")
+
+                Txt {
+                    objectName: "reliefHint"
+                    visible: text !== ""
+                    width: parent.width
+                    text: root.reliefHint
+                    color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.isRelief ? root.reliefShapes : []
+
+                        delegate: WordButton {
+                            required property var modelData
+
+                            objectName: "reliefShape_" + modelData.word
+                            text: modelData.label
+                            checked: root.isRelief && root.reliefShapeText.value === modelData.word
+                            onClicked: root.reliefWordChosen("shape", modelData.word)
+                        }
+                    }
+                }
+
+                Toggle {
+                    objectName: "reliefInvert"
+                    text: qsTr("Dark is thick")
+                    checked: root.stepTexts.some(t => t.name === "invert" && t.value === "true")
+                    onToggled: root.reliefWordChosen("invert", checked ? "true" : "false")
+                }
+
+                Repeater {
+                    model: root.isRelief ? ["contrast", "gamma"] : []
+
+                    delegate: Column {
+                        id: tone
+
+                        required property string modelData
+                        readonly property var entry: root.valueNamed(modelData)
+
+                        width: parent.width
+                        spacing: 2
+
+                        NumberField {
+                            id: toneField
+
+                            objectName: "field_" + tone.modelData
+                            width: parent.width
+                            label: tone.entry.label
+                            kind: "plain"
+                            unit: ""
+                            invalid: tone.entry.error
+                            onTextCommitted: text => root.valueCommitted(tone.modelData, text)
+                            saveName: tone.entry.label
+                            onSaveAsMeasureRequested: name => root.saveMeasureRequested(tone.modelData, name)
+
+                            Binding {
+                                target: toneField
+                                property: "value"
+                                value: tone.entry.value
+                            }
+
+                            Binding {
+                                target: toneField
+                                property: "expression"
+                                value: tone.entry.expression
+                            }
+                        }
+
+                        SliderBar {
+                            id: toneSlider
+
+                            objectName: "slider_" + tone.modelData
+                            width: parent.width
+                            from: 0.2
+                            to: 3
+                            stepSize: 0.1
+                            snapMode: Slider.SnapAlways
+                            Accessible.name: tone.entry.label
+                            // One pull is one step to undo; the arrow keys change it at once.
+                            onPressedChanged: pressed ? root.dragStarted(tone.modelData) : root.dragFinished(true)
+                            onMoved: {
+                                wanted = value
+                                root.valueCommitted(tone.modelData, value.toFixed(1))
+                            }
+
+                            // Until the relief is calculated the knob stays where it was put.
+                            property real wanted: NaN
+
+                            Connections {
+                                target: DocumentModel
+                                function onCalculatingChanged() {
+                                    if (!DocumentModel.calculating && !toneSlider.pressed) {
+                                        toneSlider.wanted = NaN
+                                    }
+                                }
+                            }
+
+                            Binding {
+                                target: toneSlider
+                                property: "value"
+                                value: isNaN(toneSlider.wanted) ? tone.entry.value : toneSlider.wanted
+                                when: !toneSlider.pressed
+                                restoreMode: Binding.RestoreNone
+                            }
+                        }
                     }
                 }
             }

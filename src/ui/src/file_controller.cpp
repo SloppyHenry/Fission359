@@ -34,6 +34,16 @@ std::filesystem::path toPath(const QString& path) {
     return std::filesystem::path(path.toStdString());
 }
 
+/// A picture as QML can show it; empty for none.
+QString dataUrl(const std::vector<std::uint8_t>& png) {
+    if (png.empty()) {
+        return {};
+    }
+    const QByteArray bytes(reinterpret_cast<const char*>(png.data()),
+                           static_cast<qsizetype>(png.size()));
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
+}
+
 QString codeOf(io::FileProblemCode code) {
     switch (code) {
     case io::FileProblemCode::cannotWrite:
@@ -94,16 +104,9 @@ QVariantList FileController::recentTiles() const {
     QVariantList tiles;
     for (const QString& path : recentFiles()) {
         const std::vector<std::uint8_t> png = io::readPreview(toPath(path));
-        QString preview;
-        if (!png.empty()) {
-            const QByteArray bytes(reinterpret_cast<const char*>(png.data()),
-                                   static_cast<qsizetype>(png.size()));
-            preview =
-                QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
-        }
         tiles.push_back(QVariantMap{{QStringLiteral("path"), path},
                                     {QStringLiteral("name"), QFileInfo(path).completeBaseName()},
-                                    {QStringLiteral("preview"), preview}});
+                                    {QStringLiteral("preview"), dataUrl(png)}});
     }
     return tiles;
 }
@@ -172,6 +175,9 @@ bool FileController::saveTo(const QUrl& url) {
     io::SaveExtras extras;
     extras.appVersion = std::string(core::versionString());
     extras.created = cur().created.toStdString();
+    // Only over the project's own file: under a new name it starts without a past, and a foreign
+    // file that is replaced does not become part of this project.
+    extras.keepVersions = m_keepVersions && path == cur().path;
     if (m_previewGrabber) {
         const QByteArray png = m_previewGrabber();
         extras.previewPng.assign(png.begin(), png.end());
@@ -215,6 +221,92 @@ void FileController::finishSave(bool ok, const QString& path, std::uint64_t stam
     }
     refreshModified();
     emit saveFinished(true);
+}
+
+void FileController::refreshVersions() {
+    const QString path = cur().path;
+    if (m_versionsPath != path) { // never the list of another project, not even for a moment
+        m_versionsPath = path;
+        m_versions.clear();
+        m_damagedVersions = 0;
+        emit versionsChanged();
+    }
+    startJob([this, path] {
+        const io::VersionList list =
+            path.isEmpty() ? io::VersionList{} : io::readVersions(toPath(path));
+        QVariantList entries;
+        for (const io::VersionInfo& version : list.versions) {
+            entries.push_back(QVariantMap{
+                {QStringLiteral("number"), version.number},
+                {QStringLiteral("savedAt"),
+                 QDateTime::fromString(QString::fromStdString(version.saved), Qt::ISODate)},
+                {QStringLiteral("steps"), version.steps},
+                {QStringLiteral("bodies"), version.bodies},
+                {QStringLiteral("preview"), dataUrl(version.previewPng)}});
+        }
+        QMetaObject::invokeMethod(
+            this,
+            [this, path, entries, damaged = list.damaged] {
+                if (path != cur().path) {
+                    return; // another project is shown by now
+                }
+                m_versions = entries;
+                m_damagedVersions = damaged;
+                emit versionsChanged();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+bool FileController::withVersion(int number,
+                                 const std::function<bool(core::Document, const QString&)>& use) {
+    waitForSave(); // the file as it will be, not halfway
+    std::optional<io::OpenedVersion> version;
+    if (!cur().path.isEmpty()) {
+        version = io::openVersion(toPath(cur().path), number);
+    }
+    if (!version) {
+        emit fileProblem(QStringLiteral("versionUnreadable"), cur().path);
+        refreshVersions();
+        return false;
+    }
+    return use(std::move(version->document), QString::fromStdString(version->saved));
+}
+
+bool FileController::restoreVersion(int number) {
+    return withVersion(number, [this](core::Document document, const QString& saved) {
+        return m_model->restoreVersion(std::move(document), saved);
+    });
+}
+
+bool FileController::openVersionCopy(int number) {
+    return withVersion(number, [this](core::Document document, const QString&) {
+        // Counts as changed: it is in no file of its own, so it is kept safe like new work.
+        if (!placeDocument(std::move(document), QString(), QString(), true)) {
+            return false;
+        }
+        emit opened(QString());
+        return true;
+    });
+}
+
+void FileController::removeVersions() {
+    const QString path = cur().path;
+    if (path.isEmpty()) {
+        return;
+    }
+    startJob([this, path] {
+        const io::SaveResult result = io::removeVersions(toPath(path));
+        QMetaObject::invokeMethod(
+            this,
+            [this, path, ok = result.ok] {
+                if (!ok) {
+                    emit fileProblem(QStringLiteral("versionsNotRemoved"), path);
+                }
+                refreshVersions();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void FileController::startJob(std::function<void()> job) {

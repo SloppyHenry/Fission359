@@ -1139,6 +1139,54 @@
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
+    <message>
+        <source>Relief from picture…</source>
+        <translation>Relief from picture…</translation>
+    </message>
+    <message>
+        <source>Turns a picture into a body: bright places stand out, dark ones lie low. Flat, curved, as a cylinder or as a dome.</source>
+        <translation>Turns a picture into a body: bright places stand out, dark ones lie low. Flat, curved, as a cylinder or as a dome.</translation>
+    </message>
+    <message>
+        <source>Choose a picture, then its width and shape. Thickness, contrast and frame can be changed afterwards in the right column.</source>
+        <translation>Choose a picture, then its width and shape. Thickness, contrast and frame can be changed afterwards in the right column.</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophane from picture…</translation>
+    </message>
+    <message>
+        <source>Turns a photo into a thin plate or lampshade that shows the picture when light shines through it.</source>
+        <translation>Turns a photo into a thin plate or lampshade that shows the picture when light shines through it.</translation>
+    </message>
+    <message>
+        <source>Choose a photo, then its width and shape. Print it upright in white, with fine layers.</source>
+        <translation>Choose a photo, then its width and shape. Print it upright in white, with fine layers.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Repeats the chosen bodies all round an axis, mirrored if you like: snowflakes, mandalas, rosettes. Each body is joined with its copies. It works on the bodies you chose, not on ones you build later.</source>
+        <translation>Repeats the chosen bodies all round an axis, mirrored if you like: snowflakes, mandalas, rosettes. Each body is joined with its copies. It works on the bodies you chose, not on ones you build later.</translation>
+    </message>
+    <message>
+        <source>Choose one or more bodies, then drag the arrow or type the number of segments.</source>
+        <translation>Choose one or more bodies, then drag the arrow or type the number of segments.</translation>
+    </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versions…</translation>
+    </message>
+    <message>
+        <source>Shows the earlier states of this project that saving has kept, with a picture and the time.</source>
+        <translation>Shows the earlier states of this project that saving has kept, with a picture and the time.</translation>
+    </message>
+    <message>
+        <source>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</source>
+        <translation>Restore takes the project back to a version and can be undone; Open as copy leaves the project as it is.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1653,10 +1701,6 @@
 <context>
     <name>ImageImportCard</name>
     <message>
-        <source>Trace a picture</source>
-        <translation>Trace a picture</translation>
-    </message>
-    <message>
         <source>Outline preview</source>
         <translation>Outline preview</translation>
     </message>
@@ -1698,6 +1742,62 @@
     <message>
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Import a picture</source>
+        <translation>Import a picture</translation>
+    </message>
+    <message>
+        <source>What the picture becomes</source>
+        <translation>What the picture becomes</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Outline</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Lithophane</source>
+        <translation>Lithophane</translation>
+    </message>
+    <message>
+        <source>The picture</source>
+        <translation>The picture</translation>
+    </message>
+    <message>
+        <source>Shape of the relief</source>
+        <translation>Shape of the relief</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Flat</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Curved</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Dome</translation>
+    </message>
+    <message>
+        <source>Diameter inside</source>
+        <translation>Diameter inside</translation>
+    </message>
+    <message>
+        <source>Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.</source>
+        <translation>Bright places stand out, dark ones lie low. The height follows the proportions of the picture. Everything can be changed afterwards in the right column.</translation>
+    </message>
+    <message>
+        <source>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</source>
+        <translation>Held against the light, the print shows the picture: dark places get thick, bright ones thin. Everything can be changed afterwards in the right column.</translation>
     </message>
 </context>
 <context>
@@ -3676,6 +3776,78 @@
         <translation>Show the right column (%1)</translation>
     </message>
     <message>
+        <source>Relief from picture…</source>
+        <translation>Relief from picture…</translation>
+    </message>
+    <message>
+        <source>Lithophane from picture…</source>
+        <translation>Lithophane from picture…</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Choose a picture</translation>
+    </message>
+    <message>
+        <source>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</source>
+        <translation>Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>Thinnest</source>
+        <translation>Thinnest</translation>
+    </message>
+    <message>
+        <source>Thickest</source>
+        <translation>Thickest</translation>
+    </message>
+    <message>
+        <source>Frame width</source>
+        <translation>Frame width</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Contrast</translation>
+    </message>
+    <message>
+        <source>Middle tones</source>
+        <translation>Middle tones</translation>
+    </message>
+    <message>
+        <source>Point spacing</source>
+        <translation>Point spacing</translation>
+    </message>
+    <message>
+        <source>Relief changed</source>
+        <translation>Relief changed</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope added</source>
+        <translation>Kaleidoscope added</translation>
+    </message>
+    <message>
+        <source>These bodies cannot be repeated: one may already be part of another body.</source>
+        <translation>These bodies cannot be repeated: one may already be part of another body.</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel.</source>
+        <translation>Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel.</translation>
+    </message>
+    <message>
+        <source>Versions…</source>
+        <translation>Versions…</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored</source>
+        <translation>Version from %1 restored</translation>
+    </message>
+    <message>
         <source>Size (times)</source>
         <translation>Size (times)</translation>
     </message>
@@ -4676,6 +4848,38 @@
         <translation>An area with a hole cannot be swept yet. Choose an area without a hole.</translation>
     </message>
     <message>
+        <source>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</source>
+        <translation>This relief is so big that its points lie %1 mm apart, otherwise the file would get too big. Make it smaller to get more detail.</translation>
+    </message>
+    <message>
+        <source>The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.</source>
+        <translation>The picture does not fit round this bend. Use a radius of at least %1 mm, or make it less wide.</translation>
+    </message>
+    <message>
+        <source>“Thinnest” cannot be negative.</source>
+        <translation>“Thinnest” cannot be negative.</translation>
+    </message>
+    <message>
+        <source>“Thickest” must be bigger than zero and at least as much as “Thinnest”.</source>
+        <translation>“Thickest” must be bigger than zero and at least as much as “Thinnest”.</translation>
+    </message>
+    <message>
+        <source>The frame leaves no room for the picture. Make it narrower, or 0 for no frame.</source>
+        <translation>The frame leaves no room for the picture. Make it narrower, or 0 for no frame.</translation>
+    </message>
+    <message>
+        <source>Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.</source>
+        <translation>Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.</translation>
+    </message>
+    <message>
+        <source>This version is damaged and cannot be opened. Your project is unchanged.</source>
+        <translation>This version is damaged and cannot be opened. Your project is unchanged.</translation>
+    </message>
+    <message>
+        <source>The versions could not be removed. Is the folder writable and the disk not full?</source>
+        <translation>The versions could not be removed. Is the folder writable and the disk not full?</translation>
+    </message>
+    <message>
         <source>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</source>
         <translation>This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.</translation>
     </message>
@@ -4734,6 +4938,10 @@
     <message>
         <source>Mirroring needs an exact body.</source>
         <translation>Mirroring needs an exact body.</translation>
+    </message>
+    <message>
+        <source>The kaleidoscope needs an exact body.</source>
+        <translation>The kaleidoscope needs an exact body.</translation>
     </message>
     <message>
         <source>Tip: put a cylinder there and choose “As hole”.</source>
@@ -5383,6 +5591,30 @@
     <message>
         <source>Swept an area along a path into a body</source>
         <translation>Swept an area along a path into a body</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, radius %2 mm</source>
+        <translation>Lithophane from “%1”, radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, radius %2 mm</source>
+        <translation>Relief from “%1”, radius %2 mm</translation>
+    </message>
+    <message>
+        <source>Lithophane from “%1”, %2 mm wide</source>
+        <translation>Lithophane from “%1”, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Relief from “%1”, %2 mm wide</source>
+        <translation>Relief from “%1”, %2 mm wide</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope with %1 segments</source>
+        <translation>Kaleidoscope with %1 segments</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope with %1 segments, mirrored</source>
+        <translation>Kaleidoscope with %1 segments, mirrored</translation>
     </message>
 </context>
 <context>
@@ -6051,6 +6283,38 @@
         <source>Ctrl+Alt+P</source>
         <translation>Ctrl+Alt+P</translation>
     </message>
+    <message>
+        <source>Flat</source>
+        <translation>Flat</translation>
+    </message>
+    <message>
+        <source>Curved</source>
+        <translation>Curved</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cylinder</translation>
+    </message>
+    <message>
+        <source>Dome</source>
+        <translation>Dome</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Picture</translation>
+    </message>
+    <message>
+        <source>Dark is thick</source>
+        <translation>Dark is thick</translation>
+    </message>
+    <message>
+        <source>Kaleidoscope</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Mirrored</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -6246,6 +6510,18 @@
         <source>Back to the defaults</source>
         <translation>Back to the defaults</translation>
     </message>
+    <message>
+        <source>Keep versions in the file</source>
+        <translation>Keep versions in the file</translation>
+    </message>
+    <message>
+        <source>Every save keeps the state before it. You find them under File ▸ Versions…</source>
+        <translation>Every save keeps the state before it. You find them under File ▸ Versions…</translation>
+    </message>
+    <message>
+        <source>The next save of a project removes its earlier versions from the file.</source>
+        <translation>The next save of a project removes its earlier versions from the file.</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -6326,6 +6602,18 @@
     <message>
         <source>Ways to draw %1</source>
         <translation>Ways to draw %1</translation>
+    </message>
+    <message>
+        <source>Number of segments</source>
+        <translation>Number of segments</translation>
+    </message>
+    <message>
+        <source>Centre, across</source>
+        <translation>Centre, across</translation>
+    </message>
+    <message>
+        <source>Centre, up</source>
+        <translation>Centre, up</translation>
     </message>
 </context>
 <context>
@@ -6685,8 +6973,8 @@
         <translation>Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original.</translation>
     </message>
     <message>
-        <source>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</source>
-        <translation>Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off.</translation>
+        <source>Kaleidoscope is on: draw from border to border of the first segment, the others follow. With no tool on, drag the dot to move the centre.</source>
+        <translation>Kaleidoscope is on: draw from border to border of the first segment, the others follow. With no tool on, drag the dot to move the centre.</translation>
     </message>
     <message>
         <source>3 segments</source>
@@ -7204,6 +7492,102 @@
     <message>
         <source>That is not a number or formula.</source>
         <translation>That is not a number or formula.</translation>
+    </message>
+</context>
+<context>
+    <name>VersionsCard</name>
+    <message>
+        <source>an unknown time</source>
+        <translation>an unknown time</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versions</translation>
+    </message>
+    <message>
+        <source>Save the project first. From then on every save keeps the state before it.</source>
+        <translation>Save the project first. From then on every save keeps the state before it.</translation>
+    </message>
+    <message>
+        <source>No earlier versions yet. Every save with changes keeps the state before it.</source>
+        <translation>No earlier versions yet. Every save with changes keeps the state before it.</translation>
+    </message>
+    <message>
+        <source>Every save with changes keeps the state before it: up to 50 versions or 20 MB, then the oldest go.</source>
+        <translation>Every save with changes keeps the state before it: up to 50 versions or 20 MB, then the oldest go.</translation>
+    </message>
+    <message>
+        <source>Keeping versions is switched off in the settings. The next save removes the versions from the file.</source>
+        <translation>Keeping versions is switched off in the settings. The next save removes the versions from the file.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n version(s) are damaged and cannot be restored. The project itself is fine.</source>
+        <translation>
+            <numerusform>%n version is damaged and cannot be restored. The project itself is fine.</numerusform>
+            <numerusform>%n versions are damaged and cannot be restored. The project itself is fine.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Version from %1</source>
+        <translation>Version from %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n step(s)</source>
+        <translation>
+            <numerusform>%n step</numerusform>
+            <numerusform>%n steps</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n body(ies)</source>
+        <translation>
+            <numerusform>%n body</numerusform>
+            <numerusform>%n bodies</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restore</translation>
+    </message>
+    <message>
+        <source>Restore the version from %1</source>
+        <translation>Restore the version from %1</translation>
+    </message>
+    <message>
+        <source>Version from %1 restored. Undo brings your last state back.</source>
+        <translation>Version from %1 restored. Undo brings your last state back.</translation>
+    </message>
+    <message>
+        <source>Open as copy</source>
+        <translation>Open as copy</translation>
+    </message>
+    <message>
+        <source>Open the version from %1 as a copy</source>
+        <translation>Open the version from %1 as a copy</translation>
+    </message>
+    <message>
+        <source>Remove all versions from the file? This cannot be undone. The project stays as it is.</source>
+        <translation>Remove all versions from the file? This cannot be undone. The project stays as it is.</translation>
+    </message>
+    <message>
+        <source>Remove all</source>
+        <translation>Remove all</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>Keep them</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Save…</translation>
+    </message>
+    <message>
+        <source>Remove all versions…</source>
+        <translation>Remove all versions…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>

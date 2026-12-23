@@ -85,7 +85,7 @@
 ---
 
 ### AP-4.6 Relief und Lithophanie
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-4.1
+**Status:** in Arbeit (Teile a und b gebaut; offen: c Vorschau „gegen Licht“, d Relief auf Flächen) · **Größe:** M · **Abhängigkeiten:** AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.6.md](anleitungen/AP-4.6.md)
 
 **Umfang:**
@@ -126,7 +126,7 @@
 ---
 
 ### AP-4.9 Kaleidoskop-Modus
-**Status:** in Arbeit (Teil a: Datenmodell, Dateiformat 7, abgeleitete Kopien; Teil b: Skizzen-Modus, beide 2026-12-04; offen c–e) · **Größe:** M · **Abhängigkeiten:** AP-2.8, AP-2.1
+**Status:** erledigt (2026-12-22; Teile a und b 2026-12-04, c bis e 2026-12-22) · **Größe:** M · **Abhängigkeiten:** AP-2.8, AP-2.1
 **Bauanleitung:** [anleitungen/AP-4.9.md](anleitungen/AP-4.9.md)
 
 **Umfang:**

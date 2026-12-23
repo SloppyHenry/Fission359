@@ -108,6 +108,23 @@ Float {
                 onActivated: value => Preferences.autosaveMinutes = value
             }
 
+            Toggle {
+                objectName: "keepVersions"
+                text: qsTr("Keep versions in the file")
+                checked: Preferences.keepVersions
+                onToggled: Preferences.keepVersions = checked
+            }
+
+            Label {
+                width: parent.width
+                text: Preferences.keepVersions
+                    ? qsTr("Every save keeps the state before it. You find them under File ▸ Versions…")
+                    : qsTr("The next save of a project removes its earlier versions from the file.")
+                color: Preferences.keepVersions ? Theme.fg3 : Theme.amberFg
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+
             Heading { text: qsTr("Look") }
 
             Label { text: qsTr("Design") }

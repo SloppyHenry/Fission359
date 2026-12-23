@@ -212,6 +212,16 @@ public:
     /// added.
     QString addImportedFile(const QString& fileName, std::vector<std::uint8_t> bytes, bool iges,
                             const std::vector<ImportedBodyInfo>& bodies);
+    /// A picture as a relief or a lithophane (AP-4.6): embeds the picture and adds the step that
+    /// makes it, as one step of the history. `use` is "relief" or "lithophane" and decides the
+    /// thicknesses to start with (whole layers of the printer), `shape` "flat", "curved",
+    /// "cylinder" or "sphere"; `size` is the width, for a cylinder the inner diameter (mm).
+    /// Returns the id of the new body, empty when nothing was added.
+    QString addPictureRelief(const QString& fileName, std::vector<std::uint8_t> picture,
+                             const QString& use, const QString& shape, double size);
+    /// Changes a word of a relief step ("shape", "invert") as one step of the history. A shape
+    /// that needs a larger radius for this width gets one.
+    Q_INVOKABLE bool setReliefWord(int stepIndex, const QString& name, const QString& value);
     /// Puts right the unit of an embedded file (25.4 for "it was inches"): every step that reads
     /// it gets the factor, as one step of the history. False when no step reads that file.
     bool setImportUnitFactor(const QString& asset, double factor);
@@ -258,6 +268,9 @@ public:
     /// Opens another document in place of the current one: the steps are gone, so is the list
     /// of undo steps, the choice, the work plane; the palette is the one of the file.
     void replaceDocument(core::Document document);
+    /// Puts an earlier saved state in place of the document, as one step that undo takes back
+    /// (AP-5.7a). `saved`: when it was saved (ISO 8601). False in the middle of a change.
+    bool restoreVersion(core::Document version, const QString& saved);
 
     const core::Document& document() const noexcept { return m_history.document(); }
     std::shared_ptr<const core::RecomputeResult> result() const { return m_result; }
@@ -739,8 +752,14 @@ public:
     /// about the z axis; a body that stands on the axis moves the axis aside by its width and
     /// 5 mm). Returns the id of the new body, empty when nothing can be done.
     Q_INVOKABLE QString addPattern(const QString& bodyId, const QString& mode);
+    /// Repeats the bodies about one axis (AP-4.9d), one step of the history: 6 segments about the z
+    /// axis, not mirrored; bodies that stand on the axis move it aside as `addPattern` does. Every
+    /// body is joined with its own copies. Bodies built later are not part of it. Returns the ids
+    /// of the new bodies in the order given, empty when nothing can be done.
+    Q_INVOKABLE QStringList addKaleidoscope(const QStringList& bodyIds);
     /// Sets the way of the row (`circular` false: dirX/Y/Z) or the axis of the circle (dirs
-    /// axisDx/Dy/Dz) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one step of the history.
+    /// axisDx/Dy/Dz; also of a kaleidoscope) to the axis 0 = x, 1 = y, 2 = z, `sign` +1 or -1: one
+    /// step of the history.
     Q_INVOKABLE bool setPatternDirection(int index, bool circular, int axis, int sign);
     /// Mirrors the body at a plane (AP-2.8c), one step of the history: the plane stands upright
     /// to x on the right side of the body, so that body and mirror image just touch. `mode` is
@@ -1059,6 +1078,13 @@ private:
     bool acceptsScaleOf(const ScaleStart& start, double factor) const;
     bool applyScale(const ScaleStart& start, double factor, const geo::Point3d& anchor);
     core::History m_history;
+    /// Takes the palette over from the settings of the document.
+    void loadPalette();
+    /// Another document is shown: what was chosen or in progress is over, everybody is told.
+    void announceReplaced();
+    /// Goes through the history with `move`; a restored version in between changes the document as
+    /// a whole. False when `move` did nothing.
+    template <class Move> bool travel(Move move);
     core::RecomputeCache m_cutCache; ///< for the cuts of holes (own memory: a separate calculation)
     std::shared_ptr<const core::RecomputeResult> m_result;
     std::optional<geo::Bounds> boundsOfFeature(const core::Feature& feature) const;
@@ -1122,6 +1148,8 @@ private:
     int m_currentStep = -1;
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
+    bool m_dragging = false;   // between the begin and the end of a drag
+    bool m_draftAsked = false; // the newest calculation asked for is a coarse one
 
     // Tessellations by result, made on the worker thread, read when the scene is put together.
     std::mutex m_meshMutex;

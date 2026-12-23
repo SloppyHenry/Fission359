@@ -690,6 +690,7 @@ void HandleController::refresh() {
             entry["candidate"] = raw.candidate;
             entry["parameter"] = raw.handle["parameter"];
             entry["kind"] = raw.handle["kind"];
+            entry["whole"] = raw.handle["whole"];
             entry["role"] = raw.role.isEmpty() ? QStringLiteral("size") : raw.role;
             entry["axis"] = axis;
             entry["x"] = raw.at.x(); // the dot, on the shape
@@ -958,6 +959,7 @@ bool HandleController::beginDrag(int index, double x, double y) {
     m_dragSign = 1.0;
     m_dragTravel = way.length();
     m_dragParameter = world["parameter"].toString();
+    m_dragWhole = world["whole"].toBool();
     m_dragIndex = index;
     // An arc grip: the pointer is laid on the way the dot goes as the angle grows; how far it
     // went across gives the angle.
@@ -1098,12 +1100,15 @@ double HandleController::dragTo(double x, double y) {
     // none it rests on the grid of the moment. Shift: free, no catching and no grid.
     const bool free = snappingSuppressed();
     const bool angle = m_dragRadius > 0.0;
-    // An angle rests on whole degrees.
-    const double step = free    ? 0.0
-                        : angle ? 1.0
-                                : m_viewport->snapStepFor(m_dragPixelsPerMillimetre);
+    // An angle rests on whole degrees, a count on whole numbers (always: there is no half copy).
+    const double step = m_dragWhole ? 1.0
+                        : free      ? 0.0
+                        : angle     ? 1.0
+                                    : m_viewport->snapStepFor(m_dragPixelsPerMillimetre);
     m_viewport->setSnapGridStep(
-        free || angle ? 0.0 : interaction::snapGridDisplayStep(step, m_dragPixelsPerMillimetre));
+        free || angle || m_dragWhole
+            ? 0.0
+            : interaction::snapGridDisplayStep(step, m_dragPixelsPerMillimetre));
     double asked = m_dragStartValue + m_dragSign * *moved / m_dragTravel;
     if (angle) {
         const double across = std::sin(qDegreesToRadians(m_dragStartValue)) + *moved / m_dragRadius;
@@ -1115,7 +1120,7 @@ double HandleController::dragTo(double x, double y) {
         m_snapMarks = {};
         refresh();
     }
-    double wanted = caught ? *caught : (free ? asked : interaction::snapped(asked, step));
+    double wanted = caught ? *caught : (step <= 0.0 ? asked : interaction::snapped(asked, step));
     wanted = std::min(wanted, kLargestMillimetres);
     // Where the shape stops being possible (a corner radius wider than half the box, no wall left,
     // a size of zero), the handle stops there, too: as close as the shape allows, on the grid.
@@ -1124,7 +1129,13 @@ double HandleController::dragTo(double x, double y) {
         double possible = m_dragValue;
         double impossible = wanted;
         for (int i = 0; i < 48; ++i) {
-            const double middle = (possible + impossible) / 2.0;
+            double middle = (possible + impossible) / 2.0;
+            if (m_dragWhole) { // only whole numbers can be possible at all
+                if (std::abs(impossible - possible) <= 1.0) {
+                    break;
+                }
+                middle = std::floor(middle);
+            }
             (m_model->acceptsValue(m_dragParameter, middle) ? possible : impossible) = middle;
         }
         const double onGrid = step <= 0.0            ? possible

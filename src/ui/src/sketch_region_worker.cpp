@@ -25,12 +25,16 @@ SketchRegionWorker::~SketchRegionWorker() {
 }
 
 void SketchRegionWorker::request(std::shared_ptr<const geo::GeometryKernel> kernel,
-                                 const std::vector<core::SketchElement>& elements) {
-    if (m_last && *m_last == elements) {
+                                 const std::vector<core::SketchElement>& elements,
+                                 const std::optional<core::SketchKaleidoscope>& kaleidoscope) {
+    if (m_last && m_last->elements == elements && m_last->kaleidoscope == kaleidoscope) {
         return;
     }
-    m_last = elements;
-    Job job{std::move(kernel), elements};
+    core::SketchData sketch;
+    sketch.elements = elements;
+    sketch.kaleidoscope = kaleidoscope;
+    m_last = sketch;
+    Job job{std::move(kernel), std::move(sketch)};
     if (m_running) {
         m_waiting = std::move(job);
         return;
@@ -59,7 +63,7 @@ void SketchRegionWorker::start(Job job) {
         features::SketchRegionSet set;
         bool failed = false;
         try {
-            set = features::computeSketchRegions(*job.kernel, job.elements);
+            set = features::computeSketchRegions(*job.kernel, job.sketch);
         } catch (const std::exception&) {
             failed = true; // a refusal of the kernel: no regions, a hint (rule 5)
         }

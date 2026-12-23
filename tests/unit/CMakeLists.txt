@@ -40,6 +40,8 @@ set(_core_tests
   io/test_fit_example.cpp
   features/test_pattern_step.cpp
   features/test_mirror_step.cpp
+  features/test_kaleidoscope_step.cpp
+  features/test_kaleidoscope_regions.cpp
   features/test_helper_plane.cpp
   features/test_helper_plane_use.cpp
   features/test_hole_step.cpp
@@ -49,6 +51,7 @@ set(_core_tests
   features/test_import.cpp
   features/test_import_mesh.cpp
   features/test_free_combine.cpp
+  features/test_heightmap.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -57,6 +60,7 @@ set(_core_tests
   features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
+  io/test_versions.cpp
   io/test_print_parts.cpp
   io/test_export.cpp
   io/test_formats.cpp
@@ -149,6 +153,7 @@ set(_app_tests
   ui/test_blend_edges.cpp
   ui/test_push_face_ui.cpp
   ui/test_pattern_ui.cpp
+  ui/test_kaleidoscope_ui.cpp
   ui/test_mirror_ui.cpp
   interaction/test_drag.cpp
   interaction/test_snap.cpp

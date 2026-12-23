@@ -3,6 +3,7 @@
 
 #include "fission/interaction/sketch_snap.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace fission::interaction {
@@ -156,6 +157,34 @@ SketchSnap sketchSnap(const SketchPoint& pointer, const std::vector<SketchElemen
         result.position = hit->at;
         result.kind = SketchSnapKind::middle;
         result.element = hit->element;
+        return result;
+    }
+
+    // On a border of the kaleidoscope: the nearest one within reach.
+    const SketchBorder* border = nullptr;
+    double borderGap = reach;
+    double along = 0.0;
+    for (const SketchBorder& candidate : settings.borders) {
+        const double du = pointer.u - candidate.centre.u;
+        const double dv = pointer.v - candidate.centre.v;
+        const double c = std::cos(candidate.angle);
+        const double s = std::sin(candidate.angle);
+        const double out = std::max(0.0, du * c + dv * s); // the ray starts at the centre
+        const double gap = std::hypot(du - out * c, dv - out * s);
+        if (gap <= borderGap) {
+            border = &candidate;
+            borderGap = gap;
+            along = out;
+        }
+    }
+    if (border != nullptr) {
+        if (settings.gridStep > 0.0) {
+            along = onGrid(along, settings.gridStep);
+        }
+        result.position = {border->centre.u + along * std::cos(border->angle),
+                           border->centre.v + along * std::sin(border->angle)};
+        result.kind = SketchSnapKind::border;
+        result.guides.push_back({border->centre, result.position});
         return result;
     }
 

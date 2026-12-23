@@ -359,8 +359,9 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
     fs::create_directories(fixtureFolder("v1"));
     for (const std::string& type : world.registry.ids()) {
         if (type == "helperPlane" || type == "helperAxis" || type == "helperPoint" ||
-            type == "pattern" || type == "mirror" || type == "extrude" || type == "revolve" ||
-            type == "sweep" || type == "loft" || type == "thread" || type == "fit") {
+            type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
+            type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
+            type == "fit" || type == "heightmap") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -410,7 +411,9 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // pattern (AP-2.8b), mirror (AP-2.8c), extrude (AP-2.3b), helperPlane (AP-2.12b), revolve
     // (AP-2.3c), sweep (AP-2.3, "Entlang Pfad"), loft (AP-2.3, "Übergang"), thread (AP-2.7e, its
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
-    const std::size_t newer = 12; // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1)
+    // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
+    // heightmap (AP-4.6)
+    const std::size_t newer = 14;
     CHECK(count + newer == world.registry.ids().size());
 }
 

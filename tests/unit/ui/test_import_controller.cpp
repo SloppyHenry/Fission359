@@ -20,7 +20,9 @@
 #include <cmath>
 #include <memory>
 
+#include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
+#include "fission/render/scene.h"
 #include "fission/ui/document_model.h"
 #include "fission/ui/export_controller.h"
 #include "fission/ui/import_controller.h"
@@ -390,4 +392,166 @@ TEST_CASE("import: a blank picture traces to nothing and changes nothing", "[imp
     CHECK_FALSE(session.importer.importImage(50.0, -1, false, false));
     CHECK(session.code == QStringLiteral("nothingTraced"));
     CHECK(session.steps() == 0);
+}
+
+namespace {
+
+struct PictureSession {
+    std::shared_ptr<const fission::geo::GeometryKernel> kernel = fission::geo::occt::makeKernel();
+    std::shared_ptr<const fission::geo::MeshKernel> meshKernel =
+        fission::geo::mesh::makeMeshKernel();
+    DocumentModel model{kernel, nullptr, nullptr, meshKernel};
+    ImportController importer{&model, kernel};
+    QString code = QStringLiteral("none");
+    QVariantMap notes;
+
+    PictureSession() {
+        QObject::connect(
+            &importer, &ImportController::finished, &importer,
+            [this](const QString& result, const QString&, int, const QVariantMap& details) {
+                code = result;
+                notes = details;
+            });
+    }
+    // As the card does it: read the picture, then make a relief of it.
+    bool relief(const QString& path, const char* use, const char* shape, double size) {
+        code = QStringLiteral("none");
+        if (!importer.importFrom(QUrl::fromLocalFile(path)) ||
+            !importer.importRelief(QString::fromLatin1(use), QString::fromLatin1(shape), size)) {
+            return false;
+        }
+        QElapsedTimer clock;
+        clock.start();
+        while (code == QLatin1String("none") && clock.elapsed() < 30000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        model.waitForCalculation();
+        return code.isEmpty();
+    }
+    std::string expression(const char* name) const {
+        return model.document().features().back().params.at(name).expression;
+    }
+    std::string state() const {
+        return model.recipe()
+            .back()
+            .toMap()
+            .value(QStringLiteral("state"))
+            .toString()
+            .toStdString();
+    }
+};
+
+QString pictureFile(const QTemporaryDir& folder, const char* name, int width, int height) {
+    QImage picture(width, height, QImage::Format_RGB32);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int grey = 255 * x / width;
+            picture.setPixel(x, y, qRgb(grey, grey, grey));
+        }
+    }
+    const QString path = folder.filePath(QString::fromLatin1(name));
+    return picture.save(path) ? path : QString();
+}
+
+} // namespace
+
+TEST_CASE("import: a picture becomes a lithophane with printable thicknesses, in one step",
+          "[import-ui][heightmap]") {
+    application();
+    QTemporaryDir folder;
+    PictureSession session;
+    REQUIRE(session.relief(pictureFile(folder, "photo.png", 120, 90), "lithophane", "flat", 60.0));
+    const auto& step = session.model.document().features().front();
+    CHECK(step.type == "heightmap");
+    CHECK(step.texts.at("asset") == "photo.png");
+    CHECK(step.texts.at("invert") == "true");
+    CHECK(step.texts.at("use") == "lithophane");
+    CHECK(session.expression("minThickness") == "0.8");
+    CHECK(session.expression("maxThickness") == "3.2");
+    CHECK(session.expression("pointSpacing") == "0.2");
+    CHECK(session.state() == "ok");
+    const QString body = session.notes.value(QStringLiteral("body")).toString();
+    const auto box = session.model.bodyBounds(body);
+    REQUIRE(box.has_value());
+    CHECK(box->max.x - box->min.x == Approx(60.0));
+    CHECK(box->max.y - box->min.y == Approx(54.0 * 0.75 + 6.0)); // the frame is 3 mm wide
+
+    REQUIRE(session.model.undo());
+    CHECK(session.model.document().features().empty());
+    CHECK(session.model.document().assets().empty());
+    CHECK_FALSE(session.model.canUndo());
+}
+
+TEST_CASE("import: a relief that is bent gets a radius that works", "[import-ui][heightmap]") {
+    application();
+    QTemporaryDir folder;
+    PictureSession session;
+    REQUIRE(session.relief(pictureFile(folder, "tall.png", 60, 180), "relief", "sphere", 100.0));
+    CHECK(session.state() == "ok");
+    CHECK(session.expression("minThickness") == "0");
+    CHECK(session.model.document().features().front().texts.at("invert") == "false");
+
+    // The same when the shape is changed later: one step of the history.
+    PictureSession other;
+    REQUIRE(other.relief(pictureFile(folder, "wide.png", 180, 60), "relief", "flat", 400.0));
+    REQUIRE(other.model.setReliefWord(0, QStringLiteral("shape"), QStringLiteral("curved")));
+    other.model.waitForCalculation();
+    CHECK(other.state() == "ok");
+    CHECK(other.expression("radius") != "40");
+    REQUIRE(other.model.undo());
+    CHECK(other.expression("radius") == "40");
+    CHECK(other.model.document().features().front().texts.at("shape") == "flat");
+}
+
+TEST_CASE("import: a cylinder takes the diameter inside", "[import-ui][heightmap]") {
+    application();
+    QTemporaryDir folder;
+    PictureSession session;
+    REQUIRE(
+        session.relief(pictureFile(folder, "lamp.png", 200, 40), "lithophane", "cylinder", 80.0));
+    CHECK(session.expression("radius") == "40");
+    CHECK(session.state() == "ok");
+    CHECK_FALSE(session.importer.importRelief(QStringLiteral("relief"), QStringLiteral("flat"),
+                                              50.0)); // no picture is waiting any more
+}
+
+TEST_CASE("import: very big pictures are made smaller, other types become PNG",
+          "[import-ui][heightmap]") {
+    application();
+    QTemporaryDir folder;
+    PictureSession session;
+    REQUIRE(session.relief(pictureFile(folder, "big.bmp", 3000, 300), "relief", "flat", 50.0));
+    CHECK(session.state() == "ok");
+    CHECK(session.model.document().features().front().texts.at("asset") == "big.png");
+}
+
+TEST_CASE("import: a relief is coarse only while a value is dragged", "[import-ui][heightmap]") {
+    application();
+    QTemporaryDir folder;
+    PictureSession session;
+    REQUIRE(session.relief(pictureFile(folder, "photo.png", 120, 90), "lithophane", "flat", 60.0));
+    const auto triangles = [&session] {
+        session.model.waitForCalculation();
+        REQUIRE(session.model.scene()->bodies.size() == 1);
+        return session.model.scene()->bodies.front().mesh->triangleCount();
+    };
+    const auto before = triangles();
+    session.model.beginChange(QStringLiteral("contrast"));
+    REQUIRE(session.model.setStepValue(0, QStringLiteral("contrast"), QStringLiteral("1.5")));
+    const auto during = triangles();
+    session.model.commitChange();
+    const auto after = triangles();
+    CHECK(during < before / 3);
+    CHECK(after == before);
+    CHECK(session.expression("contrast") == "1.5");
+    REQUIRE(session.model.undo());
+    CHECK(triangles() == before);
+    CHECK(session.expression("contrast") == "1");
+
+    // Given up: full again, and nothing changed.
+    session.model.beginChange(QStringLiteral("contrast"));
+    REQUIRE(session.model.setStepValue(0, QStringLiteral("contrast"), QStringLiteral("2")));
+    session.model.cancelChange();
+    CHECK(triangles() == before);
+    CHECK(session.expression("contrast") == "1");
 }

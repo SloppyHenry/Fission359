@@ -42,6 +42,9 @@ enum class FeatureIssueCode {
     combineNoOverlap,       ///< A tool does not touch the body it was to cut.
     importFileUnreadable,   ///< The embedded file is not a STEP or IGES file.
     importFileEmpty,        ///< The embedded file holds no usable solid body.
+    pictureEmpty,  ///< A picture relief has no thickness anywhere: nothing is left to make.
+    detailReduced, ///< Only a hint: a picture relief is coarser than the printer could print,
+                   ///< because it would need too many triangles; `numbers`: "spacing" (mm).
     inputFreeForm, ///< The step needs exact edges and faces, but an input is a free-form (mesh)
                    ///< body.
     referenceNeedsHelp, ///< A face or edge the step points to cannot be found safely again.
@@ -219,6 +222,9 @@ struct ExecuteContext {
     const geo::MeshKernel* meshKernel = nullptr; ///< For free-form bodies; may be null.
 };
 
+/// A worked-out value that is only there while something is dragged (`FeatureType::draftable`).
+inline constexpr std::string_view kDraftParameter = "derived.draft";
+
 /// A kind of step (box, cylinder, later extrude, fillet ...). Feature types are plug-ins: a new
 /// tool is a new type, the document and the recompute do not change (docs/03-architektur.md §3.2).
 ///
@@ -283,6 +289,28 @@ public:
     /// The words the step takes (most steps take none), with their defaults. They are read from
     /// `Feature::texts` in `execute`.
     virtual std::vector<TextFieldSpec> texts() const { return {}; }
+
+    /// Adds numbers the step's words and embedded files decide (the shape a word names, the
+    /// proportions of a picture) to the worked-out values, for `validate`, `bodyCentre`, `handles`
+    /// and `hint`, which only see values. Their names start with "derived." and never belong to
+    /// the document; they are part of the memory key of the result. Cheap: asked on every run.
+    virtual void addDerived(const Feature& feature, const AssetMap& assets,
+                            ResolvedParams& params) const {
+        (void)feature;
+        (void)assets;
+        (void)params;
+    }
+
+    /// Whether `execute` has a quicker, coarser way for the moments of a drag. It is asked for by
+    /// the value `kDraftParameter`.
+    virtual bool draftable() const { return false; }
+
+    /// Something worth knowing about a step that works (never an error): shown as a quiet line in
+    /// the panel, in the words of the message catalogue. The default has nothing to say.
+    virtual std::optional<FeatureIssue> hint(const ResolvedParams& params) const {
+        (void)params;
+        return std::nullopt;
+    }
 
     /// Checks the resolved values before the kernel is asked (cheap, no geometry).
     virtual std::optional<FeatureIssue> validate(const ResolvedParams& params) const = 0;

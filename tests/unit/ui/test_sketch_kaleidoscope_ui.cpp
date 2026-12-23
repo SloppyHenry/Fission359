@@ -11,6 +11,8 @@
 #include <QCoreApplication>
 #include <QStringList>
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <numbers>
@@ -177,4 +179,124 @@ TEST_CASE("sketch kaleidoscope: copies follow live and undo takes them all away"
     f.settle();
     CHECK(f.elements().empty());
     CHECK(core::kaleidoscopeCopies(shown(f)).empty());
+}
+
+TEST_CASE("sketch kaleidoscope: the pointer catches on the borders, the areas count the copies",
+          "[ui][sketchkaleido]") {
+    Drawing f; // catching is on
+    REQUIRE(f.sketch->setKaleidoscope(6, true));
+    f.settle();
+    f.sketch->chooseTool(QStringLiteral("line"));
+    f.click(20.4, 0.8);
+    CHECK(f.sketch->snap().value("kind").toString() == "border");
+    f.click(8.4, 5.4); // near the second border, at 30 degrees
+    REQUIRE(f.elements().size() == 1);
+    const std::vector<core::SketchPoint> points = f.elements()[0].points;
+    CHECK(points[0].u == Approx(20.0));
+    CHECK(points[0].v == Approx(0.0).margin(1e-9));
+    CHECK(std::hypot(points[1].u, points[1].v) == Approx(10.0));
+    CHECK(std::atan2(points[1].v, points[1].u) == Approx(std::numbers::pi / 6.0));
+    CHECK_FALSE(f.notices.contains(QStringLiteral("kaleidoFolded")));
+    f.settle();
+    REQUIRE(f.sketch->waitForRegions(20000));
+    CHECK(f.sketch->regionCount() == 1);
+    // The area is chosen and pulled into a body; undo takes the body away, then the line.
+    f.sketch->chooseTool(QString());
+    f.click(3, 1);
+    REQUIRE(f.sketch->selectedRegion() == "L1@*");
+    const QString body =
+        f.model->addExtrude(f.sketch->step(), f.sketch->selectedRegion(), 3.0, 1.0);
+    REQUIRE_FALSE(body.isEmpty());
+    f.settle();
+    CHECK(f.model->result()->bodies.size() == 1);
+    REQUIRE(f.model->undo());
+    f.settle();
+    CHECK(f.model->result()->bodies.empty());
+    REQUIRE(f.model->undo());
+    f.settle();
+    REQUIRE(f.sketch->waitForRegions(20000));
+    CHECK(f.sketch->regionCount() == 0);
+}
+
+TEST_CASE("sketch kaleidoscope: switching it changes the areas although no element changes",
+          "[ui][sketchkaleido]") {
+    NoCatching free;
+    Drawing f;
+    f.sketch->chooseTool(QStringLiteral("circle"));
+    f.click(20, 5);
+    f.click(22, 5);
+    f.settle();
+    REQUIRE(f.sketch->waitForRegions(20000));
+    CHECK(f.sketch->regionCount() == 1);
+    REQUIRE(f.sketch->setKaleidoscope(7, false));
+    f.settle();
+    REQUIRE(f.sketch->waitForRegions(20000));
+    CHECK(f.sketch->regionCount() == 7);
+}
+
+TEST_CASE("sketch kaleidoscope: the centre is typed or dragged, one undo step each",
+          "[ui][sketchkaleido]") {
+    NoCatching free;
+    Drawing f;
+    CHECK_FALSE(f.sketch->setKaleidoscopeCentre(1, 2)); // the mode is off
+    f.sketch->toggleKaleidoscope();
+    f.settle();
+    REQUIRE(f.sketch->setKaleidoscopeCentre(12.5, -3.0));
+    f.settle();
+    CHECK(f.sketch->kaleidoU() == Approx(12.5));
+    CHECK(f.sketch->kaleidoV() == Approx(-3.0));
+
+    f.sketch->pressAt(Drawing::down(12.5, -3.0), 2.0);
+    REQUIRE(f.sketch->draggingCentre());
+    f.sketch->dragTo(Drawing::down(20, 4), 2.0);
+    CHECK(f.sketch->kaleidoU() == Approx(20.0)); // live
+    f.sketch->dragTo(Drawing::down(30, 8), 2.0);
+    f.sketch->releaseAt(Drawing::down(30, 8), 2.0, false, true);
+    f.settle();
+    CHECK_FALSE(f.sketch->draggingCentre());
+    CHECK(f.sketch->kaleidoU() == Approx(30.0));
+    CHECK(f.sketch->kaleidoV() == Approx(8.0));
+    REQUIRE(f.model->undo()); // the whole drag
+    f.settle();
+    CHECK(f.sketch->kaleidoU() == Approx(12.5));
+
+    f.sketch->pressAt(Drawing::down(12.5, -3.0), 2.0);
+    f.sketch->dragTo(Drawing::down(50, 50), 2.0);
+    f.sketch->escape(); // back to where it was
+    CHECK_FALSE(f.sketch->draggingCentre());
+    CHECK(f.sketch->kaleidoU() == Approx(12.5));
+    f.sketch->pressAt(Drawing::down(40, 40), 2.0); // beside it: nothing is taken
+    CHECK_FALSE(f.sketch->draggingCentre());
+}
+
+TEST_CASE("sketch kaleidoscope: 200 curves in 12 segments are redrawn in under 50 ms",
+          "[ui][sketchkaleido][performance]") {
+    NoCatching free;
+    Drawing f;
+    REQUIRE(f.sketch->setKaleidoscope(12, false));
+    f.settle();
+    interaction::SketchBatch batch;
+    for (int i = 0; i < 200; ++i) {
+        core::SketchElement element;
+        const double r = 10.0 + 0.4 * i;
+        element.kind = i % 2 == 0 ? core::SketchElementKind::line : core::SketchElementKind::circle;
+        element.points = {{r, 0.5}, {r + 0.3, 1.0}};
+        batch.push_back(std::move(element));
+    }
+    REQUIRE(f.model->addSketchElements(f.sketch->step(), batch, QStringLiteral("line"), false));
+    f.settle();
+    double best = 1e9;
+    for (int i = 0; i < 5; ++i) {
+        const auto begin = std::chrono::steady_clock::now();
+        f.move(60.0 + i, 40.0);
+        const std::chrono::duration<double, std::milli> took =
+            std::chrono::steady_clock::now() - begin;
+        best = std::min(best, took.count());
+    }
+    WARN("redraw of 200 curves x 12: " << best << " ms");
+#ifdef NDEBUG // the budget is for the program as people get it
+    CHECK(best < 50.0);
+#else
+    CHECK(best < 1000.0);
+#endif
 }

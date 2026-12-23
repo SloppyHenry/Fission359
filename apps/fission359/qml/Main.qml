@@ -117,8 +117,11 @@ Window {
             { separator: true },
             { id: "save", text: qsTr("Save"), shortcut: primaryKey + "S", nativeShortcut: "Ctrl+S", enabled: Files.modified || Files.fileName === "" },
             { id: "saveas", text: qsTr("Save as…"), shortcut: isMac ? "⇧⌘S" : qsTr("Ctrl+Shift+S"), nativeShortcut: "Ctrl+Shift+S" },
+            { id: "versions", text: qsTr("Versions…"), checked: root.versionsOpen },
             { separator: true },
             { id: "import", text: qsTr("Import…") },
+            { id: "relief", text: qsTr("Relief from picture…") },
+            { id: "lithophane", text: qsTr("Lithophane from picture…") },
             { id: "export", text: qsTr("Export…"), shortcut: primaryKey + "E", nativeShortcut: "Ctrl+E" },
             { separator: true },
             { id: "close", text: qsTr("Close"), shortcut: primaryKey + "W", nativeShortcut: "Ctrl+W" },
@@ -198,6 +201,7 @@ Window {
             { id: "helperPoint", text: qsTr("Helper point"), enabled: true },
             { id: "patternLinear", text: qsTr("Row pattern"), enabled: root.chosenBodies.length === 1 },
             { id: "patternCircular", text: qsTr("Circular pattern"), enabled: root.chosenBodies.length === 1 },
+            { id: "kaleidoscope", text: qsTr("Kaleidoscope"), enabled: root.chosenBodies.length > 0 },
             { id: "mirror", text: qsTr("Mirror"), enabled: root.chosenBodies.length === 1 },
             { id: "drillHole", text: qsTr("Drill hole"), enabled: Selection.singleFaceChosen },
             { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
@@ -364,6 +368,7 @@ Window {
     readonly property bool redoAvailable: DocumentModel.canRedo && !textHasHistory
     property bool historyOpen: false
     property bool exportOpen: false
+    property bool versionsOpen: false
     property bool measuresOpen: false      // the named measures under the recipe (⌘M)
     property bool settingsOpen: false
     property bool startOpen: AppOptions.startPage
@@ -643,7 +648,10 @@ Window {
             break
         case "saveas": shell.askSaveAs(); break
         case "import": shell.askImport(); break
-        case "export": exportOpen = !exportOpen; break
+        case "relief":
+        case "lithophane": shell.askPicture(id); break
+        case "export": exportOpen = !exportOpen; versionsOpen = false; break
+        case "versions": versionsOpen = !versionsOpen; exportOpen = false; break
         case "measures":
             if (root.leftWidth <= 0) {
                 root.focusMode = false
@@ -776,6 +784,7 @@ Window {
         case "helperPoint": helperDatumChosen("point"); break
         case "patternLinear": patternChosen("linear"); break
         case "patternCircular": patternChosen("circular"); break
+        case "kaleidoscope": kaleidoscopeChosen(); break
         case "mirror": mirrorChosen(); break
         case "drillHole": drillHoleChosen(); break
         case "cutThread": cutThreadChosen(); break
@@ -1078,6 +1087,18 @@ Window {
         Selection.chooseBodies([made])
         showHint(mode === "circular" ? qsTr("Circle of 6 copies. Type another number or angle in the panel.")
                                      : qsTr("Row of 3 copies. Drag the arrow or type another distance in the panel."))
+    }
+
+    // The chosen bodies all round an axis, 6 segments (AP-4.9d).
+    function kaleidoscopeChosen() {
+        const made = root.chosenBodies.length > 0 ? DocumentModel.addKaleidoscope(root.chosenBodies) : []
+        if (made.length === 0) {
+            showHint(qsTr("These bodies cannot be repeated: one may already be part of another body."))
+            return
+        }
+        root.flyout = ""
+        root.tool = "size" // the arrow for the number is shown by this tool
+        showHint(qsTr("Kaleidoscope made. Drag the arrow or type another number; “Mirrored” is in the panel."))
     }
 
     // The mirror image of the chosen body, kept beside it and just touching (AP-2.8c).
@@ -1614,6 +1635,7 @@ Window {
     // Arrow keys move the chosen body by 1 mm (with Shift 10 mm) along the axis of the bed that
     // is closest to the way on screen; Page up and Page down lift and lower it (like Tinkercad).
     readonly property bool nudgeKeys: Selection.count > 0 && root.tool !== "select" && !root.typing
+                                       && !(root.activeFocusItem && root.activeFocusItem.takesArrowKeys === true)
                                       && !Gizmo.editing && !Handles.editing && !Rotate.editing
                                       && !Scale.editing
     Shortcut { sequence: "Left"; enabled: root.nudgeKeys; onActivated: Gizmo.nudge(-1, 0, 0, false) }
@@ -1697,7 +1719,21 @@ Window {
         }
     }
 
+    // What the next picture becomes (the card that opens then can change it).
+    property string pictureUse: "outline"
+
+    // "Relief from picture…" and "Lithophane from picture…" (AP-4.6): only pictures are offered.
+    function askPicture(use) {
+        shell.pictureUse = use
+        if (Platform.browser) {
+            BrowserFiles.pick(".png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
+        } else {
+            pictureDialog.open()
+        }
+    }
+
     function askImport() {
+        shell.pictureUse = "outline"
         if (Platform.browser) {
             BrowserFiles.pick(".step,.stp,.iges,.igs,.svg,.dxf,.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff", "import")
         } else {
@@ -1787,11 +1823,22 @@ Window {
         onAccepted: Importer.importFrom(selectedFile)
     }
 
+    FileDialog {
+        id: pictureDialog
+
+        title: qsTr("Choose a picture")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        onAccepted: Importer.importFrom(selectedFile)
+    }
+
     // A file dropped on the window: a project opens, a STEP, IGES, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
         onDropped: drop => {
+            shell.pictureUse = "outline"
             for (let i = 0; i < drop.urls.length; ++i) {
                 const url = drop.urls[i]
                 if (url.toString().toLowerCase().endsWith(".fission")) {
@@ -2041,20 +2088,47 @@ Window {
             visible = false
             Importer.importImage(widthMm, threshold, lightInk, evenOut)
         }
+        onReliefRequested: (use, shape, size) => {
+            visible = false
+            Importer.importRelief(use, shape, size)
+        }
     }
 
     Connections {
         target: Importer
 
         function onImageReady(fileName, widthPx, heightPx, threshold, unevenLight) {
-            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight)
+            imageImportCard.open(fileName, widthPx, heightPx, threshold, unevenLight, shell.pictureUse)
             imageImportCard.visible = true
+        }
+
+        // The new relief is chosen: its values stand in the right column, its width at the handle.
+        function onFinished(code, fileName, bodies, notes) {
+            if (code === "" && notes.relief) {
+                root.tool = "size"
+                Selection.chooseBodies([notes.body])
+            }
         }
 
         function onSvgReady(fileName, widthMm, heightMm) {
             svgImportCard.open(fileName, widthMm, heightMm)
             svgImportCard.visible = true
         }
+    }
+
+    VersionsCard {
+        id: versionsCard
+
+        visible: root.versionsOpen
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        maxHeight: statusBar.y - y - 10
+        z: 19
+        onCloseRequested: root.versionsOpen = false
+        onHintRequested: text => root.showHint(text)
+        onSaveRequested: root.run("save")
     }
 
     ExportCard {
@@ -2606,6 +2680,10 @@ Window {
                 sketchKaleidoscope: Sketch.kaleidoscopeOn
                 sketchKaleidoN: Sketch.kaleidoN
                 sketchKaleidoMirror: Sketch.kaleidoMirror
+                sketchKaleidoU: Sketch.kaleidoU
+                sketchKaleidoV: Sketch.kaleidoV
+                onSketchKaleidoNumberTyped: n => Sketch.setKaleidoscope(n, Sketch.kaleidoMirror)
+                onSketchKaleidoCentreTyped: (u, v) => Sketch.setKaleidoscopeCentre(u, v)
                 onSketchKaleidoscopeToggled: Sketch.toggleKaleidoscope()
                 onSketchKaleidoscopeWayChosen: way => Sketch.chooseKaleidoscopeWay(way)
                 onSketchDoneRequested: Sketch.finish()
@@ -2820,6 +2898,11 @@ Window {
                     root.showHint(messageCatalog.sketchNotice(on ? "loftNoArea" : "loftKeepTwo", 0))
                 }
             }
+            reliefHint: {
+                const step = root.chosenStepData
+                return step && step.hint ? messageCatalog.stepHint(step.hint) : ""
+            }
+            onReliefWordChosen: (name, value) => DocumentModel.setReliefWord(DocumentModel.currentStep, name, value)
             onRevolveAxisChosen: axis => DocumentModel.setStepText(DocumentModel.currentStep, "axis", axis)
             onModeCycleRequested: {
                 if (DocumentModel.cycleExtrudeMode(DocumentModel.currentStep) === "") {
@@ -2894,8 +2977,10 @@ Window {
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
         if (type === "mirror") { return qsTr("Mirror") }
+        if (type === "kaleidoscope") { return qsTr("Kaleidoscope") }
         if (type === "place") { return qsTr("Placing") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
+        if (type === "heightmap") { return qsTr("Relief") }
         if (type === "sketch") { return qsTr("Sketch") }
         if (type === "helperPlane") { return qsTr("Helper plane") }
         if (type === "helperAxis") { return qsTr("Helper axis") }
@@ -2910,6 +2995,12 @@ Window {
         case "depth": return qsTr("Depth")
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
+        case "minThickness": return qsTr("Thinnest")
+        case "maxThickness": return qsTr("Thickest")
+        case "frameWidth": return qsTr("Frame width")
+        case "contrast": return qsTr("Contrast")
+        case "gamma": return qsTr("Middle tones")
+        case "pointSpacing": return qsTr("Point spacing")
         case "distance": return qsTr("Distance")
         case "distance2": return qsTr("Second distance")
         case "endRadius": return qsTr("End radius")
@@ -2991,6 +3082,7 @@ Window {
                 ? qsTr("%1 changed to %2").arg(valueLabel(step.field)).arg(step.value)
                 : qsTr("%1 changed").arg(valueLabel(step.field))
         case "setText": return qsTr("Text of %1 changed").arg(body)
+        case "restoreVersion": return qsTr("Version from %1 restored").arg(versionsCard.timeText(new Date(step.saved)))
         case "cutTargets": return qsTr("What %1 cuts out changed").arg(body)
         case "holeBody": return qsTr("%1 made a hole").arg(body)
         case "moveBody": return qsTr("%1 moved").arg(body)
@@ -3016,6 +3108,7 @@ Window {
         case "helperPoint": return qsTr("Helper point added")
         case "setDatum": return qsTr("Plane changed")
         case "mirror": return qsTr("Mirrored")
+        case "kaleidoscope": return qsTr("Kaleidoscope added")
         case "pattern": return step.mode === "circular" ? qsTr("Circular pattern added") : qsTr("Row pattern added")
         case "drillHole": return qsTr("Hole drilled")
         case "cutThread": return qsTr("Thread cut")
@@ -3036,6 +3129,7 @@ Window {
                 : qsTr("%1 made larger to %2 %").arg(body).arg(Numbers.format(Number(step.value), 1))
         case "solidBody": return qsTr("%1 made a part again").arg(body)
         case "importFile": return step.count === "1" ? qsTr("“%1” imported").arg(step.file) : qsTr("“%1” imported with %2 bodies").arg(step.file).arg(step.count)
+        case "changeRelief": return qsTr("Relief changed")
         case "importUnit": return qsTr("Unit of “%1” put right").arg(step.file)
         case "addSketchElement": return qsTr("%1 added to the sketch").arg(sketchElementLabel(step.kind))
         case "removeSketchElement": return qsTr("%1 removed from the sketch").arg(sketchElementLabel(step.kind))
@@ -3119,6 +3213,7 @@ Window {
         case "draft": return "cube"
         case "place": return "move"
         case "text": return "text"
+        case "heightmap": return "sparkle"
         default: return "cube"
         }
     }

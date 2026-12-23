@@ -42,6 +42,18 @@ AP-2.8-Anleitung (`circularPattern`, `mirror`); AP-2.1/2.2 (Skizzen-Datenmodell)
 - Festlegung: n lässt sich in Teil b nur über die Voreinstellungen wählen, `setKaleidoscope(n, mirror)` nimmt 2 bis 32 (Zahlenfeld folgt mit Teil e). Der Mittelpunkt bleibt der Ursprung (Verschieben offen).
 - Offen: Bereiche über Segmentgrenzen (c), Körperschritt (d), Leistung, Fenster-Test, freie Zahl für n, Mittelpunkt verschieben (e).
 
+## Abschlussvermerk Teile c, d, e (2026-12-22)
+- **c Bereiche:** Bereichserkennung in Skizze und in Extrudieren, Drehen, Übergang und Profil des Entlangziehens rechnet mit Original und Kopien (`computeSketchRegions(kernel, SketchData)`). Kurven, die an der Segmentgrenze enden, verbinden sich mit ihren Kopien; der Zeiger rastet beim Zeichnen auf den Grenzen ein (`SketchSnapKind::border`).
+- Kopien heißen jetzt `L1@k` (gedreht) und `L1@km` (gespiegelt), damit eine Kennung das Umschalten von „Gespiegelt“ übersteht. Ein Bereich um den Mittelpunkt, an dem alle Kopien einer Kurve beteiligt sind, trägt `L1@*` und bleibt auch bei anderem n derselbe. Fällt eine einzeln benutzte Kopie weg, meldet der Schritt „braucht Hilfe“ (Regel 6). Deckungsgleiche Kopien zählen einmal.
+- **d Körper:** Schritt `kaleidoscope` (Zahl 2 bis 32, `mirrored`, Achse), Menü und Befehlssuche bei den Mustern, Griff für die Zahl in ganzen Schritten. Festlegung: Er wirkt auf die gewählten Körper, nicht von selbst auf später gebaute; je gewähltem Körper ein Ergebnis, Beginn mit 6 Segmenten ungespiegelt um die senkrechte Achse.
+- **e Skizze:** freie Zahl für n und Mittelpunkt als Zahlenfelder im Aufklappmenü des Werkzeugs; der Mittelpunkt lässt sich ohne aktives Werkzeug ziehen (ein Undo-Schritt, Esc bricht ab).
+- Dateiformat unverändert; ein älteres Programm meldet den Schritt als unbekannt und behält ihn.
+- Leistung: 200 Kurven bei n = 12 werden in rund 2 ms neu gezeichnet (Test: < 50 ms). Die Bereiche dazu (2400 Kurven) brauchen rund 0,7 s und laufen im Hintergrund.
+- Lose Linienenden im Inneren eines Bereichs werden beim Ziehen und Drehen weggelassen; vorher entstand daraus ein ungültiger Körper (auch ohne Kaleidoskop).
+- Das Menü der Zeichenarten öffnet neben der Werkzeugliste, wenn es darunter nicht ins Fenster passt; die Wahl einer Zeichenart wirkte vorher nicht (behoben).
+- Offen: Handversuch „Schneeflocke in unter 3 Minuten“; bei 800 px Fensterhöhe ragt die Werkzeugliste der Skizze unten knapp aus der Ansicht.
+- Festlegung: Pfade beim Entlangziehen und Achslinien beim Drehen nehmen nur gezeichnete Linien, keine Kopien.
+
 ## Haltepunkte
 1. **Umsetzung in Skizzen:** Empfehlung: Kaleidoskop ist eine **Eigenschaft der Skizze** (Werte `kaleidoN`, Wort `kaleidoMirror`, Mittelpunkt);
    gezeichnet wird im Segment, die Kopien sind abgeleitete Kurven (nicht editierbar, aber Teil der Bereichserkennung). Bei Körpern: ein Schritt

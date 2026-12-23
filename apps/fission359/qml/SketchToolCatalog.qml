@@ -108,7 +108,7 @@ QtObject {
           variants: [] },
         { id: "kaleidoscope", name: qsTr("Kaleidoscope"), icon: "sketchpattern", key: "Q",
           tip: qsTr("Switch: draw in one segment and every other segment follows at once, turned round the middle (and mirrored, if you choose that). Mandalas and snowflakes. What you draw outside the first segment is turned back into it. The copies cannot be changed, only the original."),
-          hint: qsTr("Kaleidoscope is on: draw in the first segment, the others follow. Press the key again to switch it off."),
+          hint: qsTr("Kaleidoscope is on: draw from border to border of the first segment, the others follow. With no tool on, drag the dot to move the centre."),
           synonyms: { de: ["kaleidoskop", "mandala", "symmetrie", "schneeflocke", "radial", "drehsymmetrie"],
                       en: ["kaleidoscope", "mandala", "symmetry", "snowflake", "radial", "rotational symmetry"] },
           variants: [qsTr("3 segments"), qsTr("4 segments"), qsTr("5 segments"), qsTr("6 segments"), qsTr("8 segments"), qsTr("12 segments"), qsTr("Mirrored")] },

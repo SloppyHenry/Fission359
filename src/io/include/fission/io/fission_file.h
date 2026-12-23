@@ -40,7 +40,17 @@ struct SaveExtras {
     /// When the file was first saved (ISO 8601, UTC); empty = now. Saving over a file passes the
     /// old value on so that it stays.
     std::string created;
+    /// Keeps the history (AP-5.7a): what the file holds before it is written over becomes a version
+    /// in `versions/<n>/` when its content differs, and the versions it already has are taken
+    /// along, within the limits below. False writes a file without any history. Only for saving a
+    /// project over its own file: a foreign file must not become the past of this project.
+    bool keepVersions = false;
 };
+
+/// The most versions a file holds, and the most bytes (not compressed, files that only versions
+/// need included) they take together. The oldest go first.
+inline constexpr std::size_t maxVersions = 50;
+inline constexpr std::size_t maxVersionBytes = 20U * 1024U * 1024U;
 
 /// True when `name` may be used as the name of an embedded file: a plain file name, not empty,
 /// without `/`, `\\` or a leading `.`. The embedded files are those of the document that a step
@@ -56,6 +66,9 @@ struct SaveOptions {
     /// Writes a wrong checksum for `document.json`, as a damaged file would have. Never set
     /// outside tests.
     bool wrongChecksum = false;
+    /// Smaller limits of the history, so that a test need not write 20 MB.
+    std::size_t maxVersions = io::maxVersions;
+    std::size_t maxVersionBytes = io::maxVersionBytes;
 };
 
 struct SaveResult {
@@ -98,5 +111,42 @@ OpenResult open(const std::filesystem::path& path, const OpenOptions& options = 
 /// Only the small picture of a `.fission` file (`preview.png`), for the tiles of the start page;
 /// empty when the file has none or cannot be read.
 std::vector<std::uint8_t> readPreview(const std::filesystem::path& path);
+
+// --- the history in the file (AP-5.7a) -----------------------------------------------------------
+// versions/<n>/document.json   the document as it was saved then
+// versions/<n>/preview.png     its small picture (may be missing)
+// versions/<n>/info.json       when and by which program, counts, checksums, the files it needs
+// versions/assets/<sha256>     embedded files only versions need, once each; those the current
+//                              document has too are taken from `assets/`
+// The manifest does not mention any of it: programs that do not know versions ignore them, and a
+// damaged version never keeps the project itself from opening.
+
+struct VersionInfo {
+    int number = 0;    ///< Stays the same for as long as the version is kept.
+    std::string saved; ///< When it was saved (ISO 8601, UTC); empty when unknown.
+    std::string appVersion;
+    int steps = 0;  ///< Steps of the recipe.
+    int bodies = 0; ///< Bodies that are not part of another one.
+    std::vector<std::uint8_t> previewPng;
+};
+
+struct VersionList {
+    std::vector<VersionInfo> versions; ///< Newest first; only those that can be restored.
+    int damaged = 0;                   ///< How many are in the file but cannot be read.
+};
+
+VersionList readVersions(const std::filesystem::path& path);
+
+struct OpenedVersion {
+    core::Document document; ///< With its embedded files.
+    std::string saved;       ///< When it was saved (ISO 8601, UTC).
+};
+
+/// One version, brought to the current format like any old file. nullopt when the version is not
+/// there or is damaged.
+std::optional<OpenedVersion> openVersion(const std::filesystem::path& path, int number);
+
+/// Writes the file again without its history (atomic); everything else stays byte for byte.
+SaveResult removeVersions(const std::filesystem::path& path);
 
 } // namespace fission::io
