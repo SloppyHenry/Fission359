@@ -1323,6 +1323,37 @@ if(_fission_run_window_tests)
     set_tests_properties(app_loop_handles_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()
+  # AP-5.3d: a body is saved as a building block: the card with another side chosen in the view, and
+  # the whole way from the card into the library and onto a face.
+  foreach(_theme light dark)
+    add_test(NAME app_own_part_card_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-card-${_theme}.png" --language de
+              --size 1280x900 --theme ${_theme} --camera=20,50,200
+              --simulate "step:0;value:width,40;value:depth,30;value:height,12;value:x,0;value:y,0;clickitem:bodyRow_0;menu:savepart;wait:800;clickitem:ownPartSize_1;clickitem:ownPartSide;expecthint:Klicke die ebene Fläche an;clickmm:0,0,12;wait:600;expecttext:ownPartSideText,Die angeklickte Fläche. Ihre Mitte kommt dahin, wo du den Baustein ansetzt.;wait:800")
+    add_test(NAME app_own_part_flow_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-flow-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,70,220
+              --simulate "step:0;value:width,50;value:depth,50;value:height,10;value:x,0;value:y,0;clickitem:bodyRow_0;menu:savepart;wait:800;clickitem:ownPartSave;wait:6000;expectextent:maxz,10;pullitem:ownPart_0,560,120,12;wait:2000;expectextent:maxz,20;menu:selectnone;clickitem:leftTab_library;wait:1000")
+    set_tests_properties(app_own_part_card_${_theme} app_own_part_flow_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
+  # ... the menu on its tile: deleted, and brought back by the card.
+  add_test(NAME app_own_part_menu
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-menu.png" --language en --size 1280x800
+            --camera=0,70,220
+            --simulate "clickitem:bodyRow_0;menu:savepart;wait:800;clickitem:ownPartSave;wait:6000;rightclickitem:ownPart_0;wait:400;clickitem:menu_partDelete;wait:600;clickitem:notice_undo;wait:600;rightclickitem:ownPart_0;wait:400;clickitem:menu_partRename;typetext:Stone;wait:800;rightclickitem:ownPart_0;wait:800")
+  # ... a building block opened as a file is in the hand: the next click puts it down.
+  add_test(NAME app_own_part_file
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-file.png" --language de --size 1280x800
+            --camera=0,70,220
+            --simulate "step:0;value:width,60;value:depth,60;value:height,10;value:x,0;value:y,0;clickitem:viewport;expecthint:Der Baustein ist jetzt eine Gruppe;wait:1500;recipe:box,cylinder,box,combine,cylinder,combine,dock,combine;wait:500"
+            "${CMAKE_SOURCE_DIR}/resources/parts/eyelet.fissionpart")
+  set_tests_properties(app_own_part_menu app_own_part_file PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # ... the hook on an upright face, the hinge on the bed, and the library with all its blocks.
   add_test(NAME app_part_hook
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

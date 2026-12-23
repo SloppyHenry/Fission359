@@ -88,10 +88,28 @@ void PartController::setSearch(const QString& text) {
     }
 }
 
+void PartController::setOwn(std::vector<core::Part> parts) {
+    cancel();
+    m_own.clear();
+    for (core::Part& part : parts) {
+        m_own.push_back({std::move(part), std::nullopt});
+    }
+    emit languageChanged(); // `all`
+    emit partsChanged();
+}
+
 QVariantList PartController::parts() const {
+    return found(m_entries);
+}
+
+QVariantList PartController::own() const {
+    return found(m_own);
+}
+
+QVariantList PartController::found(const std::vector<Entry>& entries) const {
     QVariantList list;
     const QStringList wanted = m_search.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    for (const Entry& entry : m_entries) {
+    for (const Entry& entry : entries) {
         const core::PartInfo& info = entry.part.info;
         QString all;
         for (const core::LocalText* text : {&info.name, &info.description, &info.keywords}) {
@@ -109,15 +127,18 @@ QVariantList PartController::parts() const {
 
 QVariantList PartController::all() const {
     QVariantList list;
-    for (const Entry& entry : m_entries) {
-        QVariantMap described = describe(entry.part);
-        QVariantMap synonyms;
-        for (const auto& [language, words] : entry.part.info.keywords) {
-            synonyms[QString::fromStdString(language)] =
-                QString::fromStdString(words).toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    for (const std::vector<Entry>* entries : {&m_own, &m_entries}) {
+        for (const Entry& entry : *entries) {
+            QVariantMap described = describe(entry.part);
+            QVariantMap synonyms;
+            for (const auto& [language, words] : entry.part.info.keywords) {
+                synonyms[QString::fromStdString(language)] =
+                    QString::fromStdString(words).toLower().split(QLatin1Char(' '),
+                                                                  Qt::SkipEmptyParts);
+            }
+            described[QStringLiteral("synonyms")] = synonyms;
+            list.push_back(described);
         }
-        described[QStringLiteral("synonyms")] = synonyms;
-        list.push_back(described);
     }
     return list;
 }
@@ -133,17 +154,25 @@ QVariantMap PartController::describe(const core::Part& part) const {
 }
 
 PartController::Entry* PartController::find(const QString& key) {
-    const auto found = std::ranges::find_if(m_entries, [&](const Entry& entry) {
-        return QString::fromStdString(entry.part.info.key) == key;
-    });
-    return found == m_entries.end() ? nullptr : &*found;
+    for (std::vector<Entry>* entries : {&m_entries, &m_own}) {
+        for (Entry& entry : *entries) {
+            if (QString::fromStdString(entry.part.info.key) == key) {
+                return &entry;
+            }
+        }
+    }
+    return nullptr;
 }
 
 const core::Part* PartController::part(const QString& key) const {
-    const auto found = std::ranges::find_if(m_entries, [&](const Entry& entry) {
-        return QString::fromStdString(entry.part.info.key) == key;
-    });
-    return found == m_entries.end() ? nullptr : &found->part;
+    for (const std::vector<Entry>* entries : {&m_entries, &m_own}) {
+        for (const Entry& entry : *entries) {
+            if (QString::fromStdString(entry.part.info.key) == key) {
+                return &entry.part;
+            }
+        }
+    }
+    return nullptr;
 }
 
 double PartController::step() const {

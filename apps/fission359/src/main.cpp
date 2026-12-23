@@ -76,6 +76,7 @@
 #include "fission/ui/mission_controller.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/orientation_controller.h"
+#include "fission/ui/own_parts_controller.h"
 #include "fission/ui/part_controller.h"
 #include "fission/ui/placement_controller.h"
 #include "fission/ui/platform_info.h"
@@ -719,6 +720,15 @@ int main(int argc, char* argv[]) {
     QObject::connect(&language, &fission::ui::Language::codeChanged, &partLibrary,
                      [&] { partLibrary.setLanguage(language.code()); });
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Parts", &partLibrary);
+    fission::ui::OwnPartsController ownParts(
+        &documentModel, &partLibrary,
+        fission::services::PartStore(dataFolder.isEmpty()
+                                         ? fission::services::PartStore::defaultFolder()
+                                         : dataFolder + QStringLiteral("/parts")));
+    ownParts.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &ownParts,
+                     [&] { ownParts.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "MyParts", &ownParts);
     fission::ui::KitController kits(&documentModel, &partLibrary);
     kits.setLanguage(language.code());
     QObject::connect(&language, &fission::ui::Language::codeChanged, &kits,
@@ -787,26 +797,34 @@ int main(int argc, char* argv[]) {
         QTimer::singleShot(0, &files, [&files] { files.checkRecovery(); });
     } else {
         storageWatch.setInterval(250);
-        QObject::connect(&storageWatch, &QTimer::timeout, &files, [&files, &storageWatch] {
-            if (!fission::services::browserStorageReady()) {
-                return;
-            }
-            storageWatch.stop();
-            files.checkRecovery();
-            fission::services::keepBrowserStorage();
-            // From now on the storage is written back every few seconds: autosave writes to
-            // the in-memory files, this makes them survive a reload.
-            storageWatch.disconnect();
-            storageWatch.setInterval(5000);
-            QObject::connect(&storageWatch, &QTimer::timeout, &files,
-                             [] { fission::services::keepBrowserStorage(); });
-            storageWatch.start();
-        });
+        QObject::connect(&storageWatch, &QTimer::timeout, &files,
+                         [&files, &storageWatch, &ownParts] {
+                             if (!fission::services::browserStorageReady()) {
+                                 return;
+                             }
+                             storageWatch.stop();
+                             ownParts.reload();
+                             files.checkRecovery();
+                             fission::services::keepBrowserStorage();
+                             // From now on the storage is written back every few seconds: autosave
+                             // writes to the in-memory files, this makes them survive a reload.
+                             storageWatch.disconnect();
+                             storageWatch.setInterval(5000);
+                             QObject::connect(&storageWatch, &QTimer::timeout, &files,
+                                              [] { fission::services::keepBrowserStorage(); });
+                             storageWatch.start();
+                         });
         storageWatch.start();
     }
     // A file to open: from the command line, from a double click that started the program, or
     // from one that arrives later.
-    const auto openFile = [&files](const QString& path) { files.openPath(path); };
+    const auto openFile = [&files, &ownParts](const QString& path) {
+        if (path.endsWith(QStringLiteral(".fissionpart"), Qt::CaseInsensitive)) {
+            ownParts.openFile(QUrl::fromLocalFile(path));
+        } else {
+            files.openPath(path);
+        }
+    };
     fileOpenFilter.open = openFile;
     if (!options.file.isEmpty()) {
         QTimer::singleShot(0, &app, [openFile, path = options.file] { openFile(path); });

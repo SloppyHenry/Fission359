@@ -14,7 +14,7 @@ Popup {
     signal chosen(string id)
 
     padding: 4
-    width: 190
+    width: 212
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
     background: Rectangle {

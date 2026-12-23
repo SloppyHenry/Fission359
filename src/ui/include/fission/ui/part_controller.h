@@ -31,6 +31,8 @@ class PartController : public QObject {
     Q_OBJECT
     /// { key, name, description, picture (a data URL) } in the language of the program.
     Q_PROPERTY(QVariantList parts READ parts NOTIFY partsChanged)
+    /// The person's own (AP-5.3d), the same way.
+    Q_PROPERTY(QVariantList own READ own NOTIFY partsChanged)
     /// All of them, whatever is searched for, with `synonyms` { de: [], en: [] } (command search).
     Q_PROPERTY(QVariantList all READ all NOTIFY languageChanged)
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY partsChanged)
@@ -50,7 +52,11 @@ public:
     /// A part of the library; null when there is none with this key.
     const core::Part* part(const QString& key) const;
 
+    /// Replaces the person's own parts. One in hand is put back first.
+    void setOwn(std::vector<core::Part> parts);
+
     QVariantList parts() const;
+    QVariantList own() const;
     QVariantList all() const;
     QString search() const { return m_search; }
     void setSearch(const QString& text);
@@ -92,6 +98,7 @@ private:
     };
 
     QVariantMap describe(const core::Part& part) const;
+    QVariantList found(const std::vector<Entry>& entries) const;
     Entry* find(const QString& key);
     void beginDrag(const QString& key);
     void endDrag();
@@ -104,6 +111,7 @@ private:
     QPointer<DocumentModel> m_model;
     QPointer<Viewport3D> m_viewport;
     std::vector<Entry> m_entries;
+    std::vector<Entry> m_own;
     QString m_language = QStringLiteral("en");
     QString m_search;
 

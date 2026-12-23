@@ -1463,6 +1463,18 @@
         <source>Choose what the file is for and how fine the surface should be.</source>
         <translation>Choose what the file is for and how fine the surface should be.</translation>
     </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Save as building block…</translation>
+    </message>
+    <message>
+        <source>Keeps the chosen body in “My building blocks”, with the measures you want to change later.</source>
+        <translation>Keeps the chosen body in “My building blocks”, with the measures you want to change later.</translation>
+    </message>
+    <message>
+        <source>Choose its name, its measures and the side it stands on.</source>
+        <translation>Choose its name, its measures and the side it stands on.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -2576,6 +2588,18 @@
     <message>
         <source>Open the kit</source>
         <translation>Open the kit</translation>
+    </message>
+    <message>
+        <source>My building blocks</source>
+        <translation>My building blocks</translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Save as building block…</translation>
+    </message>
+    <message>
+        <source>Save as a file…</source>
+        <translation>Save as a file…</translation>
     </message>
 </context>
 <context>
@@ -5181,6 +5205,74 @@
         <source>Put on the nearest tip</source>
         <translation>Put on the nearest tip</translation>
     </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Save as building block…</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes. Esc leaves it in the library.</source>
+        <translation>Click where the building block goes. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the building block will stand on. Esc cancels.</source>
+        <translation>Click the flat face the building block will stand on. Esc cancels.</translation>
+    </message>
+    <message>
+        <source>This is no flat face of the body. Click a flat one.</source>
+        <translation>This is no flat face of the body. Click a flat one.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this tip. Esc leaves it in the library.</source>
+        <translation>A click puts it on this tip. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this edge. Esc leaves it in the library.</source>
+        <translation>A click puts it on this edge. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this face; it catches in the middle. Esc leaves it in the library.</source>
+        <translation>A click puts it on this face; it catches in the middle. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes: on a body or here by itself. Esc leaves it in the library.</source>
+        <translation>Click where the building block goes: on a body or here by itself. Esc leaves it in the library.</translation>
+    </message>
+    <message>
+        <source>Stopped. Nothing was saved.</source>
+        <translation>Stopped. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>Saved in “My building blocks”. Drag it onto a body to use it.</source>
+        <translation>Saved in “My building blocks”. Drag it onto a body to use it.</translation>
+    </message>
+    <message>
+        <source>The range of %1 was made smaller: beyond it the shape does not work.</source>
+        <translation>The range of %1 was made smaller: beyond it the shape does not work.</translation>
+    </message>
+    <message>
+        <source>%1 stays fixed: the shape does not work with other values.</source>
+        <translation>%1 stays fixed: the shape does not work with other values.</translation>
+    </message>
+    <message>
+        <source>“%1” was deleted from your building blocks. What you made with it stays.</source>
+        <translation>“%1” was deleted from your building blocks. What you made with it stays.</translation>
+    </message>
+    <message>
+        <source>Save building block as a file</source>
+        <translation>Save building block as a file</translation>
+    </message>
+    <message>
+        <source>Building blocks (*.fissionpart)</source>
+        <translation>Building blocks (*.fissionpart)</translation>
+    </message>
+    <message>
+        <source>Building block saved as a file. Whoever opens it finds it in “My building blocks”.</source>
+        <translation>Building block saved as a file. Whoever opens it finds it in “My building blocks”.</translation>
+    </message>
+    <message>
+        <source>Fission359 files (*.fission *.fissionpart)</source>
+        <translation>Fission359 files (*.fission *.fissionpart)</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6847,6 +6939,62 @@
     <message>
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
+    </message>
+    <message>
+        <source>This building block was made with a newer Fission359 and cannot be read by this version.</source>
+        <translation>This building block was made with a newer Fission359 and cannot be read by this version.</translation>
+    </message>
+    <message>
+        <source>This building block is damaged: it does not match what was saved. It was not taken in.</source>
+        <translation>This building block is damaged: it does not match what was saved. It was not taken in.</translation>
+    </message>
+    <message>
+        <source>This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.</source>
+        <translation>This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.</translation>
+    </message>
+    <message>
+        <source>The building block could not be saved. Your project is unchanged. Is the disk full?</source>
+        <translation>The building block could not be saved. Your project is unchanged. Is the disk full?</translation>
+    </message>
+    <message>
+        <source>The building block could not be deleted. It is still there.</source>
+        <translation>The building block could not be deleted. It is still there.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?</source>
+        <translation>The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?</translation>
+    </message>
+    <message>
+        <source>A step of this body needs help. Put that right first, then save it.</source>
+        <translation>A step of this body needs help. Put that right first, then save it.</translation>
+    </message>
+    <message>
+        <source>This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.</source>
+        <translation>This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.</translation>
+    </message>
+    <message>
+        <source>This body holds on to another body that would not come along. Combine the two, or put this one down by itself.</source>
+        <translation>This body holds on to another body that would not come along. Combine the two, or put this one down by itself.</translation>
+    </message>
+    <message>
+        <source>The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.</source>
+        <translation>The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.</translation>
+    </message>
+    <message>
+        <source>The steps of this body make more than one body. A building block is one body: combine them first.</source>
+        <translation>The steps of this body make more than one body. A building block is one body: combine them first.</translation>
+    </message>
+    <message>
+        <source>This body has no flat side to stand on here. Choose a flat face in the view.</source>
+        <translation>This body has no flat side to stand on here. Choose a flat face in the view.</translation>
+    </message>
+    <message>
+        <source>By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.</source>
+        <translation>By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.</translation>
+    </message>
+    <message>
+        <source>There is no body to save any more.</source>
+        <translation>There is no body to save any more.</translation>
     </message>
 </context>
 <context>
@@ -10503,6 +10651,14 @@
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>A right click renames, deletes or saves it as a file.</source>
+        <translation>A right click renames, deletes or saves it as a file.</translation>
+    </message>
 </context>
 <context>
     <name>KitPanel</name>
@@ -10564,6 +10720,105 @@
     <message>
         <source>You have adapted this yourself.</source>
         <translation>You have adapted this yourself.</translation>
+    </message>
+</context>
+<context>
+    <name>OwnPartCard</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+    <message>
+        <source>Save as building block</source>
+        <translation>Save as building block</translation>
+    </message>
+    <message>
+        <source>The step in the way: “%1”.</source>
+        <translation>The step in the way: “%1”.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Changeable measures</source>
+        <translation>Changeable measures</translation>
+    </message>
+    <message>
+        <source>%1 (%2 to %3)</source>
+        <translation>%1 (%2 to %3)</translation>
+    </message>
+    <message>
+        <source>That is as many as a building block can have.</source>
+        <translation>That is as many as a building block can have.</translation>
+    </message>
+    <message>
+        <source>They get a slider later. Both ends are calculated when you save.</source>
+        <translation>They get a slider later. Both ends are calculated when you save.</translation>
+    </message>
+    <message>
+        <source>This body is free-form: as a building block it is a body of its own and cannot be merged or cut out.</source>
+        <translation>This body is free-form: as a building block it is a body of its own and cannot be merged or cut out.</translation>
+    </message>
+    <message>
+        <source>The side it stands on</source>
+        <translation>The side it stands on</translation>
+    </message>
+    <message>
+        <source>Click a flat face …</source>
+        <translation>Click a flat face …</translation>
+    </message>
+    <message>
+        <source>Choose in the view</source>
+        <translation>Choose in the view</translation>
+    </message>
+    <message>
+        <source>Underside</source>
+        <translation>Underside</translation>
+    </message>
+    <message>
+        <source>The face you clicked. Its middle goes where you put the building block.</source>
+        <translation>The face you clicked. Its middle goes where you put the building block.</translation>
+    </message>
+    <message>
+        <source>The underside. Its middle goes where you put the building block.</source>
+        <translation>The underside. Its middle goes where you put the building block.</translation>
+    </message>
+    <message>
+        <source>Made by (only if you want it in the file)</source>
+        <translation>Made by (only if you want it in the file)</translation>
+    </message>
+    <message>
+        <source>Calculating both ends of every measure …</source>
+        <translation>Calculating both ends of every measure …</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>When it is put on a body</source>
+        <translation>When it is put on a body</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Merge</translation>
+    </message>
+    <message>
+        <source>Cut out</source>
+        <translation>Cut out</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Separate</translation>
     </message>
 </context>
 </TS>

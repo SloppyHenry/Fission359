@@ -32,10 +32,16 @@ Window {
     onToolChanged: if (tool !== "size") shelling = false
     onSeatingChanged: if (seating) shelling = false
     readonly property bool sketchEngaged: Sketch.engaged
-    onSketchEngagedChanged: if (sketchEngaged) { shelling = false; neutralStep = -1 }
+    onSketchEngagedChanged: if (sketchEngaged) { shelling = false; neutralStep = -1; pickingSide = false }
     // Choosing the neutral plane of the draft step `neutralStep` in the view (AP-2.6b): the next
     // click on a flat face or a helper plane (Esc leaves it). -1: not choosing.
     property int neutralStep: -1
+    // Choosing the side a building block of one's own stands on (AP-5.3d): the next click on a
+    // flat face of its body (Esc leaves it).
+    property bool pickingSide: false
+    onPickingSideChanged: if (pickingSide) { shelling = false; neutralStep = -1; seating = false }
+    // A building block that follows the pointer until the next click: { key, picture }.
+    property var carriedPart: null
     readonly property bool pickingNeutral: neutralStep >= 0
     // Developer option --simulate "filtermenu": opens the menu "Choose: ..." of the 3D view.
     property bool filterMenuOpen: false
@@ -240,6 +246,7 @@ Window {
                 { id: "deform.lowPoly", text: qsTr("Low-poly"), enabled: root.chosenBodies.length === 1 },
                 { id: "deform.distort", text: qsTr("Distort…"), enabled: root.chosenBodies.length === 1 }
             ] },
+            { id: "savepart", text: qsTr("Save as building block…"), enabled: root.chosenBodies.length === 1 },
             { id: "helpers", text: qsTr("Helpers"), submenu: [
                 { id: "helperPlane", text: qsTr("Helper plane"), enabled: true },
                 { id: "midPlane", text: qsTr("Plane between two faces"), enabled: chosenFaceItems().length === 2 },
@@ -275,6 +282,8 @@ Window {
             : Sketch.picking ? qsTr("Click a flat face, a helper plane or the ground plane. Esc cancels.")
             // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
             : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
+            : root.carriedPart !== null && Parts.target !== "" ? root.carryHint(Parts.target)
+            : root.carriedPart !== null ? qsTr("Click where the building block goes. Esc leaves it in the library.")
             : Parts.target === "tip" ? qsTr("Let go to put it on this tip. Esc takes it back.")
             : Parts.target === "edge" ? qsTr("Let go to put it on this edge. Esc takes it back.")
             : Parts.target === "face" ? qsTr("Let go to put it on this face; it catches in the middle. Esc takes it back.")
@@ -288,6 +297,7 @@ Window {
             : Handles.editing ? qsTr("Enter accepts, Tab goes to the next size, Esc leaves everything as it was.")
             : Handles.armed ? qsTr("Type a size (Tab for the next one, Enter to finish) or drag the dots.")
             : root.transientHint !== "" && hintTimer.running ? root.transientHint
+            : root.pickingSide ? qsTr("Click the flat face the building block will stand on. Esc cancels.")
             : root.pickingNeutral ? qsTr("Click a flat face or a helper plane: the faces tilt about it. Esc cancels.")
             : root.shelling ? (root.shellStarted
                 ? qsTr("Click a face to leave it open, Shift+click for more than one. Drag the grip or type the wall. Esc ends.")
@@ -318,13 +328,19 @@ Window {
         property: "editsEdges"
         value: !Measure.enabled && !DocumentModel.repairing && !Sketch.engaged && !root.seating
     }
-    Binding { target: Selection; property: "picksFaces"; value: root.shelling || root.pickingNeutral }
+    Binding { target: Selection; property: "picksFaces"; value: root.shelling || root.pickingNeutral || root.pickingSide }
     Binding { target: Selection; property: "picksPlanes"; value: root.pickingNeutral }
     Connections {
         target: Selection
 
         function onFacePicked(bodyId, faceNumber, extend) {
-            if (root.pickingNeutral) {
+            if (root.pickingSide) {
+                if (MyParts.chooseSide(bodyId, faceNumber)) {
+                    root.pickingSide = false
+                } else {
+                    root.showHint(qsTr("This is no flat face of the body. Click a flat one."))
+                }
+            } else if (root.pickingNeutral) {
                 root.neutralFaceClick(bodyId, faceNumber)
             } else if (root.shelling) {
                 root.shellClick(bodyId, faceNumber, extend)
@@ -349,6 +365,7 @@ Window {
         function onEnabledChanged() {
             if (Measure.enabled) {
                 root.shelling = false
+                root.pickingSide = false
                 root.neutralStep = -1
             }
         }
@@ -779,23 +796,25 @@ Window {
         case "relief":
         case "lithophane": shell.askPicture(id, false); break
         case "facerelief": faceReliefChosen(); break
-        case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; break
+        case "export": exportOpen = !exportOpen; versionsOpen = false; shareOpen = false; MyParts.close(); break
         case "missions": showMissions(); break
         case "guide":
             Missions.guideShown = !Missions.guideShown
             missionGuide.folded = false
             if (Missions.guideShown && !Missions.active) { showMissions() }
             break
-        case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; break
+        case "versions": versionsOpen = !versionsOpen; exportOpen = false; shareOpen = false; MyParts.close(); break
         case "shareimage":
         case "shareturntable":
             if (!Share.busy) {
                 shareCard.kind = id === "shareimage" ? "image" : "turntable"
             }
             shareOpen = true
+            MyParts.close()
             exportOpen = false
             versionsOpen = false
             break
+        case "savepart": savePart(root.chosenBodies.length === 1 ? root.chosenBodies[0] : ""); break
         case "measures":
             if (root.leftWidth <= 0) {
                 root.focusMode = false
@@ -1294,6 +1313,98 @@ Window {
         if (group !== "") {
             partPlaced(group)
         }
+    }
+
+    // A body becomes a building block of one's own (AP-5.3d).
+    function savePart(body) {
+        if (MyParts.busy) {
+            return
+        }
+        if (!MyParts.begin(body)) {
+            showHint(qsTr("Choose one body first."))
+            return
+        }
+        root.flyout = ""
+        root.exportOpen = false
+        root.versionsOpen = false
+        root.shareOpen = false
+        ownPartCard.start(bodyName(DocumentModel.bodyIndexOf(body)))
+    }
+
+    function carryHint(target) {
+        switch (target) {
+        case "tip": return qsTr("A click puts it on this tip. Esc leaves it in the library.")
+        case "edge": return qsTr("A click puts it on this edge. Esc leaves it in the library.")
+        case "face": return qsTr("A click puts it on this face; it catches in the middle. Esc leaves it in the library.")
+        case "freeForm": return qsTr("This body is free-form: a building block cannot hold on to it for sure. It stands by itself here.")
+        case "round": return qsTr("A building block goes on flat faces, straight edges and tips. Here it stands by itself.")
+        default: return qsTr("Click where the building block goes: on a body or here by itself. Esc leaves it in the library.")
+        }
+    }
+
+    Connections {
+        target: MyParts
+
+        function onDraftChanged() {
+            if (!MyParts.open) {
+                root.pickingSide = false
+            }
+        }
+
+        function onFinished(code, key, stepNumber, narrowed, dropped) {
+            if (code === "cancelled") {
+                root.showHint(qsTr("Stopped. Nothing was saved."))
+            } else if (code === "partNotKept" || code === "partTooLarge") {
+                fileNotices.showNotice(messageCatalog.fileNotice(code))
+            } else if (code !== "") {
+                fileNotices.showNotice({ card: true, text: messageCatalog.partNotice(code),
+                                         buttons: [{ id: "cancel", text: messageCatalog.buttonLabel("ok"), primary: true }] })
+            } else {
+                root.showLibrary()
+                let text = qsTr("Saved in “My building blocks”. Drag it onto a body to use it.")
+                if (narrowed.length > 0) {
+                    text += " " + qsTr("The range of %1 was made smaller: beyond it the shape does not work.").arg(narrowed.join(", "))
+                }
+                if (dropped.length > 0) {
+                    text += " " + qsTr("%1 stays fixed: the shape does not work with other values.").arg(dropped.join(", "))
+                }
+                if (narrowed.length + dropped.length > 0) {
+                    fileNotices.showNotice({ card: true, text: text,
+                                             buttons: [{ id: "cancel", text: messageCatalog.buttonLabel("ok"), primary: true }] })
+                } else {
+                    root.showHint(text)
+                }
+            }
+        }
+
+        function onProblem(code, path) { fileNotices.showNotice(messageCatalog.fileNotice(code), path) }
+
+        // A file was taken in: it is in the library and goes in the hand at once.
+        function onTaken(key) {
+            root.showLibrary()
+            const part = Parts.own.concat(Parts.parts).find(entry => entry.key === key)
+            if (part !== undefined) {
+                Selection.clear()
+                root.carriedPart = part
+            }
+        }
+
+        function onRemovedChanged() {
+            if (MyParts.removedName !== "") {
+                removedPartCard.show(qsTr("“%1” was deleted from your building blocks. What you made with it stays.").arg(MyParts.removedName),
+                                     [{ id: "undo", text: qsTr("Undo"), primary: true },
+                                      { id: "close", text: qsTr("Close") }])
+            } else {
+                removedPartCard.dismiss()
+            }
+        }
+    }
+
+    function showLibrary() {
+        root.startOpen = false
+        root.focusMode = false
+        root.leftTab = "library"
+        Parts.search = ""
     }
 
     // A kit (AP-5.8) begins on a free place, or goes on with the group it made.
@@ -1839,13 +1950,20 @@ Window {
     Shortcut {
         sequence: "Escape"
         enabled: SectionView.enabled && !Measure.enabled && !root.seating && !Sketch.engaged && !root.typing
-                 && !root.shelling && !root.pickingNeutral
+                 && !root.shelling && !root.pickingNeutral && !root.pickingSide
         onActivated: SectionView.enabled = false
     }
     Shortcut {
         sequence: "Escape"
         enabled: DocumentModel.repairing && !Measure.enabled && !root.seating && !Sketch.engaged
         onActivated: DocumentModel.cancelRepair()
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.pickingSide && !root.typing && !Handles.editing && !Gizmo.editing
+                 && !Rotate.editing && !Scale.editing && !Placement.active && !root.seating
+                 && !Sketch.engaged && !Measure.enabled && !DocumentModel.repairing
+        onActivated: root.pickingSide = false
     }
     Shortcut {
         sequence: "Escape"
@@ -1946,7 +2064,8 @@ Window {
         sequence: "Escape"
         enabled: Selection.count > 0 && !root.typing && !Measure.enabled && !DocumentModel.repairing
                  && !Handles.editing && !Gizmo.editing && !Rotate.editing && !Scale.editing && !root.seating
-                 && !Sketch.engaged && !root.shelling && !root.pickingNeutral
+                 && !Sketch.engaged && !root.shelling && !root.pickingNeutral && !root.pickingSide
+                 && root.carriedPart === null
         onActivated: root.run("selectnone")
     }
     Shortcut { sequence: "Ctrl+M"; enabled: !root.isMac && !root.typing; onActivated: root.run("measures") }
@@ -2102,9 +2221,49 @@ Window {
     // download (AP-6.7c).
     function askOpen() {
         if (Platform.browser) {
-            BrowserFiles.pick(".fission", "open")
+            BrowserFiles.pick(".fission,.fissionpart", "open")
         } else {
             openDialog.open()
+        }
+    }
+
+    // A project opens in a tab, a building block goes into the library and the hand (AP-5.3d).
+    function openAny(file) {
+        if (file.toString().toLowerCase().endsWith(".fissionpart")) {
+            MyParts.openFile(file)
+        } else {
+            Files.openFrom(file)
+        }
+    }
+
+    // Gives a building block of one's own away as a file.
+    property string partToSave: ""
+    function askPartFile(key, name) {
+        const file = name.replace(/[\\/:*?"<>|]/g, " ").trim() + ".fissionpart"
+        shell.partToSave = key
+        if (Platform.browser) {
+            const scratch = BrowserFiles.scratchFile(file)
+            if (MyParts.saveAs(key, scratch)) {
+                BrowserFiles.download(scratch, file)
+            }
+        } else {
+            partDialog.currentFile = StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/" + encodeURIComponent(file)
+            partDialog.open()
+        }
+    }
+
+    FileDialog {
+        id: partDialog
+
+        title: qsTr("Save building block as a file")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "fissionpart"
+        nameFilters: [qsTr("Building blocks (*.fissionpart)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        onAccepted: {
+            if (MyParts.saveAs(shell.partToSave, selectedFile)) {
+                root.showHint(qsTr("Building block saved as a file. Whoever opens it finds it in “My building blocks”."))
+            }
         }
     }
 
@@ -2201,7 +2360,7 @@ Window {
 
         function onPicked(file, purpose) {
             if (purpose === "open") {
-                Files.openFrom(file)
+                shell.openAny(file)
             } else {
                 Importer.importFrom(file)
             }
@@ -2224,9 +2383,9 @@ Window {
 
         title: qsTr("Open")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("Fission359 files (*.fission)")]
+        nameFilters: [qsTr("Fission359 files (*.fission *.fissionpart)")]
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
-        onAccepted: Files.openFrom(selectedFile)
+        onAccepted: shell.openAny(selectedFile)
     }
 
     FileDialog {
@@ -2270,8 +2429,8 @@ Window {
             shell.pictureOnFace = false
             for (let i = 0; i < drop.urls.length; ++i) {
                 const url = drop.urls[i]
-                if (url.toString().toLowerCase().endsWith(".fission")) {
-                    Files.openFrom(url)
+                if (/\.fission(part)?$/i.test(url.toString())) {
+                    shell.openAny(url)
                 } else {
                     Importer.importFrom(url)
                 }
@@ -2643,6 +2802,40 @@ Window {
         onSaveRequested: shell.askShare()
     }
 
+    OwnPartCard {
+        id: ownPartCard
+
+        objectName: "ownPartCard"
+        visible: MyParts.open
+        maxHeight: parent.height - y - 40 // the status bar stays free
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 19
+        catalog: messageCatalog
+        recipe: root.recipeList
+        valueLabel: name => root.valueLabel(name)
+        picking: root.pickingSide
+        onPickRequested: root.pickingSide = !root.pickingSide
+        onCloseRequested: MyParts.close()
+    }
+
+    NoticeCard {
+        id: removedPartCard
+
+        objectName: "removedPartCard"
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 21
+        onChosen: id => {
+            if (id === "undo") {
+                MyParts.undoRemove()
+            }
+        }
+    }
+
     ExportCard {
         id: exportCard
 
@@ -2848,6 +3041,55 @@ Window {
         onPlaced: group => root.partPlaced(group)
     }
 
+    // A building block from a file follows the pointer until the next click.
+    MouseArea {
+        id: carryArea
+
+        anchors.fill: middle
+        z: 29
+        enabled: root.carriedPart !== null
+        visible: enabled
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton
+
+        function follow(x, y) {
+            const spot = mapToItem(null, x, y)
+            partDrag.moveTo(root.carriedPart, spot.x, spot.y)
+        }
+        onPositionChanged: mouse => follow(mouse.x, mouse.y)
+        onClicked: mouse => {
+            follow(mouse.x, mouse.y)
+            if (Parts.active) { // beside the view it stays in the hand
+                root.carriedPart = null
+                partDrag.drop()
+            }
+        }
+        // The wheel still brings the view nearer.
+        onWheel: wheel => wheel.accepted = false
+    }
+    Connections {
+        target: Parts
+
+        function onPartsChanged() { root.carriedPart = null }
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.carriedPart !== null && !partDrag.active && !Placement.active
+        onActivated: root.carriedPart = null
+    }
+    Connections {
+        target: partDrag
+
+        // Esc took it back while it was in the view or beside it.
+        function onCancelledChanged() {
+            if (partDrag.cancelled && root.carriedPart !== null) {
+                root.carriedPart = null
+                partDrag.cancel()
+            }
+        }
+    }
+
     Item {
         id: middle
 
@@ -2919,6 +3161,11 @@ Window {
             groups: DocumentModel.groups
             onGroupRenamed: (id, text) => DocumentModel.renameGroup(id, text)
             onKitRequested: group => root.openKit(group)
+            onOwnPartRequested: body => root.savePart(body)
+            onOwnPartOfGroupRequested: group => root.savePart(MyParts.bodyOfGroup(group))
+            onOwnPartRenamed: (key, text) => MyParts.rename(key, text)
+            onOwnPartDeleted: key => MyParts.remove(key)
+            onOwnPartFileRequested: (key, name) => shell.askPartFile(key, name)
             onGroupDissolved: id => DocumentModel.dissolveGroup(id)
             onGroupDeleteRequested: id => root.requestDeletion(DocumentModel.deletionOfGroup(id), true)
             onPartChosen: key => root.addPart(key)

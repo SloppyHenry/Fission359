@@ -221,7 +221,9 @@ TEST_CASE("a part that does not go there changes nothing", "[part]") {
     part.info.measures.front().name = "nobody";
     CHECK_FALSE(partIsUsable(part));
     part = world.part();
-    part.info.license.clear();
+    part.info.license.clear(); // a part a person made need not tell one
+    CHECK(partIsUsable(part));
+    part.info.name.clear();
     CHECK_FALSE(partIsUsable(part));
     part = world.part();
     part.document.addFeature(world.draft("box")); // two bodies
@@ -279,4 +281,26 @@ TEST_CASE("a part on a hole: the hole stays one, a hole that cuts already is no 
     const Document before = history.document();
     CHECK_FALSE(insertPart(history, world.registry, part, place, "de"));
     CHECK(history.document().sameContentAs(before));
+}
+
+TEST_CASE("a part keeps its size in a document that counts in inches", "[part]") {
+    World world;
+    Part part = world.part();
+    part.document.setFeatureValue(part.document.features().front().id, "height", "2 + Size / 5");
+    Document inches(1);
+    DocumentSettings settings;
+    settings.defaultUnitMillimetres = 25.4;
+    inches.setSettings(settings);
+    History history{std::move(inches)};
+    PartPlace place;
+    place.at = {50, 0, 3};
+    const auto made = insertPart(history, world.registry, part, place, "en");
+    REQUIRE(made);
+    CHECK(history.document().findParameter("Size")->expression == "10 mm");
+    const RecomputeResult result = world.run(history.document());
+    const geo::Bounds box = world.kernel->exactBounds(result.bodies.at(made->body).solid);
+    CHECK(box.min.x == Approx(45));
+    CHECK(box.max.x == Approx(55));
+    CHECK(box.min.z == Approx(3));
+    CHECK(box.max.z == Approx(7));
 }
