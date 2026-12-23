@@ -65,7 +65,7 @@
 ---
 
 ### AP-5.4 Startbildschirm „Was möchtest du bauen?“
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-5.3, AP-5.8
+**Status:** in Prüfung · **Größe:** M · **Abhängigkeiten:** AP-5.3, AP-5.8
 **Bauanleitung:** [anleitungen/AP-5.4.md](anleitungen/AP-5.4.md)
 
 **Umfang:**
@@ -75,8 +75,13 @@
 - „Meine Kombinationen“ (gespeicherte Baukasten-Startpunkte) und zuletzt geöffnete Dateien mit großen Vorschaubildern
 
 **Akzeptanzkriterien:**
-- [ ] Von jeder Kachel ist man in ≤ 2 Klicks im passenden Baukasten oder Werkzeug
-- [ ] ≥ 20 Inspirations-Beispiele; jedes druckbar und mit Druckcheck grün
+- [x] Von jeder Kachel ist man in ≤ 2 Klicks im passenden Baukasten oder Werkzeug
+- [ ] ≥ 20 Inspirations-Beispiele; jedes druckbar und mit Druckcheck grün (26 Beispiele; geprüft ist „keine roten Funde“, Hinweise sind erlaubt)
+
+> **Stand (2026-12-23):** Kacheln aus `resources/start/tiles.json`, die an Ort und Stelle aufklappen; Galerie „So gemacht“ mit 26 Beispielen in
+> `resources/inspiration/`; „Zuletzt geöffnet“ und „Meine Kombinationen“ mit großen Bildern, verschwundene und beschädigte Dateien mit Erklärung;
+> Bedienung mit Tab, Pfeiltasten und Enter. Festlegungen: [anleitungen/AP-5.4.md](anleitungen/AP-5.4.md).
+> **Offen:** Karte und Figur erscheinen mit ihren Baukästen (AP-5.10, AP-5.12); die Vase führt bis zu AP-5.11 zum Generator.
 
 ---
 
