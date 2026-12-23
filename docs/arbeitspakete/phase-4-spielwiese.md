@@ -69,7 +69,7 @@
 ---
 
 ### AP-4.4 Text und Logos: Prägen und Gravieren
-**Status:** teilweise (Teile a bis c und e erledigt 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-1.5, AP-4.1
+**Status:** teilweise (Teile a bis e erledigt 2026-12-23, f offen) · **Größe:** L · **Abhängigkeiten:** AP-1.5, AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.4.md](anleitungen/AP-4.4.md)
 
 **Umfang:**
@@ -79,9 +79,9 @@
 - Mitgelieferte freie Schriften (OFL) mit guter Druckbarkeit, darunter eine Schrift mit Stegen für Schablonen
 
 **Akzeptanzkriterien:**
-- [ ] (Becher ja, Kugel folgt mit Teil d) „2026“ auf einer Kugel graviert (Ablauf C) und auf einem Becher (Zylinder) präzise geprägt
+- [x] „2026“ auf einer Kugel graviert (Ablauf C) und auf einem Becher (Zylinder) präzise geprägt
 
-**Abschlussvermerk Teile a bis c und e (2026-12-23):**
+**Abschlussvermerk Teile a bis e (2026-12-23):**
 - Text-Layout als reine Rechnung (Zeilen, Ausrichtung, Laufweite, Zeilenabstand, Biegung, Pfad); Schritt `emboss` für ebene Flächen, Ergebnis bleibt präzise.
 - Bedienung: Deko-Leiste und Körper ▸ Ändern, Wörter/Schrift/Ausrichtung im rechten Bereich, Griffe für Höhe, Größe, Lage und Drehung; durch die Fläche gezogen
   wechseln Prägen und Gravieren. Zu großer Text und zu tiefe Gravur bieten einen passenden Wert mit einem Klick.
@@ -89,8 +89,9 @@
 - Rundungen (Teil c): Außenseiten von Zylindern und Lochwände, der Text läuft herum und liegt glatt an; das Ergebnis bleibt präzise.
 - Logos (Teil e): „Logo prägen“ hebt die gefüllten Flächen einer SVG-Datei an, auf ebenen Flächen und Zylindern; Größe = Breite, Seitenverhältnis fest. Was
   geschlossen wurde, sich kreuzt oder fehlt, steht als Hinweis am Schritt.
-- Offen: Teile d (beliebige Flächen) und f (weitere Schriften); Text auf einem Skizzen-Pfad hat noch keine Bedienung; ein Logo lässt sich nur durch neues
-  Prägen austauschen.
+- Beliebige Flächen (Teil d): Kugel, Kegel, Freiform und freie Körper; der Körper wird dabei frei geformt. Verändert sich ein freier Körper unter dem Text, bittet der
+  Schritt um Hilfe, statt den Text woanders aufzulegen.
+- Offen: Teil f (weitere Schriften); Text auf einem Skizzen-Pfad hat noch keine Bedienung.
 
 ---
 

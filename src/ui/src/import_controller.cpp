@@ -588,6 +588,7 @@ bool ImportController::importLogo(const QString& bodyId, int face, const QVarian
     if (!read) {
         return false;
     }
+    const bool exact = m_model->textStaysExact(bodyId, face);
     const QString body =
         m_model->embossLogo(read->name, std::move(read->file), read->ratio, bodyId, face, clicked);
     if (body.isEmpty()) {
@@ -595,7 +596,9 @@ bool ImportController::importLogo(const QString& bodyId, int face, const QVarian
         return false;
     }
     emit finished({}, read->name, 0,
-                  {{QStringLiteral("logo"), true}, {QStringLiteral("body"), body}});
+                  {{QStringLiteral("logo"), true},
+                   {QStringLiteral("body"), body},
+                   {QStringLiteral("freeForm"), !exact}});
     return true;
 }
 

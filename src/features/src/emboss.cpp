@@ -20,6 +20,7 @@
 #include "fission/core/sketch.h"
 #include "fission/features/builtin.h"
 #include "fission/features/lettering.h"
+#include "fission/features/surface_lettering.h"
 #include "fission/geo/error.h"
 #include "fission/io/svg_logo.h"
 
@@ -151,6 +152,11 @@ public:
                 params.push_back({std::string("anchor") + way + axis, QuantityKind::plain, "0"});
             }
         }
+        // On a curved face or a free-form body: the place, see `InkPlace`. Set when the step is
+        // made, not shown.
+        for (const char* name : inkPlaceNames()) {
+            params.push_back({name, QuantityKind::plain, "0"});
+        }
         return params;
     }
 
@@ -212,11 +218,13 @@ public:
 
     FeatureResult execute(const ExecuteInput& input, const ExecuteContext& context) const override {
         const auto picked = input.refs.find("face");
-        if (input.inputs.size() != 1 || picked == input.refs.end() || picked->second.size() != 1) {
+        if (input.inputs.size() != 1 ||
+            (!input.inputs.front().isFree() &&
+             (picked == input.refs.end() || picked->second.size() != 1))) {
             refuse("emboss: needs one body and one face");
         }
         const FeatureOutput& body = input.inputs.front();
-        const std::uint32_t faceId = picked->second.front().id;
+        const std::uint32_t faceId = body.isFree() ? 0 : picked->second.front().id;
         const auto style = geo::parseFontStyle(textOf(input.feature, "style", "regular"));
         const auto align = geo::parseTextAlign(textOf(input.feature, "align", "centre"));
         const std::string mode = textOf(input.feature, "mode", "emboss");
@@ -233,9 +241,6 @@ public:
             }
             logo = readLogo(*shelf_, *file->second);
         }
-        const LetteringPlace place =
-            letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"),
-                           numberOf(input.params, "upright"));
         geo::EmbossSpec spec;
         spec.lettering = {.text = textOf(input.feature, "text", "Text"),
                           .font = textOf(input.feature, "font", "IBM Plex Sans"),
@@ -249,18 +254,48 @@ public:
         if (!asset.empty()) {
             spec.lettering.logo = std::make_shared<const geo::LogoDrawing>(std::move(logo.drawing));
         }
-        spec.frame = place.frame;
-        spec.round = place.round;
         spec.at = {valueOf(input.params, "u"), valueOf(input.params, "v")};
-        spec.degrees = place.degrees + valueOf(input.params, "angle");
+        spec.degrees = valueOf(input.params, "angle");
         spec.height = (mode == "engrave" ? -1.0 : 1.0) * valueOf(input.params, "height");
         spec.prefix = elementName(input.feature, "");
         spec.stop = [&context] { return context.cancel.stop_requested(); };
-        geo::NamedSolid made = context.kernel.emboss({body.solid, body.faces}, faceId, spec);
-
         FeatureResult result;
-        result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
-                                  std::move(made.faces), std::move(made.history)});
+        if (!body.isFree() && takesExactLettering(context.kernel, body.solid, faceId)) {
+            const LetteringPlace place =
+                letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"),
+                               numberOf(input.params, "upright"));
+            spec.frame = place.frame;
+            spec.round = place.round;
+            spec.degrees += place.degrees;
+            geo::NamedSolid made = context.kernel.emboss({body.solid, body.faces}, faceId, spec);
+            result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
+                                      std::move(made.faces), std::move(made.history)});
+        } else {
+            if (context.meshKernel == nullptr) {
+                throw geo::GeometryError(geo::GeometryErrorCode::kernelFailure,
+                                         "emboss: there is no mesh kernel");
+            }
+            const InkGround ground =
+                body.isFree() ? InkGround::onBody(*context.meshKernel, body.mesh, input.turn)
+                              : InkGround::onFace(context.kernel, body.solid, faceId, input.turn);
+            InkPlace kept;
+            double* const numbers[] = {&kept.at.x,  &kept.at.y,  &kept.at.z,
+                                       &kept.out.x, &kept.out.y, &kept.out.z,
+                                       &kept.u.x,   &kept.u.y,   &kept.u.z};
+            for (std::size_t i = 0; i < inkPlaceNames().size(); ++i) {
+                *numbers[i] = numberOf(input.params, inkPlaceNames()[i]);
+            }
+            const auto frame = ground.find(kept);
+            if (!frame) {
+                throw geo::GeometryError(geo::GeometryErrorCode::placeLost,
+                                         "emboss: the surface is not where it was", "place");
+            }
+            spec.frame = *frame;
+            FeatureOutput output;
+            output.body = input.feature.outputs.at(0);
+            output.mesh = embossOnGround(context.kernel, *context.meshKernel, ground, spec);
+            result.outputs.push_back(std::move(output));
+        }
         FeatureIssue hint;
         hint.code = FeatureIssueCode::detailReduced;
         const double stroke = context.kernel.strokeWidth(spec.lettering);
@@ -287,6 +322,7 @@ public:
     }
 
     bool passesOnNames() const override { return true; }
+    bool acceptsFreeBodies() const override { return true; }
 
     // On the text: how high or deep, its size at the top of the letters, and two arrows that move
     // it. The ring that turns it is drawn by the interface.

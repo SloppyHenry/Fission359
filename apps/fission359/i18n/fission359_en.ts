@@ -1380,20 +1380,20 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</translation>
+        <source>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
-        <translation>Choose one flat or evenly round face, then type the words in the panel.</translation>
+        <source>Click the place on a body, then type the words in the panel.</source>
+        <translation>Click the place on a body, then type the words in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</translation>
+        <source>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1424,12 +1424,12 @@
         <translation>Emboss logo…</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
-        <translation>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
+        <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
-        <translation>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</translation>
+        <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</translation>
     </message>
 </context>
 <context>
@@ -4930,10 +4930,6 @@
         <translation>Click a flat face first, then choose the picture.</translation>
     </message>
     <message>
-        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
-        <translation>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</translation>
-    </message>
-    <message>
         <source>Emboss logo…</source>
         <translation>Emboss logo…</translation>
     </message>
@@ -4964,6 +4960,18 @@
     <message>
         <source>File exchanged</source>
         <translation>File exchanged</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Text put in its place again</source>
+        <translation>Text put in its place again</translation>
+    </message>
+    <message>
+        <source>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</translation>
     </message>
 </context>
 <context>
@@ -6442,10 +6450,6 @@
         <translation>The arch is too tight.</translation>
     </message>
     <message>
-        <source>Text on a face needs an exact face.</source>
-        <translation>Text on a face needs an exact face.</translation>
-    </message>
-    <message>
         <source>Here the letters fit up to a size of %1 mm.</source>
         <translation>Here the letters fit up to a size of %1 mm.</translation>
     </message>
@@ -6580,6 +6584,26 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>The file in the project is damaged. Choose the logo again.</translation>
+    </message>
+    <message>
+        <source>Put it at the nearest place</source>
+        <translation>Put it at the nearest place</translation>
+    </message>
+    <message>
+        <source>Where the surface leans away too far, it would be distorted.</source>
+        <translation>Where the surface leans away too far, it would be distorted.</translation>
+    </message>
+    <message>
+        <source>The place on the surface has changed.</source>
+        <translation>The place on the surface has changed.</translation>
+    </message>
+    <message>
+        <source>In this hollow the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In this hollow the letters would run into each other. Up to %1 mm high it works.</translation>
+    </message>
+    <message>
+        <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
+        <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
     </message>
 </context>
 <context>
@@ -10062,16 +10086,16 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
+        <source>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
+        <source>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
@@ -10082,8 +10106,8 @@
         <translation>Emboss logo</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
-        <translation>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</translation>
+        <source>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</source>
+        <translation>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</translation>
     </message>
     <message>
         <source>Text, logo, patterns, grooves, structures</source>

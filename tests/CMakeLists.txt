@@ -518,6 +518,13 @@ if(_fission_run_window_tests)
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   set_tests_properties(app_emboss_text app_engrave_text app_emboss_pull_through app_emboss_cup PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.4d, flow C step 4: "2026" engraved in a ball.
+  add_test(NAME app_engrave_ball
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-ball.png" --language de --size 1280x800
+            --camera=0,15,130 --simulate "selectall;menu:delete;put:sphere;wait:300;value:radius,20;menu:selectnone;flyout:decorate;clickitem:decor_textEngrave;clickmm:0,-20,20;recipe:sphere,emboss;expectundo:engraveText;expecthint:frei geformt;typetext:2026;tool:size;value:size,9;value:height,1;near:height,1;menu:selectnone;expectundo:setText;recipe:sphere,emboss")
+  set_tests_properties(app_engrave_ball PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
   add_test(NAME app_grip_grooves
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

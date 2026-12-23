@@ -31,6 +31,7 @@ enum class GeometryErrorCode {
     blendTooLarge, ///< Rounding or bevelling did not work with that size; `subject()` is the value.
     importUnreadable, ///< The bytes are not a STEP or IGES file this kernel can read.
     importEmpty,      ///< The file holds no solid body that could be used.
+    placeLost,        ///< The place a step works at cannot be found safely on the changed body.
 };
 
 class GeometryError : public std::runtime_error {
