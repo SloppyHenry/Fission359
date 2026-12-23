@@ -477,7 +477,9 @@ Window {
             saved: Files.filePath !== "" && !Files.modified,
             exported: root.exportedMission !== "" && root.exportedMission === Missions.id,
             busy: Handles.editing || Gizmo.editing || Rotate.editing || Scale.editing || Placement.active,
-            typing: root.typing || handleLayer.typing
+            // Words that are not accepted yet, not the cursor alone: it stands in the field as soon
+            // as a text is put on a face, and the guide would never say that it is too big.
+            typing: (root.typing && (root.activeFocusItem.pendingEdit ?? true)) || handleLayer.typing
         })
     }
     Connections {
