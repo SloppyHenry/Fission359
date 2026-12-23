@@ -168,6 +168,8 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "detailReduced";
     case core::FeatureIssueCode::referenceNeedsHelp:
         return "referenceNeedsHelp";
+    case core::FeatureIssueCode::connectorsLeftOut:
+        return "connectorsLeftOut";
     }
     return "kernelFailed";
 }
@@ -5586,22 +5588,16 @@ QVariantMap DocumentModel::splitPlane() const {
         const auto without =
             features::parseWithout(word != step.texts.end() ? word->second : std::string())
                 .value_or(std::vector<int>{});
-        const int count =
-            std::clamp(static_cast<int>(std::lround(state->params.at("pegCount").value)), 0, 4);
         QVariantList connectors;
-        for (const features::ConnectorSpot& spot : features::connectorSpots(box, axis, count)) {
-            const int number = static_cast<int>(connectors.size()) + 1;
-            double point[3] = {0.0, 0.0, 0.0};
-            point[axis] = at;
-            point[u] = spot.c1;
-            point[v] = spot.c2;
+        for (const core::DecidedPlace& place : state->places) {
             connectors.push_back(
-                QVariantMap{{QStringLiteral("x"), point[0]},
-                            {QStringLiteral("y"), point[1]},
-                            {QStringLiteral("z"), point[2]},
-                            {QStringLiteral("number"), number},
-                            {QStringLiteral("on"),
-                             std::find(without.begin(), without.end(), number) == without.end()}});
+                QVariantMap{{QStringLiteral("x"), place.at.x},
+                            {QStringLiteral("y"), place.at.y},
+                            {QStringLiteral("z"), place.at.z},
+                            {QStringLiteral("number"), place.number},
+                            {QStringLiteral("fits"), place.used},
+                            {QStringLiteral("on"), std::find(without.begin(), without.end(),
+                                                             place.number) == without.end()}});
         }
         plane[QStringLiteral("connectors")] = connectors;
         plane[QStringLiteral("anchor")] =

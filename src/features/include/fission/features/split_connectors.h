@@ -41,13 +41,27 @@ std::vector<ConnectorSpot> connectorSpots(const geo::Bounds& box, int axis, int 
 /// none out). Nothing when the text is something else.
 std::optional<std::vector<int>> parseWithout(const std::string& text);
 
+/// The least material round the hole of a connector (mm).
+inline constexpr double kConnectorWall = 1.2;
+
+/// Where the connectors of `spec` go in `body`, the body before the cut: at their usual places
+/// (`connectorSpots`) where hole and wall lie inside the material on both sides of the cut, as deep
+/// as they reach; else at the nearest place of the cut where they do and keep clear of the others.
+/// Nothing for a number that finds none. Left-out numbers have a place too, so that leaving one out
+/// moves no other. On a block the usual places always count: files keep what they were.
+std::vector<std::optional<ConnectorSpot>> connectorPlaces(const geo::GeometryKernel& kernel,
+                                                          const geo::Solid& body,
+                                                          const geo::Bounds& box,
+                                                          const ConnectorSpec& spec);
+
 /// Adds the connectors to the two parts of a split: `lower` lies below the plane, `upper` above.
 /// With pegs, the pegs grow out of `lower` into `upper`, and `upper` gets a hole of peg diameter
 /// plus the air on each side. With pins both parts get a hole of that size, each half as deep.
-/// The pegs sit along the longer side of the box of the body, in the middle of the other. Throws
+/// They sit at `places` (see `connectorPlaces`, one for each number, nothing: none there). Throws
 /// `GeometryError` (`invalidInput`, subject "pegDiameter") when they do not fit into the cut.
 void addConnectors(const geo::GeometryKernel& kernel, const geo::Bounds& box,
-                   const ConnectorSpec& spec, core::FeatureOutput& lower,
-                   core::FeatureOutput& upper);
+                   const ConnectorSpec& spec,
+                   const std::vector<std::optional<ConnectorSpot>>& places,
+                   core::FeatureOutput& lower, core::FeatureOutput& upper);
 
 } // namespace fission::features

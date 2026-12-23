@@ -5109,6 +5109,13 @@
 </context>
 <context>
     <name>MessageCatalog</name>
+    <message numerus="yes">
+        <source>%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</source>
+        <translation>
+            <numerusform>%n Verbinder fehlt: An der Stelle ist auf beiden Seiten des Schnitts nicht genug Material drumherum. Mach die Zapfen dünner oder kürzer oder verschieb den Schnitt.</numerusform>
+            <numerusform>%n Verbinder fehlen: An der Stelle ist auf beiden Seiten des Schnitts nicht genug Material drumherum. Mach die Zapfen dünner oder kürzer oder verschieb den Schnitt.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>It was inches</source>
         <translation>Es waren Zoll</translation>

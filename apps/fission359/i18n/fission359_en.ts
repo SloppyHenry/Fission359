@@ -5109,6 +5109,13 @@
 </context>
 <context>
     <name>MessageCatalog</name>
+    <message numerus="yes">
+        <source>%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</source>
+        <translation>
+            <numerusform>%n connector left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</numerusform>
+            <numerusform>%n connectors left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>It was inches</source>
         <translation>It was inches</translation>

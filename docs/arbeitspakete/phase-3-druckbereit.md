@@ -97,7 +97,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.7 Große Modelle teilen
-**Status:** in Arbeit (gebaut: Zapfen, Schwalbenschwanz, Stiftlöcher und Magnete, einzeln weglassbar; so viele Schnitte wie nötig; Vorschlag im Druckcheck; offen: Verbinder nach dem wirklichen Querschnitt, 3MF mit echten Platten, Abnahme durch die Orchestrierung) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
+**Status:** in Arbeit (gebaut: Zapfen, Schwalbenschwanz, Stiftlöcher und Magnete, einzeln weglassbar; nur im Material; so viele Schnitte wie nötig; Vorschlag im Druckcheck; offen: 3MF mit echten Platten, Abnahme durch die Orchestrierung) · **Größe:** M · **Abhängigkeiten:** AP-1.7, AP-3.3
 **Bauanleitung:** [anleitungen/AP-3.7.md](anleitungen/AP-3.7.md)
 
 **Umfang:**

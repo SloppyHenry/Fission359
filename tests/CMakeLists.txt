@@ -879,6 +879,20 @@ if(_fission_run_window_tests)
     set_tests_properties(app_split_print_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   endforeach()
+  # AP-3.7: in an angle the connectors go where the material is; too thick for it, they are left
+  # out and the panel says so.
+  add_test(NAME app_split_angle
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-split-angle.png" --language de --size 1280x800
+            --theme dark --camera=35,30,330
+            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;menu:split;recipe:box,box,combine,split,place,place;recipestep:3;clickitem:connectorpegs;wait:1500;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen;value:pegDiameter,6;wait:1500")
+  add_test(NAME app_split_angle_hint
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-split-angle-hint.png" --language de --size 1280x800
+            --theme light --camera=35,30,330
+            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;menu:split;recipestep:3;clickitem:connectorpegs;wait:1000;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen")
+  set_tests_properties(app_split_angle app_split_angle_hint PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-1.7e: one body is split through the menu Body: the cut, and one placing step per part.
   add_test(NAME app_split_menu
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
