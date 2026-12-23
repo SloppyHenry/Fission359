@@ -209,6 +209,32 @@ TEST_CASE("select all chooses every shown body, Esc and clear choose nothing", "
     CHECK(world.model.currentStep() == -1);
 }
 
+TEST_CASE("select all leaves out what became part of another body", "[selection][ui]") {
+    World world;
+    const int second = world.model.startPlacing("cylinder", false, 0.0, 0.0, 0.0);
+    world.model.finishPlacing();
+    world.model.waitForCalculation();
+    world.selection.chooseAllBodies();
+    CHECK(world.selection.count() == 2);
+    const QString both = world.model.combineBodies({world.body(), world.model.bodyOfStep(second)},
+                                                   QStringLiteral("merge"));
+    REQUIRE_FALSE(both.isEmpty());
+    world.model.waitForCalculation();
+    world.selection.chooseAllBodies();
+    REQUIRE(world.selection.count() == 1);
+    CHECK(world.selection.items().front().toMap()["body"].toString() == both);
+    CHECK(world.model.splitBody(both) >= 0);
+}
+
+TEST_CASE("select all takes the holes within reach along", "[selection][ui]") {
+    World world;
+    world.model.startPlacing("cylinder", true, 0.0, 0.0, 0.0);
+    world.model.finishPlacing();
+    world.model.waitForCalculation();
+    world.selection.chooseAllBodies();
+    CHECK(world.selection.count() == 2); // the drilled box and the hole
+}
+
 TEST_CASE("the view lights up what is chosen", "[selection][ui]") {
     World world;
     world.click(SelectableKind::face, world.faceNumber("F1/box/top"));

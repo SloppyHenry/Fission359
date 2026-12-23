@@ -95,5 +95,6 @@ Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
   davon enthält. Während eines Zugs wechselt die Anzeige-Lage nicht.
 - Ein so gezeigtes Loch **gehört zu seinem Körper** und schneidet keinen anderen: Seine eigene Lage sieht niemand. Zieht man es ganz heraus (oder ist es kein
   Loch mehr), übernimmt sein Schritt beim Loslassen die gezeigte Lage; danach ist es wieder ein gewöhnliches Loch. Alles ein Undo-Schritt.
+- „Alles auswählen“ nimmt nur Körper, die zu sehen sind, und greifbare Löcher; was in einem anderen Körper aufgegangen ist, zählt nicht mit.
 - Offen: Ein Loch, das den liegenden Körper noch berührt und zugleich in einen zweiten Körper ragt, schneidet den zweiten nicht. Nach „nur Spiegelbild“ steht
   die Geisterform weiter vor der Spiegelung.
