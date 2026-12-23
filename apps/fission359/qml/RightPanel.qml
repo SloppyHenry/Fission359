@@ -1119,7 +1119,7 @@ Rectangle {
 
                 Txt {
                     width: parent.width
-                    text: qsTr("The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.")
+                    text: qsTr("The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.")
                     color: Theme.fg2
                     font.pixelSize: Theme.fontSizeSmall
                     wrapMode: Text.WordWrap

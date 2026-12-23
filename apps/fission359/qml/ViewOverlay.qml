@@ -196,7 +196,7 @@ Item {
                 TooltipCard {
                     visible: cutterButton.hovered
                     title: qsTr("Cookie cutter")
-                    sentence: qsTr("Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.")
+                    sentence: qsTr("Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.")
                 }
             }
 

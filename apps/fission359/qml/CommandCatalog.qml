@@ -671,7 +671,7 @@ QtObject {
     // The cookie cutter (AP-4.5d) stands with the generators, but starts from an area of a sketch.
     readonly property var cutterCommand: ({
         id: "generator.cookieCutter", group: "generator", name: qsTr("Cookie cutter"), icon: "cutter",
-        tip: qsTr("Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie."),
+        tip: qsTr("Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first."),
         hint: qsTr("Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”."),
         shortcut: "",
         synonyms: { de: ["ausstechform", "ausstecher", "keks", "kekse", "plätzchen", "plätzchenform", "keksausstecher", "backen", "teig", "weihnachten", "generator"],

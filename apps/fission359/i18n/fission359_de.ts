@@ -1464,8 +1464,8 @@
         <translation>Ausstechform</translation>
     </message>
     <message>
-        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie.</source>
-        <translation>Macht aus einem geschlossenen Bereich einer Skizze eine Ausstechform: Die Zeichnung ist so groß wie das Plätzchen.</translation>
+        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Macht aus einem geschlossenen Bereich einer Skizze eine Ausstechform: Die Zeichnung ist so groß wie das Plätzchen. Das Plätzchen wird spiegelverkehrt: Schrift vorher spiegeln.</translation>
     </message>
     <message>
         <source>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</source>
@@ -8922,8 +8922,8 @@
         <translation>Dünnere Schneide (%1 mm)</translation>
     </message>
     <message>
-        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.</source>
-        <translation>Die Zeichnung ist so groß wie das Plätzchen. Der Rand liegt auf dem Druckbett, die Schneide zeigt nach oben: So druckt sie ohne Stützen.</translation>
+        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Die Zeichnung ist so groß wie das Plätzchen. Der Rand liegt auf dem Druckbett, die Schneide zeigt nach oben: So druckt sie ohne Stützen. Das Plätzchen wird spiegelverkehrt: Schrift vorher spiegeln.</translation>
     </message>
 </context>
 <context>
@@ -10532,8 +10532,8 @@
         <translation>Ausstechform</translation>
     </message>
     <message>
-        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.</source>
-        <translation>Setzt eine dünne Wand mit Rand um den gewählten Bereich. Die Zeichnung ist so groß wie das Plätzchen.</translation>
+        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Setzt eine dünne Wand mit Rand um den gewählten Bereich. Die Zeichnung ist so groß wie das Plätzchen. Das Plätzchen wird spiegelverkehrt: Schrift vorher spiegeln.</translation>
     </message>
 </context>
 <context>

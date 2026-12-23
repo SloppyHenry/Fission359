@@ -1464,8 +1464,8 @@
         <translation>Cookie cutter</translation>
     </message>
     <message>
-        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie.</source>
-        <translation>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie.</translation>
+        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</translation>
     </message>
     <message>
         <source>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</source>
@@ -8922,8 +8922,8 @@
         <translation>Thinner blade (%1 mm)</translation>
     </message>
     <message>
-        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.</source>
-        <translation>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.</translation>
+        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.</translation>
     </message>
 </context>
 <context>
@@ -10532,8 +10532,8 @@
         <translation>Cookie cutter</translation>
     </message>
     <message>
-        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.</source>
-        <translation>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.</translation>
+        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</translation>
     </message>
 </context>
 <context>
