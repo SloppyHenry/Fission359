@@ -128,6 +128,9 @@ jobs:
   build:
     name: ${{ matrix.name }}
     needs: libraries
+    # GitHub cancels a job that gets no runner for 15 minutes, which happens with macOS now and then. That
+    # must not keep the other systems from being built and tested; a real failure of the libraries does.
+    if: ${{ !cancelled() && needs.libraries.result != 'failure' }}
     runs-on: ${{ matrix.os }}
     # With a cold ccache the sanitizer build and its tests alone take almost 90 minutes.
     timeout-minutes: 150
