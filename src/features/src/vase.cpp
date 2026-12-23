@@ -43,9 +43,11 @@ constexpr int kLevels = 32; ///< steps of the smooth sides
 constexpr double kSteepestChange = 0.35;
 constexpr double kLipReach = 3.0;      ///< a lip bends out over this many times its width,
 constexpr double kLeastLipReach = 3.0; ///< and over this many mm at least
-constexpr double kWaveStart = 0.7;     ///< the waves of the rim begin here (part of the height)
-constexpr double kSmallest = 25.0;     ///< the least width
-constexpr double kLeastInside = 3.0;   ///< mm from the middle to the inside
+/// All that leans at the edge of a lip together: a little less than 45 degrees.
+constexpr double kSteepestEdge = 0.9;
+constexpr double kWaveStart = 0.7;   ///< the waves of the rim begin here (part of the height)
+constexpr double kSmallest = 25.0;   ///< the least width
+constexpr double kLeastInside = 3.0; ///< mm from the middle to the inside
 
 /// Where the four widths are, as a part of the height.
 std::array<double, 4> placesOf(const ResolvedParams& p) {
@@ -55,6 +57,8 @@ std::array<double, 4> placesOf(const ResolvedParams& p) {
 std::vector<double> allCorners() {
     return {0, 4, 5, 6, 8, 10, 12, 16, 20};
 }
+
+double changeOf(const ResolvedParams& p);
 
 /// The profile: a cubic from width to width that never swings beyond them (Fritsch and Butland,
 /// "A method for constructing local monotone piecewise cubic interpolants", 1984).
@@ -73,18 +77,22 @@ public:
             chord[i] = (radius_[i + 1] - radius_[i]) / (z_[i + 1] - z_[i]);
         }
         slope_ = {chord[0], between(chord[0], chord[1]), between(chord[1], chord[2]), chord[2]};
+        // Where the side runs outwards already the lip bends over a longer way: 2 lip / reach is
+        // how steep it is at its edge, on top of the side.
+        const double room = kSteepestEdge - std::max(slope_[3], 0.0) - changeOf(p);
+        reach_ = std::max({kLipReach * lip_, kLeastLipReach, 2.0 * lip_ / room});
     }
 
     double radius(double z) const {
         const double out = alongLip(z);
         return at(z).first + lip_ * out * out;
     }
-    double slope(double z) const { return at(z).second + 2.0 * alongLip(z) * lip_ / reach(); }
+    double slope(double z) const { return at(z).second + 2.0 * alongLip(z) * lip_ / reach_; }
 
     /// `kLevels` steps from `from` to the top, with some more where a lip bends out.
     std::vector<double> levels(double from) const {
         std::vector<double> all;
-        const double bend = height_ - reach();
+        const double bend = height_ - reach_;
         for (int i = 0; i <= kLevels; ++i) {
             const double z = i == kLevels ? height_ : from + (height_ - from) * i / kLevels;
             if (lip_ <= 0.0 || z < bend - 0.5) {
@@ -100,11 +108,9 @@ public:
 private:
     static constexpr int kLipLevels = 6;
 
-    double reach() const { return std::max(kLipReach * lip_, kLeastLipReach); }
-
     /// 0 below the lip, 1 at its edge.
     double alongLip(double z) const {
-        return lip_ > 0.0 ? std::max(0.0, 1.0 - (height_ - z) / reach()) : 0.0;
+        return lip_ > 0.0 ? std::max(0.0, 1.0 - (height_ - z) / reach_) : 0.0;
     }
 
     static double between(double a, double b) { return a * b > 0.0 ? 2.0 * a * b / (a + b) : 0.0; }
@@ -129,6 +135,7 @@ private:
 
     double height_;
     double lip_;
+    double reach_ = kLeastLipReach; ///< the height over which the lip bends
     std::array<double, 4> radius_{};
     std::array<double, 4> z_{};
     std::array<double, 4> slope_{};
@@ -182,6 +189,18 @@ bool changes(const ResolvedParams& p) {
 RayShape topShape(const ResolvedParams& p) {
     return changes(p) ? RayShape(cornersOf(p, "topCorners"), valueOf(p, "topFluting") / 100.0)
                       : footShape(p);
+}
+
+/// How steep a corner moves because the outline is another one at the top.
+double changeOf(const ResolvedParams& p) {
+    double widest = 0.0;
+    for (const char* name : kWidths) {
+        widest = std::max(widest, valueOf(p, name));
+    }
+    return changes(p)
+               ? std::min(kSteepestChange, widest / 2.0 * farthestApart(footShape(p), topShape(p)) /
+                                               valueOf(p, "height"))
+               : 0.0;
 }
 
 bool angular(const ResolvedParams& p) {
