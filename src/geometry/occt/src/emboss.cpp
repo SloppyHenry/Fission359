@@ -20,8 +20,11 @@
 
 #include "emboss_letters.h"
 #include "occt_build.h"
+#include <BRepAlgoAPI_Common.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
+#include <BRepGProp.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
+#include <GProp_GProps.hxx>
 #include <IntCurvesFace_ShapeIntersector.hxx>
 #include <Standard_Failure.hxx>
 #include <TopoDS.hxx>
@@ -44,6 +47,22 @@ bool fitsIn(const Letters& letters, const AreaLoops& area, double clearance) {
             return liesInArea(outline, area, clearance);
         });
     });
+}
+
+// How much of the tools lies in the body already (mm³).
+double sharedVolume(const std::vector<NamedSolid>& tools, const TopoDS_Shape& body) {
+    double shared = 0.0;
+    for (const NamedSolid& tool : tools) {
+        BRepAlgoAPI_Common common(dynamic_cast<const OcctSolidData&>(*tool.solid.data()).shape(),
+                                  body);
+        if (!common.IsDone()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure, "emboss: the kernel failed");
+        }
+        GProp_GProps properties;
+        BRepGProp::VolumeProperties(common.Shape(), properties);
+        shared += std::abs(properties.Mass());
+    }
+    return shared;
 }
 
 struct Frame {
@@ -292,10 +311,17 @@ NamedSolid embossNamed(const NamedSolid& solid, std::uint32_t faceId, const Embo
             NamedSolid made = booleanNamed(BooleanOp::merge, solid, tools);
             // The kernel is not trusted blindly: what has to come out is known. Letters that lie
             // on each other add less.
-            const double added = measure(made.solid).volume - measure(solid.solid).volume;
             const double expected = covered * spec.height;
-            if (added > 1.02 * expected || added <= 0.0 ||
-                (added < 0.98 * expected && !lettersOverlap(letters))) {
+            const double least = (lettersOverlap(letters) ? 0.02 : 0.98) * expected;
+            const auto plausible = [&](double volume) {
+                return volume >= least && volume <= 1.02 * expected;
+            };
+            double added = measure(made.solid).volume - measure(solid.solid).volume;
+            if (!plausible(added)) {
+                // The letters may run into the body again, under an overhang or in a groove.
+                added += sharedVolume(tools, shape) - covered * kEmbossOverlap;
+            }
+            if (!plausible(added)) {
                 throw GeometryError(GeometryErrorCode::invalidResult,
                                     "emboss: a letter got lost, " + std::to_string(added) +
                                         " mm3 instead of " + std::to_string(expected));
