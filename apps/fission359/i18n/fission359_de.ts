@@ -7187,6 +7187,65 @@
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
     </message>
+    <message numerus="yes">
+        <source>The hole cuts the body into %n separate part(s). They fall apart when printed. Make the motif smaller or move it.</source>
+        <translation>
+            <numerusform>Der Durchbruch lässt %n Teil übrig. Prüfe, ob das so gewollt ist.</numerusform>
+            <numerusform>Der Durchbruch zerlegt den Körper in %n einzelne Teile. Sie fallen beim Drucken auseinander. Mach das Motiv kleiner oder verschiebe es.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The finest parts of this motif print well from a width of %1 mm.</source>
+        <translation>Die feinsten Teile dieses Motivs lassen sich ab %1 mm Breite gut drucken.</translation>
+    </message>
+    <message>
+        <source>The motif sticks out of the face.</source>
+        <translation>Das Motiv ragt über die Fläche hinaus.</translation>
+    </message>
+    <message>
+        <source>On this surface the motif stays in one colour.</source>
+        <translation>Auf dieser Fläche bleibt das Motiv einfarbig.</translation>
+    </message>
+    <message>
+        <source>The motif cannot be read.</source>
+        <translation>Das Motiv kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The motif is deeper than the wall.</source>
+        <translation>Das Motiv ist tiefer als die Wand.</translation>
+    </message>
+    <message>
+        <source>The motif is too high for this place.</source>
+        <translation>Das Motiv ist zu hoch für diese Stelle.</translation>
+    </message>
+    <message>
+        <source>Here the motif fits up to a width of %1 mm.</source>
+        <translation>Hier passt das Motiv bis zu einer Breite von %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the motif has no room. Move it or make it smaller.</source>
+        <translation>An dieser Stelle hat das Motiv keinen Platz. Verschiebe es oder mach es kleiner.</translation>
+    </message>
+    <message>
+        <source>The file in the project is damaged. Choose the motif again.</source>
+        <translation>Die Datei im Projekt ist beschädigt. Wähle das Motiv neu.</translation>
+    </message>
+    <message>
+        <source>This motif has more than 12 colours. Choose another one.</source>
+        <translation>Dieses Motiv hat mehr als 12 Farben. Wähle ein anderes.</translation>
+    </message>
+    <message>
+        <source>Behind the motif there is a hollow. Make it less deep or move it.</source>
+        <translation>Hinter dem Motiv ist ein Hohlraum. Mach es weniger tief oder verschiebe es.</translation>
+    </message>
+    <message>
+        <source>Layer %1 would go through the wall behind the face. Up to %2 mm deep it works.</source>
+        <translation>Ebene %1 ginge durch die Wand hinter der Fläche. Bis %2 mm Tiefe geht es.</translation>
+    </message>
+    <message>
+        <source>Here the parts of layer %1 would run into each other. Up to %2 mm high it works.</source>
+        <translation>Hier würden die Teile von Ebene %1 ineinanderlaufen. Bis %2 mm Höhe geht es.</translation>
+    </message>
     <message>
         <source>This is as far as it goes: a vase is 25 to %1 mm wide here.</source>
         <translation>Weiter geht es nicht: Eine Vase ist hier 25 bis %1 mm breit.</translation>
@@ -8349,6 +8408,22 @@
     <message>
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo „%1“ geprägt, %2 mm hoch</translation>
+    </message>
+    <message>
+        <source>Motif “%1” engraved, %2 mm wide</source>
+        <translation>Motiv „%1“ vertieft, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Motif “%1” cut through, %2 mm wide</source>
+        <translation>Motiv „%1“ durchbrochen, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Motif “%1”, %2 mm wide</source>
+        <translation>Motiv „%1“, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Motif “%1” raised, %2 mm wide</source>
+        <translation>Motiv „%1“ erhaben, %2 mm breit</translation>
     </message>
     <message>
         <source>Vase that changes its outline, height %1 mm, %2 mm wide</source>

@@ -67,5 +67,8 @@ tip 2 of a star, both steps in the group "Öse" that names the building block `e
 `v13/kit.fission` is the first file with a group that a kit made (AP-5.8): the kit `tag` of the tests
 with the option "Scheibe"; the person has moved its drill to x = 3.
 
+`v13/motif.fission` is the first file with a step `motif` (AP-5.9): a drawing of three layers engraved
+into a box, 20 mm wide, the third layer 0.5 mm deep; one entry colours all faces of the second layer.
+
 `v14/vase.fission` is the first file whose vase says where belly and neck are (AP-5.11): 30 and 70 percent, round at
 the foot, six fluted corners at the top, a floor of 3 mm and a lip of 2 mm.

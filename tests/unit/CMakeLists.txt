@@ -67,6 +67,7 @@ set(_core_tests
   features/test_texture_step.cpp
   features/test_emboss_step.cpp
   features/test_emboss_curved.cpp
+  features/test_motif_step.cpp
   features/test_smooth_combine.cpp
   features/test_dock.cpp
   features/test_insert_part.cpp
@@ -91,6 +92,8 @@ set(_core_tests
   io/test_svg_logo.cpp
   io/test_motif.cpp
   io/test_library_motifs.cpp
+  geometry/test_relief.cpp
+  geometry/test_library_reliefs.cpp
   io/test_dxf_import.cpp
   io/test_trace.cpp
   io/test_mesh_import.cpp
@@ -155,6 +158,7 @@ set(_app_tests
   services/test_browser_files.cpp
   services/test_slicers.cpp
   ui/test_motif_files.cpp
+  ui/test_motif_ui.cpp
   ui/test_slicer_controller.cpp
   render/test_camera.cpp
   render/test_navigation.cpp

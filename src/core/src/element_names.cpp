@@ -162,4 +162,36 @@ const std::string& ElementNames::name(SelectableKind kind, std::uint32_t number)
     return kNoName;
 }
 
+const FaceColor* paintOf(const std::vector<FaceColor>& colors, const std::string& face) {
+    if (face.empty()) {
+        return nullptr;
+    }
+    const FaceColor* found = nullptr;
+    for (const FaceColor& entry : colors) {
+        if (entry.face == face) {
+            return &entry;
+        }
+        if (entry.face.ends_with("/*") &&
+            face.starts_with(std::string_view(entry.face).substr(0, entry.face.size() - 1)) &&
+            (found == nullptr || entry.face.size() > found->face.size())) {
+            found = &entry; // the narrower family
+        }
+    }
+    return found;
+}
+
+std::map<std::uint32_t, Color> paintedFaces(const std::vector<FaceColor>& colors,
+                                            const ElementNames& names) {
+    std::map<std::uint32_t, Color> painted;
+    if (colors.empty()) {
+        return painted;
+    }
+    for (const auto& [number, name] : names.faces()) {
+        if (const FaceColor* paint = paintOf(colors, name)) {
+            painted[number] = paint->color;
+        }
+    }
+    return painted;
+}
+
 } // namespace fission::core

@@ -56,6 +56,9 @@ public:
     /// The name of an element of the given kind (empty for `body`).
     const std::string& name(SelectableKind kind, std::uint32_t number) const;
 
+    /// All faces that have a name.
+    const std::map<std::uint32_t, std::string>& faces() const noexcept { return faces_; }
+
     std::size_t faceCount() const noexcept { return faces_.size(); }
     std::size_t edgeCount() const noexcept { return edges_.size(); }
     std::size_t cornerCount() const noexcept { return corners_.size(); }
@@ -69,5 +72,13 @@ private:
     Table edges_;
     Table corners_;
 };
+
+/// The colours of the faces, by their numbers. An entry whose name ends in "/*" paints every face
+/// whose name begins like it ("F3/motif/layer2/*": the whole layer of a motif, also where later
+/// steps cut its faces up); the entry of a single face goes before it.
+std::map<std::uint32_t, Color> paintedFaces(const std::vector<FaceColor>& colors,
+                                            const ElementNames& names);
+/// The entry that paints the face with this name, or null.
+const FaceColor* paintOf(const std::vector<FaceColor>& colors, const std::string& face);
 
 } // namespace fission::core

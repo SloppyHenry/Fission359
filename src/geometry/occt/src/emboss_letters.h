@@ -57,6 +57,9 @@ class Ink {
 public:
     Ink(const LetteringSpec& spec, const FontBook& fonts, const std::function<bool()>& stop);
 
+    /// Pieces about the origin that are laid out like one letter, `size` mm wide.
+    Ink(std::vector<TopoDS_Face> pieces, double size);
+
     /// The visible letters on the face at `size`, the middle of the ink at `at`.
     Letters placed(double size, Point2d at, double degrees) const;
 

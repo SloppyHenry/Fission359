@@ -700,3 +700,19 @@ TEST_CASE("emboss logo: it stays when the body changes", "[emboss][naming]") {
     CHECK(cup.report().volume - kPi * 3600.0 * 90.0 ==
           Approx(kBadgeInk * 9.0 / 16.0 * roundInk(0.8, 60.0)).epsilon(1e-4));
 }
+
+TEST_CASE("emboss round: a small round logo is not taken for a lost letter", "[emboss]") {
+    const std::string logo = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>"
+                             "<circle cx='10' cy='10' r='10'/></svg>";
+    for (const char* mode : {"emboss", "engrave"}) {
+        for (const char* around : {"0", "10"}) { // the first one across the seam
+            for (const char* size : {"3", "8", "20"}) {
+                CAPTURE(mode, around, size);
+                Plate cup({{"height", "0,8"}, {"size", size}, {"around", around}}, {{"mode", mode}},
+                          "/side", kCup, "cylinder", logo);
+                CHECK(cup.ok());
+                CHECK(cup.report().valid);
+            }
+        }
+    }
+}

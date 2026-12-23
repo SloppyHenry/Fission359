@@ -388,10 +388,8 @@ KitPreviews::draw(const Subject& subject, const Wanted& wanted, Memory& memory,
     }
     std::map<std::uint32_t, QColor> painted;
     const auto names = core::ElementNames::build(made->second.faces, mesh);
-    for (const core::FaceColor& face : body->faceColors) {
-        if (const auto number = names.findFace(face.face)) {
-            painted[*number] = colorOf(face.color);
-        }
+    for (const auto& [number, color] : core::paintedFaces(body->faceColors, names)) {
+        painted[number] = colorOf(color);
     }
     return std::pair{drawModelPicture(mesh, colorOf(body->color), painted, kSize), Picture{}};
 }

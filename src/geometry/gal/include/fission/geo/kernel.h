@@ -22,6 +22,7 @@
 #include "fission/geo/pattern.h"
 #include "fission/geo/pattern2d.h"
 #include "fission/geo/primitives.h"
+#include "fission/geo/relief.h"
 #include "fission/geo/revolve.h"
 #include "fission/geo/rotation.h"
 #include "fission/geo/section.h"
@@ -411,6 +412,45 @@ public:
         (void)margin;
         (void)anywhere;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
+    /// Raises a drawing with a height for each layer on a flat or round face, or cuts it in
+    /// (AP-5.9b). Faces of the body keep their roles; those of layer k (from 1) are
+    /// "layer<k>/top<n>" or "layer<k>/floor<n>" and "layer<k>/side<n>", the walls round an
+    /// engraving "wall<n>". The names depend on neither size nor heights, as long as no two
+    /// layers that meet become equally high. Throws `invalidInput` with the subject "size" or
+    /// "outside" like `emboss`, and "layer<k>" for a layer that is too deep, or too high in a
+    /// hole ("maxValue": what works). The default refuses.
+    virtual NamedSolid relief(const NamedSolid& solid, std::uint32_t faceId,
+                              const ReliefSpec& spec) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel makes no reliefs");
+    }
+    /// The same as a body of its own that stands on the plane of the frame; its lower side is
+    /// "bottom<n>". Parts that do not touch are one body all the same.
+    virtual NamedSolid reliefBody(const ReliefSpec& spec) const {
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel makes no reliefs");
+    }
+    /// Cuts all layers together straight through the wall behind a flat or round face; the heights
+    /// are not used. The new faces are "cut<n>/side<k>". The body may fall apart: then it is one
+    /// body of several parts. Throws like `relief`.
+    virtual NamedSolid cutThrough(const NamedSolid& solid, std::uint32_t faceId,
+                                  const ReliefSpec& spec) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel makes no reliefs");
+    }
+    /// The areas of a relief from the lowest height (or least depth) to the farthest, for a surface
+    /// that is worked on as a mesh. `area` as in `inkOutlines`.
+    virtual std::vector<ReliefStep> reliefSteps(const AreaLoops& area,
+                                                const ReliefSpec& spec) const {
+        (void)area;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel makes no reliefs");
     }
 
     /// How wide the thinnest letter of a text is drawn (mm): twice its area by its outline, so a

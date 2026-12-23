@@ -474,6 +474,15 @@ std::vector<SnapPointGal> snapPoints(const Solid& solid) {
     return unique;
 }
 
+double exactVolume(const Solid& solid) {
+    // Unasked, the kernel takes few points on each line: a small circle on a round face then
+    // counts a percent wrong, much for what an embossing adds to a large body.
+    constexpr double kShare = 1e-7;
+    GProp_GProps volume;
+    BRepGProp::VolumeProperties(shapeOf(solid), volume, kShare);
+    return volume.Mass();
+}
+
 SolidReport measure(const Solid& solid) {
     const TopoDS_Shape& shape = shapeOf(solid);
     SolidReport report;

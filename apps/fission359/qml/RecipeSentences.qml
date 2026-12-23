@@ -243,6 +243,17 @@ QtObject {
                 ? qsTr("Text “%1” engraved, %2 mm deep").arg(words).arg(len(v[0]))
                 : qsTr("Text “%1” embossed, %2 mm high").arg(words).arg(len(v[0]))
         }
+        if (step.type === "motif" && v.length === 1) {
+            const german = Preferences.language === "de"
+                || (Preferences.language !== "en" && Qt.locale().name.startsWith("de"))
+            const name = step.texts ? (german ? step.texts.nameDe : step.texts.nameEn) || step.texts.asset : ""
+            switch (step.texts ? step.texts.mode : "") {
+            case "engraved": return qsTr("Motif “%1” engraved, %2 mm wide").arg(name).arg(len(v[0]))
+            case "through": return qsTr("Motif “%1” cut through, %2 mm wide").arg(name).arg(len(v[0]))
+            case "body": return qsTr("Motif “%1”, %2 mm wide").arg(name).arg(len(v[0]))
+            default: return qsTr("Motif “%1” raised, %2 mm wide").arg(name).arg(len(v[0]))
+            }
+        }
         if (step.type === "tiltFace" && v.length === 1) {
             return qsTr("Face tilted by %1°").arg(n(v[0]))
         }
@@ -354,7 +365,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "dock", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "smoothCombine", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "dock", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "motif", "smoothCombine", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

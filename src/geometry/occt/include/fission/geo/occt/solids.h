@@ -73,6 +73,11 @@ TextRoom textRoomInArea(const AreaLoops& area, const EmbossSpec& spec, double ma
                         const FontBook& fonts);
 TextRoom textRoomOn(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec, double margin,
                     bool anywhere, const FontBook& fonts);
+/// See `GeometryKernel::relief`, `reliefBody`, `cutThrough` and `reliefSteps`.
+NamedSolid reliefNamed(const NamedSolid& solid, std::uint32_t faceId, const ReliefSpec& spec);
+NamedSolid reliefBodyNamed(const ReliefSpec& spec);
+NamedSolid cutThroughNamed(const NamedSolid& solid, std::uint32_t faceId, const ReliefSpec& spec);
+std::vector<ReliefStep> reliefStepsIn(const AreaLoops& area, const ReliefSpec& spec);
 NamedSolid perforateNamed(const NamedSolid& solid, const PerforateSpec& spec);
 NamedSolid knurlNamed(const NamedSolid& solid, std::uint32_t faceId, const KnurlSpec& spec);
 
@@ -128,6 +133,8 @@ std::vector<std::uint32_t> tangentChainOf(const Solid& solid, std::uint32_t edge
 
 /// Volume, area, bounding box, topology counts and validity of a body.
 SolidReport measure(const Solid& solid);
+/// The volume as exact as the kernel can: for telling what a small change to a large body did.
+double exactVolume(const Solid& solid);
 
 /// The box round a body, from its geometry (no mesh needed).
 Bounds bounds(const Solid& solid);

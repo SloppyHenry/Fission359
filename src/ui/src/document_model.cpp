@@ -45,6 +45,7 @@
 #include "fission/features/hole_tables.h"
 #include "fission/features/lettering.h"
 #include "fission/features/loft_profiles.h"
+#include "fission/features/motif_step.h"
 #include "fission/features/sketch_regions.h"
 #include "fission/features/split_connectors.h"
 #include "fission/features/surface_lettering.h"
@@ -56,6 +57,7 @@
 #include "fission/geo/seat.h"
 #include "fission/interaction/align.h"
 #include "fission/interaction/sketch_edit.h"
+#include "fission/io/motif.h"
 #include "fission/render/detail.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/theme_tokens.h"
@@ -109,6 +111,10 @@ QString helpReasonName(core::HelpReason reason) {
         break;
     }
     return QStringLiteral("notFound");
+}
+
+bool isMotif(const core::Feature& feature) {
+    return feature.type == features::kMotifType;
 }
 
 const char* issueCodeName(core::FeatureIssueCode code) {
@@ -800,20 +806,12 @@ DocumentModel::exportBodies(const QStringList& onlyIds) const {
 
 std::map<std::uint32_t, core::Color>
 DocumentModel::faceColorsByNumber(const core::Body& body) const {
-    std::map<std::uint32_t, core::Color> colors;
     if (body.faceColors.empty() || !m_elementNames) {
-        return colors;
+        return {};
     }
     const auto names = m_elementNames->find(body.id);
-    if (names == m_elementNames->end()) {
-        return colors;
-    }
-    for (const core::FaceColor& painted : body.faceColors) {
-        if (const auto number = names->second.findFace(painted.face)) {
-            colors[*number] = painted.color;
-        }
-    }
-    return colors;
+    return names == m_elementNames->end() ? std::map<std::uint32_t, core::Color>{}
+                                          : core::paintedFaces(body.faceColors, names->second);
 }
 
 struct DocumentModel::DocumentSlot::Impl {
@@ -1358,7 +1356,7 @@ void DocumentModel::rebuildLists() {
             words[toQString(name)] = toQString(text);
         }
         entry[QStringLiteral("texts")] = words;
-        if (feature.type == "emboss" && state != nullptr) {
+        if ((feature.type == "emboss" || isMotif(feature)) && state != nullptr) {
             const geo::Point3d out = inkPlaceIn(state->params).out;
             entry[QStringLiteral("onCurve")] = std::hypot(out.x, out.y, out.z) > 0.5;
         }
@@ -1451,7 +1449,8 @@ void DocumentModel::rebuildLists() {
              type == "hole" || type == "thread" || type == "fit" || type == "shell" ||
              type == "draft" || type == "pattern" || type == "mirror" || type == "kaleidoscope" ||
              type == "perforate" || type == "knurl" || type == "deform" || type == "texture" ||
-             type == "heightmap" || type == "emboss" || type == "smoothCombine") &&
+             type == "heightmap" || type == "emboss" || type == "motif" ||
+             type == "smoothCombine") &&
             !maker->inputs.empty() && origin.contains(maker->inputs.front().value);
         if (continues) {
             // A kaleidoscope has a result for each of its bodies; the others go on from the first.
@@ -1622,6 +1621,31 @@ bool embossHides(const core::Feature& feature, const std::string& name) {
            (logo && (name == "textBend" || name == "letterSpacing" || name == "lineSpacing"));
 }
 
+// Of a motif only what its kind has: its place on a face or in space, a height for each layer.
+bool motifHides(const core::Feature& feature, const core::FeatureState* state,
+                const std::string& name) {
+    const auto word = feature.texts.find("mode");
+    const features::MotifMode mode =
+        word != feature.texts.end()
+            ? features::motifModeFrom(word->second).value_or(features::MotifMode::raised)
+            : features::MotifMode::raised;
+    if (name.starts_with("layer")) {
+        const auto layers = state != nullptr ? state->params.find("derived.layers")
+                                             : core::ResolvedParams::const_iterator();
+        return mode == features::MotifMode::through || state == nullptr ||
+               layers == state->params.end() ||
+               QString::fromStdString(name.substr(5)).toInt() > layers->second.value;
+    }
+    const bool alone = mode == features::MotifMode::body;
+    if (name == "u" || name == "v" || name == "angle") {
+        return alone;
+    }
+    if (name == "x" || name == "y" || name == "z" || name.starts_with("rot")) {
+        return !alone;
+    }
+    return name == "around" || name == "upright" || name == "mirror" || name.starts_with("spot");
+}
+
 // The width of a cylinder follows from its radius, and a flat relief has no radius.
 bool heightmapHides(const core::Feature& step, const std::string& name) {
     if (!step.inputs.empty()) { // on a face it is flat, and sunk in only its depth counts
@@ -1788,6 +1812,7 @@ QVariantList DocumentModel::buildStepValues() const {
             : feature.type == "perforate" && openingsHide(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "emboss" && embossHides(feature, spec.name) ? QStringLiteral("hidden")
+            : isMotif(feature) && motifHides(feature, state, spec.name)   ? QStringLiteral("hidden")
             : feature.type == "texture" && textureHides(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
@@ -1882,7 +1907,7 @@ QVariantList DocumentModel::buildStepTexts() const {
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
                     spec.name == "threadSize" || spec.name == "fitKind" ||
                     spec.name == "connector" || spec.name == "without" ||
-                    feature.type == "heightmap" || feature.type == "deform" ||
+                    feature.type == "heightmap" || feature.type == "deform" || isMotif(feature) ||
                     (feature.type == "pattern" && spec.name == "skip") ||
                     (feature.type == "perforate" && spec.name == "pattern") ||
                     spec.name == "align" || spec.name == "knurlStyle" ||
@@ -1979,7 +2004,7 @@ QVariantList DocumentModel::buildStepHandles() const {
         return reliefHandles(feature, *state);
     }
     // Lettering keeps them, too: moved off the face it is pulled back.
-    const bool lettering = feature.type == "emboss" && state != nullptr &&
+    const bool lettering = (feature.type == "emboss" || isMotif(feature)) && state != nullptr &&
                            state->status == core::FeatureStatus::error && type != nullptr &&
                            std::ranges::all_of(type->parameters(), [&](const core::ParamSpec& p) {
                                return state->params.contains(p.name);
@@ -2078,7 +2103,8 @@ QVariantList DocumentModel::buildStepHandles() const {
         entry[QStringLiteral("value")] = value->second.value;
         handles.push_back(entry);
     }
-    if (feature.type == "emboss" && !handles.isEmpty()) {
+    if ((feature.type == "emboss" || (isMotif(feature) && !feature.inputs.empty())) &&
+        !handles.isEmpty()) {
         handles.push_back(textRing(*state));
     }
     return handles;
@@ -2682,7 +2708,10 @@ bool DocumentModel::setFaceColor(const QString& bodyId, int faceNumber, const QS
         (target ? QColor(target->red, target->green, target->blue).name() : QString())) {
         return false; // nothing changes
     }
-    if (!m_history.execute(core::makeSetFaceColor(id, face, target))) {
+    // Taken off: the colour of the face itself, or of the layer of a motif it is part of.
+    const core::FaceColor* paint = core::paintOf(body->faceColors, face);
+    const std::string painted = target || paint == nullptr ? face : paint->face;
+    if (!m_history.execute(core::makeSetFaceColor(id, painted, target))) {
         return false;
     }
     documentChanged(false); // a colour is no geometry
@@ -2701,12 +2730,9 @@ QString DocumentModel::faceColorOf(const QString& bodyId, int faceNumber) const 
         return {};
     }
     const std::string& face = names->second.faceName(static_cast<std::uint32_t>(faceNumber));
-    for (const core::FaceColor& entry : body->faceColors) {
-        if (entry.face == face && !face.empty()) {
-            return QColor(entry.color.red, entry.color.green, entry.color.blue).name();
-        }
-    }
-    return {};
+    const core::FaceColor* paint = core::paintOf(body->faceColors, face);
+    return paint != nullptr ? QColor(paint->color.red, paint->color.green, paint->color.blue).name()
+                            : QString();
 }
 
 namespace {
@@ -2994,7 +3020,7 @@ bool DocumentModel::fitText(int stepIndex) {
     }
     const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
     const core::FeatureState* state = m_result->state(step.id);
-    if (step.type != "emboss" || step.inputs.size() != 1 || state == nullptr) {
+    if ((step.type != "emboss" && !isMotif(step)) || step.inputs.size() != 1 || state == nullptr) {
         return false;
     }
     const auto made = m_result->bodies.find(step.inputs.front());
@@ -3053,9 +3079,10 @@ bool DocumentModel::fitText(int stepIndex) {
     }
     const core::FeatureId id = step.id;
     const auto plain = [](double value) { return QString::number(value, 'f', 2).toStdString(); };
-    m_history.beginTransaction({"setValue", {{"field", "size"}}});
+    const char* const size = isMotif(step) ? "width" : "size";
+    m_history.beginTransaction({"setValue", {{"field", size}}});
     bool done = m_history.execute(core::makeSetFeatureValue(
-                    id, "size", QString::number(room.size, 'f', 1).toStdString())) &&
+                    id, size, QString::number(room.size, 'f', 1).toStdString())) &&
                 m_history.execute(core::makeSetFeatureValue(id, "u", plain(room.at.x))) &&
                 m_history.execute(core::makeSetFeatureValue(id, "v", plain(room.at.y)));
     if (done && straighten) {
@@ -6637,7 +6664,7 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
                                    const std::map<std::string, double>& values,
                                    const std::string& transaction, bool allowNone,
                                    const std::map<std::string, std::string>& texts,
-                                   ProjectFile file) {
+                                   ProjectFile file, const StepExtras& extras) {
     const core::FeatureType* stepType = m_registry.find(type);
     const core::Body* target = findBody(bodyId);
     if (stepType == nullptr || target == nullptr || (faceNumbers.empty() && !allowNone) ||
@@ -6704,7 +6731,11 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
         return {};
     }
     const core::BodyId result = feature->outputs.front();
+    const core::FeatureId stepId = feature->id;
     core::carryBody(m_history, before, result);
+    if (extras) {
+        extras(*m_history.document().findFeature(stepId), result);
+    }
     if (!finishBodyEdit({before.id})) {
         return {};
     }
@@ -9694,7 +9725,7 @@ bool DocumentModel::placeTextAnew(int stepIndex) {
     }
     const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
     const core::FeatureState* state = m_result->state(step.id);
-    if (step.type != "emboss" || step.inputs.size() != 1 || state == nullptr) {
+    if ((step.type != "emboss" && !isMotif(step)) || step.inputs.size() != 1 || state == nullptr) {
         return false;
     }
     const auto face = state->refs.find("face");
@@ -9786,6 +9817,89 @@ QString DocumentModel::embossLogo(const QString& fileName, std::vector<std::uint
                    : addFaceStep(bodyId, "emboss", letteringFaces(bodyId, faceNumber), "face",
                                  *values, "embossLogo", true, {{"mode", "emboss"}},
                                  {fileName.toStdString(), std::move(drawing)});
+}
+
+QString DocumentModel::addMotif(const QString& fileName, std::vector<std::uint8_t> drawing,
+                                const QString& mode, const QString& bodyId, int faceNumber,
+                                const QVariantList& at) {
+    io::Motif motif;
+    const auto wanted = features::motifModeFrom(mode.toStdString());
+    if (!wanted || io::readMotif(drawing, motif).error != io::MotifError::none ||
+        motif.layers.size() > static_cast<std::size_t>(features::kMostMotifLayers)) {
+        return {};
+    }
+    // On the bed there is nothing it could stand on: it is a body.
+    const bool alone = bodyId.isEmpty() || *wanted == features::MotifMode::body;
+    std::map<std::string, std::string> texts{
+        {"mode", features::motifModeWord(alone ? features::MotifMode::body : *wanted)},
+        {"nameDe", motif.name.de},
+        {"nameEn", motif.name.en}};
+    std::vector<core::Color> layers;
+    layers.reserve(motif.layers.size());
+    for (const io::MotifLayer& layer : motif.layers) {
+        layers.push_back(layer.color);
+    }
+    const double usual = std::max(motif.minWidth, 40.0);
+    if (alone) {
+        const core::FeatureType* type = m_registry.find(features::kMotifType);
+        core::FeatureDraft draft = core::defaultDraft(*type);
+        draft.params["width"].expression = digits(usual);
+        const char* const axes[] = {"x", "y", "z"};
+        for (int i = 0; i < 3 && at.size() == 3; ++i) {
+            draft.params[axes[i]].expression = digits(at[i].toDouble());
+        }
+        for (auto& [name, text] : texts) {
+            draft.texts[name] = std::move(text);
+        }
+        m_history.beginTransaction({"addMotif", {}});
+        const std::size_t steps = m_history.document().features().size();
+        std::vector<core::ImportedPart> parts;
+        parts.push_back({std::move(draft), {}, std::nullopt});
+        m_history.execute(
+            core::makeImportFile(fileName.toStdString(), std::move(drawing), std::move(parts)));
+        const auto& features = m_history.document().features();
+        if (features.size() <= steps || features.back().outputs.empty()) {
+            m_history.cancelTransaction();
+            return {};
+        }
+        const core::BodyId made = features.back().outputs.front();
+        paintMotif(features.back(), made, layers);
+        finishTransaction();
+        documentChanged();
+        emit historyChanged();
+        return toQString(made.value);
+    }
+    geo::LetteringSpec room;
+    room.logo = boxAround(motif.height / motif.width);
+    auto values = letteringValues(bodyId, faceNumber, false, room, at);
+    if (!values) {
+        return {};
+    }
+    // As large as there is room, but no larger than one would like it at first.
+    const auto size = values->extract("size");
+    values->emplace("width", std::min(size.mapped(), usual));
+    values->erase("height");
+    values->erase("nozzle");
+    return addFaceStep(bodyId, std::string(features::kMotifType),
+                       letteringFaces(bodyId, faceNumber), "face", *values, "addMotif", true, texts,
+                       {fileName.toStdString(), std::move(drawing)},
+                       [this, layers](const core::Feature& step, const core::BodyId& body) {
+                           paintMotif(step, body, layers);
+                       });
+}
+
+void DocumentModel::paintMotif(const core::Feature& step, const core::BodyId& body,
+                               const std::vector<core::Color>& layers) {
+    if (step.texts.at("mode") == features::motifModeWord(features::MotifMode::through)) {
+        return; // a hole has no layers
+    }
+    std::vector<std::string> names; // `step` does not outlive the first change
+    for (std::size_t i = 0; i < layers.size(); ++i) {
+        names.push_back(features::motifLayerFaces(step, i));
+    }
+    for (std::size_t i = 0; i < layers.size(); ++i) {
+        m_history.execute(core::makeSetFaceColor(body, names[i], layers[i]));
+    }
 }
 
 QString DocumentModel::perforateFace(const QString& bodyId, int faceNumber,
@@ -10847,12 +10961,12 @@ QVariantMap DocumentModel::faceAnchor(const QString& bodyId, int number) const {
         // A basic shape keeps its measure dots; the arrow is for every other body.
         const core::Feature* maker = m_history.document().findFeature(body->createdBy);
         const std::string type = maker != nullptr ? maker->type : std::string();
-        const bool combined = type == "combine" || type == "place" || type == "split" ||
-                              type == "fillet" || type == "chamfer" || type == "pushFace" ||
-                              type == "stretch" || type == "removeFaces" || type == "offsetFaces" ||
-                              type == "tiltFace" || type == "hole" || type == "thread" ||
-                              type == "fit" || type == "shell" || type == "draft" ||
-                              type == "perforate" || type == "knurl" || type == "emboss";
+        const bool combined =
+            type == "combine" || type == "place" || type == "split" || type == "fillet" ||
+            type == "chamfer" || type == "pushFace" || type == "stretch" || type == "removeFaces" ||
+            type == "offsetFaces" || type == "tiltFace" || type == "hole" || type == "thread" ||
+            type == "fit" || type == "shell" || type == "draft" || type == "perforate" ||
+            type == "knurl" || type == "emboss" || (type == "motif" && !maker->inputs.empty());
         anchor[QStringLiteral("arrow")] = combined && !m_history.document().consumerOf(body->id);
     } catch (const geo::GeometryError&) {
         anchor[QStringLiteral("valid")] = false;

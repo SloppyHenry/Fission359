@@ -20,4 +20,14 @@ namespace fission::geo::occt {
 std::vector<TopoDS_Face> logoInk(const LogoDrawing& drawing, double width,
                                  const std::function<bool()>& stop);
 
+/// A drawing whose shapes are layers.
+struct LayeredInk {
+    /// Per layer the areas where it is on top, the largest first. Areas side by side share their
+    /// edges and corners.
+    std::vector<std::vector<TopoDS_Face>> cells;
+    /// All layers together, as `logoInk` gives them.
+    std::vector<TopoDS_Face> silhouette;
+};
+LayeredInk layeredInk(const LogoDrawing& drawing, double width, const std::function<bool()>& stop);
+
 } // namespace fission::geo::occt
