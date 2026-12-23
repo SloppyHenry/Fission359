@@ -71,6 +71,30 @@ struct KitText {
     LocalText value; ///< Until something is typed.
 };
 
+/// What a printer can do, as far as options care.
+struct KitPrinter {
+    double bedX = 0.0;
+    double bedY = 0.0;
+    double bedZ = 0.0;
+    double nozzle = 0.0;
+    int colours = 1;
+};
+
+/// What an option needs of the printer. One that does not have it is told so, never refused.
+struct KitNeeds {
+    std::optional<double> bedX; ///< At least; the bed may be used turned by 90 degrees.
+    std::optional<double> bedY;
+    std::optional<double> bedZ;
+    std::optional<double> nozzle; ///< At most.
+    std::optional<int> colours;   ///< At least.
+    LocalText tip; ///< What to do instead. There is one as soon as it needs something.
+
+    bool any() const { return bedX || bedY || bedZ || nozzle || colours; }
+};
+
+/// What is missing: "bed", "height", "nozzle", "colours".
+std::vector<std::string> missing(const KitNeeds& needs, const KitPrinter& printer);
+
 struct KitOption {
     std::string key;
     LocalText name;
@@ -78,6 +102,7 @@ struct KitOption {
     /// The picture until there is one of the person's own model: "shape:box", "icon:star" or
     /// "colour:#rrggbb".
     std::string picture;
+    KitNeeds needs;
     std::vector<KitOp> ops;
 };
 
@@ -116,6 +141,9 @@ struct Kit {
 const KitChoice* findChoice(const Kit& kit, const std::string& key);
 const KitOption* findOption(const KitChoice& choice, const std::string& key);
 const KitMeasure* findMeasure(const Kit& kit, const std::string& key);
+/// Whether the options bring, take away or colour the step with this role (or set the measure
+/// "measure:<key>"): a change of the person there is shown at this choice.
+bool ownsRole(const KitChoice& choice, const std::string& role);
 
 /// How much room words take, for capitals 1 mm high, and the names of the faces of the letters.
 struct Lettering {
@@ -181,8 +209,9 @@ struct KitRequest {
     /// Newly typed words. Without a choice they never ask and replace nothing but themselves: all
     /// else the person changed stays, and a step the person deleted stays away.
     std::map<std::string, std::string> texts;
-    bool overwrite = false; ///< Also what the person changed.
-    geo::Point3d at;        ///< A new group: where it stands.
+    std::optional<std::uint32_t> seed; ///< Of the dice that made the choices.
+    bool overwrite = false;            ///< Also what the person changed.
+    geo::Point3d at;                   ///< A new group: where it stands.
 };
 
 struct KitOutcome {
@@ -200,6 +229,10 @@ struct KitOutcome {
 /// commands join an open transaction.
 KitOutcome applyKit(History& history, const Kit& kit, const KitTools& tools,
                     const KitRequest& request, CommandDescription label);
+
+/// The roles of which `applyKit` would ask whether to replace them.
+std::vector<std::string> kitConflicts(const Document& document, const Kit& kit,
+                                      const KitTools& tools, const KitRequest& request);
 
 /// The roles whose steps the person changed or deleted since the kit made them.
 std::set<std::string> changedRoles(const Document& document, const FeatureRegistry& registry,

@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 fission_add_library(fission_services
-  SOURCES src/layer.cpp src/log.cpp src/startup_clock.cpp src/recent_files.cpp src/recovery_store.cpp src/autosave.cpp src/settings.cpp src/platform.cpp src/browser_files.cpp src/printer_profiles.cpp src/slicers.cpp
+  SOURCES src/layer.cpp src/log.cpp src/startup_clock.cpp src/recent_files.cpp src/recovery_store.cpp src/autosave.cpp src/settings.cpp src/platform.cpp src/browser_files.cpp src/printer_profiles.cpp src/kit_combinations.cpp src/slicers.cpp
     include/fission/services/slicers.h
     include/fission/services/printer_profiles.h
+    include/fission/services/kit_combinations.h
     include/fission/services/browser_files.h
     include/fission/services/autosave.h
   PUBLIC fission_core Qt6::Core

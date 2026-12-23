@@ -5085,6 +5085,30 @@
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
+    <message>
+        <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
+        <translation>Every step is kept or adapted by you: nothing is left for the dice.</translation>
+    </message>
+    <message>
+        <source>This is no dice code. It looks like 7K3QX2.</source>
+        <translation>This is no dice code. It looks like 7K3QX2.</translation>
+    </message>
+    <message>
+        <source>The combination could not be saved. Is there room on the disk?</source>
+        <translation>The combination could not be saved. Is there room on the disk?</translation>
+    </message>
+    <message>
+        <source>This kit does not have all of it any more; the usual was taken for: %1</source>
+        <translation>This kit does not have all of it any more; the usual was taken for: %1</translation>
+    </message>
+    <message>
+        <source>Surprise %1</source>
+        <translation>Surprise %1</translation>
+    </message>
+    <message>
+        <source>Combination “%1”</source>
+        <translation>Combination “%1”</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -10283,6 +10307,37 @@
     </message>
 </context>
 <context>
+    <name>KitCombinations</name>
+    <message>
+        <source>Rename “%1”</source>
+        <translation>Rename “%1”</translation>
+    </message>
+    <message>
+        <source>Delete “%1”</source>
+        <translation>Delete “%1”</translation>
+    </message>
+    <message>
+        <source>“%1” deleted</source>
+        <translation>“%1” deleted</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>Keep what you have chosen and use it for the next one. Your words are not part of it.</source>
+        <translation>Keep what you have chosen and use it for the next one. Your words are not part of it.</translation>
+    </message>
+    <message>
+        <source>Keep this combination</source>
+        <translation>Keep this combination</translation>
+    </message>
+    <message>
+        <source>Combination %1</source>
+        <translation>Combination %1</translation>
+    </message>
+</context>
+<context>
     <name>KitPanel</name>
     <message>
         <source>Close the kit; everything stays as it is</source>
@@ -10331,6 +10386,78 @@
     <message>
         <source>Next</source>
         <translation>Next</translation>
+    </message>
+    <message>
+        <source>Does not fit on your bed (%1 × %2 mm).</source>
+        <translation>Does not fit on your bed (%1 × %2 mm).</translation>
+    </message>
+    <message>
+        <source>Is taller than your printer can print (%1 mm).</source>
+        <translation>Is taller than your printer can print (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Is too fine for your nozzle (%1 mm).</source>
+        <translation>Is too fine for your nozzle (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Needs more colours than your printer has.</source>
+        <translation>Needs more colours than your printer has.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>You have adapted this step: the dice leave it alone.</source>
+        <translation>You have adapted this step: the dice leave it alone.</translation>
+    </message>
+    <message>
+        <source>The dice leave “%1” alone. Click to let them choose again.</source>
+        <translation>The dice leave “%1” alone. Click to let them choose again.</translation>
+    </message>
+    <message>
+        <source>Keep “%1” when the dice are thrown</source>
+        <translation>Keep “%1” when the dice are thrown</translation>
+    </message>
+    <message>
+        <source>With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.</source>
+        <translation>With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.</translation>
+    </message>
+    <message>
+        <source>“%1”: %2 Tip: %3</source>
+        <translation>“%1”: %2 Tip: %3</translation>
+    </message>
+    <message>
+        <source>Rather not</source>
+        <translation>Rather not</translation>
+    </message>
+    <message>
+        <source>Take it anyway</source>
+        <translation>Take it anyway</translation>
+    </message>
+    <message>
+        <source>Not possible with your model as it is: %1</source>
+        <translation>Not possible with your model as it is: %1</translation>
+    </message>
+    <message>
+        <source>Does not go with your changes.</source>
+        <translation>Does not go with your changes.</translation>
+    </message>
+    <message>
+        <source>Dice code (can be typed)</source>
+        <translation>Dice code (can be typed)</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>My combinations</translation>
+    </message>
+    <message>
+        <source>Tip: %1</source>
+        <translation>Tip: %1</translation>
     </message>
 </context>
 <context>

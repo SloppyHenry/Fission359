@@ -1278,6 +1278,34 @@ if(_fission_run_window_tests)
               --smoke-test "${CMAKE_BINARY_DIR}/window-kits-question-${_theme}.png" --language de
               --size 1280x800 --theme ${_theme} --camera=0,60,220
               --simulate "clickitem:bodyRow_0;menu:delete;search:türschild,kit.nameSign;runcommand:kit.nameSign;step:0;value:cornerRadius,2;clickitem:kitOption_shape_star;expecttext:kitQuestion,Das hast du selbst angepasst;expectundo:setValue;clickitem:kitKeep;expectundo:setValue;clickitem:kitOption_shape_star;clickitem:kitTakeOver;expectundo:kitOption;menu:undo;clickitem:kitOption_shape_hexagon;wait:1500")
+    # Every tile shows the person's own model; the dice leave a kept step alone, and the same code
+    # gives the same again.
+    add_test(NAME app_kits_pictures_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-pictures-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;kitpictures;clickitem:kitOption_shape_round;kitpictures;wait:500")
+    add_test(NAME app_kits_dice_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-dice-${_theme}.png" --language de
+              --size 1280x900 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;clickitem:kitStep_4;clickitem:kitLock;clickitem:kitSurprise;expectundo:kitThrow;menu:undo;expectundo:startKit;clickitem:kitMore;clickitem:kitSeed;typetext:7K3QX2;expectundo:kitThrow;clickitem:kitCombinations;clickitem:kitCombinationKeep;typetext:Nacht;clickitem:kitCombinationKeep;typetext:Flur;clickitem:kitCombinationRemove_1;expecttext:kitCombinationGone,Flur;kitpictures;wait:500")
+    # A small printer with a wide nozzle: greyed out, with the reason, and still there to take.
+    set(_kit_data "${CMAKE_BINARY_DIR}/kit-printer-${_theme}")
+    file(WRITE "${_kit_data}/settings.ini" "[General]\nprinterId=custom-1\nfirstRunDone=true\n")
+    file(WRITE "${_kit_data}/printers/custom-1.json" [=[
+{"id": "custom-1", "brand": "", "model": "Klein", "bed": {"x": 80, "y": 80, "z": 100}, "nozzle": 0.6,
+ "layerHeight": 0.3, "minWall": 1.2, "holeCorrection": 0.2, "clearance": 0.2, "colours": 1, "slicer": "orca", "source": ""}
+]=])
+    add_test(NAME app_kits_printer_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-printer-${_theme}.png" --language de
+              --size 1280x900 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;clickitem:kitStep_2;expecttext:kitTooLarge,80;clickitem:kitOption_font_plain;expecttext:kitDoubt,0;clickitem:kitTakeAnyway;expectundo:kitOption;clickitem:kitOption_font_italic;kitpictures;wait:500")
+    set_tests_properties(app_kits_printer_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env};FISSION_DATA_DIR=${_kit_data}" TIMEOUT 240 RUN_SERIAL TRUE)
+    set_tests_properties(app_kits_pictures_${_theme} app_kits_dice_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
     set_tests_properties(app_kits_sign_${_theme} app_kits_question_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()

@@ -18,6 +18,7 @@ class FileController;
 class GizmoController;
 class HandleController;
 class ImportController;
+class KitController;
 class PlacementController;
 class Preferences;
 class RotateController;
@@ -38,8 +39,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
                  fission::ui::ShareController* share, fission::ui::ImportController* importer,
-                 fission::ui::Preferences* preferences, const QString& actions,
-                 std::function<void()> done);
+                 fission::ui::Preferences* preferences, fission::ui::KitController* kits,
+                 const QString& actions, std::function<void()> done);
 
 /// 0 while all checks of the actions held; else the code of the first one that failed (becomes
 /// the exit code of the program, for the tests).

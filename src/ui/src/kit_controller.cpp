@@ -6,32 +6,15 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QRandomGenerator>
 
 #include <algorithm>
 #include <utility>
 
+#include "fission/core/kit_dice.h"
 #include "fission/io/kit_file.h"
 
 namespace fission::ui {
-
-namespace {
-
-/// Whether the ops bring, take away or colour the step: then its changes are shown there.
-bool owns(const core::KitChoice& choice, const std::string& role) {
-    return std::ranges::any_of(choice.options, [&](const core::KitOption& option) {
-        return std::ranges::any_of(option.ops, [&](const core::KitOp& op) {
-            using Kind = core::KitOp::Kind;
-            if (!op.measure.empty()) {
-                return role == "measure:" + op.measure;
-            }
-            return op.role == role &&
-                   (op.kind == Kind::addStep || op.kind == Kind::removeStep ||
-                    op.kind == Kind::placePart || (op.kind == Kind::setColour && role == "body"));
-        });
-    });
-}
-
-} // namespace
 
 KitController::KitController(DocumentModel* model, const PartController* parts, QObject* parent)
     : QObject(parent), m_model(model), m_parts(parts) {
@@ -46,7 +29,17 @@ KitController::KitController(DocumentModel* model, const PartController* parts, 
     if (m_model != nullptr) {
         connect(m_model, &DocumentModel::recipeChanged, this, [this] { refresh(); });
         connect(m_model, &DocumentModel::documentReplaced, this, [this] { close(); });
+        connect(m_model, &DocumentModel::calculatingChanged, this, [this] {
+            m_previews.setBlocked(m_model->calculating());
+            checkSize();
+        });
+        connect(m_model, &DocumentModel::printerChanged, this, [this] {
+            checkSize();
+            emit changed();
+        });
+        m_previews.setBlocked(m_model->calculating());
     }
+    connect(&m_previews, &KitPreviews::changed, this, &KitController::picturesChanged);
 }
 
 bool KitController::addKit(const QByteArray& text) {
@@ -63,7 +56,7 @@ bool KitController::addKit(const QByteArray& text) {
     if (!problems.empty() || find(QString::fromStdString(opened.kit->key)) != nullptr) {
         return false;
     }
-    m_kits.push_back(std::make_unique<core::Kit>(std::move(*opened.kit)));
+    m_kits.push_back(std::make_shared<const core::Kit>(std::move(*opened.kit)));
     emit languageChanged();
     return true;
 }
@@ -73,6 +66,7 @@ void KitController::setLanguage(const QString& language) {
         m_language = language;
         emit languageChanged();
         emit changed();
+        wantPictures();
     }
 }
 
@@ -135,13 +129,15 @@ QVariantList KitController::steps() const {
     }
     for (const core::KitStep& step : m_kit->steps) {
         const bool changed = std::ranges::any_of(m_changed, [&](const std::string& role) {
-            return std::ranges::any_of(
-                step.choices, [&](const core::KitChoice& choice) { return owns(choice, role); });
+            return std::ranges::any_of(step.choices, [&](const core::KitChoice& choice) {
+                return core::ownsRole(choice, role);
+            });
         });
         list.push_back(QVariantMap{{QStringLiteral("key"), QString::fromStdString(step.key)},
                                    {QStringLiteral("name"), words(step.name)},
                                    {QStringLiteral("tip"), words(step.tip)},
-                                   {QStringLiteral("changed"), changed}});
+                                   {QStringLiteral("changed"), changed},
+                                   {QStringLiteral("locked"), m_locked.contains(step.key)}});
     }
     return list;
 }
@@ -153,7 +149,10 @@ void KitController::setStep(int step) {
     }
     m_step = step;
     m_question.reset();
+    m_doubt.reset();
     emit changed();
+    wantPictures();
+    emit picturesChanged();
 }
 
 QVariantList KitController::choices() const {
@@ -163,16 +162,22 @@ QVariantList KitController::choices() const {
     }
     for (const core::KitChoice& choice : m_kit->steps[static_cast<std::size_t>(m_step)].choices) {
         const bool changed = std::ranges::any_of(
-            m_changed, [&](const std::string& role) { return owns(choice, role); });
+            m_changed, [&](const std::string& role) { return core::ownsRole(choice, role); });
         const auto chosen = m_state->choices.find(choice.key);
         QVariantList options;
         for (const core::KitOption& option : choice.options) {
+            QStringList lacks;
+            for (const std::string& what : core::missing(option.needs, printer())) {
+                lacks << QString::fromStdString(what);
+            }
             const bool isChosen = chosen != m_state->choices.end() && chosen->second == option.key;
             options.push_back(
                 QVariantMap{{QStringLiteral("key"), QString::fromStdString(option.key)},
                             {QStringLiteral("name"), words(option.name)},
                             {QStringLiteral("tip"), words(option.tip)},
                             {QStringLiteral("picture"), QString::fromStdString(option.picture)},
+                            {QStringLiteral("missing"), lacks},
+                            {QStringLiteral("advice"), words(option.needs.tip)},
                             {QStringLiteral("chosen"), isChosen},
                             {QStringLiteral("changed"), isChosen && changed}});
         }
@@ -217,32 +222,191 @@ QStringList KitController::measures() const {
 }
 
 QVariantMap KitController::question() const {
-    if (m_kit == nullptr || !m_question) {
-        return {};
-    }
-    const core::KitChoice* choice = core::findChoice(*m_kit, m_question->first);
+    return m_question ? QVariantMap{{QStringLiteral("name"), m_question->name}} : QVariantMap();
+}
+
+core::KitPrinter KitController::printer() const {
+    const services::PrinterProfile& now = m_model->currentPrinter();
+    return {now.bedX, now.bedY, now.bedZ, now.nozzle, now.colours};
+}
+
+QVariantMap KitController::doubt() const {
+    const core::KitChoice* choice =
+        m_kit != nullptr && m_doubt ? core::findChoice(*m_kit, m_doubt->first) : nullptr;
     const core::KitOption* option =
-        choice != nullptr ? core::findOption(*choice, m_question->second) : nullptr;
+        choice != nullptr ? core::findOption(*choice, m_doubt->second) : nullptr;
     if (option == nullptr) {
         return {};
     }
+    const core::KitPrinter now = printer();
+    QStringList lacks;
+    for (const std::string& what : core::missing(option->needs, now)) {
+        lacks << QString::fromStdString(what);
+    }
     return {{QStringLiteral("choice"), QString::fromStdString(choice->key)},
             {QStringLiteral("option"), QString::fromStdString(option->key)},
-            {QStringLiteral("name"), words(option->name)}};
+            {QStringLiteral("name"), words(option->name)},
+            {QStringLiteral("missing"), lacks},
+            {QStringLiteral("advice"), words(option->needs.tip)},
+            {QStringLiteral("bedX"), now.bedX},
+            {QStringLiteral("bedY"), now.bedY},
+            {QStringLiteral("bedZ"), now.bedZ},
+            {QStringLiteral("nozzle"), now.nozzle},
+            {QStringLiteral("colours"), now.colours}};
 }
 
-core::KitOutcome::State KitController::apply(const core::KitRequest& request,
+QVariantMap KitController::pictures() const {
+    QVariantMap all;
+    if (m_kit == nullptr) {
+        return all;
+    }
+    for (const core::KitChoice& choice : m_kit->steps[static_cast<std::size_t>(m_step)].choices) {
+        for (const core::KitOption& option : choice.options) {
+            const KitPreviews::Id id{choice.key, option.key};
+            const KitPreviews::Picture* picture = m_previews.picture(id);
+            const auto last = m_lastUrls.find(id);
+            const QString url = picture != nullptr         ? picture->url
+                                : last != m_lastUrls.end() ? last->second
+                                                           : QString();
+            all[QString::fromStdString(choice.key + "/" + option.key)] = QVariantMap{
+                {QStringLiteral("url"), url},
+                {QStringLiteral("waiting"), picture == nullptr},
+                {QStringLiteral("failed"), picture != nullptr && picture->failed},
+                {QStringLiteral("type"), picture != nullptr ? picture->type : QString()},
+                {QStringLiteral("problem"), picture != nullptr ? picture->problem : QVariantMap()}};
+        }
+    }
+    return all;
+}
+
+void KitController::wantPictures() {
+    if (m_kit == nullptr || m_group.isEmpty() || !m_state) {
+        m_previews.clear();
+        m_lastUrls.clear();
+        return;
+    }
+    // What is shown now stays until the new picture is there: the tiles do not flicker.
+    for (const core::KitStep& step : m_kit->steps) {
+        for (const core::KitChoice& choice : step.choices) {
+            for (const core::KitOption& option : choice.options) {
+                const KitPreviews::Id id{choice.key, option.key};
+                if (const auto* picture = m_previews.picture(id)) {
+                    m_lastUrls[id] = picture->url;
+                }
+            }
+        }
+    }
+    // The step that is shown first, the chosen options first in it, then the steps after it.
+    std::vector<KitPreviews::Wanted> wanted;
+    const std::size_t count = m_kit->steps.size();
+    for (std::size_t i = 0; i < count; ++i) {
+        const core::KitStep& step = m_kit->steps[(static_cast<std::size_t>(m_step) + i) % count];
+        for (const bool chosenOnes : {true, false}) {
+            for (const core::KitChoice& choice : step.choices) {
+                for (const core::KitOption& option : choice.options) {
+                    const bool chosen = m_state->choices[choice.key] == option.key;
+                    if (chosen == chosenOnes) {
+                        wanted.push_back({{choice.key, option.key}, chosen});
+                    }
+                }
+            }
+        }
+    }
+    const auto kit =
+        std::ranges::find_if(m_kits, [&](const auto& entry) { return entry.get() == m_kit; });
+    auto parts = std::make_shared<std::map<std::string, core::Part>>();
+    const auto collect = [&](const std::vector<core::KitOp>& ops) {
+        for (const core::KitOp& op : ops) {
+            const core::Part* part = op.kind == core::KitOp::Kind::placePart && m_parts != nullptr
+                                         ? m_parts->part(QString::fromStdString(op.type))
+                                         : nullptr;
+            if (part != nullptr) {
+                parts->emplace(op.type, *part);
+            }
+        }
+    };
+    collect(m_kit->start);
+    for (const core::KitStep& step : m_kit->steps) {
+        for (const core::KitChoice& choice : step.choices) {
+            for (const core::KitOption& option : choice.options) {
+                collect(option.ops);
+            }
+        }
+    }
+    m_previews.want({std::make_shared<const core::Document>(m_model->document()),
+                     core::GroupId{m_group.toStdString()}, *kit, std::move(parts),
+                     &m_model->featureTypes(), m_model->sketchKernelShared(),
+                     m_language.toStdString()},
+                    std::move(wanted));
+}
+
+const core::StepGroup* KitController::openGroup() const {
+    const core::StepGroup* group =
+        m_kit != nullptr && m_model != nullptr ? m_model->stepGroup(m_group) : nullptr;
+    return group != nullptr && group->kit ? group : nullptr;
+}
+
+void KitController::checkSize() {
+    QVariantMap now;
+    if (const core::StepGroup* group = openGroup(); group != nullptr && !m_model->calculating()) {
+        for (const core::KitRole& role : group->kit->roles) {
+            const core::Feature* step = role.what == "place" && !role.steps.empty()
+                                            ? m_model->document().findFeature(role.steps.back())
+                                            : nullptr;
+            const auto bounds =
+                step != nullptr && !step->outputs.empty()
+                    ? m_model->bodyBounds(QString::fromStdString(step->outputs.front().value))
+                    : std::nullopt;
+            if (!bounds) {
+                continue;
+            }
+            const double x = bounds->max.x - bounds->min.x;
+            const double y = bounds->max.y - bounds->min.y;
+            const double z = bounds->max.z - bounds->min.z;
+            const core::KitPrinter bed = printer();
+            constexpr double kSlack = 0.01;
+            const auto fits = [&](double a, double b) {
+                return a <= bed.bedX + kSlack && b <= bed.bedY + kSlack;
+            };
+            if ((!fits(x, y) && !fits(y, x)) || z > bed.bedZ + kSlack) {
+                now = {{QStringLiteral("x"), x},           {QStringLiteral("y"), y},
+                       {QStringLiteral("z"), z},           {QStringLiteral("bedX"), bed.bedX},
+                       {QStringLiteral("bedY"), bed.bedY}, {QStringLiteral("bedZ"), bed.bedZ}};
+            }
+        }
+    } else if (group != nullptr) {
+        return; // as it was, until the new size is known
+    }
+    if (now != m_tooLarge) {
+        m_tooLarge = now;
+        emit tooLargeChanged();
+    }
+}
+
+core::KitOutcome::State KitController::apply(core::KitRequest request,
                                              core::CommandDescription label) {
     const core::KitOutcome outcome = m_model->applyKit(*m_kit, tools(), request, std::move(label));
     if (outcome.state == core::KitOutcome::State::done) {
         m_group = QString::fromStdString(outcome.group.value);
         m_question.reset();
+        m_doubt.reset();
         refresh();
     } else if (outcome.state == core::KitOutcome::State::failed) {
         qWarning() << "an option of a kit does not go";
         emit failed();
     }
     return outcome.state;
+}
+
+bool KitController::applyOrAsk(core::KitRequest request, core::CommandDescription label,
+                               const QString& name) {
+    const auto state = apply(request, label);
+    if (state == core::KitOutcome::State::asks) {
+        m_doubt.reset();
+        m_question = Pending{std::move(request), std::move(label), name};
+        emit changed();
+    }
+    return state == core::KitOutcome::State::done;
 }
 
 bool KitController::start(const QString& key) {
@@ -262,6 +426,7 @@ bool KitController::start(const QString& key) {
         emit changed();
         return false;
     }
+    emit combinationsChanged();
     return true;
 }
 
@@ -276,7 +441,10 @@ bool KitController::reopen(const QString& group) {
     m_group = group;
     m_step = 0;
     m_question.reset();
+    m_doubt.reset();
+    m_locked.clear();
     refresh();
+    emit combinationsChanged();
     return true;
 }
 
@@ -288,9 +456,16 @@ void KitController::close() {
     m_group.clear();
     m_state.reset();
     m_question.reset();
+    m_doubt.reset();
+    m_locked.clear();
+    m_removed.reset();
     m_changed.clear();
     m_measures.clear();
+    wantPictures();
+    checkSize();
     emit changed();
+    emit picturesChanged();
+    emit combinationsChanged();
 }
 
 void KitController::refresh() {
@@ -310,6 +485,9 @@ void KitController::refresh() {
                                })
                      .measures;
     emit changed();
+    wantPictures();
+    checkSize();
+    emit picturesChanged();
 }
 
 void KitController::choose(const QString& choice, const QString& option) {
@@ -323,17 +501,44 @@ void KitController::choose(const QString& choice, const QString& option) {
         return;
     }
     if (m_state->choices[chosen->key] == wanted->key) {
+        ratherNot();
         keepMine();
         return;
     }
+    if (!core::missing(wanted->needs, printer()).empty()) {
+        m_question.reset();
+        m_doubt.emplace(chosen->key, wanted->key);
+        emit changed();
+        return;
+    }
+    take(*chosen, *wanted);
+}
+
+void KitController::take(const core::KitChoice& choice, const core::KitOption& option) {
     core::KitRequest request;
     request.group = core::GroupId{m_group.toStdString()};
-    request.choices = {{chosen->key, wanted->key}};
-    const auto state = apply(request, {"kitOption",
-                                       {{"name", words(chosen->name).toStdString()},
-                                        {"value", words(wanted->name).toStdString()}}});
-    if (state == core::KitOutcome::State::asks) {
-        m_question.emplace(chosen->key, wanted->key);
+    request.choices = {{choice.key, option.key}};
+    applyOrAsk(
+        std::move(request),
+        {"kitOption",
+         {{"name", words(choice.name).toStdString()}, {"value", words(option.name).toStdString()}}},
+        words(option.name));
+}
+
+void KitController::takeAnyway() {
+    if (m_kit == nullptr || !m_doubt) {
+        return;
+    }
+    const core::KitChoice* choice = core::findChoice(*m_kit, m_doubt->first);
+    const core::KitOption* option = core::findOption(*choice, m_doubt->second);
+    m_doubt.reset();
+    take(*choice, *option);
+    emit changed();
+}
+
+void KitController::ratherNot() {
+    if (m_doubt) {
+        m_doubt.reset();
         emit changed();
     }
 }
@@ -357,15 +562,13 @@ void KitController::takeOver() {
     if (m_kit == nullptr || !m_question) {
         return;
     }
-    const core::KitChoice* choice = core::findChoice(*m_kit, m_question->first);
-    const core::KitOption* option = core::findOption(*choice, m_question->second);
-    core::KitRequest request;
-    request.group = core::GroupId{m_group.toStdString()};
-    request.choices = {{choice->key, option->key}};
-    request.overwrite = true;
-    apply(request, {"kitOption",
-                    {{"name", words(choice->name).toStdString()},
-                     {"value", words(option->name).toStdString()}}});
+    Pending pending = std::move(*m_question);
+    m_question.reset();
+    pending.request.overwrite = true;
+    if (apply(std::move(pending.request), std::move(pending.label)) !=
+        core::KitOutcome::State::done) {
+        emit changed();
+    }
 }
 
 void KitController::keepMine() {
@@ -373,6 +576,185 @@ void KitController::keepMine() {
         m_question.reset();
         emit changed();
     }
+}
+
+// --- the dice --------------------------------------------------------------------------------
+
+QString KitController::seed() const {
+    return m_state && m_state->seed != 0 ? QString::fromStdString(core::seedText(m_state->seed))
+                                         : QString();
+}
+
+void KitController::setLocked(const QString& step, bool locked) {
+    if (locked) {
+        m_locked.insert(step.toStdString());
+    } else {
+        m_locked.erase(step.toStdString());
+    }
+    emit changed();
+}
+
+core::KitChoices KitController::thrown(std::uint32_t seed) const {
+    const core::KitPrinter now = printer();
+    return core::throwDice(m_model->document(), *m_kit, tools(),
+                           core::GroupId{m_group.toStdString()}, {&now, m_locked, seed});
+}
+
+bool KitController::throwWith(std::uint32_t seed) {
+    core::KitRequest request;
+    request.group = core::GroupId{m_group.toStdString()};
+    request.choices = thrown(seed);
+    request.seed = seed;
+    if (request.choices.empty()) {
+        emit notice(QStringLiteral("nothingToThrow"), {});
+        return false;
+    }
+    return apply(std::move(request), {"kitThrow", {{"value", core::seedText(seed)}}}) ==
+           core::KitOutcome::State::done;
+}
+
+bool KitController::surprise() {
+    if (m_kit == nullptr || !m_state) {
+        return false;
+    }
+    std::uint32_t seed = 1;
+    for (int attempt = 0; attempt < 8; ++attempt) {
+        // Six characters are 30 bits.
+        seed = QRandomGenerator::global()->bounded(1U, 1U << 30U);
+        const core::KitChoices choices = thrown(seed);
+        if (std::ranges::any_of(choices, [&](const auto& choice) {
+                return m_state->choices[choice.first] != choice.second;
+            })) {
+            break; // something changes, or it would be no surprise
+        }
+    }
+    return throwWith(seed);
+}
+
+bool KitController::surpriseWith(const QString& seed) {
+    if (m_kit == nullptr || !m_state) {
+        return false;
+    }
+    const auto known = core::seedFrom(seed.toStdString());
+    if (!known) {
+        emit notice(QStringLiteral("badSeed"), {});
+        return false;
+    }
+    return throwWith(*known);
+}
+
+// --- my combinations -------------------------------------------------------------------------
+
+void KitController::setCombinations(std::unique_ptr<services::KitCombinations> combinations) {
+    m_combinations = std::move(combinations);
+    emit combinationsChanged();
+}
+
+QVariantList KitController::combinations() const {
+    QVariantList list;
+    if (m_kit == nullptr || m_combinations == nullptr) {
+        return list;
+    }
+    for (const services::KitCombination& kept : m_combinations->all()) {
+        if (kept.kit == m_kit->key) {
+            list.push_back(
+                QVariantMap{{QStringLiteral("id"), QString::fromStdString(kept.id)},
+                            {QStringLiteral("name"), QString::fromStdString(kept.name)}});
+        }
+    }
+    return list;
+}
+
+QString KitController::removedCombination() const {
+    return m_removed && m_kit != nullptr && m_removed->kit == m_kit->key
+               ? QString::fromStdString(m_removed->name)
+               : QString();
+}
+
+bool KitController::keepCombination(const QString& name) {
+    if (m_kit == nullptr || !m_state || m_combinations == nullptr || name.trimmed().isEmpty()) {
+        return false;
+    }
+    const std::string id = m_combinations->add(
+        {{}, name.trimmed().toStdString(), m_kit->key, m_state->choices, seed().toStdString()});
+    if (id.empty()) {
+        emit notice(QStringLiteral("notKept"), {});
+        return false;
+    }
+    m_removed.reset();
+    emit combinationsChanged();
+    return true;
+}
+
+bool KitController::useCombination(const QString& id) {
+    const services::KitCombination* kept =
+        m_combinations != nullptr ? m_combinations->find(id.toStdString()) : nullptr;
+    if (m_kit == nullptr || !m_state || kept == nullptr || kept->kit != m_kit->key) {
+        return false;
+    }
+    core::KitRequest request;
+    request.group = core::GroupId{m_group.toStdString()};
+    QStringList gone; // of an older version of the kit
+    for (const auto& [choice, option] : kept->choices) {
+        const core::KitChoice* known = core::findChoice(*m_kit, choice);
+        if (known == nullptr) {
+            gone << QString::fromStdString(choice);
+        } else if (core::findOption(*known, option) == nullptr) {
+            gone << words(known->name);
+        }
+    }
+    for (const core::KitStep& step : m_kit->steps) {
+        for (const core::KitChoice& choice : step.choices) {
+            const auto wanted = kept->choices.find(choice.key);
+            const bool there = wanted != kept->choices.end() &&
+                               core::findOption(choice, wanted->second) != nullptr;
+            request.choices[choice.key] = there ? wanted->second : choice.standard;
+        }
+    }
+    request.seed = core::seedFrom(kept->seed).value_or(0);
+    const QString name = QString::fromStdString(kept->name);
+    const bool done =
+        applyOrAsk(std::move(request), {"kitCombination", {{"name", kept->name}}}, name);
+    if (!gone.isEmpty()) {
+        emit notice(QStringLiteral("oldCombination"), gone.join(QStringLiteral(", ")));
+    }
+    return done;
+}
+
+bool KitController::renameCombination(const QString& id, const QString& name) {
+    if (m_combinations == nullptr || name.trimmed().isEmpty() ||
+        m_combinations->find(id.toStdString()) == nullptr) {
+        return false;
+    }
+    if (!m_combinations->rename(id.toStdString(), name.trimmed().toStdString())) {
+        emit notice(QStringLiteral("notKept"), {});
+        return false;
+    }
+    emit combinationsChanged();
+    return true;
+}
+
+bool KitController::removeCombination(const QString& id) {
+    auto gone = m_combinations != nullptr ? m_combinations->remove(id.toStdString()) : std::nullopt;
+    if (!gone) {
+        return false;
+    }
+    m_removed = std::move(gone);
+    emit combinationsChanged();
+    return true;
+}
+
+bool KitController::bringBackCombination() {
+    if (!m_removed || m_combinations == nullptr) {
+        return false;
+    }
+    if (!m_combinations->restore(*m_removed)) {
+        emit notice(QStringLiteral("notKept"), {});
+        return false;
+    }
+    m_removed.reset();
+    emit combinationsChanged();
+    return true;
 }
 
 } // namespace fission::ui

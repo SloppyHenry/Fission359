@@ -106,6 +106,14 @@ public:
         return all;
     }
 
+    /// Reads one object with `read(Entry&)`.
+    template <class Read> auto object(const char* key, const Read& read) {
+        Entry entry(need(key), (path_.empty() ? "" : path_ + ".") + key);
+        auto value = read(entry);
+        entry.finish();
+        return value;
+    }
+
     void finish() const {
         for (const auto& [name, value] : json_.items()) {
             if (!known_.contains(name)) {
@@ -195,12 +203,41 @@ core::KitMeasure measureFrom(Entry& entry) {
     return measure;
 }
 
+core::KitNeeds needsFrom(Entry& entry) {
+    core::KitNeeds needs;
+    const auto size = [&](const char* key) -> std::optional<double> {
+        if (!entry.has(key)) {
+            return std::nullopt;
+        }
+        const double value = entry.number(key);
+        if (value <= 0.0) {
+            entry.fail(key, "has to be more than 0");
+        }
+        return value;
+    };
+    needs.bedX = size("bedX");
+    needs.bedY = size("bedY");
+    needs.bedZ = size("bedZ");
+    needs.nozzle = size("nozzle");
+    if (entry.has("colours")) {
+        needs.colours = entry.whole("colours");
+    }
+    needs.tip = entry.texts("tip");
+    if (!needs.any()) {
+        entry.fail("", "needs nothing");
+    }
+    return needs;
+}
+
 core::KitOption optionFrom(Entry& entry) {
     core::KitOption option;
     option.key = entry.text("key");
     option.name = entry.texts("name");
     option.tip = entry.textsOr("tip");
     option.picture = entry.text("picture");
+    if (entry.has("requires")) {
+        option.needs = entry.object("requires", needsFrom);
+    }
     option.ops = entry.each("do", opFrom);
     return option;
 }

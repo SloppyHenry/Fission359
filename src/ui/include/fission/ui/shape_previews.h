@@ -7,6 +7,7 @@
 #include <QQuickImageProvider>
 
 #include <array>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -45,6 +46,12 @@ private:
 /// for the test.
 QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole,
                         const QSize& size);
+
+/// A model with the colours of its faces (by their numbers in `mesh`), seen from the front and
+/// further above, so that what is written on it can be read (AP-5.8c). Made to run in a background
+/// thread.
+QImage drawModelPicture(const geo::TriangleMesh& mesh, const QColor& color,
+                        const std::map<std::uint32_t, QColor>& faces, const QSize& size);
 
 /// A body lying on a piece of the print bed after a turn (AP-3.6c), drawn the same way. `rotation`
 /// is a 3 x 3 matrix, row by row; only the triangles of `mesh` are needed. Made to run in a

@@ -278,7 +278,11 @@ private:
                 std::set<std::string> options;
                 for (const KitOption& option : choice.options) {
                     unique(options, option.key, where + "." + choice.key);
-                    both(option.name, where + "." + choice.key + "." + option.key + ".name");
+                    const std::string at = where + "." + choice.key + "." + option.key;
+                    both(option.name, at + ".name");
+                    if (option.needs.any()) {
+                        both(option.needs.tip, at + ".requires.tip");
+                    }
                 }
             }
         }
@@ -462,6 +466,39 @@ const KitOption* findOption(const KitChoice& choice, const std::string& key) {
 
 const KitMeasure* findMeasure(const Kit& kit, const std::string& key) {
     return byKey(kit.measures, key);
+}
+
+std::vector<std::string> missing(const KitNeeds& needs, const KitPrinter& printer) {
+    std::vector<std::string> all;
+    const double x = needs.bedX.value_or(0.0);
+    const double y = needs.bedY.value_or(0.0);
+    if ((x > printer.bedX || y > printer.bedY) && (y > printer.bedX || x > printer.bedY)) {
+        all.emplace_back("bed");
+    }
+    if (needs.bedZ.value_or(0.0) > printer.bedZ) {
+        all.emplace_back("height");
+    }
+    if (needs.nozzle && printer.nozzle > *needs.nozzle + 1e-9) {
+        all.emplace_back("nozzle");
+    }
+    if (needs.colours.value_or(0) > printer.colours) {
+        all.emplace_back("colours");
+    }
+    return all;
+}
+
+bool ownsRole(const KitChoice& choice, const std::string& role) {
+    return std::ranges::any_of(choice.options, [&](const KitOption& option) {
+        return std::ranges::any_of(option.ops, [&](const KitOp& op) {
+            using Kind = KitOp::Kind;
+            if (!op.measure.empty()) {
+                return role == "measure:" + op.measure;
+            }
+            return op.role == role &&
+                   (op.kind == Kind::addStep || op.kind == Kind::removeStep ||
+                    op.kind == Kind::placePart || (op.kind == Kind::setColour && role == "body"));
+        });
+    });
 }
 
 KitPlan planKit(const Kit& kit, const KitChoices& choices,

@@ -2,7 +2,7 @@
 
 - **Status:** angenommen
 - **Datum:** 2026-12-23
-- **Arbeitspaket:** AP-5.8 (Teile a und b)
+- **Arbeitspaket:** AP-5.8
 
 ## Kontext
 Ein Baukasten führt durch die Entscheidungen für ein Objekt (Form → Rand → Text → …). Neue Baukästen sollen ohne neuen Code
@@ -32,6 +32,11 @@ entstehen. Alles bleibt ein gewöhnliches Rezept (Regel 3), und eigene Änderung
   danach gebaut wurde.
 - **Texte** stehen in der Datei, Deutsch und Englisch Pflicht. Fehler stehen mit Fundstelle im Protokoll; der Baukasten erscheint dann nicht.
 - **Fehlt der Baukasten beim Öffnen,** bleibt die Gruppe eine gewöhnliche Gruppe, ihr Zustand bleibt gespeichert.
+
+- **Drucker:** `requires` nennt, was eine Option vom Drucker braucht, `tip` den Ausweg. Nicht erfüllt heißt ausgegraut und erklärt, nie versteckt.
+- **Vorschau:** Jede Kachel ist das eigene Modell mit dieser Option, gerechnet mit demselben `applyKit` auf einer Kopie im Hintergrund.
+- **Würfel:** fester Zufallsgenerator (SplitMix64) statt der Verteilungen der Standardbibliothek, die je Plattform andere Zahlen liefern. Angepasste und
+  verschlossene Schritte bleiben außen vor, deshalb fragt ein Wurf nie. Kommt eine Option dazu, ergibt ein alter Code womöglich etwas anderes.
 
 ## Konsequenzen
 - Ein neuer Baukasten ist eine JSON-Datei in `resources/kits/`; die Tests prüfen jede Datei und jede Option.

@@ -708,6 +708,9 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Parts", &partLibrary);
     fission::ui::KitController kits(&documentModel, &partLibrary);
     kits.setLanguage(language.code());
+    kits.setCombinations(std::make_unique<fission::services::KitCombinations>(
+        dataFolder.isEmpty() ? fission::services::KitCombinations::defaultFolder()
+                             : dataFolder + QStringLiteral("/combinations")));
     QObject::connect(&language, &fission::ui::Language::codeChanged, &kits,
                      [&] { kits.setLanguage(language.code()); });
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Kits", &kits);
@@ -919,7 +922,7 @@ int main(int argc, char* argv[]) {
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
                      exporterPointer, &share, importerPointer, preferencesPointer, path, simulate,
-                     started] {
+                     started, &kits] {
             if (*started) {
                 return; // the first frame can be reported more than once
             }
@@ -941,8 +944,8 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, &share, importerPointer, preferencesPointer, simulate,
-                            shoot);
+                            exporterPointer, &share, importerPointer, preferencesPointer, &kits,
+                            simulate, shoot);
             } else {
                 shoot();
             }

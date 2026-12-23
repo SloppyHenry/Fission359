@@ -16,6 +16,13 @@ AbstractButton {
     property bool chosen: false
     /// The person changed something of what this option made.
     property bool adapted: false
+    /// The picture of the model is still being made (`live` may be the one from before).
+    property bool waiting: false
+    /// The printer does not suit it: greyed out, but it can be chosen.
+    property bool unsuited: false
+    /// Why there is no picture of the model, or why it does not suit the printer.
+    property string obstacle: ""
+    readonly property string more: (tip + (adapted ? " " + qsTr("You have adapted this yourself.") : "") + " " + obstacle).trim()
     readonly property string kind: picture.slice(0, picture.indexOf(":"))
     readonly property string what: picture.slice(picture.indexOf(":") + 1)
 
@@ -25,13 +32,13 @@ AbstractButton {
     Accessible.role: Accessible.RadioButton
     Accessible.name: text
     Accessible.checked: chosen
-    Accessible.description: adapted ? qsTr("Adapted by you") : tip
+    Accessible.description: more
 
     TooltipCard {
-        visible: tile.hovered && !tile.pressed && (tile.tip !== "" || tile.adapted)
+        visible: tile.hovered && !tile.pressed && tile.more !== ""
         y: tile.height + 6
         title: tile.text
-        sentence: (tile.tip + (tile.adapted ? " " + qsTr("You have adapted this yourself.") : "")).trim()
+        sentence: tile.more
     }
 
     background: Rectangle {
@@ -47,15 +54,60 @@ AbstractButton {
     }
 
     contentItem: Item {
+        opacity: tile.unsuited ? 0.45 : 1.0
+
+        Image {
+            id: own
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 2
+            visible: tile.live !== ""
+            width: Math.min(parent.width, 88)
+            height: 56
+            fillMode: Image.PreserveAspectFit
+            opacity: tile.waiting ? 0.5 : 1.0
+            source: tile.live
+        }
+
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 2
-            visible: source.toString() !== ""
+            visible: tile.live === "" && tile.kind === "shape"
             width: 62
             height: 52
             sourceSize: Qt.size(124, 104)
             asynchronous: true
-            source: tile.live !== "" ? tile.live : tile.kind === "shape" ? "image://shapes/" + tile.what : ""
+            source: visible ? "image://shapes/" + tile.what : ""
+        }
+
+        // Quietly: the picture of the person's own model is on its way.
+        Row {
+            anchors.left: parent.left
+            anchors.leftMargin: 6
+            y: 6
+            spacing: 3
+            visible: tile.waiting
+
+            Repeater {
+                model: 3
+
+                Rectangle {
+                    width: 3
+                    height: 3
+                    radius: 1.5
+                    color: Theme.fg4
+                }
+            }
+        }
+
+        Icon {
+            anchors.left: parent.left
+            anchors.leftMargin: 4
+            y: 3
+            visible: !tile.waiting && tile.obstacle !== ""
+            name: tile.unsuited ? "printer" : "warn"
+            size: 13
+            color: Theme.amber
         }
 
         Icon {

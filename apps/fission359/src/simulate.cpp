@@ -73,6 +73,7 @@
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/handle_controller.h"
 #include "fission/ui/import_controller.h"
+#include "fission/ui/kit_controller.h"
 #include "fission/ui/language.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/placement_controller.h"
@@ -518,8 +519,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                  fission::ui::SelectionController* selection, fission::ui::SketchController* sketch,
                  fission::ui::FileController* files, fission::ui::ExportController* exporter,
                  fission::ui::ShareController* share, fission::ui::ImportController* importer,
-                 fission::ui::Preferences* preferences, const QString& actions,
-                 std::function<void()> done) {
+                 fission::ui::Preferences* preferences, fission::ui::KitController* kits,
+                 const QString& actions, std::function<void()> done) {
     // All steps are timers counted from now. They are precise timers: a coarse one (Qt's
     // default above 2 s) may fire up to 5 % late, so a key could come after the check that
     // follows it.
@@ -1908,6 +1909,28 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     g_simulationFailure = 6;
                 }
             });
+            continue;
+        }
+        if (kind == QLatin1String("kitpictures")) {
+            // kitpictures - waits until every tile of the open kit shows the person's model, and
+            // writes down how long that took (fails when one is missing after a minute).
+            delay += 100;
+            checkAfter(delay, viewport, model, [kits] {
+                fission::ui::KitPreviews& previews = kits->previews();
+                const bool there = kits->isOpen() && previews.waitUntilIdle(60000);
+                qInfo().noquote() << QStringLiteral(
+                                         "kit pictures: %1, first after %2 ms, all after %3 ms, "
+                                         "interface kept %4 ms at most")
+                                         .arg(previews.count())
+                                         .arg(previews.firstMilliseconds(), 0, 'f', 0)
+                                         .arg(previews.allMilliseconds(), 0, 'f', 0)
+                                         .arg(previews.longestOnInterface(), 0, 'f', 1);
+                if (!there || previews.count() == 0) {
+                    qWarning() << "the pictures of the kit are not there";
+                    g_simulationFailure = 9;
+                }
+            });
+            delay += 300;
             continue;
         }
         if (kind == QLatin1String("expecttext")) {

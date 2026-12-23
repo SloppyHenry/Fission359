@@ -146,6 +146,14 @@
                 "en": "Thick"
               },
               "picture": "shape:box",
+              "requires": {
+                "bedX": 300,
+                "bedY": 150,
+                "tip": {
+                  "de": "Nimm die eckige.",
+                  "en": "Take the square one."
+                }
+              },
               "do": [
                 {
                   "op": "setValue",
@@ -279,6 +287,13 @@
                 "en": "Blue"
               },
               "picture": "colour:#0000ff",
+              "requires": {
+                "colours": 4,
+                "tip": {
+                  "de": "Nimm Rot.",
+                  "en": "Take red."
+                }
+              },
               "do": [
                 {
                   "op": "setColour",

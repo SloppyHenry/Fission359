@@ -716,6 +716,10 @@ geo::Bounds DocumentModel::ExportBody::bounds(const geo::GeometryKernel& kernel)
     return meshKernel->bounds(mesh);
 }
 
+QString DocumentModel::issueCode(core::FeatureIssueCode code) {
+    return QString::fromLatin1(issueCodeName(code));
+}
+
 std::vector<DocumentModel::ExportBody>
 DocumentModel::exportBodies(const QStringList& onlyIds) const {
     std::vector<ExportBody> found;
