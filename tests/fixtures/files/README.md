@@ -63,3 +63,6 @@ ball that flow into each other with a softness of 2.5 mm.
 
 `v12/docked.fission` is the first file with a group and a step `dock` (AP-5.3): a ball 1.5 mm away from
 tip 2 of a star, both steps in the group "Öse" that names the building block `eyelet`, version 3.
+
+`v13/kit.fission` is the first file with a group that a kit made (AP-5.8): the kit `tag` of the tests
+with the option "Scheibe"; the person has moved its drill to x = 3.

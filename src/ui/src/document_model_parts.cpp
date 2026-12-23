@@ -202,6 +202,99 @@ double DocumentModel::lowestOf(const core::Part& part) const {
     return 0.0;
 }
 
+// Two arrows that push the part along its place and across it, and a ring that turns it (rule 1).
+// They stand clear of the part, which would hide them otherwise.
+QVariantList DocumentModel::dockHandles(const core::Feature& feature,
+                                        const core::FeatureState& state) const {
+    const auto target = state.refs.find(std::string(core::kDockSlot));
+    if (feature.inputs.size() != 2 || feature.outputs.empty() || target == state.refs.end() ||
+        target->second.empty() || target->second.front().id == 0) {
+        return {};
+    }
+    const auto body = m_result->bodies.find(feature.inputs[1]);
+    const auto part = m_result->bodies.find(feature.outputs.front());
+    if (body == m_result->bodies.end() || body->second.isFree() || part == m_result->bodies.end() ||
+        part->second.isFree()) {
+        return {};
+    }
+    const auto number = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found == state.params.end() ? 0.0 : found->second.value;
+    };
+    core::DockFrame frame;
+    geo::Bounds box;
+    try {
+        frame = core::dockFrame(*m_kernel, body->second.solid, namesOf(body->second),
+                                target->second.front());
+        box = m_kernel->bounds(part->second.solid);
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+    const auto anchor = feature.texts.find("anchor");
+    const bool atStart = anchor != feature.texts.end() && anchor->second == "start";
+    const auto from = [](const geo::Point3d& p, const geo::Point3d& way, double by) {
+        return geo::Point3d{p.x + way.x * by, p.y + way.y * by, p.z + way.z * by};
+    };
+    geo::Point3d at =
+        from(frame.at, frame.side, number("along") - (atStart ? frame.length / 2.0 : 0.0));
+    at = from(at, frame.across, number("across"));
+    at = from(at, frame.out, number("away"));
+    // How far the part reaches from there.
+    const auto reach = [&](const geo::Point3d& way) {
+        double far = 0.0;
+        for (int corner = 0; corner < 8; ++corner) {
+            const geo::Point3d p{(corner & 1) != 0 ? box.max.x : box.min.x,
+                                 (corner & 2) != 0 ? box.max.y : box.min.y,
+                                 (corner & 4) != 0 ? box.max.z : box.min.z};
+            far = std::max(far, (p.x - at.x) * way.x + (p.y - at.y) * way.y + (p.z - at.z) * way.z);
+        }
+        return far;
+    };
+    const double aside = std::max(3.0, 0.1 * box.diagonal());
+    const auto entry = [&](const char* parameter, const char* kind, const geo::Point3d& origin,
+                           const geo::Point3d& way, const geo::Point3d& rise) {
+        QVariantMap handle;
+        handle[QStringLiteral("parameter")] = QLatin1String(parameter);
+        handle[QStringLiteral("kind")] = QLatin1String(kind);
+        handle[QStringLiteral("role")] = QStringLiteral("size");
+        handle[QStringLiteral("x")] = origin.x;
+        handle[QStringLiteral("y")] = origin.y;
+        handle[QStringLiteral("z")] = origin.z;
+        handle[QStringLiteral("dx")] = way.x;
+        handle[QStringLiteral("dy")] = way.y;
+        handle[QStringLiteral("dz")] = way.z;
+        handle[QStringLiteral("sign")] = 1.0;
+        handle[QStringLiteral("travel")] = 1.0;
+        handle[QStringLiteral("rise")] = 0.0;
+        handle[QStringLiteral("riseDx")] = rise.x;
+        handle[QStringLiteral("riseDy")] = rise.y;
+        handle[QStringLiteral("riseDz")] = rise.z;
+        handle[QStringLiteral("extent")] = 0.0;
+        handle[QStringLiteral("value")] = number(parameter);
+        return handle;
+    };
+    const double sideways = reach(frame.side) + aside;
+    const double crossways = reach(frame.across) + aside;
+    QVariantList handles;
+    handles.push_back(
+        entry("along", "distance", from(at, frame.side, sideways), frame.side, frame.out));
+    handles.push_back(
+        entry("across", "distance", from(at, frame.across, crossways), frame.across, frame.out));
+    // The dot of the ring starts between the two arrows, on the far side of both.
+    const double half = std::sqrt(0.5);
+    const auto diagonal = [&](double onSide, double onAcross) {
+        return geo::Point3d{half * (onSide * frame.side.x + onAcross * frame.across.x),
+                            half * (onSide * frame.side.y + onAcross * frame.across.y),
+                            half * (onSide * frame.side.z + onAcross * frame.across.z)};
+    };
+    QVariantMap ring = entry("turn", "angle", at, diagonal(-1.0, -1.0), diagonal(1.0, -1.0));
+    ring[QStringLiteral("extent")] = std::max(sideways, crossways) + aside;
+    ring[QStringLiteral("turns")] = true;
+    ring[QStringLiteral("perValue")] = 1.0;
+    handles.push_back(ring);
+    return handles;
+}
+
 bool DocumentModel::putPart(const core::Part& part, const core::PartPlace& place,
                             const QString& language) {
     const bool already = m_placing;
@@ -211,7 +304,9 @@ bool DocumentModel::putPart(const core::Part& part, const core::PartPlace& place
     }
     const std::string words = language.toStdString();
     m_history.beginTransaction({"insertPart", {{"name", core::textIn(part.info.name, words)}}});
-    const auto made = core::insertPart(m_history, m_registry, part, place, words);
+    core::PartPlace here = place;
+    here.clearance = printerClearance();
+    const auto made = core::insertPart(m_history, m_registry, part, here, words);
     if (!made) {
         m_history.cancelTransaction();
         m_placing = false;
@@ -326,6 +421,8 @@ QVariantList DocumentModel::groups() const {
         entry[QStringLiteral("id")] = QString::fromStdString(group.id.value);
         entry[QStringLiteral("name")] = QString::fromStdString(group.name);
         entry[QStringLiteral("part")] = QString::fromStdString(group.part);
+        entry[QStringLiteral("kit")] =
+            group.kit ? QString::fromStdString(group.kit->kit) : QString();
         std::set<std::size_t> members;
         QVariantList steps;
         for (const core::FeatureId& id : group.steps) {

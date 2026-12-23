@@ -1444,6 +1444,10 @@
         <translation>Logo prägen …</translation>
     </message>
     <message>
+        <source>Leads you step by step from one choice to the next.</source>
+        <translation>Führt dich Schritt für Schritt von einer Wahl zur nächsten.</translation>
+    </message>
+    <message>
         <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
         <translation>Hebt die gefüllten Formen einer SVG-Datei auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
     </message>
@@ -1509,6 +1513,10 @@
     <message>
         <source>Building block</source>
         <translation>Baustein</translation>
+    </message>
+    <message>
+        <source>Kit</source>
+        <translation>Baukasten</translation>
     </message>
 </context>
 <context>
@@ -2564,6 +2572,10 @@
     <message>
         <source>Delete with its steps</source>
         <translation>Mit ihren Schritten löschen</translation>
+    </message>
+    <message>
+        <source>Open the kit</source>
+        <translation>Baukasten öffnen</translation>
     </message>
 </context>
 <context>
@@ -5140,6 +5152,22 @@
     <message>
         <source>File added</source>
         <translation>Datei hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Choose what you like. Everything stays changeable; undo takes one choice back.</source>
+        <translation>Wähle aus, was dir gefällt. Alles bleibt änderbar, Rückgängig nimmt eine Wahl zurück.</translation>
+    </message>
+    <message>
+        <source>This choice does not go with your changes. Nothing was changed.</source>
+        <translation>Diese Wahl passt nicht zu deinen Änderungen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Kit “%1” started</source>
+        <translation>Baukasten „%1“ angefangen</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
     <message>
         <source>GLB files (*.glb)</source>
@@ -8995,6 +9023,10 @@
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
+    <message>
+        <source>Kits</source>
+        <translation>Baukästen</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -10470,6 +10502,68 @@
     <message>
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Ziehe ihn auf einen Körper: Er rastet ein, wo er passt. Ein Klick setzt ihn auf die gewählte Fläche oder Kante oder auf einen freien Platz.</translation>
+    </message>
+</context>
+<context>
+    <name>KitPanel</name>
+    <message>
+        <source>Close the kit; everything stays as it is</source>
+        <translation>Baukasten schließen, alles bleibt, wie es ist</translation>
+    </message>
+    <message>
+        <source>Step %1: %2</source>
+        <translation>Schritt %1: %2</translation>
+    </message>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Von dir angepasst</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>Das hast du selbst angepasst.</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself. “%1” would replace your changes.</source>
+        <translation>Das hast du selbst angepasst. „%1“ würde deine Änderungen ersetzen.</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Meins behalten</translation>
+    </message>
+    <message>
+        <source>Take it over</source>
+        <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mehr</translation>
+    </message>
+    <message>
+        <source>Go on freely</source>
+        <translation>Frei weiter</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Weiter</translation>
+    </message>
+</context>
+<context>
+    <name>KitTile</name>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Von dir angepasst</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>Das hast du selbst angepasst.</translation>
     </message>
 </context>
 </TS>

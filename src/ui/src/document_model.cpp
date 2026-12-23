@@ -422,7 +422,7 @@ bool takenAwayByPart(const core::Document& document, const core::Feature* step) 
         }
         const core::StepGroup* group = document.groupOf(step->id);
         if (step->type == core::kDockType ||
-            (step->type == "place" && group != nullptr && !group->part.empty())) {
+            (step->type == "place" && group != nullptr && (!group->part.empty() || group->kit))) {
             return true;
         }
     }
@@ -1951,6 +1951,9 @@ QVariantList DocumentModel::buildStepHandles() const {
     }
     if (feature.type == "smoothCombine" && state != nullptr && !feature.suppressed) {
         return meltHandles(feature, *state);
+    }
+    if (feature.type == core::kDockType && state != nullptr && !feature.suppressed) {
+        return dockHandles(feature, *state);
     }
     if (feature.type == "heightmap" && !feature.inputs.empty() && state != nullptr &&
         !feature.suppressed) {

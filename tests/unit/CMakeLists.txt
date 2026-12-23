@@ -70,6 +70,7 @@ set(_core_tests
   features/test_smooth_combine.cpp
   features/test_dock.cpp
   features/test_insert_part.cpp
+  features/test_kits.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -79,6 +80,7 @@ set(_core_tests
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
   io/test_part_file.cpp
+  io/test_kit_file.cpp
   io/test_library_parts.cpp
   io/test_versions.cpp
   io/test_print_parts.cpp
@@ -184,7 +186,7 @@ set(_app_tests
   ui/test_placement.cpp
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
-  ui/test_make_parts.cpp ui/test_parts_ui.cpp
+  ui/test_make_parts.cpp ui/test_parts_ui.cpp ui/test_kits_ui.cpp
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
@@ -237,6 +239,7 @@ target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_PARTS_DIR="${CMAKE_SOURCE_DIR}/resources/parts"
   FISSION_MOTIFS_DIR="${CMAKE_SOURCE_DIR}/resources/motifs"
   FISSION_APP_MISSIONS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
+  FISSION_KITS_DIR="${CMAKE_SOURCE_DIR}/resources/kits"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 

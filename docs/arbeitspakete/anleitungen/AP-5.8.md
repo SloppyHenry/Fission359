@@ -30,6 +30,16 @@ AP-2.9, AP-5.3 (Gruppen im Rezept, Bausteine), AP-1.9 (Rezept).
 6. **Erster echter Baukasten: „Namens- und Türschild“** (Form → Rand → Text → Befestigung → Farben), nur aus vorhandenen Formen, Text und Bausteinen. Er dient
    zugleich als Abnahme. Dazu ein kleiner Test-Baukasten nur in den Tests. Der Generator „Namensschild“ (AP-4.8f) entfällt damit.
 
+## Stand (2026-12-23): Teile a und b fertig
+- **Einen Baukasten schreiben:** `resources/kits/<key>.json` nach `schema.json`; Vorbilder `nameSign.json` und `tests/fixtures/kits/tag.json`. `start`
+  legt alle Schritte in Bau-Reihenfolge an, die Optionen entfernen, ersetzen oder ändern sie. Letzter Schritt ist immer `place` (Lage des fertigen Objekts).
+  Die Tests prüfen jede Datei und jede Option; ADR-0018 erklärt die Regeln.
+- **Orte:** Plan und Prüfung `core/kit.h`, Anwenden `kit_apply.cpp`, Lader `io/kit_file.h`, Leiste `KitController` und `KitPanel.qml`.
+- **Fingerabdruck:** Die Gruppe merkt sich die Werte selbst (`KitRole::made`), keinen Hash. So bleibt eine Änderung an einem Wert erhalten, wenn eine
+  Option einen anderen Wert desselben Schritts setzt.
+- **Für Teil c:** `KitTile.live` nimmt die Adresse eines Bildes; bis dahin zeigt die Kachel `picture` aus der Datei. `core::applyKit` läuft auf einer
+  Kopie des Verlaufs, also auch im Hintergrund. **Für Teil d:** `KitState::seed` ist gespeichert und immer 0.
+
 ## Teil 5.8a – Format und Validierung
 Schema `resources/kits/schema.json`, Baukästen `resources/kits/<id>.json` (Texte siehe Festlegung 2).
 Lader mit Validierung (Pflichtfelder, bekannte Operationen, bekannte Feature-Typen/Bausteine/Motive) – Fehler im Protokoll und Baukasten ausgeblendet.
