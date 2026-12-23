@@ -1359,7 +1359,8 @@ if(_fission_run_window_tests)
       FIXTURES_REQUIRED kit_printer_${_theme})
     set_tests_properties(app_kits_pictures_${_theme} app_kits_dice_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
-    set_tests_properties(app_kits_sign_${_theme} app_kits_question_${_theme} PROPERTIES
+    set_tests_properties(app_kits_sign_${_theme} app_kits_question_${_theme}
+                         app_kits_vases_${_theme} app_kits_vases_print_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()
   # The kits below the shapes, and every step of the bar in English.
