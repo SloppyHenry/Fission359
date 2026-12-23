@@ -7,15 +7,19 @@
 <f:name de="Karo" en="Checks"/>
 <f:keywords de="Muster, Kachel, Schachbrett, kariert, Zielflagge" en="tile, seamless, chequered, chessboard, gingham"/>
 <f:layer id="ground" de="Grund" en="Ground"/>
-<f:layer id="stripes" de="Streifen" en="Stripes"/>
+<f:layer id="across" de="Querstreifen" en="Across"/>
+<f:layer id="down" de="Längsstreifen" en="Down"/>
 <f:layer id="crossing" de="Kreuzung" en="Crossing"/>
 </f:motif>
 </metadata>
 <g id="ground" fill="#f4f2e8">
 <path d="M0 20L20 20L20 0L0 0Z"/>
 </g>
-<g id="stripes" fill="#ee9fb6">
-<path d="M5 20L15 20L15 15L20 15L20 5L15 5L15 0L5 0L5 5L0 5L0 15L5 15Z"/>
+<g id="across" fill="#ee9fb6">
+<path d="M20 15L20 5L0 5L0 15Z"/>
+</g>
+<g id="down" fill="#ee9fb6">
+<path d="M5 20L15 20L15 15L5 15ZM15 0L5 0L5 5L15 5Z"/>
 </g>
 <g id="crossing" fill="#c8323c">
 <path d="M5 15L15 15L15 5L5 5Z"/>

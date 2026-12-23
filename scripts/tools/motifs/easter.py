@@ -114,7 +114,7 @@ make("willow", "Weidenkätzchen", "Pussy willow", "Palmkätzchen, Zweig, Frühli
 
 make("hen", "Henne", "Hen", "Huhn, Ei, Bauernhof", "chicken, egg, farm",
      Layer("legs", "Beine", "Legs", ORANGE, join(line([(-6, -26), (-6, -42), (2, -42)], 4), line([(8, -26), (8, -42), (16, -42)], 4))),
-     Layer("comb", "Kamm", "Comb", RED, join(circle(17, 38, 5.5), circle(25, 41, 5.5), circle(33, 37, 5.5), ellipse(35, 11, 5, 7))),
+     Layer("comb", "Kamm", "Comb", RED, join(circle(17, 38, 5.5), circle(25, 41, 5.5), circle(33, 37, 5.5), ellipse(35, 8.5, 5, 7))),
      Layer("body", "Körper", "Body", WHITE, blob("25,37 36,28 34,14 32,-8 20,-26 -2,-32 -26,-24 -40,-2 -46,22! -34,17 -26,16 -14,6 2,6 12,16 14,30"), beside=True),
      Layer("beak", "Schnabel", "Beak", ORANGE, poly([(34.5, 27), (46, 21), (34.5, 18)], 1), beside=True),
      Layer("wing", "Flügel", "Wing", SAND, blob("12,-2 8,-16 -8,-21 -26,-12! -18,-6 -8,0")),

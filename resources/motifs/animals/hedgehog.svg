@@ -3,7 +3,7 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 <title>Hedgehog</title>
 <metadata>
-<f:motif xmlns:f="urn:fission359:motif:1" id="hedgehog" category="animals" min-width="44" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:motif xmlns:f="urn:fission359:motif:1" id="hedgehog" category="animals" min-width="46" author="Fission359 contributors" source="own work" license="CC0-1.0">
 <f:name de="Igel" en="Hedgehog"/>
 <f:keywords de="Stacheln, Herbst, Garten" en="spines, autumn, garden"/>
 <f:layer id="spines" de="Stacheln" en="Spines"/>

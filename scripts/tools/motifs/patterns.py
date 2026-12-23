@@ -60,7 +60,8 @@ make("waves", "Wellen", "Waves", "Meer, Wasser, maritim", "sea, water, nautical"
      Layer("waves", "Wellen", "Waves", BLUE, stroke([(x, 10 + (4 if i % 2 else -4)) for i, x in enumerate(range(-40, 81, 20))], 7)))
 make("checks", "Karo", "Checks", "Schachbrett, kariert, Zielflagge", "chequered, chessboard, gingham", (W, W),
      Layer("ground", "Grund", "Ground", WHITE, rect(0, 0, W, W)),
-     Layer("stripes", "Streifen", "Stripes", PINK, join(rect(0, 10, W, 30), rect(10, 0, 30, W))),
+     Layer("across", "Querstreifen", "Across", PINK, rect(0, 10, W, 30)),
+     Layer("down", "Längsstreifen", "Down", PINK, join(rect(10, 0, 30, 10), rect(10, 30, 30, 40))),
      Layer("crossing", "Kreuzung", "Crossing", RED, rect(10, 10, 30, 30)))
 make("hearts", "Herzchen", "Hearts", "Herzen, Liebe, Valentinstag", "love, valentine", (W, W),
      Layer("ground", "Grund", "Ground", WHITE, rect(0, 0, W, W)),

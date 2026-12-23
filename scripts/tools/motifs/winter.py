@@ -129,7 +129,7 @@ make("snowy-firs", "Verschneiter Wald", "Snowy forest", "Tannen, Schnee, Wald, B
 
 make("icicles", "Eiszapfen", "Icicles", "Eis, Frost, Dachrinne", "ice, frost, roof edge",
      Layer("ice", "Eis", "Ice", SKY, join([
-         poly([(x0, 14), (x1, 14), (x1, 9), ((x0 + x1) / 2, 9 - n), (x0, 9)], [0, 0, 0, 1.2, 0]) for x0, x1, n in (
+         poly([(x0, 20), (x1, 20), (x1, 9), ((x0 + x1) / 2, 9 - n), (x0, 9)], [0, 0, 0, 1.2, 0]) for x0, x1, n in (
              (-47, -32, 27), (-32, -14, 42), (-14, 0, 26), (0, 18, 52), (18, 34, 36), (34, 47, 22))])),
      Layer("snow", "Schnee", "Snow", WHITE, blob("-52,20 -38,30 -20,28 0,33 22,28 40,31 52,20 42,13 28,17 14,11 0,16 -16,11 -30,16 -44,12"), beside=True))
 
