@@ -103,7 +103,7 @@ Jede Änderung zeigt sofort das Ergebnis. Bei teuren Operationen erscheint zuers
 | **Prüfen** | Messen, Schnitt, Druckcheck, Gewicht und Material |
 | **Export** | Speichern als 3MF/STL/STEP, Im Slicer öffnen, Bild teilen |
 
-**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Text prägen und gravieren, Löchermuster, Griffrillen, Oberflächenstruktur und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
+**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Text prägen und gravieren, Logo prägen, Löchermuster, Griffrillen, Oberflächenstruktur und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
 
 **Bausteine** (parametrische Fertigteile wie Box mit Deckel, Scharnier, Schnappverschluss, Aufhänger-Öse, Zahnrad, Schraubenloch) öffnen sich über eine eigene Bibliothek-Seitenleiste, ebenso die **Motiv-Bibliothek** (2D-Motive für Karten, Reliefs, Schilder).
 
@@ -352,6 +352,7 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | Clearance | Spiel | Play / Gap | Luft zwischen Teilen, damit sie passen |
 | Fit | Passung | Fit | Wie zwei Teile zusammensitzen: locker, Steckpassung, Presspassung, Drehpassung (AP-3.3) |
 | Emboss / Deboss | Prägen / Gravieren | Emboss / Engrave | Erhaben / vertieft |
+| – | Logo | Logo | Die gefüllten Flächen einer SVG-Datei, geprägt oder graviert (AP-4.4) |
 | Smooth Boolean | Weich verschmelzen | Melt Together | Formen fließen weich ineinander |
 | Heightmap | Relief | Relief | Ein Bild als Höhen: helle Stellen stehen hervor |
 | Lithophane | Lithophanie | Lithophane | Ein Foto als dünne Platte oder Lampenschirm, das gegen Licht sichtbar wird |

@@ -930,10 +930,19 @@ public:
     /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
     /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
     Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
-    /// Puts the lettering "Text" on a flat face (AP-4.4b): `mode` "emboss" raises it by 0.8 mm,
-    /// "engrave" cuts it in 0.4 mm deep. In the middle of the face, upright, as large as fits with
-    /// a border. Returns the new body, or "" (not flat, no room, or the body cannot be used).
-    Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode);
+    /// Puts the lettering "Text" on a flat (AP-4.4b) or evenly round face (AP-4.4c): `mode`
+    /// "emboss" raises it by 0.8 mm, "engrave" cuts it in 0.4 mm deep. In the middle of the face,
+    /// upright, as large as fits with a border; round the axis of a cylinder where the face was
+    /// `clicked` (x, y, z), else in front. Returns the new body, or "" (no such face, no room, or
+    /// the body cannot be used).
+    Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode,
+                                   const QVariantList& clicked = {});
+    /// The same with a logo instead of words (AP-4.4e): the filled areas of an SVG file, which
+    /// becomes a part of the project. It is raised by 0.8 mm. Returns the new body, or "".
+    QString embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing, double ratio,
+                       const QString& bodyId, int faceNumber, const QVariantList& clicked);
+    /// Whether lettering can stand on the face: a flat or an evenly round one of an exact body.
+    Q_INVOKABLE bool takesLettering(const QString& bodyId, int faceNumber) const;
     /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
     /// behind a flat face (AP-4.7b). The bars between them start at twice the thinnest wall of the
     /// chosen printer and never get thinner than that wall. Returns the new body, or "".
@@ -1194,11 +1203,23 @@ private:
     int splitBodyWith(const QString& bodyId, const std::string& connector,
                       const std::vector<features::PrintCut>& cuts);
     std::vector<features::PrintCut> printCuts(const QString& bodyId) const;
+    /// A file a new step brings into the project; it is named in the word `asset` of the step.
+    struct ProjectFile {
+        std::string name;
+        std::vector<std::uint8_t> bytes;
+    };
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
                         bool allowNone = false,
-                        const std::map<std::string, std::string>& texts = {});
+                        const std::map<std::string, std::string>& texts = {},
+                        ProjectFile file = {});
+    /// The values of a new lettering step on the face: upright and as large as there is room.
+    /// Empty when the face takes none.
+    std::optional<std::map<std::string, double>> letteringValues(const QString& bodyId,
+                                                                 int faceNumber, bool engrave,
+                                                                 geo::LetteringSpec lettering,
+                                                                 const QVariantList& clicked) const;
     void setCalculating(bool calculating);
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
@@ -1350,9 +1371,13 @@ private:
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
     static QVariantMap textRing(const core::FeatureState& state);
-    /// The size of a lettering that fits in the middle of a flat face with a border; 0 for none.
-    double textSizeOn(const geo::Solid& solid, std::uint32_t faceId,
-                      const geo::LetteringSpec& lettering, double degrees) const;
+    /// The size of a lettering that fits on a face with a border (0: none), and where: in the
+    /// middle or, when that is taken, where the most room is.
+    geo::TextRoom textRoomOn(const geo::Solid& solid, std::uint32_t faceId,
+                             const geo::LetteringSpec& lettering, double degrees,
+                             double around) const;
+    /// The facts of the face when it is a cylinder.
+    std::optional<geo::RoundFace> roundFaceOn(const geo::Solid& solid, std::uint32_t faceId) const;
     std::string m_changeStartMode; ///< lettering: raised or engraved when `beginChange` came
     bool m_dragging = false;       // between the begin and the end of a drag
     bool m_draftAsked = false;     // the newest calculation asked for is a coarse one

@@ -643,3 +643,54 @@ TEST_CASE("import: a relief is coarse only while a value is dragged", "[import-u
     CHECK(triangles() == before);
     CHECK(session.expression("contrast") == "1");
 }
+
+TEST_CASE("an SVG file becomes a logo on a face, or the reason is said", "[ui][import][emboss]") {
+    application();
+    Session session;
+    REQUIRE(session.model.addShape(QStringLiteral("box"), false) == 0);
+    session.model.waitForCalculation();
+    const QString body = session.model.bodyOfStep(0);
+    int top = 0;
+    for (const auto& face : session.model.result()->bodies.begin()->second.faces) {
+        top = face.name.ends_with("/top") ? static_cast<int>(face.faceId) : top;
+    }
+    const QString badge = QStringLiteral(FISSION_TEST_FIXTURES_DIR "/drawings/badge.svg");
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(badge)));
+    REQUIRE(session.importer.importLogo(body, top, {}));
+    CHECK(session.code.isEmpty());
+    CHECK(session.notes.value("logo").toBool());
+    session.model.waitForCalculation();
+    REQUIRE(session.steps() == 2);
+    const QVariantMap step = session.model.recipe().at(1).toMap();
+    CHECK(step.value("state").toString() == "ok");
+    CHECK(step.value("texts").toMap().value("asset").toString() == "badge.svg");
+    CHECK(step.value("hint").toMap().value("logo").toBool());
+    CHECK(step.value("hint").toMap().value("numbers").toMap().value("leftOut").toInt() == 1);
+    CHECK(session.model.document().assets().contains("badge.svg"));
+    CHECK(session.model.nextUndo().value("key").toString() == "embossLogo");
+
+    // Too wide: one click puts it right.
+    REQUIRE(session.model.setStepValue(1, "size", "60"));
+    session.model.waitForCalculation();
+    CHECK(session.model.recipe().at(1).toMap().value("state").toString() == "fails");
+    REQUIRE(session.model.fitText(1));
+    session.model.waitForCalculation();
+    CHECK(session.model.recipe().at(1).toMap().value("state").toString() == "ok");
+    REQUIRE(session.model.undo());
+    REQUIRE(session.model.undo());
+    REQUIRE(session.model.undo()); // the step and its file, in one go
+    CHECK(session.steps() == 1);
+    CHECK(session.model.document().assets().empty());
+
+    const QTemporaryDir folder;
+    const QString line = folder.filePath("line.svg");
+    QFile file(line);
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    file.write("<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0H9' stroke='red' "
+               "fill='none'/></svg>");
+    file.close();
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(line)));
+    CHECK_FALSE(session.importer.importLogo(body, top, {}));
+    CHECK(session.code == "logoEmpty");
+    CHECK(session.steps() == 1);
+}

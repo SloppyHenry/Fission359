@@ -72,6 +72,8 @@ public:
 
     /// Nothing chosen any more (Esc).
     Q_INVOKABLE void clear();
+    /// Where the last click hit that body (x, y, z in mm); empty when it hit something else.
+    Q_INVOKABLE QVariantList clickedPoint(const QString& body) const;
     /// A body of the list was clicked; with `extend` it is added or removed.
     Q_INVOKABLE void chooseBody(int bodyIndex, bool extend);
     /// Chooses every body that is shown (Select all).
@@ -123,6 +125,8 @@ private:
     bool m_editsEdges = true;
     bool m_picksFaces = false;
     bool m_picksPlanes = false;
+    QString m_clickedBody; ///< what the last click hit, and where
+    QVector3D m_clickedPoint;
     bool m_planeTaken = false;    ///< the last click was a helper plane: its pick says nothing
     bool m_followingStep = false; ///< the recipe's step is being set from here (no echo)
 };

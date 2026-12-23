@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" width="120mm" height="80mm">
+  <!-- SPDX-FileCopyrightText: Fission359 contributors -->
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- A shield with a star cut out and a leaf on it; the last line has no area. -->
+  <path d="M60 4 C80 12 95 12 104 10 C106 44 92 66 60 77 C28 66 14 44 16 10 C25 12 40 12 60 4 Z" fill="#1c4f9c"/>
+  <path d="M60 16 L66.5 33 L84.7 34 L70.5 45.4 L75.3 63 L60 53 L44.7 63 L49.5 45.4 L35.3 34 L53.5 33 Z" fill="#ffffff"/>
+  <circle cx="60" cy="41" r="6" fill="#c22"/>
+  <path d="M20 79 H100" fill="none" stroke="black"/>
+</svg>

@@ -77,6 +77,7 @@ set(_core_tests
   io/test_export.cpp
   io/test_formats.cpp
   io/test_svg_import.cpp
+  io/test_svg_logo.cpp
   io/test_dxf_import.cpp
   io/test_trace.cpp
   io/test_mesh_import.cpp

@@ -67,8 +67,8 @@ AreaLoops faceLoopsOf(const Solid& solid, std::uint32_t faceId, const SketchFram
 NamedSolid embossNamed(const NamedSolid& solid, std::uint32_t faceId, const EmbossSpec& spec,
                        const FontBook& fonts);
 double strokeWidthOf(const LetteringSpec& spec, const FontBook& fonts);
-double fittingTextSizeOn(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
-                         double margin, const FontBook& fonts);
+TextRoom textRoomOn(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec, double margin,
+                    bool anywhere, const FontBook& fonts);
 NamedSolid perforateNamed(const NamedSolid& solid, const PerforateSpec& spec);
 NamedSolid knurlNamed(const NamedSolid& solid, std::uint32_t faceId, const KnurlSpec& spec);
 

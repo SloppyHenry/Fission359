@@ -83,9 +83,9 @@ public:
     double strokeWidth(const LetteringSpec& spec) const override {
         return strokeWidthOf(spec, fonts_);
     }
-    double fittingTextSize(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
-                           double margin) const override {
-        return fittingTextSizeOn(solid, faceId, spec, margin, fonts_);
+    TextRoom textRoom(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                      double margin, bool anywhere) const override {
+        return textRoomOn(solid, faceId, spec, margin, anywhere, fonts_);
     }
     NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const override {
         return perforateNamed(solid, spec);

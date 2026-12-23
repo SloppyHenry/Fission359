@@ -544,7 +544,7 @@ Item {
                         { id: "repeat", text: qsTr("Repeat"), icon: "pattern",
                           tip: qsTr("Arrange something several times or mirror it.") },
                         { id: "decorate", text: qsTr("Decorate"), icon: "sparkle",
-                          tip: qsTr("Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).") },
+                          tip: qsTr("Twist, bend or deform a body, emboss or engrave text and logos, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).") },
                         { id: "check", text: qsTr("Check"), icon: "check",
                           tip: qsTr("Measure, section, print check, weight.") }
                     ]

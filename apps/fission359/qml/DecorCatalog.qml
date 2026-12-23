@@ -40,9 +40,11 @@ QtObject {
     ]
     readonly property var letterings: [
         { id: "textEmboss", step: "emboss", word: "emboss", name: qsTr("Emboss text"),
-          tip: qsTr("Raised letters on a flat face. Type the words and choose the font in the panel.") },
+          tip: qsTr("Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.") },
         { id: "textEngrave", step: "emboss", word: "engrave", name: qsTr("Engrave text"),
-          tip: qsTr("Letters cut into a flat face. Type the words and choose the font in the panel.") }
+          tip: qsTr("Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.") },
+        { id: "logoEmboss", step: "emboss", word: "logo", name: qsTr("Emboss logo"),
+          tip: qsTr("Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.") }
     ]
     readonly property var all: letterings.concat(patterns, grooves, structures)
 
@@ -51,10 +53,10 @@ QtObject {
     function galleryGroup(reasonOf) {
         const tiles = all.map(entry => ({
             id: entry.id, objectName: "decor_" + entry.id, name: entry.name, tip: entry.tip,
-            path: picture(entry, 1), lines: entry.step !== "perforate", span: entry.step === "knurl" || entry.step === "emboss" ? 2 : 1,
+            path: picture(entry, 1), lines: entry.step !== "perforate", span: entry.step === "knurl" || entry.word === "emboss" || entry.word === "engrave" ? 2 : 1,
             reason: reasonOf(entry.step)
         }))
-        return { id: "face", heading: qsTr("Text, patterns, grooves, structures"),
+        return { id: "face", heading: qsTr("Text, logo, patterns, grooves, structures"),
                  note: qsTr("Click a tile, then the face – or the other way round."),
                  waitingNote: qsTr("Now click the face in the view."), tiles: tiles }
     }
@@ -64,6 +66,9 @@ QtObject {
             return DocumentModel.openingsPreview(entry.word, seed, 64, 40)
         }
         if (entry.step === "emboss") { // an A: standing on the face, or in a frame around it
+            if (entry.word === "logo") { // a star
+                return "M32 4L37 15L49 16L40 24L43 36L32 29.5L21 36L24 24L15 16L27 15Z"
+            }
             const letter = "M20 34L30 6H34L44 34M24 24H40"
             return entry.word === "emboss" ? letter + "M34 6L38 3L48 31L44 34" : letter + "M6 3H58V37H6Z"
         }
