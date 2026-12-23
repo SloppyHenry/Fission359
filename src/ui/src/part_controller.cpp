@@ -464,7 +464,7 @@ QString PartController::add(const QString& key, const QString& body, const QStri
         return {};
     }
     cancel();
-    if (!body.isEmpty() && !settled()) {
+    if (!body.isEmpty() && !m_model->bodyIsUsedUp(body) && !settled()) {
         return {}; // never somewhere else than on the chosen face
     }
     Choice choice;
