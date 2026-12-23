@@ -162,6 +162,8 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "importFileEmpty";
     case core::FeatureIssueCode::pictureEmpty:
         return "pictureEmpty";
+    case core::FeatureIssueCode::transitionUnsure:
+        return "transitionUnsure";
     case core::FeatureIssueCode::detailReduced:
         return "detailReduced";
     case core::FeatureIssueCode::referenceNeedsHelp:

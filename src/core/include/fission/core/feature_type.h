@@ -15,6 +15,7 @@
 #include "fission/core/expression.h"
 #include "fission/core/help_reason.h"
 #include "fission/core/sketch_solve.h"
+#include "fission/geo/field.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
 #include "fission/geo/rotation.h"
@@ -42,12 +43,14 @@ enum class FeatureIssueCode {
     combineNoOverlap,       ///< A tool does not touch the body it was to cut.
     importFileUnreadable,   ///< The embedded file is not a STEP or IGES file.
     importFileEmpty,        ///< The embedded file holds no usable solid body.
-    pictureEmpty,  ///< A picture relief has no thickness anywhere: nothing is left to make.
-    detailReduced, ///< Only a hint: a free-form body is coarser than the printer could print,
-                   ///< because it would need too many triangles; `numbers`: "spacing" (mm). Or a
-                   ///< low-poly body needs more facets than asked for: "facets".
-    inputFreeForm, ///< The step needs exact edges and faces, but an input is a free-form (mesh)
-                   ///< body.
+    pictureEmpty,     ///< A picture relief has no thickness anywhere: nothing is left to make.
+    transitionUnsure, ///< Only a hint: at thin places a soft transition may have gaps or bridges
+                      ///< that depend on how finely it is calculated.
+    detailReduced,    ///< Only a hint: a free-form body is coarser than the printer could print,
+                      ///< because it would need too many triangles; `numbers`: "spacing" (mm). Or a
+                      ///< low-poly body needs more facets than asked for: "facets".
+    inputFreeForm,    ///< The step needs exact edges and faces, but an input is a free-form (mesh)
+                      ///< body.
     referenceNeedsHelp, ///< A face or edge the step points to cannot be found safely again.
 };
 
@@ -302,6 +305,13 @@ public:
         (void)feature;
         (void)assets;
         (void)params;
+    }
+
+    /// The body as a distance field, for a type whose body has a formula (the basic shapes); null
+    /// for all others. It is the very body `execute` makes of the same values.
+    virtual geo::FieldPtr field(const ResolvedParams& params) const {
+        (void)params;
+        return nullptr;
     }
 
     /// Whether `execute` has a quicker, coarser way for the moments of a drag. It is asked for by

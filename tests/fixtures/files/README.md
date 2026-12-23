@@ -46,3 +46,6 @@ in the variants "Klein" (30 × 15) and "Groß" (80 × 20, the active one).
 
 `v11/starGenerator.fission` (6 points) and `v11/gear.fission` (24 teeth, module 1) are the first
 files with a step of a generator (AP-4.8); all other values are the defaults.
+
+`v11/melted.fission` is the first file with a step `smoothCombine` (AP-4.2): a star with 8 points and a
+ball that flow into each other with a softness of 2.5 mm.

@@ -363,7 +363,7 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
             type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
             type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
             type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl" ||
-            type == "deform") {
+            type == "deform" || type == "smoothCombine") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -415,8 +415,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate and knurl (AP-4.7), deform (AP-4.3),
-    // starGenerator, gear (AP-4.8)
-    const std::size_t newer = 19;
+    // starGenerator, gear (AP-4.8), smoothCombine (AP-4.2)
+    const std::size_t newer = 20;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -595,6 +595,45 @@ TEST_CASE("the version 11 fixture file with filaments still opens", "[fission-fi
     CHECK(palette[2].name.empty());
     CHECK(palette[2].material == FilamentMaterial::wood);
     CHECK(opened.document->features().size() == 1);
+}
+
+// A star and a ball that flow into each other (format 11, AP-4.2). Written once, never changed.
+TEST_CASE("write the version 11 fixture file with a soft merge", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "melted.fission";
+    fs::create_directories(fixtureFolder("v11"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture melted v11";
+    FeatureDraft star = defaultDraft(*world.registry.find("star"));
+    star.params.at("points").expression = "8";
+    const FeatureId first = *document.addFeature(std::move(star));
+    const FeatureId second = *document.addFeature(defaultDraft(*world.registry.find("sphere")));
+    FeatureDraft melt = defaultDraft(*world.registry.find("smoothCombine"));
+    melt.inputs = {document.findFeature(first)->outputs.front(),
+                   document.findFeature(second)->outputs.front()};
+    melt.newBodies = 1;
+    melt.params.at("softness").expression = "2.5";
+    document.addFeature(std::move(melt));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-22T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with a soft merge still opens", "[fission-file][melt]") {
+    OpenResult opened = open(fixtureFolder("v11") / "melted.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    REQUIRE(opened.document->features().size() == 3);
+    const Feature& melt = opened.document->features().back();
+    CHECK(melt.type == "smoothCombine");
+    CHECK(melt.inputs.size() == 2);
+    CHECK(melt.texts.at("mode") == "union");
+    CHECK(melt.params.at("softness").expression == "2.5");
+    CHECK(melt.params.at("fineness").expression == "1");
 }
 
 // The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never
