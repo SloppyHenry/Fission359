@@ -11,10 +11,8 @@
 #include <QJsonObject>
 
 #include "fission/io/motif.h"
-#include "fission/ui/document_model.h" // links the library that holds the files
 
 TEST_CASE("library motifs: the program brings them along", "[ui][motif]") {
-    const fission::ui::DocumentModel model;
     const QString folder = QStringLiteral(":/fission/motifs/");
     QFile index(folder + QStringLiteral("index.json"));
     REQUIRE(index.open(QIODevice::ReadOnly));
