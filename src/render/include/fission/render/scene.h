@@ -46,6 +46,9 @@ struct RenderBody {
     bool tool = false;
     /// Made to be held against the light (AP-4.6): it glows when `Frame::againstLight` is on.
     bool lithophane = false;
+    /// The sides of the triangles of an export (AP-3.8), two points per line; null: no net.
+    std::shared_ptr<const std::vector<geo::Point3f>> net{};
+    bool netPale = false; ///< The net is about to be replaced by one with other values.
 
     /// The tessellation, or an empty one if there is none yet.
     const geo::TriangleMesh& geometry() const;
@@ -53,7 +56,7 @@ struct RenderBody {
         return id == other.id && meshVersion == other.meshVersion && color == other.color &&
                faceColors == other.faceColors && material == other.material &&
                faceMaterials == other.faceMaterials && tool == other.tool &&
-               lithophane == other.lithophane;
+               lithophane == other.lithophane && net == other.net && netPale == other.netPale;
     }
 };
 

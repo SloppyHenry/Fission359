@@ -128,6 +128,46 @@ suggestOrientations(const geo::TriangleMesh& mesh, const OrientationOptions& opt
 
     const std::optional<Vec> load =
         options.load ? std::optional<Vec>(normalised(*options.load)) : std::nullopt;
+    // The arm the load pulls on: from the centre of gravity to its point, across the load. Short
+    // ones do not count (a face that lies just beside the middle), 10 % of the part's size do
+    // fully.
+    Vec arm{};
+    double armCounts = 0.0;
+    if (load && options.loadAt) {
+        Vec low{1e300, 1e300, 1e300};
+        Vec high{-1e300, -1e300, -1e300};
+        for (const Tri& t : tris)
+            for (const Vec& p : t.p)
+                for (std::size_t k = 0; k < 3; ++k) {
+                    low[k] = std::min(low[k], p[k]);
+                    high[k] = std::max(high[k], p[k]);
+                }
+        const Vec size{high[0] - low[0], high[1] - low[1], high[2] - low[2]};
+        // Tetrahedra from a corner of the box to every triangle.
+        double volume = 0.0;
+        Vec moment{};
+        for (const Tri& t : tris) {
+            Vec q[3];
+            for (int i = 0; i < 3; ++i)
+                q[i] = {t.p[i][0] - low[0], t.p[i][1] - low[1], t.p[i][2] - low[2]};
+            const double v = dot(q[0], cross(q[1], q[2]));
+            volume += v;
+            for (std::size_t k = 0; k < 3; ++k)
+                moment[k] += v * (q[0][k] + q[1][k] + q[2][k]) / 4.0;
+        }
+        const double diagonal = std::sqrt(dot(size, size));
+        if (volume > 1e-9 * diagonal * diagonal * diagonal) {
+            for (std::size_t k = 0; k < 3; ++k)
+                arm[k] = (*options.loadAt)[k] - (low[k] + moment[k] / volume);
+            const double along = dot(arm, *load);
+            for (std::size_t k = 0; k < 3; ++k)
+                arm[k] -= along * (*load)[k];
+            const double length = std::sqrt(dot(arm, arm));
+            armCounts = std::clamp((length / diagonal - 0.05) / 0.05, 0.0, 1.0);
+            if (armCounts > 0.0)
+                arm = normalised(arm);
+        }
+    }
     const double limitCos = std::cos((90.0 - options.overhangDegrees) * std::numbers::pi / 180.0);
 
     std::vector<OrientationCandidate> out;
@@ -163,7 +203,7 @@ suggestOrientations(const geo::TriangleMesh& mesh, const OrientationOptions& opt
         }
         c.overhangShare = c.overhangArea / total;
         if (load)
-            c.loadAcross = std::abs(dot(*load, d));
+            c.loadAcross = std::max(std::abs(dot(*load, d)), armCounts * std::abs(dot(arm, d)));
         out.push_back(std::move(c));
     }
 

@@ -4,6 +4,8 @@
 #include "fission/features/split_connectors.h"
 
 #include <algorithm>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "fission/geo/error.h"
@@ -70,13 +72,78 @@ geo::NamedSolid dovetailAlong(const geo::GeometryKernel& kernel, int axis, doubl
 }
 
 void apply(const geo::GeometryKernel& kernel, geo::BooleanOp op, core::FeatureOutput& part,
-           std::vector<geo::NamedSolid> tools) {
+           std::vector<geo::NamedSolid> tools, const std::string& name) {
     geo::NamedSolid made = kernel.boolean(op, {part.solid, part.faces}, tools);
+    std::set<std::string> roles;
+    const bool unique =
+        std::all_of(made.faces.begin(), made.faces.end(),
+                    [&](const geo::NamedFace& face) { return roles.insert(face.role).second; });
+    if (!unique) {
+        // The part has connectors of an earlier split already: these get names of their own. Only
+        // then, so that names saved in files stay what they were.
+        for (geo::NamedSolid& tool : tools) {
+            for (geo::NamedFace& face : tool.faces) {
+                face.role = name + "/" + face.role;
+            }
+        }
+        made = kernel.boolean(op, {part.solid, part.faces}, tools);
+    }
     part.solid = std::move(made.solid);
     part.faces = std::move(made.faces);
 }
 
 } // namespace
+
+std::vector<ConnectorSpot> connectorSpots(const geo::Bounds& box, int axis, int count) {
+    const double low[3] = {box.min.x, box.min.y, box.min.z};
+    const double high[3] = {box.max.x, box.max.y, box.max.z};
+    const int u = axis == 0 ? 1 : 0;
+    const int v = axis == 2 ? 1 : 2;
+    const double sizeU = high[u] - low[u];
+    const double sizeV = high[v] - low[v];
+    std::vector<ConnectorSpot> spots;
+    for (int i = 0; i < count; ++i) {
+        const double share = static_cast<double>(i + 1) / (count + 1);
+        spots.push_back(sizeU >= sizeV
+                            ? ConnectorSpot{low[u] + share * sizeU, low[v] + 0.5 * sizeV}
+                            : ConnectorSpot{low[u] + 0.5 * sizeU, low[v] + share * sizeV});
+    }
+    return spots;
+}
+
+std::optional<std::vector<int>> parseWithout(const std::string& text) {
+    std::vector<int> numbers;
+    std::string digits;
+    bool closed = false; // a blank after the digits: only a comma may follow
+    const auto take = [&] {
+        if (digits.empty() || digits.size() > 6) {
+            return false;
+        }
+        numbers.push_back(std::stoi(digits));
+        digits.clear();
+        closed = false;
+        return numbers.back() >= 1;
+    };
+    if (text.find_first_not_of(" \t") == std::string::npos) {
+        return numbers;
+    }
+    for (const char c : text) {
+        if (c >= '0' && c <= '9') {
+            if (closed) {
+                return std::nullopt;
+            }
+            digits += c;
+        } else if (c == ' ' || c == '\t') {
+            closed = !digits.empty();
+        } else if (c != ',' || !take()) {
+            return std::nullopt;
+        }
+    }
+    if (!take()) {
+        return std::nullopt;
+    }
+    return numbers;
+}
 
 void addConnectors(const geo::GeometryKernel& kernel, const geo::Bounds& box,
                    const ConnectorSpec& spec, core::FeatureOutput& lower,
@@ -93,14 +160,15 @@ void addConnectors(const geo::GeometryKernel& kernel, const geo::Bounds& box,
         throw geo::GeometryError(geo::GeometryErrorCode::invalidInput,
                                  "split: the connectors do not fit into the cut", "pegDiameter");
     }
-    const bool alongU = sizeU >= sizeV;
+    const std::vector<ConnectorSpot> spots = connectorSpots(box, spec.axis, spec.count);
     std::vector<geo::NamedSolid> solid; // pegs (grow out of the lower part)
     std::vector<geo::NamedSolid> lowerHoles;
     std::vector<geo::NamedSolid> upperHoles;
     for (int i = 0; i < spec.count; ++i) {
-        const double share = static_cast<double>(i + 1) / (spec.count + 1);
-        const double c1 = alongU ? low[u] + share * sizeU : low[u] + 0.5 * sizeU;
-        const double c2 = alongU ? low[v] + 0.5 * sizeV : low[v] + share * sizeV;
+        if (std::find(spec.without.begin(), spec.without.end(), i + 1) != spec.without.end()) {
+            continue;
+        }
+        const auto [c1, c2] = spots[static_cast<std::size_t>(i)];
         const double r = spec.diameter / 2.0;
         const double rHole = r + spec.clearance;
         constexpr double kEmbed = 1.0; // reaches into the other side so that the cut is clean
@@ -126,12 +194,14 @@ void addConnectors(const geo::GeometryKernel& kernel, const geo::Bounds& box,
         }
     }
     if (!solid.empty()) {
-        apply(kernel, geo::BooleanOp::merge, lower, std::move(solid));
+        apply(kernel, geo::BooleanOp::merge, lower, std::move(solid), spec.name);
     }
     if (!lowerHoles.empty()) {
-        apply(kernel, geo::BooleanOp::subtract, lower, std::move(lowerHoles));
+        apply(kernel, geo::BooleanOp::subtract, lower, std::move(lowerHoles), spec.name);
     }
-    apply(kernel, geo::BooleanOp::subtract, upper, std::move(upperHoles));
+    if (!upperHoles.empty()) {
+        apply(kernel, geo::BooleanOp::subtract, upper, std::move(upperHoles), spec.name);
+    }
 }
 
 } // namespace fission::features

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Fission359 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The test catalogue of the print check (AP-3.2c): 20 known parts, each with the findings and the
+// The test catalogue of the print check (AP-3.2c): known parts, each with the findings and the
 // traffic light it must get. The parts are made in code (hand-built meshes for the faults, the
 // kernel's own shapes for the round ones), so that each one says in a line what is wrong with it.
 
@@ -173,15 +173,76 @@ std::vector<Part> catalogue() {
                  }),
                  {},
                  Traffic::green});
+    // Places that begin in mid-air (AP-3.2), and look-alikes that do not.
+    using fission::geo::BooleanOp;
+    const auto gateWith = [](const auto& k, const fission::geo::NamedSolid& hanging) {
+        const auto posts =
+            k.boolean(BooleanOp::subtract, k.makeBox(40, 20, 30, {0, 0, 0}, 0.0),
+                      {k.makeBox(30, 22, 25, {5, -1, 0}, 0.0)}); // open below: two posts and a roof
+        return k.boolean(BooleanOp::merge, posts, {hanging});
+    };
+    p.push_back({"peg hanging from a roof",
+                 fromKernel([&](const auto& k) {
+                     return gateWith(k, k.makeBox(6, 6, 16, {17, 7, 10}, 0.0));
+                 }),
+                 {C::bridge, C::startsInAir},
+                 Traffic::yellow});
+    p.push_back({"pointed tip hanging from a roof",
+                 fromKernel([&](const auto& k) {
+                     return gateWith(
+                         k, k.makePrimitive(fission::geo::ConeSpec{0.5, 6.0, 16.0}, {20, 10, 10}));
+                 }),
+                 {C::bridge, C::startsInAir},
+                 Traffic::yellow});
+    p.push_back({"round ball hanging from a roof",
+                 fromKernel([&](const auto& k) {
+                     return gateWith(k,
+                                     k.makePrimitive(fission::geo::SphereSpec{6.0}, {20, 10, 16}));
+                 }),
+                 {C::bridge, C::overhang, C::startsInAir},
+                 Traffic::yellow});
+    p.push_back({"arm sticking out sideways",
+                 fromKernel([](const auto& k) {
+                     return k.boolean(BooleanOp::merge, k.makeBox(10, 10, 30, {0, 0, 0}, 0.0),
+                                      {k.makeBox(20, 10, 5, {5, 0, 15}, 0.0)});
+                 }),
+                 {C::bridge},
+                 Traffic::green});
+    const auto lying = [](const auto& k, double y) { // along y, 30 mm long, its middle at `y`
+        return k.rotate(k.makeCylinder(4, 30, {15, y, 0}), {15, y, 15},
+                        fission::geo::Angles{90, 0, 0});
+    };
+    p.push_back({"round hole through the side",
+                 fromKernel([&](const auto& k) {
+                     return k.boolean(BooleanOp::subtract, k.makeBox(30, 20, 30, {0, 0, 0}, 0.0),
+                                      {lying(k, 10)});
+                 }),
+                 {C::overhang},
+                 Traffic::yellow});
+    p.push_back({"round pin sticking out sideways",
+                 fromKernel([&](const auto& k) {
+                     return k.boolean(BooleanOp::merge, k.makeBox(30, 20, 30, {0, 0, 0}, 0.0),
+                                      {lying(k, 20)});
+                 }),
+                 {C::overhang},
+                 Traffic::yellow});
+    // A bracket whose peg stands on another body: nothing hangs.
+    TriangleMesh bracket = fromKernel([](const auto& k) {
+        return k.boolean(
+            BooleanOp::merge, k.makeBox(10, 20, 40, {30, 0, 0}, 0.0),
+            {k.makeBox(30, 20, 10, {5, 0, 30}, 0.0), k.makeBox(10, 10, 25, {5, 5, 10}, 0.0)});
+    });
+    box(bracket, 0, 0, 0, 20, 20, 10);
+    p.push_back({"peg that ends on another body", bracket, {C::bridge}, Traffic::green});
     return p;
 }
 
 } // namespace
 
-TEST_CASE("printcheck catalogue: 20 known parts get the right findings",
+TEST_CASE("printcheck catalogue: known parts get the right findings",
           "[analysis][printcheck][catalogue]") {
     const auto parts = catalogue();
-    REQUIRE(parts.size() == 20);
+    REQUIRE(parts.size() == 27);
     for (const Part& part : parts) {
         INFO(part.name);
         const auto report = checkPrintability(part.mesh, {});

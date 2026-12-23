@@ -602,6 +602,30 @@ std::unique_ptr<Command> makeSetFeatureText(FeatureId id, std::string name, std:
         });
 }
 
+std::unique_ptr<Command> makeSetFeatureTextOr(FeatureId id, std::string name, std::string text,
+                                              std::string standard) {
+    std::string key = "text/" + id.value + "/" + name;
+    return std::make_unique<SetCommand<std::string>>(
+        std::move(key), std::move(text),
+        [id, name, standard](const Document& document) -> std::optional<std::string> {
+            const Feature* feature = document.findFeature(id);
+            if (feature == nullptr) {
+                return std::nullopt;
+            }
+            const auto found = feature->texts.find(name);
+            return found != feature->texts.end() ? found->second : standard;
+        },
+        [id, name](Document& document, const std::string& value) {
+            return document.addFeatureText(id, name, value);
+        },
+        [id, name](const Document& document, const std::string& value) {
+            CommandDescription description = featureLabel(document, id, "setText");
+            description.values["field"] = name;
+            description.values["value"] = value;
+            return description;
+        });
+}
+
 std::unique_ptr<Command> makeSetFeatureRefs(FeatureId id, std::string slot,
                                             std::vector<PersistentRef> refs) {
     std::string key = "refs/" + id.value + "/" + slot;

@@ -89,6 +89,15 @@ Die linke Spalte (Teile, Rezept) lässt sich bisher nur in der Breite ändern. E
 Leiste mit Knopf zum Aufklappen, Eintrag im Menü „Ansicht“ und in der Befehlssuche, Zustand in den Einstellungen
 (`leftPanelOpen`, wie `rightPanelOpen`). Vorbereitet: `PanelGrip.qml`, `Main.qml` `columnWidth()`.
 
+## P26 Ein Loch bleibt beim Bearbeiten ein Loch
+Verdacht aus einer Durchsicht (2026-12-23), noch nicht nachgestellt: Die Werkzeuge in `document_model.cpp` übernehmen vom
+bearbeiteten Körper Name und Farbe (`makeSetBodyName`, `makeSetBodyColor`), aber nicht `hole`, `visible`, `faceColors` und
+`cutExceptions`. Ein Körper „als Loch“ würde so durch Runden, Verformen usw. zu festem Material (gegen Regel 13).
+1. Nachstellen mit einem Test je Werkzeug-Art: Loch in der Luft und Loch, das schon in einen Körper schneidet.
+2. Eine gemeinsame Funktion im Kern, die alles Übernehmbare vom alten auf den neuen Körper überträgt (als Commands, ein
+   Undo-Schritt); alle Stellen mit `makeSetBodyColor(…, before.color)` darauf umstellen. Flächenfarben nur, wenn der Name der Fläche noch da ist.
+3. Schneidet das Loch schon, schneidet danach der bearbeitete Körper; geht das nicht, bleibt alles, wie es war, mit Hinweis.
+
 ## Erledigt
 - **P24** Seitenspalten in der Breite verstellbar, rechte Spalte einklappbar (2026-11-30): Ziehgriff an der Innenkante
   (Doppelklick = Standardbreite), Grenzen links 200–420, rechts 240–480 Pixel und höchstens ein Drittel des Fensters.

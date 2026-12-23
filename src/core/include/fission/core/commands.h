@@ -162,6 +162,10 @@ std::unique_ptr<Command> makeSetFeatureValue(FeatureId id, std::string name,
                                              std::string expression);
 /// Sets a word-valued field of a step (the text of a lettering, the name of its font).
 std::unique_ptr<Command> makeSetFeatureText(FeatureId id, std::string name, std::string text);
+/// The same, also for a step from a file that is older than the text `name`: until now it counted
+/// as `standard`. The caller knows that this kind of step has such a text.
+std::unique_ptr<Command> makeSetFeatureTextOr(FeatureId id, std::string name, std::string text,
+                                              std::string standard);
 /// Replaces the bodies a step works on (a combine step gets another tool).
 std::unique_ptr<Command> makeSetFeatureInputs(FeatureId id, std::vector<BodyId> inputs);
 /// Points the references of slot `slot` of a step at other elements (the person picked again).

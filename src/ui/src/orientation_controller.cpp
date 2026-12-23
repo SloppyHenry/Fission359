@@ -3,8 +3,11 @@
 
 #include "fission/ui/orientation_controller.h"
 
+#include <QBuffer>
+#include <QColor>
 #include <QCoreApplication>
 #include <QDeadlineTimer>
+#include <QImage>
 #include <QLoggingCategory>
 #include <QMetaObject>
 
@@ -14,6 +17,7 @@
 
 #include "fission/io/export.h"
 #include "fission/ui/document_model.h"
+#include "fission/ui/shape_previews.h"
 #include "fission/ui/viewport_3d.h"
 
 namespace fission::ui {
@@ -32,6 +36,17 @@ const char* reasonName(analysis::OrientationReason reason) {
         return "lower";
     }
     return "";
+}
+
+// Small pictures: two pixels for one on the card (sharp on a dense screen).
+constexpr QSize kPictureSize{176, 132};
+
+QString asUrl(const QImage& picture) {
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    picture.save(&buffer, "PNG");
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
 }
 
 QVariantMap describe(const analysis::OrientationCandidate& c) {
@@ -72,6 +87,7 @@ OrientationController::OrientationController(DocumentModel* model,
         });
         // Bodies changed (also by `apply`): look again so that the cards are true.
         connect(m_model, &DocumentModel::sceneReady, this, [this] {
+            followLoad();
             if (m_enabled) {
                 run(m_chosen);
             }
@@ -130,7 +146,14 @@ void OrientationController::run(const QString& bodyId) {
     const DocumentModel::ExportBody& chosen = bodies.front();
     const QString id = QString::fromStdString(chosen.id.value);
     analysis::OrientationOptions options;
-    options.load = m_load;
+    if (m_load && m_load->body != id) { // it hangs on another body
+        m_load.reset();
+        emit loadChanged();
+    }
+    if (m_load) {
+        options.load = m_load->out;
+        options.loadAt = m_load->at;
+    }
 
     m_cancel.request_stop();
     m_cancel = core::CancelSource();
@@ -165,6 +188,14 @@ void OrientationController::run(const QString& bodyId) {
                     result->better.push_back(c);
                 }
             }
+            const QColor color(body.color.red, body.color.green, body.color.blue);
+            for (const auto& c : result->better) {
+                if (token.stop_requested()) {
+                    return;
+                }
+                result->pictures.push_back(
+                    asUrl(drawOnBedPicture(mesh, c.rotation, color, kPictureSize)));
+            }
         } catch (const std::exception& error) {
             qWarning("print orientation: %s", error.what());
         }
@@ -188,8 +219,11 @@ void OrientationController::finished(std::uint64_t generation,
     m_running = false;
     m_better = result->better;
     m_suggestions.clear();
-    for (const auto& c : m_better) {
-        m_suggestions.push_back(describe(c));
+    for (std::size_t i = 0; i < m_better.size(); ++i) {
+        QVariantMap entry = describe(m_better[i]);
+        entry.insert(QStringLiteral("picture"),
+                     i < result->pictures.size() ? result->pictures[i] : QString());
+        m_suggestions.push_back(entry);
     }
     m_current = result->any ? describe(result->current) : QVariantMap{};
     emit resultChanged();
@@ -209,18 +243,70 @@ bool OrientationController::apply(int index) {
     return done;
 }
 
-bool OrientationController::setLoadFromFace(const QString& bodyId, int face) {
-    if (m_viewport == nullptr || m_model == nullptr || m_model->isFreeForm(bodyId)) {
-        return false; // a free-form body has no face with a direction of its own
+QVariantMap OrientationController::load() const {
+    QVariantMap arrow{{QStringLiteral("valid"), m_load.has_value()}};
+    if (m_load) {
+        const double way = m_load->inwards ? -1.0 : 1.0;
+        arrow.insert(QStringLiteral("outwards"), !m_load->inwards);
+        arrow.insert(QStringLiteral("x"), m_load->at[0]);
+        arrow.insert(QStringLiteral("y"), m_load->at[1]);
+        arrow.insert(QStringLiteral("z"), m_load->at[2]);
+        arrow.insert(QStringLiteral("dx"), way * m_load->out[0]);
+        arrow.insert(QStringLiteral("dy"), way * m_load->out[1]);
+        arrow.insert(QStringLiteral("dz"), way * m_load->out[2]);
     }
-    const QVariantList n = m_viewport->faceNormal(bodyId, face);
-    if (n.size() != 3) {
+    return arrow;
+}
+
+bool OrientationController::setLoadFromFace(const QString& bodyId, int face) {
+    // Only a flat face has one direction.
+    if (m_model == nullptr || m_model->isFreeForm(bodyId) || !m_model->faceIsFlat(bodyId, face)) {
         return false;
     }
-    m_load = std::array<double, 3>{n[0].toDouble(), n[1].toDouble(), n[2].toDouble()};
+    const QString name = m_model->faceNameOf(bodyId, face);
+    if (name.isEmpty()) {
+        return false;
+    }
+    m_load = Load{bodyId, name, false, {}, {}};
+    followLoad();
+    if (!m_load) {
+        return false;
+    }
     emit loadChanged();
-    run(m_chosen.isEmpty() ? bodyId : m_chosen);
+    run(bodyId);
     return true;
+}
+
+void OrientationController::followLoad() {
+    if (!m_load) {
+        return;
+    }
+    const int face = m_model != nullptr ? m_model->faceNumberOf(m_load->body, m_load->face) : 0;
+    const QVariantMap anchor = face > 0 && m_model->faceIsFlat(m_load->body, face)
+                                   ? m_model->faceAnchor(m_load->body, face)
+                                   : QVariantMap{};
+    if (!anchor.value(QStringLiteral("valid")).toBool()) {
+        m_load.reset();
+        emit loadChanged();
+        return;
+    }
+    const auto number = [&anchor](const char* name) {
+        return anchor.value(QString::fromLatin1(name)).toDouble();
+    };
+    const std::array<double, 3> at{number("x"), number("y"), number("z")};
+    const std::array<double, 3> out{number("dx"), number("dy"), number("dz")};
+    if (at != m_load->at || out != m_load->out) {
+        m_load->at = at;
+        m_load->out = out;
+        emit loadChanged();
+    }
+}
+
+void OrientationController::flipLoad() {
+    if (m_load) {
+        m_load->inwards = !m_load->inwards;
+        emit loadChanged();
+    }
 }
 
 void OrientationController::clearLoad() {

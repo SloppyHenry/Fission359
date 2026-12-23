@@ -37,7 +37,7 @@ AP-3.1 (Profilwerte), AP-2.11 (Analyse-Bausteine). Für Lösungen: AP-2.6 (Aush�
 6. **Spitze/Detail:** zusammenhängende dünne Dreiecke (Wand < Düse) → Gruppe; längste Ausdehnung ≤ 2 mm = „zu kleines Detail“, sonst zweitlängste
    ≤ 2 × Düse = „dünne Spitze/Rippe“, sonst „Wand zu dünn“ (rot).
 7. **Schwebend:** Körper (Zusammenhang über verschweißte Ecken), dessen tiefster Punkt > 0,05 mm über dem Bett liegt und unter dem im Abstand ≤ 0,05 mm
-   kein anderer Körper liegt. Lokale Z-Minima in der Luft (Startpunkte) sind noch nicht gebaut (Rest für 3.2c).
+   kein anderer Körper liegt. Startpunkte in der Luft: siehe Stand 3.2e.
 8. **Selbstüberschneidung:** Kanten-durchstößt-Dreieck mit Rand, Paare mit gemeinsamer Ecke und koplanare Überlappungen werden nicht gezählt
    (Berührung an Kante/Fläche ist keine Überschneidung; Kante-an-Kante-Berührung zweier Körper meldet `nonManifold`).
 9. **Texte** (Teil b): Schlüssel `printcheck.<code>` im Meldungskatalog, Deutsch und Englisch, mit Zahlen (`value`, `limit`).
@@ -123,3 +123,12 @@ Keine Slicer-Simulation (Schichten, Stützen berechnen). Keine Festigkeitsanalys
   exakte Flächen hat.
 - Keine Lösung: offenes Netz, Selbstüberschneidung, Spitze, kleines Detail, Brücke. „Fase statt Überhang“ wurde nicht gebaut: welche Kante gemeint ist,
   lässt sich nicht sicher bestimmen.
+
+## Stand 3.2e (2026-12-23)
+- **Beginnt in der Luft** (`startsInAir`, gelb, ein Fund mit Anzahl): eine örtlich tiefste Stelle über dem Bett, obwohl der Körper unten aufliegt. Sie zählt,
+  wenn sie nach unten schaut, von dort mehr als 0,2 mm allein nach oben wächst und nichts innerhalb von 0,05 mm darunter liegt.
+  Bohrungen von der Seite, Brücken und waagerechte Arme sind kein Fund. Ausgewertet wird der Lauf über alle Körper zusammen: ein Zapfen, der auf einem anderen Körper
+  steht, wird gehalten. Kein Lösungsknopf, die Karte erklärt nur.
+- **Nur zusammen zu groß** (`tooLargeTogether`, gelb): jeder Körper passt für sich, alle nebeneinander nicht. Der Satz verweist auf „Auf dem Druckbett anordnen“
+  beim Export. Rot bleibt es, wenn ein Körper allein zu groß ist.
+- Der Testkatalog hat 27 Teile. Fenster-Tests: `app_printcheck_orient`, `app_printcheck_split` (Lösung aus der Karte bis zum Ergebnis, mit Rückgängig).

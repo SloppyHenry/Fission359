@@ -91,6 +91,25 @@ core::FeatureId blend(RefWorld& world, const char* type, const core::FeatureId& 
 
 } // namespace
 
+TEST_CASE("fillet: two equal bodies each find their own edge", "[blend][naming]") {
+    RefWorld world;
+    // Equal steps share their result, but the faces are named after the step each.
+    const core::FeatureId one = world.plate("40", "40", "10");
+    const core::FeatureId two = world.plate("40", "40", "10");
+    const core::RecomputeResult first = world.run();
+    for (const core::FeatureId& plate : {one, two}) {
+        const std::string name = verticalEdge(world, first, plate);
+        const core::FeatureId round = blend(
+            world, "fillet", plate, world.pick(first, plate, core::ElementKind::edge, name), "3");
+        const core::RecomputeResult result = world.run();
+        REQUIRE(result.state(round) != nullptr);
+        CHECK(result.state(round)->status == core::FeatureStatus::ok);
+        const auto body = result.bodies.find(world.bodyOf(round));
+        REQUIRE(body != result.bodies.end());
+        CHECK(world.kernel->measure(body->second.solid).faces == 7);
+    }
+}
+
 TEST_CASE("fillet: the edge comes from a reference and the body keeps its names", "[blend]") {
     RefWorld world;
     const core::FeatureId plate = world.plate("40", "40", "10");

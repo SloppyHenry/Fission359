@@ -92,6 +92,21 @@
 
 namespace {
 
+// Why a project did not open, for the log of a test: what the program says (`code`, see
+// `FileController::fileProblem`) and what the file looks like from outside.
+QString whyNotOpened(const QString& path, const QString& code) {
+    const QString said = code.isEmpty() ? QStringLiteral("no reason given") : code;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QStringLiteral("%1; the file cannot be read: %2").arg(said, file.errorString());
+    }
+    if (file.peek(64).startsWith("version https://git-lfs")) {
+        return QStringLiteral("%1; the file is only the placeholder of Git LFS: check out with LFS")
+            .arg(said);
+    }
+    return QStringLiteral("%1; the file has %2 bytes").arg(said).arg(file.size());
+}
+
 // Developer option --simulate: plays pointer actions through the real input path of the 3D view
 // (graphics card, pick pass, selection), one every 350 ms. Calls `done` when the last one had
 // time to show its result.
@@ -210,6 +225,101 @@ void scheduleAction(int delay, QObject* context, std::function<void()> step) {
         g_actionQueue.push_back({delay, step});
         drainActions();
     });
+}
+
+// The first item of the interface with this object name that is seen, or null.
+QQuickItem* seenItem(QQuickItem* item, const QString& name) {
+    if (item->objectName() == name && item->isVisible()) {
+        return item;
+    }
+    for (QQuickItem* child : item->childItems()) {
+        if (QQuickItem* found = seenItem(child, name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// Further down in a list that scrolls (the panel on the right): scroll there first, as a hand
+// would, or the pointer would land outside of it.
+void scrollTo(QQuickItem* item, const QPointF& inItem) {
+    for (QQuickItem* list = item->parentItem(); list != nullptr; list = list->parentItem()) {
+        if (!list->inherits("QQuickFlickable")) {
+            continue;
+        }
+        const double y = item->mapToItem(list, inItem).y();
+        if (y < 0 || y > list->height()) {
+            const double end =
+                std::max(0.0, list->property("contentHeight").toDouble() - list->height());
+            list->setProperty("contentY", std::clamp(list->property("contentY").toDouble() + y -
+                                                         list->height() / 2,
+                                                     0.0, end));
+        }
+    }
+}
+
+// See the action "expectcard".
+void expectTooltipCard(QQuickWindow* window, const QString& name) {
+    const auto fail = [&name](const QString& why) {
+        qWarning().noquote() << QStringLiteral("the card of %1: %2").arg(name, why);
+        g_simulationFailure = 5;
+    };
+    QQuickItem* item = seenItem(window->contentItem(), name);
+    if (item == nullptr) {
+        fail(QStringLiteral("there is no such item"));
+        return;
+    }
+    const auto moveTo = [window, item](double x, double y) {
+        const QPointF scene = item->mapToScene(QPointF(x, y));
+        QMouseEvent event(QEvent::MouseMove, scene, window->mapToGlobal(scene.toPoint()),
+                          Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        event.setTimestamp(static_cast<quint64>(QDateTime::currentMSecsSinceEpoch()));
+        QCoreApplication::sendEvent(window, &event);
+    };
+    ++g_waitingSteps; // the steps after it wait
+    QObject* card = nullptr;
+    QElapsedTimer clock;
+    clock.start();
+    while (card == nullptr && clock.elapsed() < 8000) {
+        // A gallery that has just opened gets its places a moment later.
+        scrollTo(item, QPointF(item->width() / 3, item->height() / 2));
+        // Again and again: a real pointer elsewhere on the screen may take the hover away.
+        moveTo(item->width() / 3, item->height() / 2);
+        QEventLoop pause;
+        QTimer::singleShot(1000, &pause, &QEventLoop::quit);
+        pause.exec();
+        for (QObject* child : item->children()) {
+            if (child->property("animationSlot").isValid() && child->property("opened").toBool()) {
+                card = child;
+            }
+        }
+    }
+    --g_waitingSteps;
+    if (card == nullptr) {
+        fail(QStringLiteral("it does not come"));
+        return;
+    }
+    const auto* content = card->property("contentItem").value<QQuickItem*>();
+    const double width = card->property("width").toDouble();
+    const double height = card->property("height").toDouble();
+    QRectF words;
+    for (const QQuickItem* line :
+         content != nullptr ? content->childItems() : QList<QQuickItem*>()) {
+        if (line->isVisible()) {
+            words |= QRectF(line->x(), line->y(), line->width(), line->height());
+        }
+    }
+    if (card->property("title").toString().isEmpty() ||
+        card->property("sentence").toString().isEmpty()) {
+        fail(QStringLiteral("a title or a sentence is missing"));
+    } else if (width < 200.0 || width > 400.0 || height < 40.0 || height > 300.0 ||
+               words.width() < 180.0 || words.height() > height || words.width() > width) {
+        fail(QStringLiteral("it is %1 x %2 with words of %3 x %4")
+                 .arg(width)
+                 .arg(height)
+                 .arg(words.width())
+                 .arg(words.height()));
+    }
 }
 
 // A check in the order of the steps: it waits for the result of the steps before it, and the steps
@@ -1265,6 +1375,14 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("expectcard")) {
+            // expectcard:tool_shapes - the pointer rests on that item of the interface until its
+            // tooltip card is there, large enough for its title and its sentence (not a dot).
+            const QString name = action.mid(colon + 1).trimmed();
+            delay += 350;
+            checkAfter(delay, viewport, model, [window, name] { expectTooltipCard(window, name); });
+            continue;
+        }
         if (kind == QLatin1String("clickitem") || kind == QLatin1String("rightclickitem")) {
             // clickitem:menu_rename - a click on the item of the interface with that object name
             // (rightclickitem: the right button): real mouse events through the window.
@@ -1298,22 +1416,8 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                     }
                     const bool press = type == QEvent::MouseButtonPress;
                     const QPointF inItem(item->width() / 3, item->height() / 2);
-                    // Further down in a list that scrolls (the panel on the right): scroll there
-                    // first, as a hand would, or the click would land outside the window.
-                    for (QQuickItem* list = item->parentItem(); press && list != nullptr;
-                         list = list->parentItem()) {
-                        if (!list->inherits("QQuickFlickable")) {
-                            continue;
-                        }
-                        const double y = item->mapToItem(list, inItem).y();
-                        if (y < 0 || y > list->height()) {
-                            const double end = std::max(
-                                0.0, list->property("contentHeight").toDouble() - list->height());
-                            list->setProperty("contentY",
-                                              std::clamp(list->property("contentY").toDouble() + y -
-                                                             list->height() / 2,
-                                                         0.0, end));
-                        }
+                    if (press) {
+                        scrollTo(item, inItem);
                     }
                     const QPointF scene = item->mapToScene(inItem);
                     if (!QRectF(0, 0, window->width(), window->height()).contains(scene)) {
@@ -1743,12 +1847,20 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             delay += 600; // what came before (a shape put down) is calculated and shown
             scheduleAction(delay, viewport, [=] {
                 bool ok = true;
+                QString why;
                 if (kind == QLatin1String("save")) { // save:/path/file.fission
                     ok = files->saveTo(QUrl::fromLocalFile(argument));
                     files->waitForSave();
                     ok = ok && !files->modified();
                 } else if (kind == QLatin1String("open")) { // open:/path/file.fission
+                    const QMetaObject::Connection refused = QObject::connect(
+                        files, &fission::ui::FileController::fileProblem, files,
+                        [&why](const QString& code, const QString&) { why = code; });
                     ok = files->openPath(argument);
+                    QObject::disconnect(refused);
+                    if (!ok) {
+                        why = whyNotOpened(argument, why);
+                    }
                 } else if (kind == QLatin1String("autosave")) {
                     ok = files->autosaveNow(); // what the timer does, at once
                 } else if (kind == QLatin1String("crash")) {
@@ -1779,10 +1891,13 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                                     {});
                     wait.exec();
                     ok = code.isEmpty();
+                    why = code;
                 }
                 if (!ok) {
                     qWarning().noquote()
-                        << QStringLiteral("the action %1 did not work").arg(action);
+                        << QStringLiteral("the action %1 did not work (%2)")
+                               .arg(action,
+                                    why.isEmpty() ? QStringLiteral("no reason given") : why);
                     g_simulationFailure = 6;
                 }
             });
@@ -2001,8 +2116,9 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         }
         if (kind == QLatin1String("share")) {
             // share:/path/a.png,2,transparent - a picture (2 or 4 times the view; "transparent" or
-            // "neutral"); share:/path/a.gif - the turntable; share:/path/a.gif,cancel - cancelled
-            // while it is being drawn
+            // "neutral"); share:/path/a.png,w1920,transparent - with this width in pixels;
+            // share:/path/a.gif - the turntable; share:/path/a.gif,cancel - cancelled while it is
+            // being drawn
             const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
             delay += 600;
             scheduleAction(delay, viewport, [model, share, spec, action] {
@@ -2026,8 +2142,10 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
                 QTimer::singleShot(120000, &wait, &QEventLoop::quit);
                 const QUrl file = QUrl::fromLocalFile(spec.value(0));
                 const bool started =
-                    spec.value(0).endsWith(QLatin1String(".gif"))
-                        ? share->saveTurntable(file)
+                    spec.value(0).endsWith(QLatin1String(".gif")) ? share->saveTurntable(file)
+                    : spec.value(1).startsWith(QLatin1Char('w'))
+                        ? share->savePictureOfWidth(file, spec.value(1).mid(1).toInt(),
+                                                    spec.value(2) == QLatin1String("transparent"))
                         : share->savePicture(file, spec.value(1).toInt(),
                                              spec.value(2) == QLatin1String("transparent"));
                 if (started) {

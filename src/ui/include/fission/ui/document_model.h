@@ -30,6 +30,7 @@
 #include "fission/core/history.h"
 #include "fission/core/part.h"
 #include "fission/core/recompute.h"
+#include "fission/features/print_cuts.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
@@ -37,6 +38,7 @@
 #include "fission/render/scene.h"
 #include "fission/services/printer_profiles.h"
 #include "fission/ui/clipboard_payload.h"
+#include "fission/ui/export_net.h"
 
 namespace fission::interaction {
 struct SketchEdit;
@@ -182,6 +184,9 @@ public:
         std::map<std::uint32_t, core::Color> faceColors{};
         geo::MeshBody mesh{}; ///< Instead of `solid` for a free-form body (AP-4.1d).
         std::shared_ptr<const geo::MeshKernel> meshKernel{}; ///< The one that knows `mesh`.
+        std::uint64_t shapeKey = 0; ///< Another number whenever the shape is another one.
+        /// The mesh on the screen (null when there is none), for its edges and corners.
+        std::shared_ptr<const geo::TriangleMesh> shown{};
 
         bool isFree() const noexcept { return !mesh.empty(); }
         /// The triangles of the body, with face numbers: an exact one stays within `params`
@@ -757,6 +762,10 @@ public:
     /// when nothing changes). At least two profiles stay. False when it cannot be done.
     Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
+    /// The name a face keeps when the body is calculated again, and the number it has now (0: it is
+    /// gone).
+    QString faceNameOf(const QString& bodyId, int faceNumber) const;
+    int faceNumberOf(const QString& bodyId, const QString& name) const;
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Whether the face is a cylinder wall (a pin or a hole).
     Q_INVOKABLE bool faceIsRound(const QString& bodyId, int faceNumber) const;
@@ -1075,10 +1084,14 @@ public:
     /// mesh, sorted; empty for an unknown body.
     Q_INVOKABLE QVariantList edgesOf(const QString& bodyId, const QString& which, int number) const;
     Q_INVOKABLE int splitBody(const QString& bodyId);
-    /// Splits across the longest side in the middle and joins the parts with pegs (AP-3.7): the
-    /// pegs grow out of the first part into the second, which gets holes with the play of the
+    /// Splits as often as it takes for every part to fit the bed of the printer, in one undo step;
+    /// a body that fits is split across its longest side in the middle. Joined with pegs (AP-3.7):
+    /// the pegs grow out of the first part into the second, which gets holes with the play of the
     /// printer. Returns the step like `splitBody`.
     Q_INVOKABLE int splitForPrint(const QString& bodyId);
+    /// Into how many parts `splitForPrint` cuts the body. 0: it cannot say, or it would be too
+    /// many.
+    Q_INVOKABLE int printPartCount(const QString& bodyId) const;
     /// True when the body is larger than the print bed of the printer in use on any side.
     Q_INVOKABLE bool exceedsBed(const QString& bodyId) const;
     Q_INVOKABLE QString combineBodies(const QStringList& bodyIds, const QString& mode);
@@ -1156,11 +1169,12 @@ public:
     /// The level of the meshes that are on screen now (for tests and the log).
     int shownDetailLevel() const { return m_shownDetailLevel; }
 
-    /// The export preview (AP-3.8b): the view shows the meshes an export with these values would
-    /// write (chord error in mm, angle in degrees), made in the background like the detail
-    /// meshes. `off` goes back to the screen meshes. Not an undo step, nothing in the document.
-    Q_INVOKABLE void setExportPreview(bool on, double chordMm = 0.01, double angleDegrees = 5.0);
-    bool exportPreviewOn() const { return m_previewOn; }
+    /// The view shows these triangles instead of the bodies they were made from (AP-3.8, see
+    /// ExportController::setShowNet); an empty map: the bodies as always. A net whose body has
+    /// another shape by now is not shown (rule 6). Nothing in the document changes.
+    void setExportNets(std::map<core::BodyId, ExportNet> nets);
+    /// The nets shown are about to be replaced: their lines become pale until then.
+    void fadeExportNets();
 
 signals:
     void recipeChanged();
@@ -1219,7 +1233,9 @@ private:
     /// A step that works on faces of one body (AP-2.4): the faces become references in `slot`,
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
     /// body. One transaction, one undo step. Empty when the body or a face cannot be used.
-    int splitBodyWith(const QString& bodyId, const std::string& connector);
+    int splitBodyWith(const QString& bodyId, const std::string& connector,
+                      const std::vector<features::PrintCut>& cuts);
+    std::vector<features::PrintCut> printCuts(const QString& bodyId) const;
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
@@ -1388,7 +1404,7 @@ private:
     bool m_draftAsked = false;     // the newest calculation asked for is a coarse one
 
     // Tessellations by result, made on the worker thread, read when the scene is put together.
-    std::mutex m_meshMutex;
+    mutable std::mutex m_meshMutex;
     std::map<std::uint64_t, std::shared_ptr<const geo::TriangleMesh>> m_meshes;
     std::map<std::uint64_t, std::shared_ptr<const std::vector<geo::SnapPointGal>>>
         m_snapPoints; ///< by mesh key, guarded by m_meshMutex
@@ -1414,11 +1430,9 @@ private:
     bool m_paletteDirty = false;
     std::uint64_t m_paletteStamp = 0;
     void paletteEdited();
-    bool m_previewOn = false;
-    bool m_shownPreview = false;
-    std::uint64_t m_previewSerial = 0;
-    double m_previewChord = 0.01;
-    double m_previewAngle = 5.0;
+    std::map<core::BodyId, ExportNet> m_exportNets;
+    bool m_netsPale = false;
+    std::uint64_t m_netSerial = 0; ///< tells the nets of one body with other values apart
     int m_detailLevel = 0;
     int m_shownDetailLevel = 0;
     std::uint64_t m_detailGeneration = 0;

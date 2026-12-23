@@ -24,6 +24,15 @@ namespace {
 
 constexpr double kPi = std::numbers::pi;
 
+#ifdef NDEBUG
+#ifdef __EMSCRIPTEN__
+// WebAssembly under Node, several test programs in parallel: the native budget does not apply.
+constexpr double kLongestCut = 20.0; // s
+#else
+constexpr double kLongestCut = 5.0; // s
+#endif
+#endif
+
 std::uint32_t faceOf(const NamedSolid& solid, const std::string& role) {
     for (const NamedFace& face : solid.faces) {
         if (face.role == role) {
@@ -120,7 +129,7 @@ TEST_CASE("perforate: 200 Voronoi cells in the time a person waits, and it can b
     WARN("cut in " << cutting << " s");
     CHECK(kernel->measure(made.solid).valid);
 #ifdef NDEBUG
-    CHECK(cutting < 5.0);
+    CHECK(cutting < kLongestCut);
 #endif
     std::atomic<int> asked{0};
     spec.stop = [&asked] { return ++asked > 230; }; // in the middle of the cut
@@ -162,7 +171,7 @@ TEST_CASE("knurl: diamonds", "[openings][occt][performance]") {
     const double cutting = secondsSince(start);
     WARN("36 x 36 grooves in " << cutting << " s");
 #ifdef NDEBUG
-    CHECK(cutting < 5.0);
+    CHECK(cutting < kLongestCut);
 #endif
     const SolidReport report = kernel->measure(made.solid);
     CHECK(report.valid);

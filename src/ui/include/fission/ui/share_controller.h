@@ -52,12 +52,15 @@ public:
     Q_INVOKABLE QVariantMap pictureSize(int factor) const;
     /// Saves a PNG picture. False when it did not start; `finished` then says why.
     Q_INVOKABLE bool savePicture(const QUrl& file, int factor, bool transparent);
+    /// The same with the width in pixels instead (AP-3.8); the height follows from the view.
+    Q_INVOKABLE QVariantMap pictureSizeOfWidth(int width) const;
+    Q_INVOKABLE bool savePictureOfWidth(const QUrl& file, int width, bool transparent);
     /// Saves an animated GIF of one turn, at most 5 MB (made smaller until it fits).
     Q_INVOKABLE bool saveTurntable(const QUrl& file);
     Q_INVOKABLE void cancel();
 
     // --- parts of the work, for the tests ---
-    static QSize pictureSizeFor(const QSizeF& view, int factor);
+    static QSize pictureSizeFor(const QSizeF& view, double factor);
     /// The parts only: no holes and previews, and solid even while a sketch makes them pale.
     static std::shared_ptr<const render::RenderScene>
     partsOf(const std::shared_ptr<const render::RenderScene>& shown);

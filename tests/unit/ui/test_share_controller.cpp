@@ -59,6 +59,19 @@ TEST_CASE("share: the size of a picture has its limits", "[share]") {
     CHECK(ShareController::pictureSizeFor({9000, 10}, 1).width() == 8192);
 }
 
+TEST_CASE("share: a picture of a typed width has the proportions of the view", "[share]") {
+    World w;
+    w.viewport.setSize({900, 600});
+    const double view = w.viewport.height() / w.viewport.width();
+    for (const int width : {64, 1000, 1920, 3001}) {
+        const QVariantMap size = w.share.pictureSizeOfWidth(width);
+        CHECK(size[QStringLiteral("width")].toInt() == width);
+        CHECK(std::abs(size[QStringLiteral("height")].toInt() - width * view) <= 0.5);
+    }
+    // Too large for a graphics card: said before, by a smaller number.
+    CHECK(w.share.pictureSizeOfWidth(8192)[QStringLiteral("width")].toInt() < 8192);
+}
+
 TEST_CASE("share: only parts are in the picture, and solid ones", "[share]") {
     World w;
     auto scene = std::make_shared<fission::render::RenderScene>(*w.model.scene());
