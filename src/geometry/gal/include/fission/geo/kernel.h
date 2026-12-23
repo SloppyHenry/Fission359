@@ -771,6 +771,11 @@ public:
 
     virtual SolidReport measure(const Solid& solid) const = 0;
 
+    /// Only the counts and whether the body is valid; volume, area and box stay 0. What every step
+    /// of the recipe is checked with: on free-form faces the numbers take far longer than making
+    /// the body. The default asks `measure`.
+    virtual SolidReport inspect(const Solid& solid) const { return measure(solid); }
+
     /// The box round a body (mm), quickly: no volume, no validity check. For deciding how finely
     /// a big body is drawn. The default asks `measure`.
     virtual Bounds bounds(const Solid& solid) const {

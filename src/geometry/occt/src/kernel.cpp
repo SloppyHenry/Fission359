@@ -185,6 +185,7 @@ public:
         return occt::sketchCarrierCrossings(carrier, others);
     }
     SolidReport measure(const Solid& solid) const override { return occt::measure(solid); }
+    SolidReport inspect(const Solid& solid) const override { return occt::inspect(solid); }
     Bounds bounds(const Solid& solid) const override { return occt::bounds(solid); }
     Bounds exactBounds(const Solid& solid) const override { return occt::exactBounds(solid); }
     std::vector<SnapPointGal> snapPoints(const Solid& solid) const override {

@@ -45,6 +45,7 @@ constexpr double kLipReach = 3.0;      ///< a lip bends out over this many times
 constexpr double kLeastLipReach = 3.0; ///< and over this many mm at least
 /// All that leans at the edge of a lip together: a little less than 45 degrees.
 constexpr double kSteepestEdge = 0.9;
+constexpr double kLeastRoom = 0.15;  ///< what is left of that for the lip in any case
 constexpr double kWaveStart = 0.7;   ///< the waves of the rim begin here (part of the height)
 constexpr double kSmallest = 25.0;   ///< the least width
 constexpr double kLeastInside = 3.0; ///< mm from the middle to the inside
@@ -58,7 +59,7 @@ std::vector<double> allCorners() {
     return {0, 4, 5, 6, 8, 10, 12, 16, 20};
 }
 
-double changeOf(const ResolvedParams& p);
+double leanAtRim(const ResolvedParams& p, double slope);
 
 /// The profile: a cubic from width to width that never swings beyond them (Fritsch and Butland,
 /// "A method for constructing local monotone piecewise cubic interpolants", 1984).
@@ -79,7 +80,8 @@ public:
         slope_ = {chord[0], between(chord[0], chord[1]), between(chord[1], chord[2]), chord[2]};
         // Where the side runs outwards already the lip bends over a longer way: 2 lip / reach is
         // how steep it is at its edge, on top of the side.
-        const double room = kSteepestEdge - std::max(slope_[3], 0.0) - changeOf(p);
+        const double room =
+            lip_ > 0.0 ? std::max(kSteepestEdge - leanAtRim(p, slope_[3]), kLeastRoom) : 1.0;
         reach_ = std::max({kLipReach * lip_, kLeastLipReach, 2.0 * lip_ / room});
     }
 
@@ -191,18 +193,6 @@ RayShape topShape(const ResolvedParams& p) {
                       : footShape(p);
 }
 
-/// How steep a corner moves because the outline is another one at the top.
-double changeOf(const ResolvedParams& p) {
-    double widest = 0.0;
-    for (const char* name : kWidths) {
-        widest = std::max(widest, valueOf(p, name));
-    }
-    return changes(p)
-               ? std::min(kSteepestChange, widest / 2.0 * farthestApart(footShape(p), topShape(p)) /
-                                               valueOf(p, "height"))
-               : 0.0;
-}
-
 bool angular(const ResolvedParams& p) {
     return !footShape(p).round() || !topShape(p).round();
 }
@@ -224,6 +214,27 @@ VesselOutline outlineOf(const ResolvedParams& p) {
 
 double turningOf(const ResolvedParams& p) {
     return angular(p) ? valueOf(p, "twist") * kPi / 180.0 / valueOf(p, "height") : 0.0;
+}
+
+/// How far the rim leans outwards without its lip, looked at all round: because the side runs
+/// outwards with `slope`, because corners turn and because the outline changes.
+double leanAtRim(const ResolvedParams& p, double slope) {
+    constexpr double kStep = 1e-3;
+    const VesselOutline outline = outlineOf(p);
+    const auto here = outline.samples(1.0);
+    const auto below = outline.samples(1.0 - kStep);
+    const double radius = valueOf(p, "rimDiameter") / 2.0;
+    const double turning = turningOf(p);
+    double most = std::max(slope, 0.0);
+    for (std::size_t i = 0; i < here.size(); ++i) {
+        const geo::Point2d& at = here[i].at;
+        const geo::Point2d& out = here[i].out;
+        const double change = ((at.x - below[i].at.x) * out.x + (at.y - below[i].at.y) * out.y) /
+                              (kStep * valueOf(p, "height"));
+        const double round = turning * (at.x * out.y - at.y * out.x);
+        most = std::max(most, slope * (at.x * out.x + at.y * out.y) + radius * (change + round));
+    }
+    return most;
 }
 
 /// By how much of its size the inside has to be smaller at `z` for a wall of 1 mm, looked at all
