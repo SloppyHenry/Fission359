@@ -8,19 +8,26 @@ bevorzugter Slicer. ≥ 12 Profile sind mitgeliefert; eigene lassen sich anlegen
 Prüfregeln.
 
 
-## Offene Fragen aus Pflege T6 (Haltepunkt)
-Der „eigene Drucker“ (Breite, Tiefe, Höhe eintippbar; wo in Einstellungen und Erststart?) ist noch nicht entschieden: Vorschlag mit Bild vorlegen. Außerdem bestätigen: Voron 2.4 ist in drei Größen (250, 300, 350) eingetragen, die Höhen 230/280/330 stammen aus dem Voron-Forum.
+## Stand (2026-12-22)
+Gebaut: Profile mit Prüfung, eigene Drucker, Kachel beim ersten Start, Profil-Id im Dokument (seit Dateiformat 6), Rahmen der Bauhöhe, geprüfte
+Bauräume. Die offenen Fragen aus Pflege T6 sind mit den Festlegungen 2 und 3 entschieden.
 
 ## Festlegungen (Orchestrierung, 2026-12-03)
 1. **Profil im Dokument:** Nur die Profil-**Id** wird im Dokument gespeichert (neues optionales Feld, Roundtrip- und Migrationstest); die Werte
    kommen immer aus dem Profil. Fehlt die Id auf einem anderen Rechner, erscheint ein Hinweis aus dem Meldungskatalog, kein Dialog.
 2. **Mitgeliefert (14):** Bambu A1, A1 mini, P1S, X1C; Prusa MK4, Core One, MINI+; Creality Ender-3 V3, K1; Voron 2.4 in 250, 300, 350;
-   Anycubic Kobra 3; Elegoo Neptune 4. Maße aus dem Datenblatt des Herstellers (`source`); Voron-Höhen 230/280/330 nach Voron-Dokumentation.
+   Anycubic Kobra 3; Elegoo Neptune 4. Maße aus dem Datenblatt des Herstellers (`source`); Voron-Höhen **210/260/310** (geändert
+   2026-12-22: Die früheren 230/280/330 sind nicht belegbar; die offizielle Klipper-Konfiguration von Voron nennt als Ende der Z-Achse
+   210/260/310. Zu hoch angegeben hieße: Der Druckcheck lässt Teile durch, die nicht passen). Die Ids der Profile bleiben.
 3. **Eigener Drucker:** Einstellungen ▸ Drucker hat unter der Liste „Eigenen Drucker anlegen“; das legt eine Kopie des gewählten Profils an
    (wie „Duplizieren“) mit Namen „Mein Drucker“ und zeigt Breite, Tiefe, Höhe, Düse als Zahlenfelder. Erster Start: letzte Kachel
    „Anderer Drucker“ öffnet dieselbe Seite. Keine modalen Dialoge.
 4. **Browser:** Mitgelieferte Profile als Qt-Ressource (überall gleich); eigene Profile unter `AppDataLocation/printers/`, im Browser also in
    IndexedDB (`/persist`), wie die Wiederherstellung.
+5. **Rahmen der Bauhöhe (2026-12-22):** gestrichelt und blass um den Bauraum, nur wenn ein sichtbarer Körper 90 % der Bauhöhe erreicht oder
+   überschreitet. Löcher und Vorschauen zählen nicht. Er verschwindet mit dem Druckbett und steht nicht auf Bildern zum Teilen.
+6. **Quellen (2026-12-22):** `source` nennt die Seite mit dem Bauraum. Konnte sie nicht selbst gelesen werden oder gehört sie zu einem
+   Schwestermodell, steht das in `sourceNote` (freiwillig, nur zum Nachlesen): Creality K1, Elegoo Neptune 4, Prusa MK4.
 
 ## Voraussetzungen
 AP-1.11 (Einstellungen, Drucker-Auswahl).

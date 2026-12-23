@@ -101,6 +101,10 @@
     "source": {
       "type": "string",
       "description": "URL of the data sheet; may be empty for the generic and own profiles."
+    },
+    "sourceNote": {
+      "type": "string",
+      "description": "Optional, for people only: how the build volume was checked where the source could not be read itself or belongs to a sister model."
     }
   }
 }

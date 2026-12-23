@@ -6,6 +6,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -53,6 +55,61 @@ struct Fixture {
 };
 
 } // namespace
+
+TEST_CASE("the frame of the build height shows only near it", "[render][scene-renderer][printer]") {
+    Fixture f;
+    RenderScene scene;
+    scene.bed.sizeX = 200.0F;
+    scene.bed.sizeY = 180.0F;
+    scene.bed.height = 100.0F;
+    const auto upTo = [&scene](float top, bool tool) {
+        auto mesh = std::make_shared<fission::geo::TriangleMesh>(*triangle(10.0F));
+        mesh->positions[2].z = top;
+        RenderBody made = body("a", static_cast<std::uint64_t>(top) + 1);
+        made.mesh = mesh;
+        made.tool = tool;
+        scene.bodies = {made};
+    };
+    CHECK_FALSE(f.upload(scene).heightFrame); // an empty bed
+    upTo(80.0F, false);
+    CHECK_FALSE(f.upload(scene).heightFrame);
+    upTo(95.0F, false);
+    CHECK(f.upload(scene).heightFrame); // close to it
+    CHECK(f.upload(scene).heightFrame); // and also when nothing is sent anew
+    upTo(130.0F, false);
+    CHECK(f.upload(scene).heightFrame); // above it
+    upTo(130.0F, true);
+    CHECK_FALSE(f.upload(scene).heightFrame); // a hole may stick out
+    upTo(20.0F, false);
+    CHECK_FALSE(f.upload(scene).heightFrame); // gone again
+    scene.bed.height = 0.0F;
+    upTo(130.0F, false);
+    CHECK_FALSE(f.upload(scene).heightFrame); // height not known
+}
+
+TEST_CASE("the frame of the build height has the size of the build volume", "[render][printer]") {
+    BedSpec bed;
+    bed.sizeX = 250.0F;
+    bed.sizeY = 210.0F;
+    bed.height = 220.0F;
+    const std::vector<QVector3D> lines = buildHeightFrame(bed, 215.0F);
+    REQUIRE_FALSE(lines.empty());
+    REQUIRE(lines.size() % 2 == 0);
+    QVector3D low = lines.front();
+    QVector3D high = lines.front();
+    for (const QVector3D& p : lines) {
+        low = {std::min(low.x(), p.x()), std::min(low.y(), p.y()), std::min(low.z(), p.z())};
+        high = {std::max(high.x(), p.x()), std::max(high.y(), p.y()), std::max(high.z(), p.z())};
+        // Every point lies on an edge of the volume.
+        const int onLimits = int(std::abs(std::abs(p.x()) - 125.0F) < 1e-3F) +
+                             int(std::abs(std::abs(p.y()) - 105.0F) < 1e-3F) +
+                             int(std::abs(p.z() - 220.0F) < 1e-3F);
+        CHECK(onLimits >= 2);
+    }
+    CHECK((low - QVector3D(-125.0F, -105.0F, 0.0F)).length() < 1e-3F);
+    CHECK((high - QVector3D(125.0F, 105.0F, 220.0F)).length() < 1e-3F);
+    CHECK(buildHeightFrame(bed, 197.0F).empty()); // below nine tenths
+}
 
 TEST_CASE("only a changed body is sent again", "[render][scene-renderer]") {
     Fixture f;

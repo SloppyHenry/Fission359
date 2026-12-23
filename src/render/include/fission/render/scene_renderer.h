@@ -181,9 +181,10 @@ public:
 
     /// What the last `upload` did with the bodies: only changed ones are sent to the GPU.
     struct UploadStats {
-        int uploaded = 0; ///< new or changed bodies
-        int kept = 0;     ///< unchanged bodies whose buffers stayed as they were
-        int removed = 0;  ///< bodies that are gone
+        int uploaded = 0;         ///< new or changed bodies
+        int kept = 0;             ///< unchanged bodies whose buffers stayed as they were
+        int removed = 0;          ///< bodies that are gone
+        bool heightFrame = false; ///< the frame of the build volume is there (AP-3.1)
     };
     UploadStats lastUploadStats() const { return m_lastStats; }
 
@@ -298,7 +299,8 @@ private:
     std::size_t m_bodyIndexCount = 0;
     std::size_t m_bedIndexCount = 0;
     std::size_t m_discVertexCount = 0;
-    std::size_t m_lineVertexCount = 0; ///< axes and the rim of the bed
+    std::size_t m_lineVertexCount = 0;        ///< axes and the rim of the bed
+    std::size_t m_heightFrameVertexCount = 0; ///< the frame of the build volume
     bool m_hasShadow = false;
 
     std::unique_ptr<QRhiBuffer> m_uniforms;
@@ -309,6 +311,7 @@ private:
     std::unique_ptr<QRhiBuffer> m_bedIndices;
     std::unique_ptr<QRhiBuffer> m_discVertices;
     std::unique_ptr<QRhiBuffer> m_lineVertices;
+    std::unique_ptr<QRhiBuffer> m_heightFrameVertices;
 
     std::unique_ptr<QRhiSampler> m_sampler;
     std::unique_ptr<QRhiSampler> m_linearSampler;

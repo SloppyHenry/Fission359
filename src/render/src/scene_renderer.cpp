@@ -19,6 +19,7 @@ namespace {
 
 constexpr int kShadowSize = 2048;
 constexpr float kAxisAlpha = 0.8F;
+constexpr float kHeightFrameAlpha = 0.45F; // quiet: a limit, not a part of the drawing
 
 // Mirrors the "Params" block of the shaders (std140: every member is a multiple of 16 bytes).
 struct Params {
@@ -400,6 +401,7 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
     QVector3D boundsMin(1e30F, 1e30F, 1e30F);
     QVector3D boundsMax(-1e30F, -1e30F, -1e30F);
     bool anyBody = false;
+    float top = 0.0F; // the highest point of the parts; tools and previews do not count
 
     const float hx = 0.5F * scene.bed.sizeX;
     const float hy = 0.5F * scene.bed.sizeY;
@@ -578,6 +580,9 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
                                   std::max(boundsMax.y(), gpu.boundsMax.y()),
                                   std::max(boundsMax.z(), gpu.boundsMax.z()));
             anyBody = true;
+            if (!body.tool) {
+                top = std::max(top, gpu.boundsMax.z());
+            }
         }
         totalIndices += gpu.indexCount;
         next.emplace(key, std::move(gpu));
@@ -599,6 +604,16 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
     m_lineVertexCount = lines.size();
     m_lineVertices = makeVertexBuffer(updates, lines.data(), lines.size() * sizeof(FlatVertex),
                                       QRhiBuffer::VertexBuffer);
+
+    std::vector<FlatVertex> frameLines;
+    for (const QVector3D& p : buildHeightFrame(scene.bed, top)) {
+        frameLines.push_back(flatVertex(p.x(), p.y(), p.z(), palette.origin, kHeightFrameAlpha));
+    }
+    m_heightFrameVertexCount = frameLines.size();
+    m_lastStats.heightFrame = !frameLines.empty();
+    m_heightFrameVertices =
+        makeVertexBuffer(updates, frameLines.data(), frameLines.size() * sizeof(FlatVertex),
+                         QRhiBuffer::VertexBuffer);
 
     // --- the plate: top as a fan around the origin, edge as a strip -------------------------
     std::vector<MeshVertex> bedVertices;
@@ -1191,6 +1206,11 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
             const QRhiCommandBuffer::VertexInput input(m_lineVertices.get(), 0);
             cb->setVertexInput(0, 1, &input);
             cb->draw(static_cast<quint32>(m_lineVertexCount));
+        }
+        if (frame.bedVisible && m_heightFrameVertices) {
+            const QRhiCommandBuffer::VertexInput input(m_heightFrameVertices.get(), 0);
+            cb->setVertexInput(0, 1, &input);
+            cb->draw(static_cast<quint32>(m_heightFrameVertexCount));
         }
         cb->setShaderResources(bodySrb);
         for (const GpuBody* body : m_drawOrder) {

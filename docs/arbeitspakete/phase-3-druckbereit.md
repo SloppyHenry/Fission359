@@ -7,7 +7,7 @@
 ---
 
 ### AP-3.1 Druckerprofile
-**Status:** offen · **Größe:** S · **Abhängigkeiten:** AP-1.11
+**Status:** erledigt (2026-12-22) · **Größe:** S · **Abhängigkeiten:** AP-1.11
 **Bauanleitung:** [anleitungen/AP-3.1.md](anleitungen/AP-3.1.md)
 
 **Umfang:**
@@ -16,7 +16,11 @@
 - Profilwechsel aktualisiert Druckbett und Prüfregeln sofort
 
 **Akzeptanzkriterien:**
-- [ ] ≥ 12 mitgelieferte Profile; Profil-Schema mit Validierung
+- [x] ≥ 12 mitgelieferte Profile; Profil-Schema mit Validierung
+
+**Abschlussvermerk (2026-12-22):** 14 Drucker und ein allgemeines Profil, eigene Drucker, Profil-Id im Dokument, Rahmen der Bauhöhe (nur nahe der
+Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 nur über Suchergebnisse, MK4 nur über die Seite des MK4S geprüft
+(`sourceNote` im Profil).
 
 ---
 

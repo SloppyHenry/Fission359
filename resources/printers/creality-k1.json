@@ -14,5 +14,6 @@
   "clearance": 0.2,
   "colours": 1,
   "slicer": "orca",
-  "source": "https://www.creality.com/products/creality-k1-3d-printer"
+  "source": "https://www.creality.com/support/creality-k1-3d-printer",
+  "sourceNote": "Build volume checked through search results only (2026-12-22); the page itself did not show it."
 }

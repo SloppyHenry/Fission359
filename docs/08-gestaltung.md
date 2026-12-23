@@ -141,7 +141,8 @@ Hinweis; gesperrt wird sie nicht. Die Referenz-Umsetzung steht im Mockup (`accen
     was ein Körper verdeckt, ist blass (etwa 30 % Deckkraft), die Pille dazu ebenso.
   - Klassisch: weiße Quadrate 10 px mit dunklem Rand, Hebe-Pfeil, Maßkästchen.
 - **Fehler und Hinweise** stehen als Karte am Modell, mit Linie zur Stelle (UX §9); nie als Fenster.
-- Druckbett: Raster 5/10 mm (je nach Zoom), Achsen rot/grün, Ursprung als Punkt in der Mitte.
+- Druckbett: Raster 5/10 mm (je nach Zoom), Achsen rot/grün, Ursprung als Punkt in der Mitte. Kommt ein Körper der Bauhöhe nahe (ab 90 %),
+  zeigt ein blasser, gestrichelter Rahmen den Bauraum; sonst bleibt die Ansicht frei.
 
 ## 6. Bausteine
 
