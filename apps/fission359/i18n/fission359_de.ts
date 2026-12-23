@@ -1459,6 +1459,18 @@
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Klicke die Stelle auf einem Körper an, dann wähle eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
     </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie.</source>
+        <translation>Macht aus einem geschlossenen Bereich einer Skizze eine Ausstechform: Die Zeichnung ist so groß wie das Plätzchen.</translation>
+    </message>
+    <message>
+        <source>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</source>
+        <translation>Klick auf den geschlossenen Bereich deiner Zeichnung. Ein Bild geht auch: Zieh es ins Fenster und wähle „Als Ausstechform“.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -2367,6 +2379,14 @@
     <message>
         <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
         <translation>Helle Stellen stehen hervor, dunkle liegen tief. Das Relief folgt der Fläche, wenn der Körper sich ändert; was über ihren Rand ragt, wird abgeschnitten. Der Körper wird dabei frei geformt: Mach vorher, was exakte Kanten braucht, zum Beispiel Abrunden.</translation>
+    </message>
+    <message>
+        <source>As a cookie cutter</source>
+        <translation>Als Ausstechform</translation>
+    </message>
+    <message>
+        <source>Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.</source>
+        <translation>Setzt eine fertige Ausstechform um die Kontur. Die Breite ist die des Plätzchens; alles lässt sich danach ändern.</translation>
     </message>
 </context>
 <context>
@@ -5229,6 +5249,69 @@
         <source>End z</source>
         <translation>Ende z</translation>
     </message>
+    <message>
+        <source>This area cannot become a cookie cutter.</source>
+        <translation>Aus diesem Bereich lässt sich keine Ausstechform machen.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel.</source>
+        <translation>Ausstechform fertig. Zieh an den Pfeilen oder tippe rechts Höhe, Schneide und Rand.</translation>
+    </message>
+    <message>
+        <source>The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.</source>
+        <translation>Das Bild hat sehr viele einzelne Formen. Die %1 größten haben eine Ausstechform bekommen, die anderen stehen in der Skizze.</translation>
+    </message>
+    <message>
+        <source>Too narrow for this blade</source>
+        <translation>Zu schmal für diese Schneide</translation>
+    </message>
+    <message>
+        <source>Only %1 mm wide.</source>
+        <translation>Nur %1 mm breit.</translation>
+    </message>
+    <message>
+        <source>This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch.</source>
+        <translation>Diese Zeichnung lässt sich hier nicht vergrößern: Sie folgt einem Körper oder hat feste Maße. Ändere sie in der Skizze.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made</source>
+        <translation>Ausstechform gemacht</translation>
+    </message>
+    <message>
+        <source>Drawing made larger</source>
+        <translation>Zeichnung vergrößert</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Schneide</translation>
+    </message>
+    <message>
+        <source>Rim width</source>
+        <translation>Randbreite</translation>
+    </message>
+    <message>
+        <source>Rim height</source>
+        <translation>Randhöhe</translation>
+    </message>
+    <message>
+        <source>Cut holes out, too</source>
+        <translation>Löcher mit ausstechen</translation>
+    </message>
+    <message>
+        <source>Sharpen the blade</source>
+        <translation>Schneide schärfen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n cookie cutters made, one round every separate shape.</source>
+        <translation>
+            <numerusform>%n Ausstechform gemacht.</numerusform>
+            <numerusform>%n Ausstechformen gemacht, eine um jede einzelne Form.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6888,6 +6971,54 @@
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
     </message>
+    <message>
+        <source>At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.</source>
+        <translation>Am Ring in der Ansicht ist die Zeichnung nur %1 mm weit eingeschnitten. Die Wände auf beiden Seiten wachsen dort zusammen, das Plätzchen zeigt den Einschnitt nicht.</translation>
+    </message>
+    <message>
+        <source>Make the cut wider in the sketch if you need it.</source>
+        <translation>Mach den Einschnitt in der Skizze breiter, wenn du ihn brauchst.</translation>
+    </message>
+    <message>
+        <source>This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.</source>
+        <translation>Dieser Umriss ist zu fein, um die Schneide zu schärfen: Sie bleibt oben so dick wie unten. Ausstechen kannst du trotzdem.</translation>
+    </message>
+    <message>
+        <source>A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.</source>
+        <translation>Eine Ausstechform braucht eine Zeichnung: Zeichne mit „Skizze“ eine geschlossene Form oder zieh ein Bild ins Fenster.</translation>
+    </message>
+    <message>
+        <source>Click the closed area the cookie should have.</source>
+        <translation>Klick auf den geschlossenen Bereich, den das Plätzchen bekommen soll.</translation>
+    </message>
+    <message>
+        <source>This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.</source>
+        <translation>Diese Skizze hat noch keinen geschlossenen Bereich: Der Umriss ist irgendwo offen. Verbinde seine Enden und klick dann auf den Bereich.</translation>
+    </message>
+    <message>
+        <source>The outline is not closed any more.</source>
+        <translation>Der Umriss ist nicht mehr geschlossen.</translation>
+    </message>
+    <message>
+        <source>The rim is too narrow.</source>
+        <translation>Der Rand ist zu schmal.</translation>
+    </message>
+    <message>
+        <source>The cutter is too low.</source>
+        <translation>Die Form ist zu niedrig.</translation>
+    </message>
+    <message>
+        <source>The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.</source>
+        <translation>Den Bereich dieser Ausstechform gibt es in der Skizze nicht mehr. Öffne die Skizze und schließ den Umriss wieder, oder mach aus einem anderen Bereich eine neue Form.</translation>
+    </message>
+    <message>
+        <source>The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.</source>
+        <translation>Der Rand muss breiter sein als die Schneide, damit du darauf drücken kannst. Nimm mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.</source>
+        <translation>Die Form muss höher sein als ihr Rand, sonst schneidet nichts. Nimm mindestens %1 mm.</translation>
+    </message>
 </context>
 <context>
     <name>MissionGuide</name>
@@ -7919,6 +8050,10 @@
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo „%1“ geprägt, %2 mm hoch</translation>
     </message>
+    <message>
+        <source>Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm</source>
+        <translation>Ausstechform, %1 mm hoch, Schneide %2 mm, Rand %3 mm</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -8773,6 +8908,22 @@
     <message>
         <source>Other file…</source>
         <translation>Andere Datei …</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Make it larger (× %1)</source>
+        <translation>Größer machen (× %1)</translation>
+    </message>
+    <message>
+        <source>Thinner blade (%1 mm)</source>
+        <translation>Dünnere Schneide (%1 mm)</translation>
+    </message>
+    <message>
+        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.</source>
+        <translation>Die Zeichnung ist so groß wie das Plätzchen. Der Rand liegt auf dem Druckbett, die Schneide zeigt nach oben: So druckt sie ohne Stützen.</translation>
     </message>
 </context>
 <context>
@@ -10375,6 +10526,14 @@
     <message>
         <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
         <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.</source>
+        <translation>Setzt eine dünne Wand mit Rand um den gewählten Bereich. Die Zeichnung ist so groß wie das Plätzchen.</translation>
     </message>
 </context>
 <context>

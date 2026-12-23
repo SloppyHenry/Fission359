@@ -96,7 +96,7 @@
 ---
 
 ### AP-4.5 SVG-, DXF- und Bild-Import für Konturen (Ausstechformen)
-**Status:** teilweise (Teile a, b und c erledigt 2026-12-04) · **Größe:** M · **Abhängigkeiten:** AP-2.1
+**Status:** erledigt (Teile a–c 2026-12-04, Teil d 2026-12-23); offen: Vergleich mit potrace · **Größe:** M · **Abhängigkeiten:** AP-2.1
 **Bauanleitung:** [anleitungen/AP-4.5.md](anleitungen/AP-4.5.md)
 
 **Umfang:**
@@ -105,7 +105,7 @@
 - **Ausstechform-Generator:** Kontur → Schneide (dünn, hoch) + Griffkante (breit, flach), Wandstärke aus dem Profil
 
 **Akzeptanzkriterien:**
-- [ ] Kinderzeichnung (Foto) → Ausstechform in < 2 min
+- [x] Kinderzeichnung (Foto) → Ausstechform in < 2 min
 
 ---
 

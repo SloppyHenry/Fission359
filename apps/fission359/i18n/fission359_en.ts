@@ -1459,6 +1459,18 @@
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</translation>
     </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie.</source>
+        <translation>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie.</translation>
+    </message>
+    <message>
+        <source>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</source>
+        <translation>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -2367,6 +2379,14 @@
     <message>
         <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
         <translation>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</translation>
+    </message>
+    <message>
+        <source>As a cookie cutter</source>
+        <translation>As a cookie cutter</translation>
+    </message>
+    <message>
+        <source>Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.</source>
+        <translation>Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.</translation>
     </message>
 </context>
 <context>
@@ -5229,6 +5249,69 @@
         <source>End z</source>
         <translation>End z</translation>
     </message>
+    <message>
+        <source>This area cannot become a cookie cutter.</source>
+        <translation>This area cannot become a cookie cutter.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel.</source>
+        <translation>Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel.</translation>
+    </message>
+    <message>
+        <source>The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.</source>
+        <translation>The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.</translation>
+    </message>
+    <message>
+        <source>Too narrow for this blade</source>
+        <translation>Too narrow for this blade</translation>
+    </message>
+    <message>
+        <source>Only %1 mm wide.</source>
+        <translation>Only %1 mm wide.</translation>
+    </message>
+    <message>
+        <source>This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch.</source>
+        <translation>This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made</source>
+        <translation>Cookie cutter made</translation>
+    </message>
+    <message>
+        <source>Drawing made larger</source>
+        <translation>Drawing made larger</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Blade</translation>
+    </message>
+    <message>
+        <source>Rim width</source>
+        <translation>Rim width</translation>
+    </message>
+    <message>
+        <source>Rim height</source>
+        <translation>Rim height</translation>
+    </message>
+    <message>
+        <source>Cut holes out, too</source>
+        <translation>Cut holes out, too</translation>
+    </message>
+    <message>
+        <source>Sharpen the blade</source>
+        <translation>Sharpen the blade</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n cookie cutters made, one round every separate shape.</source>
+        <translation>
+            <numerusform>%n cookie cutter made.</numerusform>
+            <numerusform>%n cookie cutters made, one round every separate shape.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6888,6 +6971,54 @@
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
     </message>
+    <message>
+        <source>At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.</source>
+        <translation>At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.</translation>
+    </message>
+    <message>
+        <source>Make the cut wider in the sketch if you need it.</source>
+        <translation>Make the cut wider in the sketch if you need it.</translation>
+    </message>
+    <message>
+        <source>This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.</source>
+        <translation>This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.</translation>
+    </message>
+    <message>
+        <source>A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.</source>
+        <translation>A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.</translation>
+    </message>
+    <message>
+        <source>Click the closed area the cookie should have.</source>
+        <translation>Click the closed area the cookie should have.</translation>
+    </message>
+    <message>
+        <source>This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.</source>
+        <translation>This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.</translation>
+    </message>
+    <message>
+        <source>The outline is not closed any more.</source>
+        <translation>The outline is not closed any more.</translation>
+    </message>
+    <message>
+        <source>The rim is too narrow.</source>
+        <translation>The rim is too narrow.</translation>
+    </message>
+    <message>
+        <source>The cutter is too low.</source>
+        <translation>The cutter is too low.</translation>
+    </message>
+    <message>
+        <source>The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.</source>
+        <translation>The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.</translation>
+    </message>
+    <message>
+        <source>The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.</source>
+        <translation>The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.</translation>
+    </message>
+    <message>
+        <source>The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.</source>
+        <translation>The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.</translation>
+    </message>
 </context>
 <context>
     <name>MissionGuide</name>
@@ -7919,6 +8050,10 @@
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo “%1” embossed, %2 mm high</translation>
     </message>
+    <message>
+        <source>Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm</source>
+        <translation>Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -8773,6 +8908,22 @@
     <message>
         <source>Other file…</source>
         <translation>Other file…</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Make it larger (× %1)</source>
+        <translation>Make it larger (× %1)</translation>
+    </message>
+    <message>
+        <source>Thinner blade (%1 mm)</source>
+        <translation>Thinner blade (%1 mm)</translation>
+    </message>
+    <message>
+        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.</source>
+        <translation>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.</translation>
     </message>
 </context>
 <context>
@@ -10375,6 +10526,14 @@
     <message>
         <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
         <translation>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Cookie cutter</translation>
+    </message>
+    <message>
+        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.</source>
+        <translation>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie.</translation>
     </message>
 </context>
 <context>

@@ -311,8 +311,13 @@ Rectangle {
             ? qsTr("Sketch %1 – area %2").arg(entry.sketchNumber).arg(entry.regionNumber)
             : qsTr("Sketch %1 – area gone").arg(entry.sketchNumber)
     }
+    // A cookie cutter (AP-4.5d): two switches, and what helps against cuts that are too narrow.
+    signal cutterFixRequested(string way)
+    readonly property var switchValues: stepValues.filter(v => v.group === "switch")
+    readonly property bool isCutter: switchValues.some(v => v.name === "sharpen")
+    property var cutterHint: null
     // The pull of a sketch area (AP-2.3): what it does with the body the sketch lies on.
-    readonly property bool isPull: !isSweep && stepTexts.some(t => t.name === "region")
+    readonly property bool isPull: !isSweep && !isCutter && stepTexts.some(t => t.name === "region")
     readonly property string pullMode: {
         const entry = stepTexts.find(t => t.name === "mode")
         return entry !== undefined ? entry.value : "new"
@@ -1059,6 +1064,64 @@ Rectangle {
                     text: root.isMelt && root.reliefHint !== "" ? root.reliefHint
                         : qsTr("The bodies flow into each other this far from where they meet. 0 combines them sharply.")
                     color: Theme.fg2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            Section {
+                objectName: "cutterSection"
+                visible: root.showsStep && root.isCutter
+                heading: qsTr("Cookie cutter")
+
+                Txt {
+                    objectName: "cutterHint"
+                    visible: text !== ""
+                    width: parent.width
+                    text: root.isCutter ? root.reliefHint : ""
+                    color: Theme.amber
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+
+                Flow {
+                    visible: root.isCutter && root.cutterHint !== null
+                    width: parent.width
+                    spacing: 8
+
+                    WordButton {
+                        objectName: "cutterLarger"
+                        visible: root.cutterHint !== null && root.cutterHint.factor > 0
+                        text: root.cutterHint !== null ? qsTr("Make it larger (× %1)").arg(Numbers.format(root.cutterHint.factor, 2)) : ""
+                        onClicked: root.cutterFixRequested("larger")
+                    }
+
+                    WordButton {
+                        objectName: "cutterThinner"
+                        visible: root.cutterHint !== null && root.cutterHint.blade > 0
+                        text: root.cutterHint !== null ? qsTr("Thinner blade (%1 mm)").arg(Numbers.format(root.cutterHint.blade, 2)) : ""
+                        onClicked: root.cutterFixRequested("thinner")
+                    }
+                }
+
+                Repeater {
+                    model: root.isCutter ? root.switchValues : []
+
+                    delegate: Toggle {
+                        required property var modelData
+
+                        objectName: "switch_" + modelData.name
+                        text: modelData.label
+                        checked: modelData.value >= 0.5
+                        onToggled: root.valueCommitted(modelData.name, checked ? "1" : "0")
+                    }
+                }
+
+                Txt {
+                    width: parent.width
+                    text: qsTr("The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports.")
+                    color: Theme.fg2
+                    font.pixelSize: Theme.fontSizeSmall
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                 }

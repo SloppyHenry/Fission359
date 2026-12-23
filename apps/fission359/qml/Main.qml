@@ -836,6 +836,7 @@ Window {
         case "sketchdone": Sketch.finish(); break
         case "sketchpull": pullRegion(); break
         case "sketchspin": spinRegion(); break
+        case "cookiecutter": cookieCutter(); break
         case "sketchsweep": sweepRegion(); break
         case "sketchloft": loftRegion(); break
         case "sketch":
@@ -1066,6 +1067,80 @@ Window {
         Selection.chooseBodies([made])
         root.tool = "size" // the arrow grip of the step is shown by this tool
         showHint(qsTr("Pulled out of the sketch: drag the arrow or type a distance."))
+    }
+
+    // A cookie cutter round the chosen closed area (AP-4.5d). Without one, the sketch is opened (the
+    // chosen one, else the last) and the next area that is clicked becomes the cutter.
+    property bool cutterWaiting: false
+
+    function cookieCutter() {
+        root.flyout = ""
+        const pull = Sketch.regionPull()
+        if (pull.region !== undefined) {
+            root.cutterWaiting = false
+            Sketch.finish()
+            cutterMade(DocumentModel.addCookieCutter(pull.step, pull.region))
+            return
+        }
+        if (!Sketch.active) {
+            const steps = DocumentModel.recipe
+            let index = steps.findIndex(s => s.index === DocumentModel.currentStep && s.type === "sketch")
+            for (let i = steps.length - 1; i >= 0 && index < 0; --i) {
+                index = steps[i].type === "sketch" ? i : -1
+            }
+            if (index < 0 || !Sketch.reopen(steps[index].index)) {
+                showHint(messageCatalog.sketchNotice("cutterNoSketch", 0))
+                return
+            }
+        }
+        root.cutterWaiting = true
+        showHint(messageCatalog.sketchNotice("cutterChoose", 0))
+        cutterCheck.restart()
+    }
+
+    function cutterMade(body) {
+        if (body === "") {
+            showHint(qsTr("This area cannot become a cookie cutter."))
+            return
+        }
+        Selection.chooseBodies([body])
+        root.tool = "size" // the arrows for the height and the rim are shown by this tool
+        root.rightTab = "object"
+        showHint(qsTr("Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel."))
+    }
+
+    // The areas are worked out in the background: only then it is known that there is none.
+    Timer {
+        id: cutterCheck
+
+        interval: 1200
+        onTriggered: {
+            if (root.cutterWaiting && Sketch.active && Sketch.regionCount === 0) {
+                root.showHint(messageCatalog.sketchNotice("cutterOpen", 0))
+            }
+        }
+    }
+
+    Connections {
+        target: Sketch
+        enabled: root.cutterWaiting
+
+        function onRegionsChanged() {
+            if (Sketch.selectedRegion !== "") {
+                Qt.callLater(root.cookieCutterWaiting) // when the click is done
+            }
+        }
+        function onStateChanged() {
+            if (!Sketch.active) {
+                root.cutterWaiting = false
+            }
+        }
+    }
+
+    function cookieCutterWaiting() {
+        if (cutterWaiting && Sketch.active) {
+            cookieCutter()
+        }
     }
 
     // Turns the chosen closed area of the sketch about the sketch's vertical axis (AP-2.3c): a new
@@ -1527,7 +1602,7 @@ Window {
                            icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
         decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
         { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
-          tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
+          tiles: commandCatalog.generatorCommands.concat([commandCatalog.cutterCommand]).map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
                                                               name: c.name, tip: c.tip, icon: c.icon })) }
     ]
 
@@ -2514,6 +2589,10 @@ Window {
             visible = false
             Importer.importImage(widthMm, threshold, lightInk, evenOut)
         }
+        onCutterRequested: (widthMm, threshold, lightInk, evenOut) => {
+            visible = false
+            Importer.importCutter(widthMm, threshold, lightInk, evenOut)
+        }
         onReliefRequested: (use, shape, size) => {
             visible = false
             Importer.importRelief(use, shape, size)
@@ -2549,6 +2628,14 @@ Window {
                 showHint(notes.freeForm
                     ? qsTr("Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.")
                     : qsTr("Logo raised. Pull it through the face to engrave it. Type its width and place in the panel."))
+            }
+            if (code === "" && notes.cutters > 0) {
+                root.cutterMade(notes.body)
+                if (notes.left > 0) {
+                    showHint(qsTr("The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.").arg(notes.cutters))
+                } else if (notes.cutters > 1) {
+                    showHint(qsTr("%n cookie cutters made, one round every separate shape.", "", notes.cutters))
+                }
             }
             if (code === "" && notes.relief) {
                 if (Selection.filter === "face") {
@@ -3149,6 +3236,20 @@ Window {
                 text: root.chosenProblem !== null ? problemText(root.chosenProblem, root.chosenStepData) : ""
             }
 
+            // The place a hint of the chosen step is about: a cut that is too narrow (AP-4.5d).
+            ProblemPlaceLayer {
+                readonly property var hint: root.chosenProblem === null && root.chosenStepData && root.chosenStepData.hint
+                                            && root.chosenStepData.hint.where ? root.chosenStepData.hint : null
+
+                objectName: "hintPlace"
+                anchors.fill: parent
+                viewport: viewport
+                tone: Theme.amber
+                spot: hint !== null ? hint.where : null
+                title: hint !== null ? qsTr("Too narrow for this blade") : ""
+                text: hint !== null ? qsTr("Only %1 mm wide.").arg(messageCatalog.mm(hint.numbers.gap)) : ""
+            }
+
             // The place of the print check finding the person asked to see (AP-3.2b).
             ProblemPlaceLayer {
                 anchors.fill: parent
@@ -3250,7 +3351,7 @@ Window {
                 decorateGroups: root.decorateGroups
                 decorateWaiting: root.decorWaiting
                 onDecorateRequested: (group, id) => group === "face" ? root.decorate(id)
-                                               : group === "generator" ? root.addGenerator(id) : root.run(id)
+                                               : group === "generator" && id !== "cookiecutter" ? root.addGenerator(id) : root.run(id)
                 onReasonRequested: reason => root.showHint(reason)
                 sketching: Sketch.engaged
                 sketchActive: Sketch.active
@@ -3270,6 +3371,7 @@ Window {
                 onSketchDoneRequested: Sketch.finish()
                 onPullRequested: root.run("sketchpull")
                 onSpinRequested: root.run("sketchspin")
+                onCutterRequested: root.run("cookiecutter")
                 onSweepRequested: root.run("sketchsweep")
                 onLoftRequested: root.run("sketchloft")
                 onSketchToolRequested: (id, variant) => Sketch.chooseTool(id, variant)
@@ -3504,6 +3606,13 @@ Window {
                 return step && step.hint
                     ? messageCatalog.stepHint(Object.assign({ type: step.type }, step.hint)) : ""
             }
+            cutterHint: root.chosenStepData && root.chosenStepData.hint && root.chosenStepData.hint.code === "cutterNarrow"
+                        ? root.chosenStepData.hint.numbers : null
+            onCutterFixRequested: way => {
+                if (!DocumentModel.fixCookieCutter(DocumentModel.currentStep, way)) {
+                    root.showHint(qsTr("This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch."))
+                }
+            }
             generator: root.generatorInfo
             onVariantChosen: index => DocumentModel.applyGeneratorVariant(DocumentModel.currentStep, index)
             onSurpriseRequested: root.run("surprise")
@@ -3578,6 +3687,7 @@ Window {
         if (type === "chamfer") { return qsTr("Bevelling") }
         if (type === "pushFace") { return qsTr("Pulling a face") }
         if (type === "extrude") { return qsTr("Pulling an area") }
+        if (type === "cookieCutter") { return qsTr("Cookie cutter") }
         if (type === "revolve") { return qsTr("Turning an area") }
         if (type === "sweep") { return qsTr("Sweeping an area along a path") }
         if (type === "loft") { return qsTr("Blending between areas") }
@@ -3704,6 +3814,11 @@ Window {
         case "tubeRadius": return qsTr("Tube radius")
         case "innerRadius": return qsTr("Inner radius")
         case "wall": return qsTr("Wall")
+        case "blade": return qsTr("Blade")
+        case "rim": return qsTr("Rim width")
+        case "rimHeight": return qsTr("Rim height")
+        case "holes": return qsTr("Cut holes out, too")
+        case "sharpen": return qsTr("Sharpen the blade")
         case "clearance": return qsTr("Play")
         case "cellSize": return qsTr("Cell size")
         case "web": return qsTr("Bar")
@@ -3817,6 +3932,8 @@ Window {
         case "bevelEdges": return qsTr("%n edge(s) bevelled", "", Number(step.count))
         case "pushFace": return qsTr("Face pulled")
         case "extrude": return qsTr("Area pulled")
+        case "cookieCutter": return qsTr("Cookie cutter made")
+        case "scaleSketch": return qsTr("Drawing made larger")
         case "stretchBody": return qsTr("Body stretched")
         case "removeFaces": return qsTr("%n face(s) removed", "", Number(step.count))
         case "offsetFaces": return qsTr("%n face(s) moved", "", Number(step.count))
@@ -3966,6 +4083,7 @@ Window {
         case "vase": return "vase"
         case "bauble": return "bauble"
         case "snowflake": return "snowflake"
+        case "cookieCutter": return "cutter"
         case "perforate":
         case "knurl":
         case "texture":

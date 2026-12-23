@@ -747,6 +747,24 @@ public:
     /// error on the step.
     Q_INVOKABLE QString addExtrude(const QString& sketchStep, const QString& regionId, double u,
                                    double v);
+    /// A cookie cutter round the region `regionId` of the sketch step `sketchStep` (AP-4.5d): a
+    /// step "cookieCutter" whose wall is as thick as two printed lines, 1 mm at least. Returns the
+    /// id of the new body, or "" when the sketch step has no result.
+    Q_INVOKABLE QString addCookieCutter(const QString& sketchStep, const QString& regionId);
+    /// What helps against a cut in the drawing that is too narrow for its cutter, with the numbers
+    /// of the hint of the step `index`: "thinner" makes the wall thinner, "larger" the whole
+    /// drawing larger. One step of the history. False when it does not work (a drawing that follows
+    /// edges of a body has its size from there).
+    Q_INVOKABLE bool fixCookieCutter(int index, const QString& way);
+    struct ImportedCutters {
+        QString asset;    ///< The embedded file; empty when nothing was added.
+        QStringList made; ///< The new bodies.
+        int left = 0;     ///< Areas that got no cutter because there were too many.
+    };
+    /// A traced picture as finished cutters: embeds the file, adds the sketch and a cutter round
+    /// every separate shape (the largest first), as one step of the history.
+    ImportedCutters addImportedCutters(const QString& fileName, std::vector<std::uint8_t> bytes,
+                                       core::SketchData sketch);
     /// Turns the region `regionId` of the sketch step `sketchStep` about the vertical axis of the
     /// sketch (through its origin) into a new body (AP-2.3c): a step "revolve" of 360 degrees.
     /// Returns the id of the new body, "" when the sketch step has no result.

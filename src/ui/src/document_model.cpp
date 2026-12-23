@@ -158,6 +158,10 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "referenceNeedsHelp";
     case core::FeatureIssueCode::connectorsLeftOut:
         return "connectorsLeftOut";
+    case core::FeatureIssueCode::cutterNarrow:
+        return "cutterNarrow";
+    case core::FeatureIssueCode::cutterBlunt:
+        return "cutterBlunt";
     }
     return "kernelFailed";
 }
@@ -1361,6 +1365,11 @@ void DocumentModel::rebuildLists() {
                 numbers[toQString(name)] = value;
             }
             hint[QStringLiteral("numbers")] = numbers;
+            if (const auto& at = state->hint->where) {
+                hint[QStringLiteral("where")] = QVariantMap{{QStringLiteral("x"), at->x},
+                                                            {QStringLiteral("y"), at->y},
+                                                            {QStringLiteral("z"), at->z}};
+            }
             const auto file = feature.texts.find("asset"); // a logo instead of words
             hint[QStringLiteral("logo")] = file != feature.texts.end() && !file->second.empty();
             entry[QStringLiteral("hint")] = hint;
@@ -1794,7 +1803,11 @@ QVariantList DocumentModel::buildStepValues() const {
                 ? QStringLiteral("hidden")
             : feature.type == "deform" ? deformGroup(feature, spec.name)
             : feature.type == "smoothCombine" && spec.name == "softness" ? QStringLiteral("soft")
-            : feature.type == "smoothCombine" && spec.name == "nozzle"   ? QStringLiteral("hidden")
+            : (feature.type == "smoothCombine" || feature.type == "cookieCutter") &&
+                    spec.name == "nozzle"
+                ? QStringLiteral("hidden")
+            : feature.type == "cookieCutter" && (spec.name == "holes" || spec.name == "sharpen")
+                ? QStringLiteral("switch")
             : feature.type == "helperPlane" || feature.type == "helperPoint" ||
                     feature.type == "helperAxis"
                 ? helperGroup(feature, spec.name)
@@ -2024,7 +2037,8 @@ QVariantList DocumentModel::buildStepHandles() const {
             return spec.name == name && spec.kind == core::QuantityKind::plain;
         });
     };
-    for (const core::HandleSpec& spec : type->placedHandles(params)) {
+    for (const core::HandleSpec& spec :
+         state->handles.empty() ? type->placedHandles(params) : state->handles) {
         const auto value = state->params.find(spec.parameter);
         if (value == state->params.end() || (noDistance && spec.parameter == "distance") ||
             (feature.type == "perforate" && openingsHide(feature, spec.parameter))) {

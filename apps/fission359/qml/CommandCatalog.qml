@@ -668,6 +668,16 @@ QtObject {
         tip: entry.tip, hint: entry.hint, shortcut: "", synonyms: entry.synonyms,
         run: { kind: "shape", id: entry.type } }))
 
+    // The cookie cutter (AP-4.5d) stands with the generators, but starts from an area of a sketch.
+    readonly property var cutterCommand: ({
+        id: "generator.cookieCutter", group: "generator", name: qsTr("Cookie cutter"), icon: "cutter",
+        tip: qsTr("Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie."),
+        hint: qsTr("Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”."),
+        shortcut: "",
+        synonyms: { de: ["ausstechform", "ausstecher", "keks", "kekse", "plätzchen", "plätzchenform", "keksausstecher", "backen", "teig", "weihnachten", "generator"],
+                    en: ["cookie cutter", "cutter", "cookie", "biscuit", "baking", "dough", "christmas", "generator"] },
+        run: { kind: "menu", id: "cookiecutter" } })
+
     // The building blocks of the library (AP-5.3); their words come from the files.
     readonly property var partCommands: Parts.all.map(part => ({
         id: "part." + part.key, group: "part", name: part.name, icon: "kit",
@@ -728,7 +738,7 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, [cutterCommand], partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

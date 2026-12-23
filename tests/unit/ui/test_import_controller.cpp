@@ -455,6 +455,48 @@ QString pictureFile(const QTemporaryDir& folder, const char* name, int width, in
 
 } // namespace
 
+TEST_CASE("import: a picture becomes finished cookie cutters, in one step", "[import-ui][cutter]") {
+    application();
+    QTemporaryDir folder;
+    const QString path = folder.filePath(QStringLiteral("cookies.png"));
+    {
+        // A ring drawn with a pen, with an eye in it, and a dot beside it: two cookies.
+        QImage picture(400, 300, QImage::Format_RGB32);
+        picture.fill(Qt::white);
+        QPainter painter(&picture);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(Qt::black, 10));
+        painter.drawEllipse(QPointF(140, 150), 110, 110);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Qt::black);
+        painter.drawEllipse(QPointF(140, 150), 20, 20);
+        painter.drawEllipse(QPointF(330, 150), 45, 45);
+        painter.end();
+        REQUIRE(picture.save(path));
+    }
+    PictureSession session;
+    int otsu = 0;
+    QObject::connect(&session.importer, &ImportController::imageReady, &session.importer,
+                     [&](const QString&, int, int, int threshold, bool) { otsu = threshold; });
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(path)));
+    REQUIRE(session.importer.importCutter(100.0, otsu, false, false));
+    CHECK(session.code.isEmpty());
+    REQUIRE(session.model.document().features().size() ==
+            3); // the drawing and two cutters; the eye belongs to the first
+    session.model.waitForCalculation();
+    const QVariantList recipe = session.model.recipe();
+    for (const QVariant& entry : recipe) {
+        CHECK_FALSE(entry.toMap().contains("problem"));
+    }
+    CHECK(session.notes["cutters"].toInt() == 2);
+    CHECK(session.notes["left"].toInt() == 0);
+    CHECK(recipe.at(1).toMap()["type"].toString() == "cookieCutter");
+    CHECK(session.model.document().bodies().size() == 2);
+    REQUIRE(session.model.undo());
+    CHECK(session.model.document().features().size() == 0);
+    CHECK(session.model.document().assets().empty());
+}
+
 TEST_CASE("import: a picture becomes a lithophane with printable thicknesses, in one step",
           "[import-ui][heightmap]") {
     application();

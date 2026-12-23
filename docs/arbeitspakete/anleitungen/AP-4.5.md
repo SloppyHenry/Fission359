@@ -29,6 +29,21 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 4. Skizzen aus SVG/DXF/Bild sind gewöhnliche Skizzen (Regeln, Maße, Bereiche funktionieren); die Quelle wird als Asset gespeichert, damit „Neu nachzeichnen“ möglich bleibt.
 5. Fotos (Kinderzeichnung): vor der Schwelle Graustufen und Hintergrundausgleich (großes Weichzeichnen abziehen), damit Schatten nicht zur Kontur werden.
 
+## Festlegungen Teil d (2026-12-23)
+1. **Eingang** ist ein geschlossener Skizzen-Bereich, mit derselben Verweis-Technik wie „Ziehen“. Ändert sich die Skizze, folgt die Form;
+   ist der Bereich nicht sicher zuzuordnen: „braucht Hilfe“.
+2. **Die Zeichnung ist die Größe des Plätzchens:** Innenseite der Schneide = Umriss, die Wand liegt außen. Löcher im Bereich werden zu eigenen
+   Schneiden, die schmale Stege auf Höhe des Griffrands halten (Wert „Löcher mit ausstechen“, Voreinstellung aus).
+3. **Werte:** Schneide `max(1,0; 2 × Düse)` beim Anlegen, Höhe 12, Rand 6 breit und 2 hoch, alle änderbar, Griffe für Höhe und Randbreite. Der Rand
+   liegt auf dem Bett, die Schneide zeigt nach oben. „Schneide schärfen“ verjüngt die letzten 2 mm auf 1 × Düse, Voreinstellung aus.
+4. **Ergebnis präzise (B-Rep)**, geprüft mit BRepCheck. Scheitert der exakte Versatz, wird der Umriss auf 0,01 mm als Linien und Bögen angenähert und
+   damit versetzt; nie ein stiller Fehler, nie ein Bruchstück. Die zehn Zeichnungen aus Teil c, Stern, Herz, Schneeflocke und eine Engstelle sind Pflicht-Testfälle.
+5. **Zu feine Einschnitte** (schmaler als die doppelte Wand): Die Form entsteht, dazu ein Hinweis mit Ort und „Größer machen“ bzw. „Dünnere Schneide“, soweit das hilft.
+6. **Einstiege:** in der Skizze mit gewähltem Bereich, Deko ▸ Generatoren, Befehlssuche und „Als Ausstechform“ in der Import-Karte für Bilder (ein Undo-Schritt).
+7. **Kein neues Dateiformat**, nur ein neuer Schritt-Typ; Testdatei unter der aktuellen Nummer.
+8. Die Mission „Ausstechform aus einer Zeichnung“ benutzt den Generator.
+9. **Tempo:** unter 1 s für eine nachgezeichnete Kontur, sonst im Hintergrund mit Abbruch.
+
 ## Abschlussvermerk Teil a (2026-12-04)
 - `io::importSvg` (`src/io/src/svg_import.cpp`, nanosvg, keine neue Abhängigkeit): gerade Béziers → Linie, Kreisstück → Bogen (vier Viertel, geschlossen → Kreis), sonst Spline durch Punkte auf der Kurve, getrennt an Knicken (> 5°). Genauigkeit 0,01 mm, bei großen Radien 0,1 % des Radius.
 - Einheiten: nanosvg rechnet mit 96 px je Zoll; Zielbreite 0 = Größe der Datei. Mitte der Zeichnung auf dem Ursprung, y nach oben, Seitenverhältnis fest.
@@ -50,6 +65,17 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 - **Qualität gegen bekannte Flächen** (Test `[quality]`, zehn Zeichnungen 400 × 400, Vorgabe ≤ 2 %): Kreis −0,34 %, Ellipse −0,51 %, Quadrat −0,83 %, schiefes Rechteck −0,55 %, Stern −0,06 %, Herz −0,41 %, Ring −0,39 %, Buchstabe L −1,65 %, zwei Punkte mit Balken −0,93 %, Halbmond −0,50 %; höchstens 80 Stützpunkte je Bild.
 - **Vergleich mit potrace: nicht gemacht.** potrace ist auf dem Rechner nicht installiert und wurde nicht ohne Erlaubnis geholt. Offline nachzuholen: dieselben zehn Zeichnungen als PBM schreiben, `potrace -b svg -t 2 -a 1.0 --flat`, Fläche der Pfade und Zahl der Stützpunkte messen; Festlegung 1 verlangt Flächenabweichung ≤ 2 % und höchstens das 1,5-fache an Stützpunkten. Bis dahin gilt die eigene Umsetzung (Empfehlung der Anleitung).
 - Grenzen: Der Hintergrundausgleich löscht einen sehr großen schwarzen Fleck (breiter als ein Zwanzigstel des Bildes), wenn er an ein Schattenmuster grenzt; dann ausschalten. Keine Farbbilder in Ebenen zerlegen (Nicht tun). „Neu nachzeichnen“ aus dem Asset und die Einstellung „Flecken“ als Regler sind offen.
+
+## Abschlussvermerk Teil d (2026-12-23)
+- Schritt `cookieCutter` (`src/features/src/cookie_cutter.cpp`). Der Umriss wird in `cutter_outline.*` zu Linien und Bögen (gerade Stücke, Bögen und Kreise exakt,
+  Kurven auf 0,01 mm). Ein feines Vieleck, von Manifold versetzt, sagt, welche Stücke übrig bleiben; aus ihnen entsteht der exakte Versatz. Den Körper baut
+  `src/geometry/occt/src/cutter_body.*` direkt aus Prismen und ebenen Flächen, ohne Boolesche Verknüpfung (nur die Stege werden vereint). Rauminhalt gegen die ebene Fläche geprüft.
+- Schritte dürfen ihre Griffe jetzt mit dem Ergebnis liefern (`FeatureResult::handles`), weil die Lage erst aus dem Umriss folgt.
+- Bild mit mehreren getrennten Formen: je Form eine Ausstechform (die zwölf größten, der Rest wird gemeldet).
+- „Größer machen“ vergrößert die Zeichnung samt Maßen (bis 4-fach), nicht wenn sie Kanten eines Körpers folgt.
+- Ohne gewählten Bereich öffnet der Einstieg die Skizze und wartet auf den Klick in den Bereich.
+- Weiter geltend: Gestochen wird mit der Schneide nach unten, das Plätzchen ist also das Spiegelbild der Zeichnung. Bei Schrift vorher spiegeln.
+- Offen: Präge-Einsatz und Stempel (Baukasten, AP-5.13).
 
 ## Haltepunkte
 1. **potrace** (GPL-2.0-or-later, kompatibel) einbinden **oder** eigene Umsetzung (Schwelle, Marching Squares, Kurvenglättung)? Phasendatei verlangt

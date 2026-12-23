@@ -157,7 +157,7 @@ set(_app_tests
   ui/test_theme_tokens.cpp
   ui/test_numbers.cpp
   ui/test_document_model.cpp
-  ui/test_value_names.cpp
+  ui/test_value_names.cpp ui/test_cookie_cutter_ui.cpp
   ui/test_file_controller.cpp
   ui/test_preferences.cpp
   ui/test_mission_controller.cpp

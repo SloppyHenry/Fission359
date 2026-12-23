@@ -45,6 +45,7 @@ Float {
     }
 
     signal importRequested(real widthMm, int threshold, bool lightInk, bool evenOut)
+    signal cutterRequested(real widthMm, int threshold, bool lightInk, bool evenOut)
     signal reliefRequested(string use, string shape, real size)
     signal faceReliefRequested(string side, real size)
     signal closeRequested
@@ -301,7 +302,8 @@ Float {
             elide: Text.ElideNone
         }
 
-        Row {
+        Flow {
+            width: parent.width
             spacing: 8
 
             Btn {
@@ -318,6 +320,22 @@ Float {
                         root.reliefRequested(root.use, root.shape,
                                              root.shape === "cylinder" ? root.cylinderDiameter : root.reliefWidth)
                     }
+                }
+            }
+
+            Btn {
+                id: asCutter
+
+                objectName: "pictureCutter"
+                visible: root.traced
+                enabled: root.found
+                text: qsTr("As a cookie cutter")
+                onClicked: root.cutterRequested(root.targetWidth, root.threshold, root.lightInk, root.evenOut)
+
+                TooltipCard {
+                    visible: asCutter.hovered
+                    title: qsTr("As a cookie cutter")
+                    sentence: qsTr("Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.")
                 }
             }
 

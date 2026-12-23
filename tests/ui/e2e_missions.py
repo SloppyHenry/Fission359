@@ -15,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import zlib
 
 APP, PICTURES, MISSIONS, TEST_MISSIONS = sys.argv[1:5]
@@ -57,7 +58,6 @@ def drawing(path, filled=False):
                 for column in range(math.ceil(left), math.floor(right) + 1):
                     ink[row][column] = 1.0
     rows = [bytes([0]) + bytes(250 - round(230 * value) for value in line) for line in ink]
-    dark = [[column for column in range(size) if line[column + 1] < 135] for line in rows]
 
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
@@ -65,14 +65,6 @@ def drawing(path, filled=False):
     with open(path, "wb") as file:
         file.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 0, 0, 0, 0))
                    + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
-
-    # Where the stroke is in the sketch (80 mm wide, its middle at 0,0): in the notch at the top.
-    inked = [row for row in range(size) if dark[row]]
-    left, right = min(dark[row][0] for row in inked), max(dark[row][-1] for row in inked)
-    column = (left + right) // 2
-    first = next(row for row in inked if column in dark[row])
-    wide = next(k for k in range(size) if column not in dark[first + k])
-    return ((inked[0] + inked[-1]) / 2 - (first + (wide - 1) / 2)) * 80 / (right - left)
 
 
 def steps(mission, *parts):
@@ -90,7 +82,7 @@ with tempfile.TemporaryDirectory() as data:
         return "clickitem:printCheckClose;export:%s;wait:1500" % os.path.join(data, name + ".3mf")
 
     picture = os.path.join(data, "heart.png")
-    stroke = drawing(picture)
+    drawing(picture)
     solid = os.path.join(data, "solid.png")
     drawing(solid, filled=True)
 
@@ -122,11 +114,8 @@ with tempfile.TemporaryDirectory() as data:
             "expectguide:zu groß;value:size,8",
             "export:%s;wait:1500" % os.path.join(data, "box.3mf")],
         "cookie-cutter": [
-            "import:%s;clickitem:segment_outline;clickitem:pictureImport;wait:1500" % picture,
-            "rowdouble:0;expectsketch:active;wait:1500;" + 6 * "menu:view.zoomin;" + "wait:800;sketchclickmm:0,%.2f;" % stroke +
-            "clickitem:sketchPull;value:distance,15",
-            "menu:view.home;wait:800;put:box;value:width,90;value:depth,12;value:height,3;value:x,0;value:y,0;value:z,0",
-            "selectall;menu:merge", CHECK, export("cutter")],
+            "import:%s;clickitem:segment_outline;clickitem:pictureCutter;wait:1500" % picture,
+            "value:height,15", "clickitem:switch_sharpen", CHECK, export("cutter")],
     }
     files = sorted(name[:-5] for name in os.listdir(MISSIONS) if name.endswith(".json"))
     if files != sorted(ways):
@@ -140,6 +129,19 @@ with tempfile.TemporaryDirectory() as data:
             print("FAILED: %s has %d steps, its way %d" % (mission, count, len(parts)))
             continue
         run(mission, steps(mission, *parts))
+
+    # AP-4.5d: from the picture to a form that can be printed, against the clock.
+    begun = time.monotonic()
+    run("cutter-clock", "mission:cookie-cutter;import:%s;clickitem:segment_outline;clickitem:pictureCutter;recipe:sketch,cookieCutter;"
+        "expectundo:cookieCutter;menu:printcheck;wait:1500;expecttext:printCheckSummary,Druckbereit;"
+        "clickitem:printCheckClose;export:%s" % (picture, os.path.join(data, "clock.3mf")))
+    if time.monotonic() - begun > 120:
+        failures.append("cutter-clock")
+        print("FAILED: from the picture to the form took %.0f s" % (time.monotonic() - begun))
+    # The same in the dark, sharpened, and undone in one step.
+    run("cutter-dark", "mission:cookie-cutter;import:%s;clickitem:segment_outline;clickitem:pictureCutter;recipe:sketch,cookieCutter;"
+        "clickitem:switch_sharpen;menu:undo;menu:undo;recipe:;menu:redo;menu:redo;wait:1000" % solid, "--theme", "dark",
+        language="en")
 
     # The wrong way: a gentle word, nothing is blocked, and the mission goes on from there.
     run("wrong-keychain",
@@ -156,10 +158,14 @@ with tempfile.TemporaryDirectory() as data:
         "mission:cookie-cutter;import:%s;clickitem:segment_relief;clickitem:pictureImport;wait:2500;expectguide:Relief;"
         "expectmission:cookie-cutter,1" % picture)
 
-    # A filled drawing keeps its shape (it is no shadow), and pulling all of it is said to be wrong.
+    # A filled drawing keeps its shape (it is no shadow). Pulling it is said to be wrong; the tile of
+    # the generators opens the sketch, and the click into the shape makes the cutter.
     run("wrong-solid", "mission:cookie-cutter;import:%s;clickitem:segment_outline;clickitem:pictureImport;wait:1500;"
+        "expectguide:erst die Zeichnung;"
         "rowdouble:0;wait:1500;expectsketchelements:spline=2;sketchclickmm:0,0;clickitem:sketchPull;value:distance,15;"
-        "expectguide:massiv;expectmission:cookie-cutter,2" % solid)
+        "expectguide:massiv;expectmission:cookie-cutter,1;menu:undo;menu:undo;"
+        "flyout:decorate;clickitem:generator_cookiecutter;expectsketch:active;wait:1500;sketchclickmm:0,0;wait:1500;"
+        "expectsketch:idle;recipe:sketch,cookieCutter;expectmission:cookie-cutter,2" % solid)
 
     # Working ahead counts; what is taken away again is said, and the mission does not go back.
     run("ahead",
