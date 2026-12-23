@@ -303,7 +303,7 @@ jobs:
           cmake --build --preset web-core -j 4 -- -k 0
 
       - name: Test
-        run: ctest --preset web-core -j 2 --output-junit "$GITHUB_WORKSPACE/web-tests.xml"
+        run: ctest --preset web-core -j 4 --output-junit "$GITHUB_WORKSPACE/web-tests.xml"
         continue-on-error: false
 
       - name: Sizes
