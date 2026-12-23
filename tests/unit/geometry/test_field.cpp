@@ -387,6 +387,9 @@ TEST_CASE("field: the grid stays within its memory", "[geometry][field]") {
     CHECK(made.coarser);
     CHECK(made.cell > 0.1);
     CHECK(meshes().report(made.body).manifold);
+    // The number of points itself must not wrap round where `std::size_t` has 32 bits.
+    const FieldGrid large{{0, 0, 0}, {1, 1, 1}, 2048, 2048, 2048};
+    CHECK(large.points() == (std::uint64_t{1} << 34U));
 }
 
 TEST_CASE("field: a mesh with a gap still has an inside", "[geometry][field]") {

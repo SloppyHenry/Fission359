@@ -137,7 +137,7 @@ double fieldCell(const Bounds& box, const FieldDetail& detail) {
 
 std::vector<float> sampleField(const Field& field, const FieldGrid& grid, unsigned threads,
                                const StopAsked& stop) {
-    std::vector<float> out(grid.points());
+    std::vector<float> out(static_cast<std::size_t>(grid.points()));
     const auto blocks = [](std::size_t n) { return (n + kBlock - 1) / kBlock; };
     const std::size_t count = blocks(grid.nx) * blocks(grid.ny) * blocks(grid.nz);
     threads = threadsFor(threads);

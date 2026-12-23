@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -113,7 +114,9 @@ struct FieldGrid {
     std::size_t ny = 0;
     std::size_t nz = 0;
 
-    std::size_t points() const { return 2 * nx * ny * nz; }
+    /// 64 bits also where `std::size_t` has 32 (WebAssembly): a grid that is asked for but never
+    /// made may well have more than 2^32 points.
+    std::uint64_t points() const { return std::uint64_t{2} * nx * ny * nz; }
     std::size_t index(std::size_t x, std::size_t y, std::size_t z, bool shifted) const {
         return 2 * (x + nx * (y + ny * z)) + (shifted ? 1 : 0);
     }

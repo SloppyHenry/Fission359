@@ -51,7 +51,7 @@ bool finite(const Point3d& p) {
 }
 
 // Limits on what a body from a field may take: values of the grid (160 MB) and triangles.
-constexpr std::size_t kMostPoints = 40'000'000;
+constexpr std::uint64_t kMostPoints = 40'000'000;
 constexpr std::size_t kMostTriangles = 3'000'000;
 
 // The grid round the box of the field, with room for outside points on every side.
