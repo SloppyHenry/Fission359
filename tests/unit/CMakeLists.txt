@@ -6,6 +6,8 @@
 set(_core_tests
   core/test_version.cpp
   core/test_expression.cpp
+  core/test_condition.cpp
+  core/test_mission.cpp
   core/test_measure_names.cpp
   core/test_variants.cpp
   core/test_measures.cpp
@@ -149,6 +151,7 @@ set(_app_tests
   ui/test_document_model.cpp
   ui/test_file_controller.cpp
   ui/test_preferences.cpp
+  ui/test_mission_controller.cpp
   ui/test_command_search.cpp
   ui/test_export_controller.cpp
   ui/test_import_controller.cpp
@@ -217,6 +220,7 @@ target_include_directories(fission_unit_tests SYSTEM PRIVATE "${FISSION_LIB3MF_C
 
 target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
+  FISSION_APP_MISSIONS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 
