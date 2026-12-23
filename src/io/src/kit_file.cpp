@@ -52,6 +52,16 @@ public:
         return value.get<std::string>();
     }
     std::string textOr(const char* key) { return has(key) ? text(key) : std::string(); }
+    bool yesOr(const char* key, bool standard) {
+        if (!has(key)) {
+            return standard;
+        }
+        const Json& value = need(key);
+        if (!value.is_boolean()) {
+            fail(key, "has to be true or false");
+        }
+        return value.get<bool>();
+    }
     double number(const char* key) {
         const Json& value = need(key);
         if (!value.is_number() || !std::isfinite(value.get<double>())) {
@@ -241,6 +251,7 @@ core::KitOption optionFrom(Entry& entry) {
     if (entry.has("requires")) {
         option.needs = entry.object("requires", needsFrom);
     }
+    option.dice = entry.yesOr("dice", true);
     option.ops = entry.each("do", opFrom);
     return option;
 }

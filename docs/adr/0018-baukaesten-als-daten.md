@@ -36,7 +36,7 @@ entstehen. Alles bleibt ein gewöhnliches Rezept (Regel 3), und eigene Änderung
 - **Drucker:** `requires` nennt, was eine Option vom Drucker braucht, `tip` den Ausweg. Nicht erfüllt heißt ausgegraut und erklärt, nie versteckt.
 - **Vorschau:** Jede Kachel ist das eigene Modell mit dieser Option, gerechnet mit demselben `applyKit` auf einer Kopie im Hintergrund.
 - **Würfel:** fester Zufallsgenerator (SplitMix64) statt der Verteilungen der Standardbibliothek, die je Plattform andere Zahlen liefern. Angepasste und
-  verschlossene Schritte bleiben außen vor, deshalb fragt ein Wurf nie. Kommt eine Option dazu, ergibt ein alter Code womöglich etwas anderes.
+  verschlossene Schritte bleiben außen vor, deshalb fragt ein Wurf nie; Optionen mit `"dice": false` würfelt er nie. Kommt eine Option dazu, ergibt ein alter Code womöglich etwas anderes.
 
 ## Konsequenzen
 - Ein neuer Baukasten ist eine JSON-Datei in `resources/kits/`; die Tests prüfen jede Datei und jede Option.

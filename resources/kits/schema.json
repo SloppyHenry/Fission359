@@ -96,6 +96,7 @@
         "tip": { "$ref": "#/$defs/texts" },
         "picture": { "$ref": "#/$defs/picture" },
         "requires": { "$ref": "#/$defs/requires" },
+        "dice": { "type": "boolean", "description": "false: Surprise me never takes this option. Without it: true." },
         "do": { "type": "array", "items": { "$ref": "#/$defs/operation" } }
       }
     },

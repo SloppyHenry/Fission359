@@ -248,6 +248,7 @@
                 "en": "None"
               },
               "picture": "icon:close",
+              "dice": false,
               "do": [
                 {
                   "op": "removeStep",

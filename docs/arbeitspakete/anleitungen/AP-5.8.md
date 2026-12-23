@@ -42,6 +42,7 @@ AP-2.9, AP-5.3 (Gruppen im Rezept, Bausteine), AP-1.9 (Rezept).
   nach der Gruppe. Messwert für das Schild: Test „pictures of the sign, how long they take“ und Aktion `kitpictures`.
 - **Würfel (Teil d):** `core/kit_dice.h`, eigener Zufallsgenerator, je Entscheidung eine eigene Folge: Ein Schloss ändert die übrigen Würfe nicht. Schlösser
   gelten nur, solange der Baukasten offen ist. Der Würfel-Code hat sechs Zeichen.
+  `"dice": false` nimmt eine Option vom Würfeln aus (Schild: „Ohne Text“).
 - **Kombinationen (Teil d):** `services/kit_combinations.h`, eine Datei je Kombination im Ordner `combinations` der Programmdaten, ohne die Wörter.
 - **Drucker (Teil d):** `requires` je Option: `bedX`, `bedY` (auch gedreht), `bedZ`, `colours` (mindestens), `nozzle` (größte Düse, mit der es noch geht)
   und ein `tip` in beiden Sprachen. Die Leiste warnt zusätzlich, wenn das fertige Modell nicht aufs Bett passt.

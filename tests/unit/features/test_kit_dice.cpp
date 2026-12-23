@@ -92,10 +92,27 @@ TEST_CASE("dice: only what suits the printer, and every option comes up", "[kits
         CHECK(locked == here);
     }
     CHECK(seen.at("base") == std::set<std::string>{"square", "disc"});
-    CHECK(seen.at("hole") == std::set<std::string>{"small", "big", "none"});
+    CHECK(seen.at("hole") == std::set<std::string>{"small", "big"});
     CHECK(seen.at("colour") == std::set<std::string>{"red"});
     CHECK(all.at("base").size() == 3);
     CHECK(all.at("colour").size() == 2);
+}
+
+TEST_CASE("dice: an option that is not for the dice is left behind, never taken", "[kits][dice]") {
+    Table t;
+    for (std::uint32_t seed = 1; seed <= 20; ++seed) {
+        KitRequest request;
+        request.group = t.group;
+        request.choices = {{"hole", "none"}}; // chosen by hand, that goes as ever
+        REQUIRE(applyKit(t.history, t.kit, t.tools, request, {"kitOption", {}}).state ==
+                KitOutcome::State::done);
+        request.choices = t.dice({nullptr, {}, seed});
+        REQUIRE(request.choices.contains("hole"));
+        CHECK(request.choices.at("hole") != "none");
+        REQUIRE(applyKit(t.history, t.kit, t.tools, request, {"kitThrow", {}}).state ==
+                KitOutcome::State::done);
+        CHECK(t.steps().kit->choices.at("hole") != "none");
+    }
 }
 
 TEST_CASE("dice: what the person changed is never asked about", "[kits][dice]") {

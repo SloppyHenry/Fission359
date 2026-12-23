@@ -103,6 +103,8 @@ struct KitOption {
     /// "colour:#rrggbb".
     std::string picture;
     KitNeeds needs;
+    /// False: "surprise me" never takes it (a sign without words looks like a mistake).
+    bool dice = true;
     std::vector<KitOp> ops;
 };
 

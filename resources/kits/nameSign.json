@@ -723,6 +723,7 @@
                 "en": "No words"
               },
               "picture": "icon:close",
+              "dice": false,
               "do": [
                 {
                   "op": "removeStep",

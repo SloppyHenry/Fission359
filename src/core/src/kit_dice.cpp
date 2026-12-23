@@ -113,7 +113,8 @@ KitChoices throwDice(const Document& document, const Kit& kit, const KitTools& t
         for (const KitChoice& choice : step.choices) {
             std::vector<const KitOption*> suitable;
             for (const KitOption& option : choice.options) {
-                if (dice.printer == nullptr || missing(option.needs, *dice.printer).empty()) {
+                if (option.dice &&
+                    (dice.printer == nullptr || missing(option.needs, *dice.printer).empty())) {
                     suitable.push_back(&option);
                 }
             }

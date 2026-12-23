@@ -216,3 +216,23 @@ TEST_CASE("what an option needs from the printer is read and checked", "[kits]")
         needs.erase("bedY");
     }));
 }
+
+TEST_CASE("an option of a kit can be kept from the dice", "[kits]") {
+    Json kit = Json::parse(textOfFile(fs::path(FISSION_KITS_DIR) / "nameSign.json"));
+    const auto opened = kitFromJson(kit.dump());
+    REQUIRE(opened.kit);
+    std::set<std::string> kept;
+    for (const KitStep& step : opened.kit->steps) {
+        for (const KitChoice& choice : step.choices) {
+            for (const KitOption& option : choice.options) {
+                if (!option.dice) {
+                    kept.insert(choice.key + "." + option.key);
+                }
+            }
+        }
+    }
+    CHECK(kept == std::set<std::string>{"lettering.none"}); // a sign without words
+    kit["steps"][0]["choices"][0]["options"][0]["dice"] = "no";
+    CHECK(kitFromJson(kit.dump()).problem.find("dice: has to be true or false") !=
+          std::string::npos);
+}
