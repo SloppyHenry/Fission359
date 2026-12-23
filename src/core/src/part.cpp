@@ -120,17 +120,21 @@ PartDock::On kindOf(const PersistentRef& ref) {
 }
 
 /// The first value of a measure where the part is put.
-std::string firstValue(const PartMeasure& measure, const std::string& own,
-                       const std::optional<PartTarget>& target) {
-    const double size = !target                   ? 0.0
-                        : measure.fit == "along"  ? target->frame.length
-                        : measure.fit == "across" ? target->frame.width
-                                                  : 0.0;
+std::string firstValue(const PartMeasure& measure, const std::string& own, const PartPlace& place) {
+    const std::optional<PartTarget>& target = place.target;
+    const double size = measure.fit == "clearance" ? place.clearance
+                        : !target                  ? 0.0
+                        : measure.fit == "along"   ? target->frame.length
+                        : measure.fit == "across"  ? target->frame.width
+                                                   : 0.0;
     if (!(size > 0.0)) {
         return own;
     }
     const SliderRange& range = measure.range;
-    const double steps = std::floor((size - measure.fitLess - range.min) / range.step + 1e-9);
+    const double exact = (size - measure.fitLess - range.min) / range.step;
+    // On a face it has to fit, so rather less; play is rather more than too little.
+    const double steps =
+        measure.fit == "clearance" ? std::ceil(exact - 1e-9) : std::floor(exact + 1e-9);
     return written(std::clamp(range.min + steps * range.step, range.min, range.max));
 }
 
@@ -200,7 +204,7 @@ private:
             added.name = names_[i].second;
             added.expression = formula(added.expression);
             if (shown != part_.info.measures.end()) {
-                added.expression = firstValue(*shown, added.expression, place_.target);
+                added.expression = firstValue(*shown, added.expression, place_);
                 added.comment = textIn(shown->comment, language_);
                 added.slider = shown->range;
             }

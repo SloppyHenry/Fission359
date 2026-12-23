@@ -1281,6 +1281,7 @@ private:
     // Closes the transaction of a step on `edited`, with the cuts of holes. A hole that cuts and
     // could not cut any more afterwards: everything is taken back, `bodyEditRefused` says why.
     bool finishBodyEdit(const std::vector<core::BodyId>& edited);
+    QVariantList dockHandles(const core::Feature& feature, const core::FeatureState& state) const;
     bool carryOntoPlace(const core::BodyId& from, const std::optional<core::FeatureId>& place);
     bool resultIsHole(const std::vector<core::BodyId>& bodies, const QString& mode) const;
     /// True when a body is marked as hole or a cut for a hole exists.

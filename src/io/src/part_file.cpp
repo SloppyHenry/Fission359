@@ -176,7 +176,8 @@ std::optional<core::PartInfo> partFromJson(std::string_view source) {
             measure.range = {number(entry, "min"), number(entry, "max"), number(entry, "step")};
             measure.fit = text(entry, "fit");
             measure.fitLess = number(entry, "fitLess");
-            if (!measure.fit.empty() && measure.fit != "along" && measure.fit != "across") {
+            if (!measure.fit.empty() && measure.fit != "along" && measure.fit != "across" &&
+                measure.fit != "clearance") {
                 return std::nullopt;
             }
             info.measures.push_back(std::move(measure));

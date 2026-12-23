@@ -2,7 +2,7 @@
 
 - **Status:** angenommen
 - **Datum:** 2026-12-23
-- **Arbeitspaket:** AP-5.3 (Teile a und b)
+- **Arbeitspaket:** AP-5.3 (Teile a bis c)
 
 ## Kontext
 Ein Baustein ist ein Fertigteil mit wenigen freigegebenen Maßen, das an einem Körper sitzt und ihm folgt (Aufhänger-Öse an einer
@@ -31,6 +31,9 @@ Sternspitze). Er soll sich nach dem Einfügen ganz ändern lassen (Regel 3) und 
 - **`.fissionpart`** ist der Container von `.fission` mit `part.json`: Kennung, Fassung, Namen und Beschreibung je Sprache, freigegebene Maße
   mit Grenzen, Andockpunkte mit Startwerten, Verwendung (vereinen, ausschneiden, getrennt), Autor, Lizenz. Das Vorschaubild liegt als
   `preview.png` darin.
+
+- **Spiel** (Ergänzung zu Teil c): Ein Maß mit `fit: "clearance"` startet mit dem Spiel des Druckerprofils statt mit einer festen Zahl. Es
+  bleibt danach stehen, wie jedes Maß; ein anderes Druckerprofil ändert fertige Teile nicht von selbst.
 
 ## Konsequenzen
 - Ein eingefügter Baustein hängt nicht mehr an seiner Datei: Eine neue Fassung ändert alte Projekte nicht.

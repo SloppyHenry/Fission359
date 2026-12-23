@@ -29,8 +29,9 @@ struct PartMeasure {
     LocalText label;   ///< What it is called in the document the part is put into.
     LocalText comment; ///< One line about it.
     SliderRange range; ///< The part is valid for every value in here.
-    /// On what the first value depends when the part is put on something: "along" or "across", the
-    /// size of the face or edge there; empty = the value of the part's document.
+    /// On what the first value depends: "along" or "across", the size of the face or edge the part
+    /// is put on; "clearance", the play the printer needs between two parts; empty = the value of
+    /// the part's document.
     std::string fit;
     double fitLess = 0.0; ///< Taken off that size (mm).
 
@@ -90,7 +91,8 @@ struct PartTarget {
 
 struct PartPlace {
     std::optional<PartTarget> target;
-    geo::Point3d at; ///< Without a target: where its origin comes to lie.
+    geo::Point3d at;        ///< Without a target: where its origin comes to lie.
+    double clearance = 0.0; ///< The play between two printed parts (mm); 0 = not known.
 };
 
 struct InsertedPart {

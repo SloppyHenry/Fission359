@@ -1239,6 +1239,7 @@ Window {
     function partPlaced(group) {
         Selection.clear()
         leftPanel.openGroup(group, true)
+        root.tool = "size" // the arrows and the ring that place it are shown by this tool
         showHint(qsTr("The building block is a group in the recipe now: open it to change its measures."))
     }
 
