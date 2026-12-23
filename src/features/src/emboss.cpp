@@ -95,6 +95,9 @@ public:
                                       // On a round face: where round the axis `u` is 0. Set when
                                       // the step is made, not shown.
                                       {"around", QuantityKind::angle, "0"},
+                                      // Turns the text upright, so that `angle` 0 is upright. Set
+                                      // when the step is made, not shown.
+                                      {"upright", QuantityKind::angle, "0"},
                                       // Where the grips stand: set when the step is made, not
                                       // shown (all 0 = no grips).
                                       {"anchorX", QuantityKind::length, "0"},
@@ -190,7 +193,8 @@ public:
             logo = readLogo(*file->second);
         }
         const LetteringPlace place =
-            letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"));
+            letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"),
+                           numberOf(input.params, "upright"));
         geo::EmbossSpec spec;
         spec.lettering = {.text = textOf(input.feature, "text", "Text"),
                           .font = textOf(input.feature, "font", "IBM Plex Sans"),
@@ -207,7 +211,7 @@ public:
         spec.frame = place.frame;
         spec.round = place.round;
         spec.at = {valueOf(input.params, "u"), valueOf(input.params, "v")};
-        spec.degrees = valueOf(input.params, "angle");
+        spec.degrees = place.degrees + valueOf(input.params, "angle");
         spec.height = (mode == "engrave" ? -1.0 : 1.0) * valueOf(input.params, "height");
         spec.prefix = elementName(input.feature, "");
         spec.stop = [&context] { return context.cancel.stop_requested(); };
@@ -270,7 +274,10 @@ public:
             engraved ? geo::Point3d{-seat.out.x, -seat.out.y, -seat.out.z} : seat.out;
         const double height = valueOf(params, "height");
         const double size = valueOf(params, "size");
-        const double turn = valueOf(params, "angle") * 3.14159265358979323846 / 180.0;
+        const double turn =
+            (valueOf(params, "angle") +
+             letteringTurn(numberOf(params, "anchorR"), numberOf(params, "upright"))) *
+            std::numbers::pi / 180.0;
         const geo::Point3d up = plus(plus({0, 0, 0}, u, -std::sin(turn)), v, std::cos(turn));
         // Beside the letters, so that it does not stand on the grip for the height.
         const geo::Point3d side = plus(plus({0, 0, 0}, u, -std::cos(turn)), v, -std::sin(turn));
@@ -300,8 +307,13 @@ public:
 
 } // namespace
 
+double letteringTurn(double round, double upright) {
+    return round != 0.0 && std::abs(std::cos(upright * std::numbers::pi / 180.0)) < 0.5 ? upright
+                                                                                        : 0.0;
+}
+
 LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Solid& solid,
-                              std::uint32_t faceId, double around) {
+                              std::uint32_t faceId, double around, double upright) {
     std::optional<geo::RoundFace> round;
     try {
         round = kernel.roundFace(solid, faceId);
@@ -311,10 +323,20 @@ LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Soli
         }
     }
     LetteringPlace place;
+    // Whole quarters, so that no digits are lost.
+    const auto turnFrame = [&place, upright] {
+        const long quarters = ((std::lround(upright / 90.0) % 4) + 4) % 4;
+        for (long i = 0; i < quarters; ++i) {
+            const geo::Point3d u = place.frame.u;
+            place.frame.u = place.frame.v;
+            place.frame.v = {-u.x, -u.y, -u.z};
+        }
+    };
     if (!round) {
         const geo::FlatFace face = kernel.flatFace(solid, faceId);
         const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
         place.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+        turnFrame();
         return place;
     }
     const geo::Point3d& axis = round->axis;
@@ -336,6 +358,10 @@ LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Soli
                      sign * (c * side.z - s * zero.z)};
     place.frame.v = axis;
     place.round = sign * round->radius;
+    place.degrees = letteringTurn(place.round, upright);
+    if (place.degrees == 0.0) {
+        turnFrame();
+    }
     return place;
 }
 

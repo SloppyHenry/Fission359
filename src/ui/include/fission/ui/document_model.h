@@ -1374,8 +1374,8 @@ private:
     /// The size of a lettering that fits on a face with a border (0: none), and where: in the
     /// middle or, when that is taken, where the most room is.
     geo::TextRoom textRoomOn(const geo::Solid& solid, std::uint32_t faceId,
-                             const geo::LetteringSpec& lettering, double degrees,
-                             double around) const;
+                             const geo::LetteringSpec& lettering, double degrees, double around,
+                             double upright) const;
     /// The facts of the face when it is a cylinder.
     std::optional<geo::RoundFace> roundFaceOn(const geo::Solid& solid, std::uint32_t faceId) const;
     std::string m_changeStartMode; ///< lettering: raised or engraved when `beginChange` came

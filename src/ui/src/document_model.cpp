@@ -1507,7 +1507,7 @@ static // What stands for a logo while its room is looked for: its box, so that 
 bool embossHides(const core::Feature& feature, const std::string& name) {
     const auto file = feature.texts.find("asset");
     const bool logo = file != feature.texts.end() && !file->second.empty();
-    return name == "nozzle" || name == "around" ||
+    return name == "nozzle" || name == "around" || name == "upright" ||
            (logo && (name == "textBend" || name == "letterSpacing" || name == "lineSpacing"));
 }
 
@@ -1790,12 +1790,22 @@ QVariantMap DocumentModel::textRing(const core::FeatureState& state) {
         return geo::Point3d{number(prefix + names[0]), number(prefix + names[1]),
                             number(prefix + names[2])};
     };
-    const geo::Point3d v = vector("anchorV", "xyz");
-    const auto round = state.params.find("anchorR");
-    const features::LetteringSeat seat = features::letteringSeat(
-        vector("anchor", "XYZ"), vector("anchorD", "xyz"), vector("anchorU", "xyz"), v,
-        round != state.params.end() ? round->second.value : 0.0, number("u"), number("v"));
-    const geo::Point3d& u = seat.u;
+    const auto numberOr0 = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found != state.params.end() ? found->second.value : 0.0;
+    };
+    geo::Point3d v = vector("anchorV", "xyz");
+    const double round = numberOr0("anchorR");
+    const features::LetteringSeat seat =
+        features::letteringSeat(vector("anchor", "XYZ"), vector("anchorD", "xyz"),
+                                vector("anchorU", "xyz"), v, round, number("u"), number("v"));
+    geo::Point3d u = seat.u;
+    if (const double turn = features::letteringTurn(round, numberOr0("upright")); turn != 0.0) {
+        const double s = turn > 0.0 ? 1.0 : -1.0; // a quarter: angle 0 is beside v
+        const geo::Point3d before = u;
+        u = {s * v.x, s * v.y, s * v.z};
+        v = {-s * before.x, -s * before.y, -s * before.z};
+    }
     QVariantMap entry;
     entry[QStringLiteral("parameter")] = QStringLiteral("angle");
     entry[QStringLiteral("kind")] = QStringLiteral("angle");
@@ -2839,11 +2849,12 @@ bool DocumentModel::fitText(int stepIndex) {
     const std::uint32_t faceId = face->second.front().id;
     const double angle = number("angle", 0.0);
     const double around = number("around", 0.0);
-    geo::TextRoom room = textRoomOn(made->second.solid, faceId, lettering, angle, around);
+    const double upright = number("upright", 0.0);
+    geo::TextRoom room = textRoomOn(made->second.solid, faceId, lettering, angle, around, upright);
     const bool straighten = !(room.size > 0.0) && lettering.bend != 0.0;
     if (straighten) {
         lettering.bend = 0.0;
-        room = textRoomOn(made->second.solid, faceId, lettering, angle, around);
+        room = textRoomOn(made->second.solid, faceId, lettering, angle, around, upright);
     }
     if (!(room.size > 0.0)) {
         return false;
@@ -2869,18 +2880,18 @@ bool DocumentModel::fitText(int stepIndex) {
 
 geo::TextRoom DocumentModel::textRoomOn(const geo::Solid& solid, std::uint32_t faceId,
                                         const geo::LetteringSpec& lettering, double degrees,
-                                        double around) const {
+                                        double around, double upright) const {
     constexpr double kBorder = 2.0; // mm, around the text; less where there is no room for it
     constexpr double kSmall = 2.0;  // mm: letters this small are hardly worth it
     try {
         const features::LetteringPlace place =
-            features::letteringPlace(*m_kernel, solid, faceId, around);
+            features::letteringPlace(*m_kernel, solid, faceId, around, upright);
         geo::EmbossSpec spec;
         spec.lettering = lettering;
         spec.lettering.size = 10.0;
         spec.frame = place.frame;
         spec.round = place.round;
-        spec.degrees = degrees;
+        spec.degrees = place.degrees + degrees;
         // In the middle; where that is taken (a hole, a handle), at the place with the most room.
         geo::TextRoom room;
         for (const auto& [border, anywhere] : {std::pair{kBorder, false},
@@ -9227,12 +9238,11 @@ DocumentModel::letteringValues(const QString& bodyId, int faceNumber, bool engra
         if (const auto round = roundFaceOn(made->second.solid, faceId)) {
             around = features::angleAround(*round, letteringSide(*round, clicked));
         }
-        const features::LetteringPlace place =
-            features::letteringPlace(*m_kernel, made->second.solid, faceId, around);
+        features::LetteringPlace place =
+            features::letteringPlace(*m_kernel, made->second.solid, faceId, around, 0.0);
         const geo::Point3d u = place.frame.u;
         const geo::Point3d v = place.frame.v;
         const geo::Point3d out{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
-        putAnchor(values, place.frame.origin, {{'D', out}, {'U', u}, {'V', v}});
         values["anchorR"] = place.round;
         values["around"] = around;
         // Upright on a wall, and to be read from the front on a lid: of the four ways along the
@@ -9253,14 +9263,18 @@ DocumentModel::letteringValues(const QString& bodyId, int faceNumber, bool engra
         for (const auto& [degrees, up] : ways) {
             if (up > best + 1e-9) {
                 best = up;
-                values["angle"] = degrees;
+                values["upright"] = degrees;
             }
         }
+        place = features::letteringPlace(*m_kernel, made->second.solid, faceId, around,
+                                         values["upright"]);
+        putAnchor(values, place.frame.origin,
+                  {{'D', out}, {'U', place.frame.u}, {'V', place.frame.v}});
     } catch (const geo::GeometryError&) {
         return {}; // neither flat nor evenly round
     }
     const geo::TextRoom room =
-        textRoomOn(made->second.solid, faceId, lettering, values["angle"], values["around"]);
+        textRoomOn(made->second.solid, faceId, lettering, 0.0, values["around"], values["upright"]);
     if (!(room.size > 0.0)) {
         return {}; // no room anywhere on the face
     }

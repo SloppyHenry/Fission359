@@ -380,6 +380,32 @@ TEST_CASE("text on a face ui: round a cylinder, in front or where it was clicked
     CHECK(grip(0).value("dy").toDouble() == Approx(-1.0).margin(1e-5));
 }
 
+TEST_CASE("text on a face ui: a new text is upright at 0 degrees", "[ui][facedecor][emboss]") {
+    const auto check = [](const char* shape, const char* face) {
+        CAPTURE(shape, face);
+        DecorWorld f(shape);
+        REQUIRE_FALSE(f.model->embossFace(f.body, f.face(face), "engrave").isEmpty());
+        f.model->waitForCalculation();
+        f.model->selectStep(1);
+        CHECK(f.step(1).value("state").toString() == "ok");
+        CHECK(f.value("angle").value("value").toDouble() == 0.0);
+        CHECK(f.value("upright").value("group").toString() == "hidden");
+        for (const QVariant& entry : f.model->stepHandles()) {
+            const QVariantMap grip = entry.toMap();
+            if (grip.value("parameter").toString() == "size") { // the way the letters stand
+                CHECK(grip.value("dz").toDouble() + grip.value("dy").toDouble() ==
+                      Approx(1.0).margin(1e-6));
+            }
+        }
+    };
+    check("box", "/box/top");
+    check("box", "/box/front");
+    check("box", "/box/left");
+    check("cylinder", "/cylinder/side");
+    check("tube", "/tube/outer");
+    check("tube", "/tube/inner");
+}
+
 TEST_CASE("text on a face ui: a hole in the middle of the face, and faces that take no text",
           "[ui][facedecor][emboss]") {
     {
