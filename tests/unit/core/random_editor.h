@@ -36,7 +36,7 @@ public:
         const auto& features = document.features();
         const auto& bodies = document.bodies();
         const auto& parameters = document.parameters();
-        switch (pick(28)) {
+        switch (pick(31)) {
         case 0:
         case 1: { // add (sometimes in the middle, sometimes working on an earlier body)
             FeatureDraft draft = boxDraft(std::to_string(pick(50)));
@@ -202,6 +202,27 @@ public:
                 const auto& elements = sketch->sketch->elements;
                 return makeSetSketchConstruction(sketch->id, elements[pick(elements.size())].id,
                                                  pick(2) == 0);
+            }
+            break;
+        case 28: // put one or two steps together (refused when one is in a group already)
+            if (!features.empty()) {
+                std::vector<FeatureId> steps{features[pick(features.size())].id};
+                const FeatureId& other = features[pick(features.size())].id;
+                if (other != steps.front()) {
+                    steps.push_back(other);
+                }
+                return makeAddGroup("Group " + std::to_string(pick(9)), std::move(steps));
+            }
+            break;
+        case 29:
+            if (!document.groups().empty()) {
+                return makeRemoveGroup(document.groups()[pick(document.groups().size())].id);
+            }
+            break;
+        case 30:
+            if (!document.groups().empty()) {
+                return makeSetGroupName(document.groups()[pick(document.groups().size())].id,
+                                        "Name " + std::to_string(pick(9)));
             }
             break;
         default: // the time marker anywhere, or back at the end

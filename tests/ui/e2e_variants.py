@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as data:
         language="de")
     with zipfile.ZipFile(model) as archive:
         document = json.loads(archive.read("document.json"))
-        if document["formatVersion"] != 11 or document["activeVariant"] != "Groß":
+        if document["formatVersion"] != 12 or document["activeVariant"] != "Groß":
             fail("the variants are not in the file: %s" % document)
 
     # Opened again; switching is a change to save, undo takes it back.

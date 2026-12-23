@@ -682,6 +682,9 @@ void checkConsistency(const DocumentParts& parts) {
             fail(LoadProblemCode::inconsistent, "/bodies/" + std::to_string(i) + "/id");
         }
     }
+    if (!groupsFit(parts.groups, parts.features)) {
+        fail(LoadProblemCode::inconsistent, "/groups");
+    }
     if (parts.rollback && *parts.rollback > parts.features.size()) {
         fail(LoadProblemCode::inconsistent, "/rollback");
     }
@@ -753,6 +756,19 @@ DocumentParts partsFrom(const Json& root, Problems& problems) {
     for (std::size_t i = 0; i < bodies.size(); ++i) {
         parts.bodies.push_back(
             bodyFrom(bodies[i], childPath(reader.path("bodies"), std::to_string(i)), problems));
+    }
+    const Json& groups = reader.array("groups"); // format 12
+    for (std::size_t i = 0; i < groups.size(); ++i) {
+        ObjectReader entry(groups[i], childPath(reader.path("groups"), std::to_string(i)),
+                           problems);
+        StepGroup group;
+        group.id = GroupId{entry.text("id")};
+        group.name = entry.text("name");
+        group.steps = idsFrom<FeatureId>(entry, "steps");
+        group.part = entry.text("part");
+        group.partVersion = entry.integer("partVersion");
+        entry.finish();
+        parts.groups.push_back(std::move(group));
     }
     parts.lastFeatureNumber = reader.integer("lastFeatureNumber");
     const Json& rollback = reader.field("rollback");
@@ -848,6 +864,18 @@ std::string toJson(const Document& document) {
     for (const Body& body : document.bodies()) {
         bodies.push_back(bodyJson(body));
     }
+    Json groups = Json::array();
+    for (const StepGroup& group : document.groups()) {
+        Json steps = Json::array();
+        for (const FeatureId& step : group.steps) {
+            steps.push_back(step.value);
+        }
+        groups.push_back({{"id", group.id.value},
+                          {"name", group.name},
+                          {"steps", std::move(steps)},
+                          {"part", group.part},
+                          {"partVersion", group.partVersion}});
+    }
     Json palette = Json::array();
     for (const PaletteEntry& entry : document.settings().palette) {
         palette.push_back({{"key", entry.key},
@@ -871,6 +899,7 @@ std::string toJson(const Document& document) {
                                        : Json(nullptr)},
                  {"features", std::move(features)},
                  {"bodies", std::move(bodies)},
+                 {"groups", std::move(groups)},
                  {"lastFeatureNumber", document.lastFeatureNumber()},
                  {"rollback", document.rollback() ? Json(*document.rollback()) : Json(nullptr)}};
     return root.dump(2);
@@ -940,7 +969,8 @@ LoadResult fromJson(std::string_view text) {
          }},
         // Version 11 (AP-5.5): every filament of the palette has a name and a material. The ones of
         // older files have no name and look as before (matte PLA).
-        {10, [](Json& root) {
+        {10,
+         [](Json& root) {
              const auto settings = root.find("settings");
              if (settings == root.end() || !settings->is_object()) {
                  return;
@@ -956,6 +986,12 @@ LoadResult fromJson(std::string_view text) {
                  if (entry.is_object() && !entry.contains("material")) {
                      entry["material"] = "plaMatte";
                  }
+             }
+         }},
+        // Version 12 (AP-5.3): steps can be put together in groups; older files have none.
+        {11, [](Json& root) {
+             if (!root.contains("groups")) {
+                 root["groups"] = Json::array();
              }
          }}};
     return read(text, builtIn, currentFormatVersion);

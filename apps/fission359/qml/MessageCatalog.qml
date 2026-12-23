@@ -63,6 +63,7 @@ QtObject {
         "printerMissing": { card: false, buttons: [] },
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
+        "notAPart": { card: false, buttons: [] },
         "documentUnreadable": { card: false, buttons: [] },
         "versionUnreadable": { card: false, buttons: [] },
         "versionsNotRemoved": { card: false, buttons: [] },
@@ -174,6 +175,8 @@ QtObject {
             return qsTr("This project has not been saved yet. Save it first, then your work is safe.")
         case "notAFissionFile":
             return qsTr("This is not a Fission359 file.")
+        case "notAPart":
+            return qsTr("This is not a building block, or it comes from a newer Fission359.")
         case "documentUnreadable":
             return qsTr("This file is damaged and could not be opened.")
         case "versionUnreadable":
@@ -392,6 +395,9 @@ QtObject {
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
         }
+        if (step && step.type === "dock" && problem.code === "referenceNeedsHelp" && step.otherTip === true) {
+            extra.push("nextTip")
+        }
         if (halvable(problem, step)) {
             extra.push("halveValue")
         }
@@ -427,6 +433,7 @@ QtObject {
                  : qsTr("Set the cell size to %1 mm").arg(least)
         }
         case "fitText": return qsTr("Fit into the middle")
+        case "nextTip": return qsTr("Put on the nearest tip")
         case "halveValue": return qsTr("Try half the value")
         case "editValue": return qsTr("Change value")
         case "pickAgain": return qsTr("Choose again")
@@ -513,6 +520,9 @@ QtObject {
         case "referenceNeedsHelp":
             if (problem.field === "datum") {
                 return qsTr("The helper plane is gone.")
+            }
+            if (problem.kind === "tip") {
+                return qsTr("This tip does not exist any more.")
             }
             switch (problem.reason) {
             case "consumed":
@@ -711,6 +721,12 @@ QtObject {
         }
         if (problem.code === "kernelRejected" && problem.field === "unsure") {
             return qsTr("Hollowing did not work here for sure, so nothing was made. Try another wall thickness or leave other faces open.")
+        }
+        if (step && step.type === "dock" && problem.field === "target" && problem.code !== "referenceNeedsHelp") {
+            return qsTr("A building block can be put on a flat face, a straight edge or a tip. Choose such a place again.")
+        }
+        if (problem.code === "referenceNeedsHelp" && problem.kind === "tip") {
+            return qsTr("What was put on this tip stays where it was. Put it on another tip, or choose a new place.")
         }
         if (step && step.type === "texture") {
             const needed = problem.numbers && problem.numbers.minValue !== undefined ? mm(problem.numbers.minValue) : ""

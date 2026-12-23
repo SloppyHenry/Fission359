@@ -12,6 +12,7 @@
 
 #include "fission/core/body_looks.h"
 #include "fission/core/datum_ref.h"
+#include "fission/core/docking.h"
 #include "fission/core/resolve.h"
 #include "fission/geo/error.h"
 
@@ -224,6 +225,10 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
             key += std::to_string(ref.id);
             key += ':';
             key += ref.element;
+            for (const std::uint32_t side : ref.sides) {
+                key += ';';
+                key += std::to_string(side);
+            }
         }
     }
     return key;
@@ -546,7 +551,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 inputIssue = true;
                 break;
             }
-            if (found->second.isFree() && !type->acceptsFreeBodies()) {
+            if (found->second.isFree() && !type->acceptsFreeInput(inputs.size())) {
                 fail(issueOf(FeatureIssueCode::inputFreeForm));
                 inputIssue = true;
                 break;
@@ -698,6 +703,32 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     if (looksPtr == nullptr) {
                         needHelp(slot, index, ref.kind, HelpReason::notFound, "no body to look in");
                         resolvedRefs[slot].push_back({ref.kind, {}, 0});
+                        continue;
+                    }
+                    // A tip is known by its number alone, never by its looks (ADR-0017).
+                    if (const std::optional<int> tip = tipNumber(ref.name)) {
+                        std::optional<FoundTip> found;
+                        for (const Feature& maker : document.features()) {
+                            const FeatureType* made = registry.find(maker.type);
+                            const FeatureState* known = result.state(maker.id);
+                            if (made != nullptr && known != nullptr &&
+                                tipName(maker, *tip) == ref.name) {
+                                found = findTip(maker, *made, known->params, *tip, *looksPtr,
+                                                placement);
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            needHelp(slot, index, ref.kind, HelpReason::notFound,
+                                     "the tip is not there");
+                            resolvedRefs[slot].push_back({ref.kind, {}, 0});
+                            continue;
+                        }
+                        resolvedRefs[slot].push_back(found->target);
+                        if (!(found->ref == ref)) {
+                            result.healed.push_back(
+                                {feature.id, slot, index, ref, std::move(found->ref)});
+                        }
                         continue;
                     }
                     const ResolveOutcome outcome =

@@ -60,3 +60,6 @@ files with a step of a generator (AP-4.8); all other values are the defaults. Th
 
 `v11/melted.fission` is the first file with a step `smoothCombine` (AP-4.2): a star with 8 points and a
 ball that flow into each other with a softness of 2.5 mm.
+
+`v12/docked.fission` is the first file with a group and a step `dock` (AP-5.3): a ball 1.5 mm away from
+tip 2 of a star, both steps in the group "Öse" that names the building block `eyelet`, version 3.

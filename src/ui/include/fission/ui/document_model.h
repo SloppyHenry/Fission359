@@ -21,12 +21,14 @@
 #include <vector>
 
 #include "fission/core/command.h"
+#include "fission/core/docking.h"
 #include "fission/core/document.h"
 #include "fission/core/element_names.h"
 #include "fission/core/expression.h"
 #include "fission/core/feature_type.h"
 #include "fission/core/generator.h"
 #include "fission/core/history.h"
+#include "fission/core/part.h"
 #include "fission/core/recompute.h"
 #include "fission/features/print_cuts.h"
 #include "fission/geo/kernel.h"
@@ -112,6 +114,7 @@ class DocumentModel : public QObject {
     /// edge (`repairKind`) of its body picks again (AP-2.10e).
     Q_PROPERTY(bool repairing READ repairing NOTIFY repairChanged)
     /// What is to be picked while repairing: "face" or "edge".
+    Q_PROPERTY(QVariantList groups READ groups NOTIFY recipeChanged)
     Q_PROPERTY(QString repairKind READ repairKind NOTIFY repairChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY historyChanged)
@@ -517,6 +520,44 @@ public:
     Q_INVOKABLE QVariantList revolveAxes(int index) const;
     Q_INVOKABLE bool setExtrudeReach(int index, const QString& reach, int faceNumber);
 
+    // --- parts of the library and groups of the recipe (AP-5.3) ---
+    /// The groups in the order they were made: { id, name, part (key, "" for none), steps (their
+    /// places in the recipe), measures (the names of the measures its steps use) }.
+    QVariantList groups() const;
+    Q_INVOKABLE bool renameGroup(const QString& id, const QString& name);
+    /// Takes the group away; its steps stay.
+    Q_INVOKABLE bool dissolveGroup(const QString& id);
+    /// What deleting all steps of a group would take along (see `deletionOfStep`).
+    Q_INVOKABLE QVariantMap deletionOfGroup(const QString& id) const;
+    /// "Put on the nearest tip": the step `dock` at `index`, whose tip is gone, goes to the tip
+    /// that is now nearest to where the old one was. Only ever on request (rule 6).
+    Q_INVOKABLE bool putOnNearestTip(int index);
+
+    /// A place a part can be put on, as it is now.
+    struct DockSpot {
+        QString body;
+        core::PersistentRef ref;
+        core::DockFrame frame;
+    };
+    std::vector<DockSpot> tipsOfBody(const QString& body) const;
+    /// A face or edge of a body (its number in the mesh). Nothing when no part can be put there,
+    /// or it could not be found again for sure.
+    std::optional<DockSpot> dockSpot(const QString& body, const QString& kind, int number) const;
+    std::vector<DockSpot> edgesOfFace(const QString& body, int face) const;
+    /// Another step has used it up (the tool of a cut, for example): nothing can go on it.
+    bool bodyIsUsedUp(const QString& body) const;
+    bool bodyIsFreeForm(const QString& body) const;
+    /// How far the part reaches below its docking point (mm, 0 or less).
+    double lowestOf(const core::Part& part) const;
+    std::pair<double, double> freePlace() const { return freeSpot(); }
+    /// Puts a part in, or puts the one in hand somewhere else. It is in hand (`placing`) until
+    /// `finishPlacing` or `cancelPlacing`; all of it is one step of the history.
+    bool putPart(const core::Part& part, const core::PartPlace& place, const QString& language);
+    /// Sets values of the step that places the part in hand.
+    bool shiftPart(const std::map<std::string, double>& values);
+    /// The group of the part in hand.
+    QString placingGroup() const;
+
     // --- putting shapes down (AP-1.5) ---
     /// Starts putting a shape of `type` ("sphere", "box" ...) down at (x, y) on the plane z, as
     /// one undo step that is only finished by `finishPlacing`. Returns its step number, or -1
@@ -625,6 +666,7 @@ public:
     Q_INVOKABLE QVariantMap splitPlane() const;
 
     bool repairing() const noexcept { return !m_repairFeature.empty(); }
+    /// "face", "edge", or "any" for a part (AP-5.3).
     QString repairKind() const;
     /// Starts picking again for the step at `stepIndex` (it must have a reference that needs
     /// help). False when it has none.
@@ -1261,6 +1303,10 @@ private:
     std::optional<DeformPlace> deformPlace(const core::Feature& feature, double sideDegrees) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
+    const core::BodyResult* dockableBody(const QString& body) const;
+    bool repairsDock() const;
+    void describeDock(const core::Feature& step, QVariantMap& entry) const;
+    QVariantMap deletionOf(const std::vector<core::FeatureId>& steps) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
     /// Sets a value of a step, also one that its file is too old to have.
     std::unique_ptr<core::Command> valueCommand(const core::FeatureId& id, const std::string& name,

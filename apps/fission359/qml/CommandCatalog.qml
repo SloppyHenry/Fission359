@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import Fission359.Ui
 
 // Everything the command search (⌘K) can find, in one list: the tools of the palette, the shapes,
 // the commands of the menus and what comes in later versions ("soon"). The tools and the shapes
@@ -655,6 +656,13 @@ QtObject {
         tip: entry.tip, hint: entry.hint, shortcut: "", synonyms: entry.synonyms,
         run: { kind: "shape", id: entry.type } }))
 
+    // The building blocks of the library (AP-5.3); their words come from the files.
+    readonly property var partCommands: Parts.all.map(part => ({
+        id: "part." + part.key, group: "part", name: part.name, icon: "kit",
+        tip: part.description,
+        hint: qsTr("Choose a face or an edge first to put it there, or drag it from the library."),
+        shortcut: "", synonyms: part.synonyms, run: { kind: "part", id: part.key } }))
+
     // The drawing tools of the sketch mode; they run only while a sketch is open (needs "sketch").
     readonly property var sketchCommands: sketchTools === null ? [] : sketchTools.tools.map(tool => ({
         id: "sketch." + tool.id, group: "tool", name: tool.name, tip: tool.tip, hint: tool.hint,
@@ -708,7 +716,7 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {
