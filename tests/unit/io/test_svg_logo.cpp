@@ -4,8 +4,11 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <vector>
 
 #include "fission/io/svg_logo.h"
 
@@ -94,4 +97,23 @@ TEST_CASE("svg logo: files without a logo are refused with the reason", "[io][sv
         many += " L" + std::to_string(i % 100) + " " + std::to_string(i / 50);
     }
     CHECK(read(many + " Z'/>", logo) == SvgLogoError::tooDetailed);
+}
+
+// How long a drawing near the limit takes (it is read again with every change of a value).
+TEST_CASE("svg logo: how long a drawing with nearly 3000 curves takes", "[.benchmark]") {
+    std::string shapes;
+    for (int i = 0; i < 740; ++i) {
+        const std::string x = std::to_string(10 * (i % 30));
+        const std::string y = std::to_string(10 * (i / 30));
+        shapes += "<circle cx='" + x + "' cy='" + y + "' r='4'/>";
+    }
+    const std::string text = "<svg xmlns='http://www.w3.org/2000/svg'>" + shapes + "</svg>";
+    const std::vector<std::uint8_t> bytes(text.begin(), text.end());
+    fission::io::SvgLogo logo;
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 10; ++i) {
+        REQUIRE(fission::io::readSvgLogo(bytes, logo) == fission::io::SvgLogoError::none);
+    }
+    const std::chrono::duration<double, std::milli> took = std::chrono::steady_clock::now() - start;
+    WARN("one reading: " << took.count() / 10.0 << " ms");
 }
