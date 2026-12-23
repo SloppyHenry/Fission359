@@ -110,7 +110,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.8 Exportqualität und Vorschau
-**Status:** gebaut (Qualität, Dreiecke/Dateigröße, Netz-Vorschau, Bild als PNG); offen: Probedruck · **Größe:** S · **Abhängigkeiten:** AP-1.10
+**Status:** gebaut und abgenommen 2026-12-23 (Qualität, Dreiecke/Dateigröße, Netz-Vorschau, Bild als PNG); offen: Probedruck · **Größe:** S · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-3.8.md](anleitungen/AP-3.8.md)
 
 **Umfang:**
