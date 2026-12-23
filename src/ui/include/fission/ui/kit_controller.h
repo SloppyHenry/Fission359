@@ -99,6 +99,17 @@ public:
 
     /// Puts a new one on a free place of the bed and opens it.
     Q_INVOKABLE bool start(const QString& key);
+    /// A new one with the options of a combination, as one step of the history.
+    bool startWith(const services::KitCombination& combination);
+    /// The same with one the person kept, of any kit.
+    Q_INVOKABLE bool startCombination(const QString& id);
+    /// What the person kept, of all kits: { id, name, kit (its name, "" when the program does not
+    /// have it) }.
+    QVariantList everyCombination() const;
+    /// Names of files with combinations that cannot be read.
+    QStringList unreadableCombinations() const;
+    /// The finished thing of a kept combination on an empty bed, for a picture of it.
+    std::optional<KitPreviews::Subject> subjectOf(const QString& id) const;
     Q_INVOKABLE bool knows(const QString& key) const { return find(key) != nullptr; }
     /// Opens the kit a group was made with. False when it is an ordinary group.
     Q_INVOKABLE bool reopen(const QString& group);
@@ -150,6 +161,10 @@ private:
         core::CommandDescription label;
         QString name;
     };
+    /// All options of the combination; `gone`: what the kit does not have any more.
+    core::KitRequest requestOf(const core::Kit& kit, const services::KitCombination& combination,
+                               QStringList& gone) const;
+    bool begin(const core::Kit& kit, core::KitRequest request);
     core::KitOutcome::State apply(core::KitRequest request, core::CommandDescription label);
     /// Like `apply`; asks the person when it has to.
     bool applyOrAsk(core::KitRequest request, core::CommandDescription label, const QString& name);

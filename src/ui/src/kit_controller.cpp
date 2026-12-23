@@ -415,13 +415,16 @@ bool KitController::start(const QString& key) {
     if (kit == nullptr) {
         return false;
     }
+    return begin(*kit, {});
+}
+
+bool KitController::begin(const core::Kit& kit, core::KitRequest request) {
     close();
-    m_kit = kit;
+    m_kit = &kit;
     m_step = 0;
-    core::KitRequest request;
     const auto [x, y] = m_model->freePlace();
     request.at = {x, y, 0.0};
-    if (apply(request, {"startKit", {{"name", words(kit->name).toStdString()}}}) !=
+    if (apply(std::move(request), {"startKit", {{"name", words(kit.name).toStdString()}}}) !=
         core::KitOutcome::State::done) {
         m_kit = nullptr;
         emit changed();
@@ -687,32 +690,108 @@ bool KitController::keepCombination(const QString& name) {
     return true;
 }
 
-bool KitController::useCombination(const QString& id) {
-    const services::KitCombination* kept =
-        m_combinations != nullptr ? m_combinations->find(id.toStdString()) : nullptr;
-    if (m_kit == nullptr || !m_state || kept == nullptr || kept->kit != m_kit->key) {
-        return false;
-    }
+core::KitRequest KitController::requestOf(const core::Kit& kit,
+                                          const services::KitCombination& combination,
+                                          QStringList& gone) const {
     core::KitRequest request;
-    request.group = core::GroupId{m_group.toStdString()};
-    QStringList gone; // of an older version of the kit
-    for (const auto& [choice, option] : kept->choices) {
-        const core::KitChoice* known = core::findChoice(*m_kit, choice);
+    for (const auto& [choice, option] : combination.choices) { // of an older version of the kit
+        const core::KitChoice* known = core::findChoice(kit, choice);
         if (known == nullptr) {
             gone << QString::fromStdString(choice);
         } else if (core::findOption(*known, option) == nullptr) {
             gone << words(known->name);
         }
     }
-    for (const core::KitStep& step : m_kit->steps) {
+    for (const core::KitStep& step : kit.steps) {
         for (const core::KitChoice& choice : step.choices) {
-            const auto wanted = kept->choices.find(choice.key);
-            const bool there = wanted != kept->choices.end() &&
+            const auto wanted = combination.choices.find(choice.key);
+            const bool there = wanted != combination.choices.end() &&
                                core::findOption(choice, wanted->second) != nullptr;
             request.choices[choice.key] = there ? wanted->second : choice.standard;
         }
     }
-    request.seed = core::seedFrom(kept->seed).value_or(0);
+    request.seed = core::seedFrom(combination.seed).value_or(0);
+    return request;
+}
+
+bool KitController::startWith(const services::KitCombination& combination) {
+    const core::Kit* kit = find(QString::fromStdString(combination.kit));
+    if (kit == nullptr) {
+        return false;
+    }
+    QStringList gone;
+    const bool done = begin(*kit, requestOf(*kit, combination, gone));
+    if (done && !gone.isEmpty()) {
+        emit notice(QStringLiteral("oldCombination"), gone.join(QStringLiteral(", ")));
+    }
+    return done;
+}
+
+bool KitController::startCombination(const QString& id) {
+    const services::KitCombination* kept =
+        m_combinations != nullptr ? m_combinations->find(id.toStdString()) : nullptr;
+    return kept != nullptr && startWith(services::KitCombination(*kept));
+}
+
+QVariantList KitController::everyCombination() const {
+    QVariantList list;
+    if (m_combinations == nullptr) {
+        return list;
+    }
+    for (const services::KitCombination& kept : m_combinations->all()) {
+        const core::Kit* kit = find(QString::fromStdString(kept.kit));
+        list.push_back(
+            QVariantMap{{QStringLiteral("id"), QString::fromStdString(kept.id)},
+                        {QStringLiteral("name"), QString::fromStdString(kept.name)},
+                        {QStringLiteral("kit"), kit != nullptr ? words(kit->name) : QString()}});
+    }
+    return list;
+}
+
+QStringList KitController::unreadableCombinations() const {
+    QStringList names;
+    if (m_combinations != nullptr) {
+        for (const std::string& name : m_combinations->unreadable()) {
+            names << QString::fromStdString(name);
+        }
+    }
+    return names;
+}
+
+std::optional<KitPreviews::Subject> KitController::subjectOf(const QString& id) const {
+    const services::KitCombination* kept =
+        m_combinations != nullptr ? m_combinations->find(id.toStdString()) : nullptr;
+    const auto kit = std::ranges::find_if(
+        m_kits, [&](const auto& entry) { return kept != nullptr && entry->key == kept->kit; });
+    if (kit == m_kits.end()) {
+        return std::nullopt;
+    }
+    core::History history{core::Document()};
+    QStringList gone;
+    const core::KitOutcome made =
+        core::applyKit(history, **kit, tools(), requestOf(**kit, *kept, gone), {"startKit", {}});
+    if (made.state != core::KitOutcome::State::done) {
+        return std::nullopt;
+    }
+    return KitPreviews::Subject{std::make_shared<const core::Document>(history.document()),
+                                made.group,
+                                *kit,
+                                std::make_shared<const std::map<std::string, core::Part>>(),
+                                &m_model->featureTypes(),
+                                m_model->sketchKernelShared(),
+                                m_language.toStdString(),
+                                nullptr};
+}
+
+bool KitController::useCombination(const QString& id) {
+    const services::KitCombination* kept =
+        m_combinations != nullptr ? m_combinations->find(id.toStdString()) : nullptr;
+    if (m_kit == nullptr || !m_state || kept == nullptr || kept->kit != m_kit->key) {
+        return false;
+    }
+    QStringList gone;
+    core::KitRequest request = requestOf(*m_kit, *kept, gone);
+    request.group = core::GroupId{m_group.toStdString()};
     const QString name = QString::fromStdString(kept->name);
     const bool done =
         applyOrAsk(std::move(request), {"kitCombination", {{"name", kept->name}}}, name);

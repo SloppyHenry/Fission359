@@ -31,7 +31,7 @@ std::optional<KitCombination> parseKitCombination(std::string_view text,
 std::string kitCombinationJson(const KitCombination& combination);
 
 /// "My combinations": one small file each in a folder of the person (in the browser: in its
-/// storage). A file that cannot be read is left out, with a line in the log, and never touched.
+/// storage). A file that cannot be read is left out (see `unreadable`) and never touched.
 class KitCombinations {
 public:
     /// `folder` empty: nothing is kept.
@@ -43,6 +43,8 @@ public:
     /// In the order they were made.
     const std::vector<KitCombination>& all() const noexcept { return all_; }
     const KitCombination* find(std::string_view id) const;
+    /// The names of the files that cannot be read.
+    const std::vector<std::string>& unreadable() const noexcept { return unreadable_; }
 
     /// Keeps a new one under a new id, which is returned; empty when it cannot be written.
     std::string add(KitCombination combination);
@@ -59,6 +61,7 @@ private:
 
     QString folder_;
     std::vector<KitCombination> all_;
+    std::vector<std::string> unreadable_;
 };
 
 } // namespace fission::services

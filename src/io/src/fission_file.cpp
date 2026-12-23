@@ -673,6 +673,39 @@ std::vector<std::uint8_t> readPreview(const std::filesystem::path& path) {
     return preview == content->entries.end() ? Bytes{} : preview->second;
 }
 
+Glance glance(const std::filesystem::path& path) {
+    std::error_code error;
+    if (!std::filesystem::exists(path, error)) {
+        return {Glance::State::missing, {}};
+    }
+    auto content = readContent(path, History::skip);
+    if (!content || !content->entries.contains(manifestName) ||
+        !content->entries.contains(documentName)) {
+        return {Glance::State::damaged, {}};
+    }
+    Glance seen;
+    const Bytes& manifestBytes = content->entries.at(manifestName);
+    const Json manifest = Json::parse(manifestBytes.begin(), manifestBytes.end(), nullptr, false);
+    const auto sums = manifest.is_object() ? manifest.find("checksums") : manifest.end();
+    if (!manifest.is_object() || sums == manifest.end() || !sums->is_object() ||
+        !sums->contains(documentName)) {
+        seen.state = Glance::State::damaged;
+    } else {
+        for (const auto& [name, sum] : sums->items()) {
+            const auto found = content->entries.find(name);
+            if (found == content->entries.end() || !sum.is_string() ||
+                sum.get<std::string>() != sha256Hex(found->second)) {
+                seen.state = Glance::State::damaged;
+            }
+        }
+    }
+    if (const auto preview = content->entries.find(previewName);
+        preview != content->entries.end()) {
+        seen.previewPng = std::move(preview->second);
+    }
+    return seen;
+}
+
 VersionList readVersions(const std::filesystem::path& path) {
     VersionList list;
     const auto content = readContent(path, History::read);
