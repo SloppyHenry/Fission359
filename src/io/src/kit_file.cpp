@@ -221,6 +221,9 @@ core::KitNeeds needsFrom(Entry& entry) {
     needs.nozzle = size("nozzle");
     if (entry.has("colours")) {
         needs.colours = entry.whole("colours");
+        if (*needs.colours < 2) {
+            entry.fail("colours", "has to be 2 or more");
+        }
     }
     needs.tip = entry.texts("tip");
     if (!needs.any()) {
