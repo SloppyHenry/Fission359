@@ -80,7 +80,7 @@ Feature
 ```
 
 - **Feature-Typen sind Plugins** mit einer festen Schnittstelle: `validate()`, `execute(inputs, params, ctx) → Result`, `describe() → Rezept-Satz`, `handles() → Griff-Definitionen`. So lassen sich neue Werkzeuge sauber ergänzen (siehe AP-1.1).
-- **Werte sind immer Ausdrücke.** `40` ist der einfachste Ausdruck. Der Ausdrucksparser kennt Einheiten, Grundrechenarten, `min`, `max`, `round`, `sin`, `cos` und `sqrt`, akzeptiert Komma und Punkt als Dezimaltrenner und meldet Zyklen.
+- **Werte sind immer Ausdrücke.** `40` ist der einfachste Ausdruck. Der Ausdrucksparser kennt Einheiten, Grundrechenarten, `min`, `max`, `round`, `sin`, `cos`, `sqrt` und `abs`, akzeptiert Komma und Punkt als Dezimaltrenner und meldet Zyklen.
 
 ### 3.3 Recompute-Engine
 - Topologische Sortierung des Feature-Graphen; geänderte Features und alle nachfolgenden werden als *dirty* markiert.
@@ -188,11 +188,12 @@ projekt.fission
 - **Quelle der Wahrheit** ist `document.json`. Der Cache darf fehlen oder veraltet sein.
 - **Eingebettete Dateien** (`assets/<Name>`) haben je eine Prüfsumme im Manifest; ein Schritt nennt sie im Wort `asset`. Es werden nur Dateien gespeichert, die ein Schritt noch nennt ([ADR-0012](adr/0012-eingebettete-dateien-und-import.md)).
 - **Versionsverlauf** (`versions/`, AP-5.7): Speichern über die eigene Datei legt den bisherigen Stand als Version ab, wenn sich der Inhalt geändert hat. Höchstens 50 Versionen oder 20 MB (unkomprimiert gerechnet), älteste zuerst weg. Das Manifest nennt sie nicht, `formatVersion` bleibt: Ältere Programme übergehen den Ordner (und schreiben ihn beim Speichern nicht mit). Jede Version hat eigene Prüfsummen in `info.json`; ist sie beschädigt, fehlt nur sie, das Projekt öffnet normal. Dateien, die auch das aktuelle Dokument nutzt, liegen nur in `assets/`. Wiederherstellen läuft durch dieselbe Migrationskette.
-- **Versionierung:** `formatVersion` als Ganzzahl (derzeit 12: Version 2 fügt jedem Maß das Feld `slider` hinzu, AP-2.9; Version 3 den Schritten vom Typ `sketch` das Feld `sketch`, AP-2.1, ADR-0013). Version 6 den Dokument-Einstellungen das optionale Feld `printerId` (Id des Druckerprofils, nie die Werte; AP-3.1). Version 8 den Schritt-Typ `importMesh` (freie Körper, Netz als Datei `*.fmesh` in `assets/`; AP-4.1b1, ADR-0015). Version 12 dem Dokument das Feld `groups` (Gruppen im Rezept) und den Schritt-Typ `dock` (AP-5.3, ADR-0017). Für jede Erhöhung gibt es eine Migrationsfunktion, getestet mit archivierten Altdateien.
+- **Versionierung:** `formatVersion` als Ganzzahl (derzeit 14: Version 2 fügt jedem Maß das Feld `slider` hinzu, AP-2.9; Version 3 den Schritten vom Typ `sketch` das Feld `sketch`, AP-2.1, ADR-0013). Version 6 den Dokument-Einstellungen das optionale Feld `printerId` (Id des Druckerprofils, nie die Werte; AP-3.1). Version 8 den Schritt-Typ `importMesh` (freie Körper, Netz als Datei `*.fmesh` in `assets/`; AP-4.1b1, ADR-0015). Version 12 dem Dokument das Feld `groups` (Gruppen im Rezept) und den Schritt-Typ `dock` (AP-5.3, ADR-0017). Version 13 den Gruppen das Feld `kit` (AP-5.8, ADR-0018). Version 14 dem Schritt `vase` Höhen für Bauch und Hals, eigenen Querschnitt oben, Boden und Rand (AP-5.11). Für jede Erhöhung gibt es eine Migrationsfunktion, getestet mit archivierten Altdateien.
 - **Varianten** (Version 10, AP-5.7b): `variants` ist eine Liste aus `name` und `measures` (je Maß `name` und `expression`, in der Reihenfolge von `parameters`), `activeVariant` der Name der aktiven oder `null`. Die aktive hat leere `measures`: Ihre Formeln stehen in `parameters`. Ältere Dateien bekommen eine leere Liste.
 - **Filamente** (Version 11, AP-5.5): Jeder Eintrag von `settings.palette` hat zusätzlich `name` (leer: nicht benannt) und `material` (`plaMatte`, `silk`, `petg`, `clear`, `marble`, `wood`). Körper und Flächen speichern weiter nur ihre Farbe; ihr Filament ist der Eintrag mit genau dieser Farbe, deshalb gibt es jede Farbe in der Palette nur einmal. Ältere Dateien bekommen `""` und `plaMatte` und sehen aus wie vorher.
+- **Bausteine** (`.fissionpart`, ADR-0017) sind derselbe Container mit `part.json`. Sie kommen auch von Fremden, deshalb gelten Grenzen, die vor dem Auspacken geprüft werden: Datei 64 MB, Inhalt 256 MB, 500 Schritte, 200 Maße (32 freigegebene), 16 Andockpunkte, Texte 2000 Zeichen.
 - **Atomisches Speichern:** in eine temporäre Datei schreiben, dann umbenennen. Autosave alle 60 s und nach jedem 20. Command in ein Wiederherstellungsverzeichnis.
-- Import und Export: **3MF** (lib3mf, inkl. Farben/Objekte), **STL** (ASCII/Binär), **STEP** (OCCT XCAF, inkl. Farben), **OBJ**, **SVG** und **DXF** (für Skizzen), Bilder (PNG/JPG) für Reliefs.
+- Import und Export: **3MF** (lib3mf, inkl. Farben/Objekte), **STL** (ASCII/Binär), **STEP** (OCCT XCAF, inkl. Farben), **OBJ**, **GLB** und **USDZ** (nur Export, ADR-0019), **SVG** und **DXF** (für Skizzen), Bilder (PNG/JPG) für Reliefs.
 
 ---
 
@@ -237,7 +238,7 @@ fission359/
 │  │  ├─ mesh/                   Manifold, SDF
 │  │  └─ sketch/                 PlaneGCS-Anbindung
 │  ├─ features/                  ein Unterordner je Feature-Typ (box/, extrude/, fillet/ …)
-│  ├─ io/                        3MF, STL, STEP, OBJ, SVG, DXF, Bilder
+│  ├─ io/                        3MF, STL, STEP, OBJ, GLB, USDZ, SVG, DXF, Bilder
 │  ├─ analysis/                  Druckcheck, Messen, Masse
 │  ├─ render/                    RHI-Renderer, Picking, Overlays
 │  ├─ interaction/               Werkzeuge, Griffe, Fangen, Auswahl

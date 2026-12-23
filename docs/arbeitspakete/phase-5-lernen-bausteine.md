@@ -7,7 +7,7 @@
 ---
 
 ### AP-5.1 Missions-Engine und erste Missionen
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-1.12
+**Status:** erledigt · **Größe:** L · **Abhängigkeiten:** AP-1.12
 **Bauanleitung:** [anleitungen/AP-5.1.md](anleitungen/AP-5.1.md)
 
 **Umfang:**
@@ -17,8 +17,14 @@
 - Mission bricht nicht, wenn Nutzer abweichen. Bei falschem Weg folgt ein sanfter Hinweis, kein Blockieren
 
 **Akzeptanzkriterien:**
-- [ ] Eine neue Mission lässt sich ohne Code-Änderung hinzufügen
-- [ ] Automatisierter Test spielt jede Mission per Skript durch
+- [x] Eine neue Mission lässt sich ohne Code-Änderung hinzufügen
+- [x] Automatisierter Test spielt jede Mission per Skript durch
+
+**Abschlussvermerk (2026-12-23):**
+- Fünf Missionen als Datendateien, Lotse mit Hervorhebung, Übersicht auf der Startseite, Einstieg auch über Erststart, Hilfe-Menü und Befehlssuche.
+- Jede Mission wird im Fenster-Test `app_missions` durchgespielt, dazu je ein falscher Weg. Eine Test-Mission läuft nur als Datei.
+- Festlegungen und Format: siehe Bauanleitung.
+- Offen: Aufhänger-Öse im Stern (AP-5.3), Hilfe-Animationen („Zeig mir wie“, AP-5.2).
 
 ---
 
@@ -36,7 +42,7 @@
 ---
 
 ### AP-5.3 Bausteine-Bibliothek
-**Status:** in Arbeit (Teile a und b gebaut, c und d offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
+**Status:** erledigt (2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
 **Bauanleitung:** [anleitungen/AP-5.3.md](anleitungen/AP-5.3.md)
 
 **Umfang:**
@@ -50,12 +56,18 @@
 
 > **Teile a und b (2026-12-23):** Gruppen im Rezept, Schritt `dock`, Dateiformat 12, `.fissionpart`; Aufhänger-Öse, Schraubenlöcher und
 > Füße in der Bibliothek, Ziehen mit Einrasten an Spitzen, Kanten und Flächen. Entscheidungen: [ADR-0017](../adr/0017-bausteine-im-rezept.md).
-> **Offen:** weitere Bausteine (c), eigene Bausteine (d); `dock` hat noch keine Griffe in der 3D-Ansicht, Versatz und Drehung werden getippt.
+> **Teil c (2026-12-23):** Scharnier (in einem Stück gedruckt, Spalt aus dem Druckerprofil), Magnettasche, Kabelclip, Wandhaken, Schraubdom
+> für Einschmelzgewinde; Pfeile und Ring zum Verschieben und Drehen eines angedockten Bausteins.
+> **Teil d (2026-12-23):** Körper als eigenen Baustein speichern (Maße, Verwendung, Andockseite), „Meine Bausteine“ in der Bibliothek mit
+> Umbenennen, Löschen und Teilen als Datei; `.fissionpart` öffnen oder hineinziehen.
+> **Teil e (2026-12-23):** Schnappverschluss (Haken und Raste, Dehnung für PLA auf 2 % begrenzt), Griffmulde, Eckwinkel, Logo-Platte;
+> die gewählte Andockseite eines eigenen Bausteins bleibt in der Ansicht markiert.
+> **Offen:** Andocken an Innenkanten (Eckwinkel sitzt auf einer Fläche); Doppelklick auf `.fissionpart` im Dateimanager.
 
 ---
 
 ### AP-5.4 Startbildschirm „Was möchtest du bauen?“
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-5.3, AP-5.8
+**Status:** in Prüfung · **Größe:** M · **Abhängigkeiten:** AP-5.3, AP-5.8
 **Bauanleitung:** [anleitungen/AP-5.4.md](anleitungen/AP-5.4.md)
 
 **Umfang:**
@@ -65,8 +77,13 @@
 - „Meine Kombinationen“ (gespeicherte Baukasten-Startpunkte) und zuletzt geöffnete Dateien mit großen Vorschaubildern
 
 **Akzeptanzkriterien:**
-- [ ] Von jeder Kachel ist man in ≤ 2 Klicks im passenden Baukasten oder Werkzeug
-- [ ] ≥ 20 Inspirations-Beispiele; jedes druckbar und mit Druckcheck grün
+- [x] Von jeder Kachel ist man in ≤ 2 Klicks im passenden Baukasten oder Werkzeug
+- [ ] ≥ 20 Inspirations-Beispiele; jedes druckbar und mit Druckcheck grün (26 Beispiele; geprüft ist „keine roten Funde“, Hinweise sind erlaubt)
+
+> **Stand (2026-12-23):** Kacheln aus `resources/start/tiles.json`, die an Ort und Stelle aufklappen; Galerie „So gemacht“ mit 26 Beispielen in
+> `resources/inspiration/`; „Zuletzt geöffnet“ und „Meine Kombinationen“ mit großen Bildern, verschwundene und beschädigte Dateien mit Erklärung;
+> Bedienung mit Tab, Pfeiltasten und Enter. Festlegungen: [anleitungen/AP-5.4.md](anleitungen/AP-5.4.md).
+> **Offen:** Karte und Figur erscheinen mit ihren Baukästen (AP-5.10, AP-5.12); die Vase führt bis zu AP-5.11 zum Generator.
 
 ---
 
@@ -116,7 +133,7 @@
 Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](../07-baukaesten.md). Die folgenden APs setzen es um.
 
 ### AP-5.8 Baukasten-Engine
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
+**Status:** in Arbeit (alle Teile gebaut 2026-12-23; offen: erste Vorschau-Kachel in < 1 s) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
 **Bauanleitung:** [anleitungen/AP-5.8.md](anleitungen/AP-5.8.md)
 
 **Umfang:**
@@ -130,14 +147,14 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 - Druckerprofil-Bewusstsein: Optionen, die nicht aufs Bett oder zur Düse passen, sind erklärt statt versteckt
 
 **Akzeptanzkriterien:**
-- [ ] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
-- [ ] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
+- [x] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
+- [x] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
 - [ ] Vorschau-Kacheln blockieren nie die UI; die erste Kachel erscheint in < 1 s
 
 ---
 
 ### AP-5.9 Motiv-Bibliothek
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-4.4, AP-4.5
+**Status:** in Arbeit (5.9a erledigt, 5.9b Schritt 1 (Kern) zur Prüfung, Oberfläche und 5.9c offen) · **Größe:** L · **Abhängigkeiten:** AP-4.4, AP-4.5
 **Bauanleitung:** [anleitungen/AP-5.9.md](anleitungen/AP-5.9.md)
 
 **Umfang:**
@@ -149,8 +166,13 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 - **Start-Umfang:** ≥ 150 Motive (≥ 50 Weihnachten/Winter), selbst erstellt oder CC0/CC-BY-4.0; Lizenz-Prüfskript in der CI
 
 **Akzeptanzkriterien:**
-- [ ] Jedes mitgelieferte Motiv ist bei seiner Mindestgröße druckbar (automatischer Test)
-- [ ] Jede Motivdatei hat vollständige Lizenz- und Herkunftsangaben (CI-Prüfung)
+- [x] Jedes mitgelieferte Motiv ist bei seiner Mindestgröße druckbar (automatischer Test)
+- [x] Jede Motivdatei hat vollständige Lizenz- und Herkunftsangaben (CI-Prüfung)
+
+**Zwischenstand 5.9a (2026-12-23):** 210 selbst gezeichnete Motive in elf Kategorien (58 Weihnachten und Winter), CC0-1.0, erzeugt von
+`scripts/tools/make_motifs.py`; Prüfskript, Einleser `io/motif.h`, Tests für Druckbarkeit, Ebenen und Prägen. Noch nichts davon ist im Programm zu
+sehen. Beim Prägen von Zeichnungen (AP-4.4e) gelten Umrisse, die fast
+aufeinander liegen, jetzt als einer, und ein erhabenes Ergebnis mit falschem Volumen wird abgelehnt. Format, Messregel und Zuschnitt: Bauanleitung. Offen: Leiste und Platzieren (5.9b), Streuen (5.9c).
 
 ---
 

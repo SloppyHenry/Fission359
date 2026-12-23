@@ -123,7 +123,7 @@ Bauhöhe), Bauräume gegen Herstellerangaben geprüft. Offen: K1 und Neptune 4 n
 ---
 
 ### AP-3.9 glTF und USDZ
-**Status:** offen · **Größe:** M · **Abhängigkeiten:** AP-3.8, AP-3.4 (Farben)
+**Status:** gebaut (2026-12-23); offen: glTF-Validator, Probe auf einem iPhone · **Größe:** M · **Abhängigkeiten:** AP-3.8, AP-3.4 (Farben)
 **Bauanleitung:** [anleitungen/AP-3.9.md](anleitungen/AP-3.9.md)
 
 **Umfang:**

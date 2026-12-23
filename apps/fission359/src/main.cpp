@@ -70,10 +70,13 @@
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/handle_controller.h"
 #include "fission/ui/import_controller.h"
+#include "fission/ui/kit_controller.h"
 #include "fission/ui/language.h"
 #include "fission/ui/measure_controller.h"
+#include "fission/ui/mission_controller.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/orientation_controller.h"
+#include "fission/ui/own_parts_controller.h"
 #include "fission/ui/part_controller.h"
 #include "fission/ui/placement_controller.h"
 #include "fission/ui/platform_info.h"
@@ -88,6 +91,7 @@
 #include "fission/ui/sketch_controller.h"
 #include "fission/ui/slicer_controller.h"
 #include "fission/ui/snap_session.h"
+#include "fission/ui/start_controller.h"
 #include "fission/ui/theme.h"
 #include "fission/ui/viewport_3d.h"
 
@@ -256,6 +260,8 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "keeps the button down), "
             "drag:x,y,40,0,8 (press at a point of the 3D view, "
             "pull, let go), focus:width (the cursor into that field), key:Right (press a key), "
+            "gallery:snowflake (open that example of the start page), expectfocus:startTile_box "
+            "(the keyboard focus is on that item), "
             "expectextent:maxy,45 (so far do the bodies in the view reach, in mm), "
             "markcamera (store the camera distance), expectcamera:closer / expectcamera:farther "
             "(fail unless the camera came closer to / farther from its target since markcamera), "
@@ -682,6 +688,18 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "DocumentModel", &documentModel);
     fission::ui::SelectionController selection(&documentModel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Selection", &selection);
+    // The missions of the program; FISSION_MISSIONS_DIR adds a folder (for writing and testing
+    // one).
+    QStringList missionFolders{QStringLiteral(":/fission/missions")};
+    if (const QString folder = qEnvironmentVariable("FISSION_MISSIONS_DIR"); !folder.isEmpty()) {
+        missionFolders << folder;
+    }
+    fission::ui::MissionController missions(&documentModel, &selection, &files, &settings,
+                                            &preferences, missionFolders);
+    missions.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &missions,
+                     [&] { missions.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Missions", &missions);
     fission::ui::MeasureController measure(&documentModel, &selection, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Measure", &measure);
     fission::ui::SectionController section(&documentModel, kernel);
@@ -705,6 +723,42 @@ int main(int argc, char* argv[]) {
     QObject::connect(&language, &fission::ui::Language::codeChanged, &partLibrary,
                      [&] { partLibrary.setLanguage(language.code()); });
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Parts", &partLibrary);
+    fission::ui::OwnPartsController ownParts(
+        &documentModel, &partLibrary,
+        fission::services::PartStore(dataFolder.isEmpty()
+                                         ? fission::services::PartStore::defaultFolder()
+                                         : dataFolder + QStringLiteral("/parts")));
+    ownParts.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &ownParts,
+                     [&] { ownParts.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "MyParts", &ownParts);
+    fission::ui::KitController kits(&documentModel, &partLibrary);
+    kits.setLanguage(language.code());
+    kits.setCombinations(std::make_unique<fission::services::KitCombinations>(
+        dataFolder.isEmpty() ? fission::services::KitCombinations::defaultFolder()
+                             : dataFolder + QStringLiteral("/combinations")));
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &kits,
+                     [&] { kits.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Kits", &kits);
+    // The start page (AP-5.4): a tile only shows what this program has.
+    fission::ui::StartController start(&files, &kits, [&](const QString& type, const QString& id) {
+        if (type == QLatin1String("kit")) {
+            return kits.knows(id);
+        }
+        if (type == QLatin1String("generator")) {
+            return documentModel.featureTypes().find(id.toStdString()) != nullptr;
+        }
+        if (type == QLatin1String("part")) {
+            return partLibrary.part(id) != nullptr;
+        }
+        return type == QLatin1String("mission") && preferences.missionGuide() && missions.has(id);
+    });
+    start.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &start,
+                     [&] { start.setLanguage(language.code()); });
+    QObject::connect(&preferences, &fission::ui::Preferences::missionGuideChanged, &start,
+                     &fission::ui::StartController::refresh);
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Start", &start);
     fission::ui::HandleController handles(&documentModel);
     handles.setStyle(preferences.handleStyle());
     QObject::connect(&preferences, &fission::ui::Preferences::handleStyleChanged, &handles,
@@ -768,26 +822,34 @@ int main(int argc, char* argv[]) {
         QTimer::singleShot(0, &files, [&files] { files.checkRecovery(); });
     } else {
         storageWatch.setInterval(250);
-        QObject::connect(&storageWatch, &QTimer::timeout, &files, [&files, &storageWatch] {
-            if (!fission::services::browserStorageReady()) {
-                return;
-            }
-            storageWatch.stop();
-            files.checkRecovery();
-            fission::services::keepBrowserStorage();
-            // From now on the storage is written back every few seconds: autosave writes to
-            // the in-memory files, this makes them survive a reload.
-            storageWatch.disconnect();
-            storageWatch.setInterval(5000);
-            QObject::connect(&storageWatch, &QTimer::timeout, &files,
-                             [] { fission::services::keepBrowserStorage(); });
-            storageWatch.start();
-        });
+        QObject::connect(&storageWatch, &QTimer::timeout, &files,
+                         [&files, &storageWatch, &ownParts] {
+                             if (!fission::services::browserStorageReady()) {
+                                 return;
+                             }
+                             storageWatch.stop();
+                             ownParts.reload();
+                             files.checkRecovery();
+                             fission::services::keepBrowserStorage();
+                             // From now on the storage is written back every few seconds: autosave
+                             // writes to the in-memory files, this makes them survive a reload.
+                             storageWatch.disconnect();
+                             storageWatch.setInterval(5000);
+                             QObject::connect(&storageWatch, &QTimer::timeout, &files,
+                                              [] { fission::services::keepBrowserStorage(); });
+                             storageWatch.start();
+                         });
         storageWatch.start();
     }
     // A file to open: from the command line, from a double click that started the program, or
     // from one that arrives later.
-    const auto openFile = [&files](const QString& path) { files.openPath(path); };
+    const auto openFile = [&files, &ownParts](const QString& path) {
+        if (path.endsWith(QStringLiteral(".fissionpart"), Qt::CaseInsensitive)) {
+            ownParts.openFile(QUrl::fromLocalFile(path));
+        } else {
+            files.openPath(path);
+        }
+    };
     fileOpenFilter.open = openFile;
     if (!options.file.isEmpty()) {
         QTimer::singleShot(0, &app, [openFile, path = options.file] { openFile(path); });
@@ -912,8 +974,8 @@ int main(int argc, char* argv[]) {
         auto grab = [window, viewport, placementController, &documentModel, handleController,
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
-                     exporterPointer, &share, importerPointer, preferencesPointer, path, simulate,
-                     started] {
+                     exporterPointer, &share, importerPointer, preferencesPointer, &missions, path,
+                     simulate, started, &kits] {
             if (*started) {
                 return; // the first frame can be reported more than once
             }
@@ -935,8 +997,8 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, &share, importerPointer, preferencesPointer, simulate,
-                            shoot);
+                            exporterPointer, &share, importerPointer, preferencesPointer, &missions,
+                            &kits, simulate, shoot);
             } else {
                 shoot();
             }

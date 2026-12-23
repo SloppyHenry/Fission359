@@ -7,7 +7,9 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <iomanip>
 #include <locale>
+#include <map>
 #include <sstream>
 
 namespace fission::core {
@@ -62,7 +64,7 @@ const UnitDefinition* findUnit(std::string_view name) {
     return nullptr;
 }
 
-enum class Function { min, max, round, sin, cos, sqrt };
+enum class Function { min, max, round, sin, cos, sqrt, abs };
 
 struct FunctionDefinition {
     const char* name;
@@ -77,6 +79,7 @@ constexpr FunctionDefinition kFunctions[] = {
     {"min", Function::min, 2, kMany}, {"max", Function::max, 2, kMany},
     {"round", Function::round, 1, 2}, {"sin", Function::sin, 1, 1},
     {"cos", Function::cos, 1, 1},     {"sqrt", Function::sqrt, 1, 1},
+    {"abs", Function::abs, 1, 1},
 };
 
 const FunctionDefinition* findFunction(std::string_view foldedName) {
@@ -412,7 +415,9 @@ private:
 
 class Evaluator {
 public:
-    explicit Evaluator(const EvaluationContext& context) : context_(context) {}
+    /// `bare` collects the nodes without a unit that were taken as a length.
+    explicit Evaluator(const EvaluationContext& context, std::vector<const Node*>* bare = nullptr)
+        : context_(context), bare_(bare) {}
 
     Quantity run(const Node& root) {
         Quantity value = eval(root);
@@ -423,12 +428,19 @@ public:
         if (value.dimension == kPlain) {
             // A bare number is worth the field's default unit.
             const double scale = unitScale(wanted).value_or(1.0);
+            note(root, value.dimension, wanted);
             return finite({value.value * scale, wanted}, root.range);
         }
         fail(ExpressionErrorCode::wrongKind, root.range);
     }
 
 private:
+    void note(const Node& node, Dimension before, Dimension after) {
+        if (bare_ != nullptr && before == kPlain && after == kLength) {
+            bare_->push_back(&node);
+        }
+    }
+
     // What a bare number is worth when it joins a quantity of this dimension.
     std::optional<double> unitScale(Dimension target) const {
         if (target == kLength) {
@@ -489,7 +501,10 @@ private:
         case Node::Type::subtract: {
             Quantity left = eval(*node.children[0]);
             Quantity right = eval(*node.children[1]);
+            const Dimension before[] = {left.dimension, right.dimension};
             align(left, right, node.range);
+            note(*node.children[0], before[0], left.dimension);
+            note(*node.children[1], before[1], left.dimension);
             left.value =
                 node.type == Node::Type::add ? left.value + right.value : left.value - right.value;
             return finite(left, node.range);
@@ -543,6 +558,9 @@ private:
                                    ? std::min(result.value, next.value)
                                    : std::max(result.value, next.value);
             }
+            for (std::size_t i = 0; i < arguments.size(); ++i) {
+                note(*node.children[i], arguments[i].dimension, result.dimension);
+            }
             return result;
         }
         case Function::round: {
@@ -553,6 +571,8 @@ private:
             }
             Quantity step = arguments[1];
             align(value, step, node.range);
+            note(*node.children[0], arguments[0].dimension, value.dimension);
+            note(*node.children[1], arguments[1].dimension, value.dimension);
             if (!(step.value > 0.0)) {
                 fail(ExpressionErrorCode::outOfRange, node.children[1]->range);
             }
@@ -567,6 +587,8 @@ private:
             }
             return {trigonometric(angle.value, node.function->function == Function::sin), kPlain};
         }
+        case Function::abs:
+            return {std::abs(arguments[0].value), arguments[0].dimension};
         case Function::sqrt: {
             const Quantity value = arguments[0];
             if (value.value < 0.0) {
@@ -599,6 +621,7 @@ private:
     }
 
     const EvaluationContext& context_;
+    std::vector<const Node*>* bare_;
 };
 
 } // namespace
@@ -696,6 +719,50 @@ std::string renameInExpression(std::string_view expression, std::string_view old
             result.replace(reference->where.begin, reference->where.end - reference->where.begin,
                            newName);
         }
+    }
+    return result;
+}
+
+std::string withUnitsWritten(std::string_view expression, const EvaluationContext& context) {
+    const UnitDefinition* unit = nullptr;
+    for (const UnitDefinition& known : kUnits) {
+        if (known.dimension == kLength && known.factor == context.defaultUnitMillimetres) {
+            unit = &known;
+            break;
+        }
+    }
+    std::string result(expression);
+    try {
+        Parser parser(expression);
+        const NodePtr root = parser.run();
+        std::vector<const Node*> bare;
+        Evaluator(context, &bare).run(*root);
+        // What to put in at which place; the end of an inner piece comes before that of an outer.
+        std::multimap<std::size_t, std::string> added;
+        for (const Node* node : bare) {
+            if (node->type == Node::Type::number && node->number == 0.0) {
+                continue; // nothing is nothing in every unit
+            }
+            const std::string name = unit != nullptr ? unit->name : "mm";
+            if (node->type == Node::Type::number && unit != nullptr) {
+                added.emplace(node->range.end, " " + name);
+                continue;
+            }
+            std::string factor;
+            if (unit == nullptr) {
+                std::ostringstream out;
+                out.imbue(std::locale::classic());
+                out << std::setprecision(15) << context.defaultUnitMillimetres;
+                factor = " * " + out.str();
+            }
+            added.emplace(node->range.begin, unit == nullptr ? "((" : "(");
+            added.emplace(node->range.end, unit == nullptr ? ")" + factor + ") mm" : ") " + name);
+        }
+        for (auto piece = added.rbegin(); piece != added.rend(); ++piece) {
+            result.insert(piece->first, piece->second);
+        }
+    } catch (const Failure&) {
+        return std::string(expression);
     }
     return result;
 }

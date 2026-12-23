@@ -9,7 +9,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMetaObject>
-#include <QTemporaryDir>
 
 #include <algorithm>
 #include <filesystem>
@@ -60,6 +59,8 @@ QString codeOf(io::FileProblemCode code) {
         return QStringLiteral("newerFormat");
     case io::FileProblemCode::notAPart:
         return QStringLiteral("notAPart");
+    case io::FileProblemCode::tooLarge:
+        return QStringLiteral("partTooLarge");
     }
     return QStringLiteral("cannotRead");
 }
@@ -102,25 +103,14 @@ QStringList FileController::recentFiles() const {
     return m_recent != nullptr ? m_recent->paths() : QStringList();
 }
 
-QVariantList FileController::recentTiles() const {
-    QVariantList tiles;
-    for (const QString& path : recentFiles()) {
-        const std::vector<std::uint8_t> png = io::readPreview(toPath(path));
-        tiles.push_back(QVariantMap{{QStringLiteral("path"), path},
-                                    {QStringLiteral("name"), QFileInfo(path).completeBaseName()},
-                                    {QStringLiteral("preview"), dataUrl(png)}});
-    }
-    return tiles;
+QStringList FileController::everyRecentFile() const {
+    return m_recent != nullptr ? m_recent->all() : QStringList();
 }
 
-QStringList FileController::exampleNames() const {
-    QStringList names;
-    for (const QString& file :
-         QDir(QStringLiteral(":/fission/examples"))
-             .entryList({QStringLiteral("*.fission")}, QDir::Files, QDir::Name)) {
-        names.push_back(QFileInfo(file).completeBaseName());
-    }
-    return names;
+int FileController::tabWithId(int id) const {
+    const auto found = std::find_if(m_tabs.begin(), m_tabs.end(),
+                                    [id](const Tab& tab) { return tab.recoverySlot == id; });
+    return found == m_tabs.end() ? -1 : static_cast<int>(found - m_tabs.begin());
 }
 
 QString FileController::baseName(const QString& path) const {
@@ -627,21 +617,16 @@ bool FileController::openFrom(const QUrl& url, bool openDamaged) {
 }
 
 bool FileController::openExample(const QString& name) {
-    // The io layer reads files, not program resources: the example goes to a temporary file.
     QFile resource(QStringLiteral(":/fission/examples/%1.fission").arg(name));
-    QTemporaryDir folder;
-    if (!resource.open(QIODevice::ReadOnly) || !folder.isValid()) {
+    if (!resource.open(QIODevice::ReadOnly)) {
         emit fileProblem(QStringLiteral("cannotRead"), name);
         return false;
     }
-    const QString copy = folder.filePath(QStringLiteral("example.fission"));
-    QFile out(copy);
-    if (!out.open(QIODevice::WriteOnly) || out.write(resource.readAll()) < 0) {
-        emit fileProblem(QStringLiteral("cannotRead"), name);
-        return false;
-    }
-    out.close();
-    io::OpenResult result = io::open(toPath(copy));
+    return openCopy(resource.readAll(), name);
+}
+
+bool FileController::openCopy(const QByteArray& bytes, const QString& name) {
+    io::OpenResult result = io::open(std::vector<std::uint8_t>(bytes.begin(), bytes.end()));
     if (!result.document) {
         emit fileProblem(QStringLiteral("documentUnreadable"), name);
         return false;

@@ -1,0 +1,291 @@
+{
+  "format": 1,
+  "examples": [
+    {
+      "id": "door-sign-wood",
+      "name": {
+        "de": "Türschild in Holzfarben",
+        "en": "Door sign in wood colours"
+      },
+      "text": {
+        "de": "Breiter Rand, zum Anschrauben",
+        "en": "Wide rim, to be screwed on"
+      }
+    },
+    {
+      "id": "christmas-bauble",
+      "name": {
+        "de": "Christbaumkugel",
+        "en": "Bauble"
+      },
+      "text": {
+        "de": "Zwei Hälften mit Ringen",
+        "en": "Two halves with rings"
+      }
+    },
+    {
+      "id": "twisted-vase",
+      "name": {
+        "de": "Gedrehte Vase",
+        "en": "Twisted vase"
+      },
+      "text": {
+        "de": "Mit Rillen, die sich hochwinden",
+        "en": "With flutes that wind upwards"
+      }
+    },
+    {
+      "id": "mandala-coaster",
+      "name": {
+        "de": "Mandala-Untersetzer",
+        "en": "Mandala coaster"
+      },
+      "text": {
+        "de": "Mit dem Kaleidoskop gemacht",
+        "en": "Made with the kaleidoscope"
+      }
+    },
+    {
+      "id": "hook-rail",
+      "name": {
+        "de": "Hakenleiste",
+        "en": "Hook rail"
+      },
+      "text": {
+        "de": "Aus Bausteinen: Haken und Schraubenlöcher",
+        "en": "From building blocks: hooks and screw holes"
+      }
+    },
+    {
+      "id": "box-with-lid",
+      "name": {
+        "de": "Box mit Deckel",
+        "en": "Box with a lid"
+      },
+      "text": {
+        "de": "Steckt fest und geht leicht auf",
+        "en": "Holds well and opens easily"
+      }
+    },
+    {
+      "id": "honeycomb-coaster",
+      "name": {
+        "de": "Waben-Untersetzer",
+        "en": "Honeycomb coaster"
+      },
+      "text": {
+        "de": "Durchbrochen, spart Material",
+        "en": "Openwork, saves material"
+      }
+    },
+    {
+      "id": "snowflake",
+      "name": {
+        "de": "Schneeflocke",
+        "en": "Snowflake"
+      },
+      "text": {
+        "de": "Mit Loch für das Band",
+        "en": "With a hole for the ribbon"
+      }
+    },
+    {
+      "id": "keychain",
+      "name": {
+        "de": "Schlüsselanhänger",
+        "en": "Keychain"
+      },
+      "text": {
+        "de": "Mit erhabenem Namen",
+        "en": "With a raised name"
+      }
+    },
+    {
+      "id": "cookie-cutter",
+      "name": {
+        "de": "Ausstechform Haus",
+        "en": "House cookie cutter"
+      },
+      "text": {
+        "de": "Aus einem gezeichneten Umriss",
+        "en": "From a drawn outline"
+      }
+    },
+    {
+      "id": "star-sign",
+      "name": {
+        "de": "Stern-Schild zum Aufhängen",
+        "en": "Star sign to hang up"
+      },
+      "text": {
+        "de": "Rot und Creme",
+        "en": "Red and cream"
+      }
+    },
+    {
+      "id": "pen-cup",
+      "name": {
+        "de": "Stiftebecher",
+        "en": "Pen cup"
+      },
+      "text": {
+        "de": "Sechseckig und standfest",
+        "en": "Six corners, stands firmly"
+      }
+    },
+    {
+      "id": "lucky-star",
+      "name": {
+        "de": "Weihnachtsstern",
+        "en": "Christmas star"
+      },
+      "text": {
+        "de": "Acht Zacken mit Grat",
+        "en": "Eight tips with a ridge"
+      }
+    },
+    {
+      "id": "desk-knob",
+      "name": {
+        "de": "Griffiger Drehknopf",
+        "en": "Knob with a good grip"
+      },
+      "text": {
+        "de": "Geriffelt, für eine Achse mit 6 mm",
+        "en": "Grooved, for an axle of 6 mm"
+      }
+    },
+    {
+      "id": "cable-holder",
+      "name": {
+        "de": "Kabelhalter",
+        "en": "Cable holder"
+      },
+      "text": {
+        "de": "Drei Clips auf einer Platte",
+        "en": "Three clips on a plate"
+      }
+    },
+    {
+      "id": "low-poly-stone",
+      "name": {
+        "de": "Briefbeschwerer",
+        "en": "Paperweight"
+      },
+      "text": {
+        "de": "Eine Halbkugel mit Facetten",
+        "en": "A half ball with facets"
+      }
+    },
+    {
+      "id": "house-number",
+      "name": {
+        "de": "Hausnummer",
+        "en": "House number"
+      },
+      "text": {
+        "de": "Große Ziffern auf einer Platte",
+        "en": "Large digits on a plate"
+      }
+    },
+    {
+      "id": "flower-bowl",
+      "name": {
+        "de": "Blütenschale",
+        "en": "Flower bowl"
+      },
+      "text": {
+        "de": "Niedrig, weit und gewellt",
+        "en": "Low, wide and fluted"
+      }
+    },
+    {
+      "id": "gear",
+      "name": {
+        "de": "Zahnrad",
+        "en": "Gear"
+      },
+      "text": {
+        "de": "24 Zähne mit Nabe",
+        "en": "24 teeth with a hub"
+      }
+    },
+    {
+      "id": "engraved-sign",
+      "name": {
+        "de": "Schild mit vertiefter Schrift",
+        "en": "Sign with engraved words"
+      },
+      "text": {
+        "de": "Sechseckig, zum Aufkleben",
+        "en": "Six corners, to be glued on"
+      }
+    },
+    {
+      "id": "voronoi-lid",
+      "name": {
+        "de": "Dose für Duftkräuter",
+        "en": "Tin for scented herbs"
+      },
+      "text": {
+        "de": "Deckel mit organischem Lochmuster",
+        "en": "Lid with an organic pattern of holes"
+      }
+    },
+    {
+      "id": "wood-tray",
+      "name": {
+        "de": "Schälchen mit Holzmaserung",
+        "en": "Small tray with wood grain"
+      },
+      "text": {
+        "de": "Struktur auf der Außenseite",
+        "en": "Structure on the outside"
+      }
+    },
+    {
+      "id": "snow-crystal",
+      "name": {
+        "de": "Kristall-Anhänger",
+        "en": "Crystal pendant"
+      },
+      "text": {
+        "de": "Eine Schneeflocke, ganz anders",
+        "en": "A snowflake, quite different"
+      }
+    },
+    {
+      "id": "round-sign",
+      "name": {
+        "de": "Rundes Schild",
+        "en": "Round sign"
+      },
+      "text": {
+        "de": "Schreibmaschinen-Schrift, Mint und Grau",
+        "en": "Typewriter letters, mint and grey"
+      }
+    },
+    {
+      "id": "cloud",
+      "name": {
+        "de": "Wolke",
+        "en": "Cloud"
+      },
+      "text": {
+        "de": "Weich verschmolzene Kugeln",
+        "en": "Balls softly melted together"
+      }
+    },
+    {
+      "id": "sliding-box",
+      "name": {
+        "de": "Box mit Schiebedeckel",
+        "en": "Box with a sliding lid"
+      },
+      "text": {
+        "de": "Für Schrauben und Kleinteile",
+        "en": "For screws and small parts"
+      }
+    }
+  ]
+}

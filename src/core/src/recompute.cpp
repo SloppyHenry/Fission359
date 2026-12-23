@@ -347,17 +347,17 @@ const RecomputeCache::Entry* RecomputeCache::find(const std::string& key) {
     return &found->second;
 }
 
-const RecomputeCache::Entry& RecomputeCache::store(const std::string& key,
-                                                   std::vector<Output> outputs,
-                                                   std::optional<SketchResult> sketch,
-                                                   std::optional<FeatureIssue> hint,
-                                                   std::vector<DecidedPlace> places) {
+const RecomputeCache::Entry&
+RecomputeCache::store(const std::string& key, std::vector<Output> outputs,
+                      std::optional<SketchResult> sketch, std::optional<FeatureIssue> hint,
+                      std::vector<DecidedPlace> places, std::vector<HandleSpec> handles) {
     Entry entry;
     entry.token = nextToken_++;
     entry.outputs = std::move(outputs);
     entry.sketch = std::move(sketch);
     entry.hint = std::move(hint);
     entry.places = std::move(places);
+    entry.handles = std::move(handles);
     entry.lastUsed = clock_;
     for (const Output& output : entry.outputs) {
         entry.triangles += output.mesh.triangleCount();
@@ -786,6 +786,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             std::optional<SketchResult> sketch;
             std::optional<FeatureIssue> hint;
             std::vector<DecidedPlace> places;
+            std::vector<HandleSpec> handles;
             try {
                 geo::Angles turn;
                 if (!feature.inputs.empty()) {
@@ -815,6 +816,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 sketch = std::move(made.sketch);
                 hint = std::move(made.hint);
                 places = std::move(made.places);
+                handles = std::move(made.handles);
                 bool violated = false;
                 for (FeatureOutput& output : made.outputs) {
                     if (output.isFree()) {
@@ -829,7 +831,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                         outputs.push_back({geo::Solid{}, std::move(output.mesh), {}, {}});
                         continue;
                     }
-                    const geo::SolidReport report = kernel.measure(output.solid);
+                    const geo::SolidReport report = kernel.inspect(output.solid);
                     if (auto issue = checkNamingContract(output, report)) {
                         fail(std::move(*issue));
                         violated = true;
@@ -860,12 +862,13 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 continue;
             }
             entry = &cache.store(key, std::move(outputs), std::move(sketch), std::move(hint),
-                                 std::move(places));
+                                 std::move(places), std::move(handles));
             ++result.executed;
             state.computed = true;
         }
 
         state.places = entry->places;
+        state.handles = entry->handles;
         state.hint = entry->hint ? entry->hint : type->hint(state.params);
         publish(feature, *entry, /*stale=*/false);
         if (inputBodies.empty() && entry->triangles > 0 && entry->outputs.size() == 1) {

@@ -16,6 +16,7 @@
 #include "fission/geo/solid.h"
 #include "fission/io/drawing.h"
 #include "fission/io/export.h"
+#include "fission/io/scene_export.h"
 #include "fission/ui/document_model.h"
 #include "fission/ui/export_net.h"
 
@@ -200,10 +201,12 @@ void ExportController::estimate(const QString& format, const QString& quality, d
             }
         }
         const bool exact = format == QLatin1String("stl");
-        const std::uint64_t bytes = exact ? io::stlFileSize(triangles)
-                                    : format == QLatin1String("obj")
-                                        ? 60 * triangles
-                                        : io::estimate3mfSize(triangles);
+        const std::uint64_t bytes =
+            exact                             ? io::stlFileSize(triangles)
+            : format == QLatin1String("obj")  ? 60 * triangles
+            : format == QLatin1String("glb")  ? io::estimateGlbSize(triangles)
+            : format == QLatin1String("usdz") ? io::estimateUsdzSize(triangles)
+                                              : io::estimate3mfSize(triangles);
         QMetaObject::invokeMethod(
             this,
             [this, run, key, meshKey, makeNet, tooLarge, counted = std::move(counted),
@@ -265,6 +268,8 @@ bool ExportController::start(const QString& format, const QString& quality,
     const QString kind = format == QLatin1String("stl")    ? QStringLiteral("stl")
                          : format == QLatin1String("obj")  ? QStringLiteral("obj")
                          : format == QLatin1String("step") ? QStringLiteral("step")
+                         : format == QLatin1String("glb")  ? QStringLiteral("glb")
+                         : format == QLatin1String("usdz") ? QStringLiteral("usdz")
                                                            : QStringLiteral("3mf");
     if (QFileInfo(path).suffix().isEmpty()) {
         path += QLatin1Char('.') + kind;
@@ -326,6 +331,7 @@ bool ExportController::start(const QString& format, const QString& quality,
     // nozzle has no limit (the colours are then changed by hand, or at heights).
     const std::size_t maxFilaments = m_filaments > 1 ? static_cast<std::size_t>(m_filaments) : 0;
     std::vector<io::FilamentSlot> known;
+    std::vector<io::SceneFilament> looks; // the same for GLB and USDZ
     for (const QVariant& entry : m_model->palette()) {
         const QVariantMap map = entry.toMap();
         const QColor color(map.value(QStringLiteral("color")).toString());
@@ -344,11 +350,13 @@ bool ExportController::start(const QString& format, const QString& quality,
              {static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()),
               static_cast<std::uint8_t>(color.blue())},
              io::plasticOf(material.value_or(core::FilamentMaterial::plaMatte))});
+        looks.push_back({known.back().name, known.back().color,
+                         io::roughnessOf(material.value_or(core::FilamentMaterial::plaMatte))});
     }
     m_filamentNames.clear();
     m_pool.start([this, bodies = std::move(bodies), known = std::move(known),
-                  labels = std::move(labels), params, changes, kind, path, cancel = m_cancel,
-                  kernel = m_kernel, plateX, plateY, maxFilaments] {
+                  looks = std::move(looks), labels = std::move(labels), params, changes, kind, path,
+                  cancel = m_cancel, kernel = m_kernel, plateX, plateY, maxFilaments] {
         const auto finish = [this, path](const QString& code, int count) {
             QMetaObject::invokeMethod(
                 this,
@@ -411,6 +419,17 @@ bool ExportController::start(const QString& format, const QString& quality,
         }
         if (plateX > 0.0 && plateY > 0.0) {
             io::arrangeOnPlates(meshes, plateX, plateY);
+        }
+        const auto stop = [&cancel] { return cancel->load(); };
+        if (kind == QLatin1String("glb") || kind == QLatin1String("usdz")) {
+            const bool ok = kind == QLatin1String("glb")
+                                ? io::exportGlb(meshes, target, looks, stop)
+                                : io::exportUsdz(meshes, target, looks, stop);
+            finish(ok       ? QString()
+                   : stop() ? QStringLiteral("cancelled")
+                            : QStringLiteral("cannotWrite"),
+                   ok ? static_cast<int>(meshes.size()) : 0);
+            return;
         }
         const bool ok = kind == QLatin1String("stl") ? io::exportStl(meshes, target)
                         : kind == QLatin1String("obj")

@@ -140,12 +140,19 @@ QtObject {
                       en: ["against the light", "backlight", "light through", "lithophane preview", "lamp on", "glow"] },
           run: { kind: "menu", id: "againstlight" } },
         { id: "menu.export", group: "file", name: qsTr("Export…"),
-          tip: qsTr("Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF."),
-          hint: qsTr("Choose the file type and how fine the surface should be."),
+          tip: qsTr("Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF."),
+          hint: qsTr("Choose what the file is for and how fine the surface should be."),
           shortcut: primaryKey + "E",
-          synonyms: { de: ["exportieren", "stl", "3mf", "drucken", "slicer", "ausgeben", "step", "obj", "svg", "dxf", "laser", "qualität", "dreiecke", "dateigröße", "genauigkeit", "png", "bild", "screenshot", "netz", "vorschau", "dreiecke zeigen", "durchsichtig"],
-                      en: ["export", "print", "stl", "3mf", "slicer", "output", "step", "obj", "svg", "dxf", "laser", "quality", "triangles", "file size", "resolution", "png", "picture", "screenshot", "mesh", "preview", "show triangles", "transparent"] },
+          synonyms: { de: ["exportieren", "stl", "3mf", "drucken", "slicer", "ausgeben", "step", "obj", "svg", "dxf", "laser", "qualität", "dreiecke", "dateigröße", "genauigkeit", "png", "bild", "screenshot", "netz", "vorschau", "dreiecke zeigen", "durchsichtig", "glb", "gltf", "usdz", "usd", "blender", "unity", "unreal", "godot", "spiel", "spiele", "webseite", "ar", "augmented reality", "iphone", "ipad", "android"],
+                      en: ["export", "print", "stl", "3mf", "slicer", "output", "step", "obj", "svg", "dxf", "laser", "quality", "triangles", "file size", "resolution", "png", "picture", "screenshot", "mesh", "preview", "show triangles", "transparent", "glb", "gltf", "usdz", "usd", "blender", "unity", "unreal", "godot", "game", "game engine", "website", "ar", "augmented reality", "iphone", "ipad", "android"] },
           run: { kind: "menu", id: "export" } },
+        { id: "menu.savepart", group: "body", name: qsTr("Save as building block…"),
+          tip: qsTr("Keeps the chosen body in “My building blocks”, with the measures you want to change later."),
+          hint: qsTr("Choose its name, its measures and the side it stands on."),
+          needs: "one",
+          synonyms: { de: ["baustein speichern", "eigener baustein", "als vorlage", "wiederverwenden", "in die bibliothek", "meine bausteine", "teil merken"],
+                      en: ["save building block", "own building block", "template", "reuse", "to the library", "my building blocks", "keep this part"] },
+          run: { kind: "menu", id: "savepart" } },
         { id: "menu.shareimage", group: "file", name: qsTr("Share a picture…"),
           tip: qsTr("Saves a large picture of the visible bodies, on a transparent or light grey background, without print bed and handles."),
           hint: qsTr("Turn the view until it looks right, then choose the size and save."),
@@ -632,7 +639,19 @@ QtObject {
           hint: qsTr("Every change is a sentence here."),
           synonyms: { de: ["verlauf", "letzte aktionen", "chronik", "protokoll"],
                       en: ["recent actions", "history", "log", "timeline"] },
-          run: { kind: "menu", id: "history" } }
+          run: { kind: "menu", id: "history" } },
+        { id: "menu.missions", group: "view", name: qsTr("Missions"),
+          tip: qsTr("Short tasks on a real model: the guide shows every step and checks whether it worked."),
+          hint: qsTr("Choose a mission. It starts in a project of its own, your work stays as it is."),
+          synonyms: { de: ["missionen", "mission", "lernen", "anleitung", "tutorial", "einführung", "hilfe", "übung", "erste schritte"],
+                      en: ["missions", "mission", "learn", "tutorial", "lesson", "introduction", "help", "first steps", "getting started"] },
+          run: { kind: "menu", id: "missions" } },
+        { id: "menu.guide", group: "view", name: qsTr("Show the guide"),
+          tip: qsTr("Shows or hides the help of the guide. The tools stay the same."),
+          hint: qsTr("Switched off, a mission still counts what you do."),
+          synonyms: { de: ["lotse", "lotse zeigen", "hinweise", "hilfe ausschalten", "missionskarte"],
+                      en: ["guide", "show guide", "hints", "helper", "mission card"] },
+          run: { kind: "menu", id: "guide" } }
     ]
 
     // What the program will be able to do later. They are listed so that the search finds them
@@ -656,12 +675,28 @@ QtObject {
         tip: entry.tip, hint: entry.hint, shortcut: "", synonyms: entry.synonyms,
         run: { kind: "shape", id: entry.type } }))
 
+    // The cookie cutter (AP-4.5d) stands with the generators, but starts from an area of a sketch.
+    readonly property var cutterCommand: ({
+        id: "generator.cookieCutter", group: "generator", name: qsTr("Cookie cutter"), icon: "cutter",
+        tip: qsTr("Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first."),
+        hint: qsTr("Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”."),
+        shortcut: "",
+        synonyms: { de: ["ausstechform", "ausstecher", "keks", "kekse", "plätzchen", "plätzchenform", "keksausstecher", "backen", "teig", "weihnachten", "generator"],
+                    en: ["cookie cutter", "cutter", "cookie", "biscuit", "baking", "dough", "christmas", "generator"] },
+        run: { kind: "menu", id: "cookiecutter" } })
+
     // The building blocks of the library (AP-5.3); their words come from the files.
     readonly property var partCommands: Parts.all.map(part => ({
         id: "part." + part.key, group: "part", name: part.name, icon: "kit",
         tip: part.description,
         hint: qsTr("Choose a face or an edge first to put it there, or drag it from the library."),
         shortcut: "", synonyms: part.synonyms, run: { kind: "part", id: part.key } }))
+
+    // The kits (AP-5.8); their words come from the files.
+    readonly property var kitCommands: Kits.all.map(kit => ({
+        id: "kit." + kit.key, group: "kit", name: kit.name, icon: "kit",
+        tip: kit.description, hint: qsTr("Leads you step by step from one choice to the next."),
+        shortcut: "", synonyms: kit.synonyms, run: { kind: "kit", id: kit.key } }))
 
     // The drawing tools of the sketch mode; they run only while a sketch is open (needs "sketch").
     readonly property var sketchCommands: sketchTools === null ? [] : sketchTools.tools.map(tool => ({
@@ -716,7 +751,8 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    // Where two fit a text equally well the first one wins: a tool or a kit before a building block.
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, [cutterCommand], kitCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, partCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

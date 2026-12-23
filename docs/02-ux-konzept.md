@@ -305,6 +305,7 @@ Die Tabelle gilt für alle Arbeitspakete: Wer ein Kürzel braucht, nimmt das hie
 - **Startbildschirm „Was möchtest du bauen?“:** Kacheln für Karte, Vase/Gefäß, Figur, Christbaumschmuck, Schild, Halterung, Box, Ersatzteil und Leer. Jede Kachel startet den passenden **Baukasten** oder bietet passende Missionen und Bausteine an. Es gibt keine starren Fertig-Vorlagen.
 - **Missionen:** geführte Mini-Projekte von 3 bis 10 Minuten. Schritte werden durch Hervorhebung erklärt. Das Programm **prüft den echten Modellzustand** („Super, der Quader ist 50 mm breit!“), statt nur „Weiter“-Klicks zu zählen.
 - **Lotse:** Eine Karte unten in der 3D-Ansicht zeigt den nächsten Missionsschritt. Er lässt sich jederzeit ein- und ausschalten (an der Karte oder unter Einstellungen). Er blendet nur Hilfe ein und aus, nie Werkzeuge oder Felder; es gibt also keinen getrennten Anfänger- und Profimodus (Design-Prinzip 8).
+  Abläufe und Abweichungen: [Bauanleitung AP-5.1](arbeitspakete/anleitungen/AP-5.1.md).
   1. Dein erster Schlüsselanhänger
   2. Ein Stern für den Weihnachtsbaum
   3. Eine Wandhalterung, die hält
@@ -373,9 +374,11 @@ UI-Texte verwenden ausschließlich die Begriffe in der mittleren Spalte. Englisc
 | – | Griffe: Achsen | Handles: Axes | Farbige Pfeile und Maßbänder am ausgewählten Körper |
 | – | Griffe: Klassisch | Handles: Classic | Eck-Quadrate und Maßkästchen, wie in Tinkercad |
 | – | Akzentfarbe | Accent colour | Die Farbe für Knöpfe und Markierungen, frei wählbar |
+| – | Mission | Mission | Kurze Aufgabe am echten Modell; der Lotse prüft, ob es geklappt hat |
 | – | Lotse | Guide | Zeigt in Missionen den nächsten Schritt, ein- und ausschaltbar |
 | – | Fokus | Focus | Blendet die Seitenleisten aus, die 3D-Ansicht wird groß |
-| – | Generator | Generator | Macht aus wenigen Reglern etwas Fertiges (Zierstern, Zahnrad, Box mit Deckel, Vase, Christbaumkugel, Schneeflocke); „Überrasch mich“ würfelt die Werte |
+| – | Generator | Generator | Macht aus wenigen Reglern etwas Fertiges (Zierstern, Zahnrad, Box mit Deckel, Vase, Christbaumkugel, Schneeflocke, Ausstechform); „Überrasch mich“ würfelt die Werte |
+| – | Ausstechform (Schneide, Rand) | Cookie cutter (blade, rim) | Dünne Wand mit Rand um einen Bereich; die Zeichnung ist so groß wie das Plätzchen |
 | Pitch Circle | Teilkreis | Pitch circle | Modul × Zähne; die Achsen zweier Zahnräder stehen je einen halben Teilkreis auseinander |
 | – | Streuen | Scatter | Ein Motiv zufällig über eine Fläche verteilen |
 | Appearance | Material | Material | Woraus ein Filament ist (PLA matt, Silk, PETG …); bestimmt, wie Körper in seiner Farbe aussehen |

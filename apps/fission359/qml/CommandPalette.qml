@@ -40,6 +40,7 @@ Float {
         case "shape": return qsTr("Shape")
         case "generator": return qsTr("Generator")
         case "part": return qsTr("Building block")
+        case "kit": return qsTr("Kit")
         case "file": return qsTr("File")
         case "edit": return qsTr("Edit")
         case "body": return qsTr("Body")

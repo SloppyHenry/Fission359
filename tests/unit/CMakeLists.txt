@@ -6,6 +6,8 @@
 set(_core_tests
   core/test_version.cpp
   core/test_expression.cpp
+  core/test_condition.cpp
+  core/test_mission.cpp
   core/test_measure_names.cpp
   core/test_variants.cpp
   core/test_measures.cpp
@@ -65,9 +67,12 @@ set(_core_tests
   features/test_texture_step.cpp
   features/test_emboss_step.cpp
   features/test_emboss_curved.cpp
+  features/test_motif_step.cpp
   features/test_smooth_combine.cpp
   features/test_dock.cpp
   features/test_insert_part.cpp
+  features/test_part_from_body.cpp
+  features/test_kits.cpp features/test_kit_dice.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -77,6 +82,7 @@ set(_core_tests
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
   io/test_part_file.cpp
+  io/test_kit_file.cpp
   io/test_library_parts.cpp
   io/test_versions.cpp
   io/test_print_parts.cpp
@@ -84,11 +90,16 @@ set(_core_tests
   io/test_formats.cpp
   io/test_svg_import.cpp
   io/test_svg_logo.cpp
+  io/test_motif.cpp
+  io/test_library_motifs.cpp
+  geometry/test_relief.cpp
+  geometry/test_library_reliefs.cpp
   io/test_dxf_import.cpp
   io/test_trace.cpp
   io/test_mesh_import.cpp
   io/test_stl_catalogue.cpp
   io/test_gif.cpp
+  io/test_scene_export.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
@@ -127,6 +138,7 @@ set(_core_tests
   geometry/test_sketch_solver.cpp
   analysis/test_material.cpp
   analysis/test_printcheck.cpp
+  analysis/test_vase_mode.cpp
   analysis/test_printcheck_catalog.cpp
   analysis/test_orientation.cpp
   core/test_generator.cpp
@@ -136,14 +148,18 @@ set(_core_tests
   features/test_box_with_lid.cpp
   features/test_vase.cpp
   features/test_bauble.cpp
-  features/test_snowflake.cpp)
+  features/test_snowflake.cpp
+  features/test_cookie_cutter.cpp)
 
 set(_app_tests
   services/test_settings.cpp
   services/test_printer_profiles.cpp
+  services/test_kit_combinations.cpp
   services/test_platform.cpp
   services/test_browser_files.cpp
   services/test_slicers.cpp
+  ui/test_motif_files.cpp
+  ui/test_motif_ui.cpp
   ui/test_slicer_controller.cpp
   render/test_camera.cpp
   render/test_navigation.cpp
@@ -154,8 +170,10 @@ set(_app_tests
   ui/test_theme_tokens.cpp
   ui/test_numbers.cpp
   ui/test_document_model.cpp
+  ui/test_value_names.cpp ui/test_cookie_cutter_ui.cpp
   ui/test_file_controller.cpp
   ui/test_preferences.cpp
+  ui/test_mission_controller.cpp
   ui/test_command_search.cpp
   ui/test_export_controller.cpp
   ui/test_import_controller.cpp
@@ -178,6 +196,7 @@ set(_app_tests
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
   ui/test_make_parts.cpp ui/test_parts_ui.cpp
+  ui/test_own_parts_ui.cpp ui/test_kits_ui.cpp ui/test_start_page.cpp
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
@@ -186,6 +205,7 @@ set(_app_tests
   ui/test_free_bodies.cpp
   ui/test_distances.cpp
   ui/test_body_edits.cpp
+  ui/test_hole_edits.cpp
   ui/test_align.cpp
   ui/test_repair.cpp
   ui/test_messages.cpp
@@ -227,26 +247,32 @@ target_include_directories(fission_unit_tests SYSTEM PRIVATE "${FISSION_LIB3MF_C
 target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
   FISSION_PARTS_DIR="${CMAKE_SOURCE_DIR}/resources/parts"
+  FISSION_MOTIFS_DIR="${CMAKE_SOURCE_DIR}/resources/motifs"
+  FISSION_APP_QML_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/qml"
+  FISSION_APP_MISSIONS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
+  FISSION_INSPIRATION_DIR="${CMAKE_SOURCE_DIR}/resources/inspiration"
+  FISSION_KITS_DIR="${CMAKE_SOURCE_DIR}/resources/kits"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 
 # Surface structures refine a mesh in rounds: a loop without an end is to fail soon (sanitizers
-# are several times slower). Every other test keeps the limit of ctest.
+# are several times slower). The motifs of the library (AP-5.9) are gone through
+# one by one. Every other test keeps the limit of ctest.
 set(_fission_texture_timeout 60)
-if(FISSION_SANITIZE)
+if(FISSION_SANITIZE OR FISSION_WEB_CORE)
   set(_fission_texture_timeout 300)
 endif()
 # Under AddressSanitizer, known leaks of third-party libraries are listed in tests/lsan.supp.
 if(FISSION_SANITIZE MATCHES "address")
-  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]"
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]~[motifs]"
     PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
     ${_fission_discovery})
-  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.],[motifs]"
     PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp"
     TIMEOUT ${_fission_texture_timeout}
     ${_fission_discovery})
 else()
-  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]" ${_fission_discovery})
-  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.]"
+  catch_discover_tests(fission_unit_tests TEST_SPEC "~[texture]~[motifs]" ${_fission_discovery})
+  catch_discover_tests(fission_unit_tests TEST_SPEC "[texture]~[.],[motifs]"
     PROPERTIES TIMEOUT ${_fission_texture_timeout} ${_fission_discovery})
 endif()

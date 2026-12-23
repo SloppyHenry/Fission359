@@ -29,8 +29,9 @@ struct PartMeasure {
     LocalText label;   ///< What it is called in the document the part is put into.
     LocalText comment; ///< One line about it.
     SliderRange range; ///< The part is valid for every value in here.
-    /// On what the first value depends when the part is put on something: "along" or "across", the
-    /// size of the face or edge there; empty = the value of the part's document.
+    /// On what the first value depends: "along" or "across", the size of the face or edge the part
+    /// is put on; "clearance", the play the printer needs between two parts; empty = the value of
+    /// the part's document.
     std::string fit;
     double fitLess = 0.0; ///< Taken off that size (mm).
 
@@ -57,7 +58,7 @@ struct PartInfo {
     LocalText description; ///< One sentence.
     LocalText keywords;    ///< Other words for it, separated by spaces.
     std::string author;
-    std::string license; ///< SPDX identifier.
+    std::string license; ///< SPDX identifier; empty = not told.
     PartUse use = PartUse::merge;
     std::vector<PartMeasure> measures;
     std::vector<PartDock> docks;
@@ -73,7 +74,7 @@ struct Part {
 
 /// The body the part is: the only one no other step uses. nullopt when there is not exactly one.
 std::optional<BodyId> bodyOf(const Document& document);
-/// Whether the part can be used: it has a name, a licence, one body, and its measures are there
+/// Whether the part can be used: it has a name, one body, and its measures are there
 /// with sensible limits.
 bool partIsUsable(const Part& part);
 /// How the part stands on an element of this kind; null when it does not go there.
@@ -90,7 +91,14 @@ struct PartTarget {
 
 struct PartPlace {
     std::optional<PartTarget> target;
-    geo::Point3d at; ///< Without a target: where its origin comes to lie.
+    geo::Point3d at;        ///< Without a target: where its origin comes to lie.
+    double clearance = 0.0; ///< The play between two printed parts (mm); 0 = not known.
+};
+
+/// A part that a kit (AP-5.8) puts into its own group.
+struct PartInKit {
+    std::map<std::string, std::string> values; ///< Formulas for measures of the part.
+    std::size_t position = 0;                  ///< Where in the recipe its steps go.
 };
 
 struct InsertedPart {
@@ -108,5 +116,16 @@ struct InsertedPart {
 std::optional<InsertedPart> insertPart(History& history, const FeatureRegistry& registry,
                                        const Part& part, const PartPlace& place,
                                        const std::string& language);
+
+/// The same for a kit: at a place in the recipe, without a group, and on a body that a later step
+/// uses already (the kit points that step at the new body). No transaction of its own.
+std::optional<InsertedPart> insertPartInKit(History& history, const FeatureRegistry& registry,
+                                            const Part& part, const PartPlace& place,
+                                            const PartInKit& inKit, const std::string& language);
+
+/// A name for a measure that is not in the document yet: "Width", "Width2", ...
+std::string freeMeasureName(const Document& document, const std::string& wanted);
+/// The same for a group: "Sign", "Sign 2", ...
+std::string freeGroupName(const Document& document, const std::string& wanted);
 
 } // namespace fission::core

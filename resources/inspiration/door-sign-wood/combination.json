@@ -1,0 +1,15 @@
+{
+  "choices": {
+    "colours": "wood",
+    "font": "bold",
+    "lettering": "raised",
+    "mount": "screws",
+    "rim": "wide",
+    "shape": "rounded"
+  },
+  "format": 1,
+  "id": "combination-1",
+  "kit": "nameSign",
+  "name": "door-sign-wood",
+  "seed": ""
+}

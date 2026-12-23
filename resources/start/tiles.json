@@ -1,0 +1,373 @@
+{
+  "format": 1,
+  "tiles": [
+    {
+      "id": "card",
+      "picture": "icon:kit",
+      "name": {
+        "de": "Karte",
+        "en": "Card"
+      },
+      "text": {
+        "de": "Zum Verschenken oder Aufstellen",
+        "en": "To give away or to stand up"
+      },
+      "targets": [
+        {
+          "type": "kit",
+          "id": "cards",
+          "name": {
+            "de": "Karte zusammenstellen",
+            "en": "Put a card together"
+          },
+          "text": {
+            "de": "Baukasten",
+            "en": "Kit"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vase",
+      "picture": "twisted-vase",
+      "name": {
+        "de": "Vase",
+        "en": "Vase"
+      },
+      "text": {
+        "de": "Für Blumen, Stifte und mehr",
+        "en": "For flowers, pens and more"
+      },
+      "targets": [
+        {
+          "type": "kit",
+          "id": "vases",
+          "name": {
+            "de": "Vase zusammenstellen",
+            "en": "Put a vase together"
+          },
+          "text": {
+            "de": "Baukasten",
+            "en": "Kit"
+          },
+          "instead": {
+            "type": "generator",
+            "id": "vase",
+            "name": {
+              "de": "Vase mit Reglern formen",
+              "en": "Shape a vase with sliders"
+            },
+            "text": {
+              "de": "Generator",
+              "en": "Generator"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "figure",
+      "picture": "icon:star",
+      "name": {
+        "de": "Figur",
+        "en": "Figure"
+      },
+      "text": {
+        "de": "Klein und niedlich",
+        "en": "Small and cute"
+      },
+      "targets": [
+        {
+          "type": "kit",
+          "id": "figures",
+          "name": {
+            "de": "Figur zusammenstellen",
+            "en": "Put a figure together"
+          },
+          "text": {
+            "de": "Baukasten",
+            "en": "Kit"
+          }
+        }
+      ]
+    },
+    {
+      "id": "christmas",
+      "picture": "christmas-bauble",
+      "name": {
+        "de": "Christbaumschmuck",
+        "en": "Christmas ornament"
+      },
+      "text": {
+        "de": "Kugel, Schneeflocke, Stern",
+        "en": "Bauble, snowflake, star"
+      },
+      "targets": [
+        {
+          "type": "generator",
+          "id": "bauble",
+          "name": {
+            "de": "Christbaumkugel",
+            "en": "Bauble"
+          },
+          "text": {
+            "de": "Zwei Hälften, steckbar",
+            "en": "Two halves that plug together"
+          }
+        },
+        {
+          "type": "generator",
+          "id": "snowflake",
+          "name": {
+            "de": "Schneeflocke",
+            "en": "Snowflake"
+          },
+          "text": {
+            "de": "Jede Zahl ergibt eine andere",
+            "en": "Every number gives another one"
+          }
+        },
+        {
+          "type": "generator",
+          "id": "starGenerator",
+          "name": {
+            "de": "Stern",
+            "en": "Star"
+          },
+          "text": {
+            "de": "Zacken und Größe wählen",
+            "en": "Choose tips and size"
+          }
+        },
+        {
+          "type": "mission",
+          "id": "christmas-star",
+          "name": {
+            "de": "Mission: ein Stern",
+            "en": "Mission: a star"
+          },
+          "text": {
+            "de": "Schritt für Schritt",
+            "en": "Step by step"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sign",
+      "picture": "door-sign-wood",
+      "name": {
+        "de": "Schild",
+        "en": "Sign"
+      },
+      "text": {
+        "de": "Für Tür, Kiste oder Garten",
+        "en": "For a door, a crate or the garden"
+      },
+      "targets": [
+        {
+          "type": "kit",
+          "id": "nameSign",
+          "name": {
+            "de": "Schild zusammenstellen",
+            "en": "Put a sign together"
+          },
+          "text": {
+            "de": "Baukasten",
+            "en": "Kit"
+          }
+        }
+      ]
+    },
+    {
+      "id": "holder",
+      "picture": "hook-rail",
+      "name": {
+        "de": "Halterung",
+        "en": "Holder"
+      },
+      "text": {
+        "de": "Haken, Winkel, Schraubenlöcher",
+        "en": "Hook, bracket, screw holes"
+      },
+      "targets": [
+        {
+          "type": "mission",
+          "id": "wall-bracket",
+          "name": {
+            "de": "Mission: eine Wandhalterung",
+            "en": "Mission: a wall bracket"
+          },
+          "text": {
+            "de": "Schritt für Schritt",
+            "en": "Step by step"
+          }
+        },
+        {
+          "type": "part",
+          "id": "wallHook",
+          "name": {
+            "de": "Wandhaken",
+            "en": "Wall hook"
+          },
+          "text": {
+            "de": "Für eine senkrechte Fläche",
+            "en": "For an upright face"
+          }
+        },
+        {
+          "type": "part",
+          "id": "screwHoles",
+          "name": {
+            "de": "Schraubenlöcher",
+            "en": "Screw holes"
+          },
+          "text": {
+            "de": "Auf eine Fläche ziehen",
+            "en": "Drag them onto a face"
+          }
+        }
+      ]
+    },
+    {
+      "id": "box",
+      "picture": "box-with-lid",
+      "name": {
+        "de": "Box",
+        "en": "Box"
+      },
+      "text": {
+        "de": "Mit Deckel, der passt",
+        "en": "With a lid that fits"
+      },
+      "targets": [
+        {
+          "type": "generator",
+          "id": "boxWithLid",
+          "name": {
+            "de": "Box mit Deckel",
+            "en": "Box with a lid"
+          },
+          "text": {
+            "de": "Maße eintippen, fertig",
+            "en": "Type the sizes, done"
+          }
+        },
+        {
+          "type": "mission",
+          "id": "box-with-lid",
+          "name": {
+            "de": "Mission: Box mit Deckel",
+            "en": "Mission: box with a lid"
+          },
+          "text": {
+            "de": "Schritt für Schritt",
+            "en": "Step by step"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cutter",
+      "picture": "cookie-cutter",
+      "name": {
+        "de": "Ausstechform",
+        "en": "Cookie cutter"
+      },
+      "text": {
+        "de": "Aus einem Bild oder selbst gezeichnet",
+        "en": "From a picture or drawn by yourself"
+      },
+      "targets": [
+        {
+          "type": "do",
+          "id": "cutterFromPicture",
+          "name": {
+            "de": "Aus einem Bild",
+            "en": "From a picture"
+          },
+          "text": {
+            "de": "Foto oder Zeichnung öffnen",
+            "en": "Open a photo or a drawing"
+          }
+        },
+        {
+          "type": "do",
+          "id": "cutterFromDrawing",
+          "name": {
+            "de": "Selbst zeichnen",
+            "en": "Draw it yourself"
+          },
+          "text": {
+            "de": "Umriss zeichnen, anklicken",
+            "en": "Draw the outline, click it"
+          }
+        },
+        {
+          "type": "mission",
+          "id": "cookie-cutter",
+          "name": {
+            "de": "Mission: Ausstechform",
+            "en": "Mission: cookie cutter"
+          },
+          "text": {
+            "de": "Schritt für Schritt",
+            "en": "Step by step"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sparePart",
+      "picture": "icon:ruler",
+      "name": {
+        "de": "Ersatzteil",
+        "en": "Spare part"
+      },
+      "text": {
+        "de": "Abmessen, zeichnen, hochziehen",
+        "en": "Measure, draw, pull up"
+      },
+      "targets": [
+        {
+          "type": "do",
+          "id": "measureAndDraw",
+          "name": {
+            "de": "Abmessen und zeichnen",
+            "en": "Measure and draw"
+          },
+          "text": {
+            "de": "Skizze mit Tipps zum Abmessen",
+            "en": "Sketch with tips for measuring"
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "picture": "icon:plus",
+      "name": {
+        "de": "Leer",
+        "en": "Empty"
+      },
+      "text": {
+        "de": "Einfach loslegen",
+        "en": "Just start"
+      },
+      "targets": [
+        {
+          "type": "do",
+          "id": "empty",
+          "name": {
+            "de": "Leeres Projekt",
+            "en": "Empty project"
+          },
+          "text": {
+            "de": "Mit den Grundformen beginnen",
+            "en": "Begin with the basic shapes"
+          }
+        }
+      ]
+    }
+  ]
+}

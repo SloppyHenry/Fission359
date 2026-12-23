@@ -13,4 +13,18 @@ inline constexpr double kTimeFactor = 4.0;
 inline constexpr double kTimeFactor = 1.0;
 #endif
 
+/// Whether the memory checker is built in: everything is about ten times slower then, and time
+/// limits say nothing. GCC tells it with a macro, clang (macOS) with a feature.
+#if defined(__SANITIZE_ADDRESS__)
+inline constexpr bool kMemoryChecked = true;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+inline constexpr bool kMemoryChecked = true;
+#else
+inline constexpr bool kMemoryChecked = false;
+#endif
+#else
+inline constexpr bool kMemoryChecked = false;
+#endif
+
 } // namespace fission::test

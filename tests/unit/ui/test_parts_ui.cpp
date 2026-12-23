@@ -12,6 +12,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <numbers>
@@ -109,9 +110,16 @@ struct PartsWorld {
 
 TEST_CASE("parts ui: the library lists its parts and finds them by their words", "[ui][parts]") {
     PartsWorld f("box");
-    CHECK(f.parts->all().size() == 3);
-    CHECK(f.parts->parts().size() == 3);
-    f.parts->setSearch(QStringLiteral("aufh"));
+    CHECK(f.parts->all().size() == 13);
+    CHECK(f.parts->parts().size() == 13);
+    // What is needed most stands first; every one of the library has its place.
+    QStringList keys;
+    for (const QVariant& part : f.parts->parts()) {
+        keys << part.toMap().value("key").toString();
+    }
+    CHECK(keys.mid(0, 3) == QStringList{"eyelet", "screwHoles", "feet"});
+    CHECK(keys.mid(11) == QStringList{"snapHook", "snapCatch"});
+    f.parts->setSearch(QStringLiteral("aufhänger-"));
     REQUIRE(f.parts->parts().size() == 1);
     const QVariantMap tile = f.parts->parts().first().toMap();
     CHECK(tile.value("key").toString() == kEyelet);
@@ -124,6 +132,37 @@ TEST_CASE("parts ui: the library lists its parts and finds them by their words",
         CHECK(words.value("de").toStringList().size() >= 3);
         CHECK(words.value("en").toStringList().size() >= 3);
     }
+}
+
+TEST_CASE("parts ui: a part waits for the bodies instead of going elsewhere", "[ui][parts][dock]") {
+    PartsWorld f("box");
+    f.set(0, "width", "60");
+    f.set(0, "depth", "60");
+    f.set(0, "height", "10");
+    f.settle();
+    const QPointF at = f.viewport.project(0, 0, 10);
+    // The box is being calculated anew while the part comes into the view.
+    f.set(0, "width", "70");
+    REQUIRE(f.model->calculating());
+    CHECK_FALSE(f.parts->dragTo(kEyelet, at.x(), at.y()));
+    CHECK(f.parts->waiting());
+    CHECK_FALSE(f.parts->active());
+    CHECK(f.parts->add(kEyelet, f.model->bodyIdAt(0), "face", 1).isEmpty());
+    CHECK_FALSE(f.parts->waiting());
+    CHECK_FALSE(f.parts->dragTo(kEyelet, at.x(), at.y()));
+    CHECK(f.model->recipe().size() == 1);
+    f.settle(); // now it is there, without another move of the pointer
+    CHECK_FALSE(f.parts->waiting());
+    CHECK(f.parts->target() == "face");
+    CHECK_FALSE(f.parts->drop().isEmpty());
+    // Let go too early, nothing is put down.
+    f.settle();
+    const auto steps = f.model->recipe().size();
+    f.set(0, "width", "80");
+    f.parts->dragTo(kEyelet, at.x(), at.y());
+    CHECK(f.parts->drop().isEmpty());
+    f.settle();
+    CHECK(f.model->recipe().size() == steps);
 }
 
 TEST_CASE("parts ui: a loop catches on a tip, is one undo, and stays there", "[ui][parts][dock]") {
@@ -367,4 +406,160 @@ TEST_CASE("parts ui: a hole that cuts already is no place for a part", "[ui][par
     for (const QVariant& step : f.model->recipe()) {
         CHECK(step.toMap().value("state").toString() == "ok");
     }
+}
+
+TEST_CASE("parts ui: arrows push a part along and across its face, a ring turns it",
+          "[ui][parts][dock]") {
+    PartsWorld f("box");
+    f.set(0, "width", "60");
+    f.set(0, "depth", "60");
+    f.set(0, "height", "20");
+    f.settle();
+    REQUIRE(f.drag(0.4, 0.3, 20));
+    REQUIRE_FALSE(f.parts->drop().isEmpty());
+    f.settle();
+    const int dock = f.stepOf("dock");
+    CHECK(f.model->currentStep() == dock); // its handles are there at once
+    const auto handle = [&](const char* name) {
+        for (const QVariant& entry : f.model->stepHandles()) {
+            if (entry.toMap().value("parameter").toString() == QLatin1String(name)) {
+                return entry.toMap();
+            }
+        }
+        return QVariantMap{};
+    };
+    const auto middle = [&] { // of what stands on the face
+        std::array<double, 4> box{1e9, -1e9, 1e9, -1e9};
+        for (const auto& body : f.model->scene()->bodies) {
+            for (const auto& p : body.geometry().positions) {
+                if (p.z > 20.5F) {
+                    box = {std::min(box[0], double{p.x}), std::max(box[1], double{p.x}),
+                           std::min(box[2], double{p.y}), std::max(box[3], double{p.y})};
+                }
+            }
+        }
+        return std::pair{(box[0] + box[1]) / 2, (box[2] + box[3]) / 2};
+    };
+    REQUIRE(f.model->stepHandles().size() == 3);
+    for (const char* name : {"along", "across"}) {
+        INFO(name);
+        const QVariantMap before = handle(name);
+        CHECK(before.value("kind").toString() == "distance");
+        CHECK(before.value("dz").toDouble() == Approx(0).margin(1e-9));
+        const auto from = middle();
+        f.set(dock, name, "12");
+        f.settle();
+        const auto to = middle();
+        // The part goes where the arrow points, and the arrow goes with it.
+        CHECK(to.first - from.first == Approx(12 * before.value("dx").toDouble()).margin(1e-3));
+        CHECK(to.second - from.second == Approx(12 * before.value("dy").toDouble()).margin(1e-3));
+        const QVariantMap after = handle(name);
+        CHECK(after.value("value").toDouble() == Approx(12));
+        CHECK(after.value("x").toDouble() - before.value("x").toDouble() ==
+              Approx(12 * before.value("dx").toDouble()).margin(1e-3));
+        CHECK(after.value("y").toDouble() - before.value("y").toDouble() ==
+              Approx(12 * before.value("dy").toDouble()).margin(1e-3));
+    }
+    const QVariantMap ring = handle("turn");
+    CHECK(ring.value("kind").toString() == "angle");
+    CHECK(ring.value("turns").toBool());
+    CHECK(ring.value("x").toDouble() == Approx(middle().first).margin(1e-3));
+    CHECK(ring.value("y").toDouble() == Approx(middle().second).margin(1e-3));
+    // Seen from above the dot goes round the way the part turns: counter-clockwise.
+    CHECK(ring.value("dx").toDouble() * ring.value("riseDy").toDouble() -
+              ring.value("dy").toDouble() * ring.value("riseDx").toDouble() ==
+          Approx(1).margin(1e-9));
+    const auto wide = [&] {
+        double least = 1e9;
+        double most = -1e9;
+        for (const auto& body : f.model->scene()->bodies) {
+            for (const auto& p : body.geometry().positions) {
+                if (p.z > 20.5F) {
+                    least = std::min(least, double{p.x} + double{p.y});
+                    most = std::max(most, double{p.x} + double{p.y});
+                }
+            }
+        }
+        return most - least;
+    };
+    // Long and thin: after 45 degrees counter-clockwise from x (or from y: clockwise reaches the
+    // other diagonal) it reaches far along one diagonal and little along the other.
+    f.set(dock, "turn", "45");
+    f.settle();
+    const double turned = wide();
+    f.set(dock, "turn", "-45");
+    f.settle();
+    CHECK(std::abs(turned - wide()) > 3.0);
+}
+
+TEST_CASE("parts ui: the gap of a hinge is the play of the printer or more", "[ui][parts]") {
+    PartsWorld f("box");
+    REQUIRE_FALSE(f.parts->add(QStringLiteral("hinge")).isEmpty());
+    f.settle();
+    const auto index =
+        f.model->document().indexOfParameter(QStringLiteral("Scharnierspalt").toStdString());
+    REQUIRE(index);
+    CHECK(std::stod(f.model->document().parameters()[*index].expression) >=
+          f.model->printerClearance());
+    for (const QVariant& step : f.model->recipe()) {
+        CHECK(step.toMap().value("state").toString() == "ok");
+    }
+}
+
+TEST_CASE("parts ui: every part goes on a face and is right there", "[ui][parts][dock]") {
+    for (const char* key : {"hinge", "magnetPocket", "cableClip", "wallHook", "screwBoss",
+                            "snapHook", "snapCatch", "gripRecess", "logoPlate"}) {
+        INFO(key);
+        PartsWorld f("box");
+        f.set(0, "width", "60");
+        f.set(0, "depth", "60");
+        f.set(0, "height", "20");
+        f.settle();
+        REQUIRE(f.drag(0, 0, 20, 0, 0, QString::fromLatin1(key)));
+        CHECK(f.parts->target() == "face");
+        REQUIRE_FALSE(f.parts->drop().isEmpty());
+        f.settle();
+        for (const QVariant& step : f.model->recipe()) {
+            CHECK(step.toMap().value("state").toString() == "ok");
+        }
+        // One body, and for the pocket its ghost.
+        CHECK(std::ranges::count_if(f.model->scene()->bodies,
+                                    [](const auto& body) { return !body.tool; }) == 1);
+    }
+}
+
+TEST_CASE("parts ui: a corner bracket stands on a face as a body of its own", "[ui][parts][dock]") {
+    PartsWorld f("box");
+    f.set(0, "width", "60");
+    f.set(0, "depth", "60");
+    f.set(0, "height", "20");
+    f.settle();
+    REQUIRE(f.drag(0, 0, 20, 0, 0, QStringLiteral("cornerBracket")));
+    REQUIRE_FALSE(f.parts->drop().isEmpty());
+    f.settle();
+    CHECK(f.model->scene()->bodies.size() == 2);
+    for (const QVariant& step : f.model->recipe()) {
+        CHECK(step.toMap().value("state").toString() == "ok");
+    }
+}
+
+TEST_CASE("parts ui: a snap hook that would bend too far says so", "[ui][parts]") {
+    PartsWorld f("box");
+    REQUIRE_FALSE(f.parts->add(QStringLiteral("snapHook")).isEmpty());
+    f.settle();
+    const auto measure = [&](const char* name) {
+        for (const QVariant& entry : f.model->measures()) {
+            if (entry.toMap().value("name").toString() == QLatin1String(name)) {
+                return entry.toMap();
+            }
+        }
+        return QVariantMap();
+    };
+    REQUIRE_FALSE(measure("Einhaken_echt").isEmpty());
+    CHECK_FALSE(measure("Einhaken_echt").value("limited").toBool());
+    REQUIRE(f.model->setMeasureExpression(QStringLiteral("Einhaken"), QStringLiteral("3")));
+    f.settle();
+    CHECK(measure("Einhaken_echt").value("limited").toBool());
+    CHECK(measure("Einhaken_echt").value("value").toDouble() == Approx(100.0 / 90.0).epsilon(1e-6));
+    CHECK_FALSE(measure("Einhaken").value("limited").toBool());
 }

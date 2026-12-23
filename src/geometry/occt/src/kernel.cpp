@@ -12,6 +12,8 @@
 #include "fission/geo/occt/sketch_regions.h"
 #include "fission/geo/occt/solids.h"
 
+#include "cutter_body.h"
+
 namespace fission::geo::occt {
 
 namespace {
@@ -95,6 +97,19 @@ public:
                         bool anywhere) const override {
         return textRoomInArea(area, spec, margin, anywhere, fonts_);
     }
+    NamedSolid relief(const NamedSolid& solid, std::uint32_t faceId,
+                      const ReliefSpec& spec) const override {
+        return reliefNamed(solid, faceId, spec);
+    }
+    NamedSolid reliefBody(const ReliefSpec& spec) const override { return reliefBodyNamed(spec); }
+    NamedSolid cutThrough(const NamedSolid& solid, std::uint32_t faceId,
+                          const ReliefSpec& spec) const override {
+        return cutThroughNamed(solid, faceId, spec);
+    }
+    std::vector<ReliefStep> reliefSteps(const AreaLoops& area,
+                                        const ReliefSpec& spec) const override {
+        return reliefStepsIn(area, spec);
+    }
     NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const override {
         return perforateNamed(solid, spec);
     }
@@ -167,6 +182,9 @@ public:
                              const SketchFrame& frame, const ExtrudeSpec& spec) const override {
         return occt::extrudeRegion(curves, inside, frame, spec);
     }
+    NamedSolid cutter(const CutterSpec& spec, const SketchFrame& frame) const override {
+        return makeCutterBody(spec, frame);
+    }
     NamedSolid revolveRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                              const SketchFrame& frame, const RevolveSpec& spec) const override {
         return occt::revolveRegion(curves, inside, frame, spec);
@@ -185,6 +203,7 @@ public:
         return occt::sketchCarrierCrossings(carrier, others);
     }
     SolidReport measure(const Solid& solid) const override { return occt::measure(solid); }
+    SolidReport inspect(const Solid& solid) const override { return occt::inspect(solid); }
     Bounds bounds(const Solid& solid) const override { return occt::bounds(solid); }
     Bounds exactBounds(const Solid& solid) const override { return occt::exactBounds(solid); }
     std::vector<SnapPointGal> snapPoints(const Solid& solid) const override {

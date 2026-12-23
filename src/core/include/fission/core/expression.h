@@ -119,7 +119,7 @@ struct NameReference {
 ///
 /// Grammar: numbers with comma or dot, `+ - * /`, brackets, units (`mm cm m in " ft zoll °`) after
 /// a plain number or bracket, named measures, and the functions `min(a; b…)`, `max`, `round(x)`,
-/// `round(x; step)`, `sin`, `cos` (angles in degrees) and `sqrt`. Function arguments are
+/// `round(x; step)`, `sin`, `cos` (angles in degrees), `sqrt` and `abs`. Function arguments are
 /// separated by `;` (a comma followed by a space works too, because `2,5` is a number).
 class Expression {
 public:
@@ -167,5 +167,11 @@ bool isValidMeasureName(std::string_view name);
 /// parse is returned unchanged.
 std::string renameInExpression(std::string_view expression, std::string_view oldName,
                                std::string_view newName);
+
+/// The formula with the unit written behind every bare number that stands for a length, so that it
+/// means the same in a document that counts in another unit: "2 + Width / 2" becomes
+/// "2 in + Width / 2" when `context` counts in inches. The rest stays exactly as typed; a formula
+/// that cannot be calculated is returned unchanged.
+std::string withUnitsWritten(std::string_view expression, const EvaluationContext& context);
 
 } // namespace fission::core

@@ -55,6 +55,10 @@ enum class FeatureIssueCode {
     referenceNeedsHelp, ///< A face or edge the step points to cannot be found safely again.
     connectorsLeftOut,  ///< Only a hint: connectors of a split found no place inside the material;
                         ///< `numbers`: "missing" (how many), "diameter" (mm).
+    cutterNarrow,       ///< Only a hint: the walls of a cookie cutter meet in a narrow cut of the
+                        ///< outline; `numbers`: "gap", "blade" (the wall that would fit, 0: none),
+                        ///< "factor" (how much larger the drawing has to be, 0: too much).
+    cutterBlunt,        ///< Only a hint: the wall of a cookie cutter could not be sharpened.
 };
 
 struct FeatureIssue {
@@ -183,6 +187,9 @@ struct FeatureResult {
     /// Something worth knowing that only came out while calculating, like `FeatureType::hint`.
     std::optional<FeatureIssue> hint = std::nullopt;
     std::vector<DecidedPlace> places{};
+    /// Handles whose place only came out while calculating (at the edge of an outline). They are
+    /// shown instead of `FeatureType::handles`.
+    std::vector<HandleSpec> handles{};
 };
 
 class FeatureType;

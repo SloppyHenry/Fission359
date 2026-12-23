@@ -57,6 +57,8 @@ class Preferences : public QObject {
     /// The print check runs again after every change.
     Q_PROPERTY(bool printCheckAutomatic READ printCheckAutomatic WRITE setPrintCheckAutomatic NOTIFY
                    printCheckAutomaticChanged)
+    /// The guide ("Lotse") of the missions shows its card.
+    Q_PROPERTY(bool missionGuide READ missionGuide WRITE setMissionGuide NOTIFY missionGuideChanged)
     Q_PROPERTY(bool firstRunDone READ firstRunDone WRITE setFirstRunDone NOTIFY firstRunDoneChanged)
 
 public:
@@ -88,6 +90,7 @@ public:
     int autosaveMinutes() const;
     bool keepVersions() const;
     bool printCheckAutomatic() const;
+    bool missionGuide() const;
     bool firstRunDone() const;
 
     void setLanguage(const QString& value);
@@ -109,6 +112,7 @@ public:
     void setAutosaveMinutes(int value);
     void setKeepVersions(bool value);
     void setPrintCheckAutomatic(bool value);
+    void setMissionGuide(bool value);
     void setFirstRunDone(bool value);
 
     /// Puts language, theme and accent from the settings into the running objects (at the start;
@@ -141,6 +145,7 @@ signals:
     void autosaveChanged();
     void keepVersionsChanged();
     void printCheckAutomaticChanged();
+    void missionGuideChanged();
     void firstRunDoneChanged();
 
 private:

@@ -37,6 +37,8 @@ Rectangle {
         nameInput.forceActiveFocus()
         nameInput.selectAll()
     }
+    /// The right button, at this place of the row.
+    signal menuRequested(real x, real y)
     /// The row was clicked (not its eye). `extend`: with Shift or Ctrl/Cmd held.
     signal clicked(bool extend)
 
@@ -68,6 +70,11 @@ Rectangle {
                 Qt.callLater(root.startRename)
             }
         }
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: point => root.menuRequested(point.position.x, point.position.y)
     }
 
     // The eye is pinned to the right edge, so all eyes line up in one column, whether a row

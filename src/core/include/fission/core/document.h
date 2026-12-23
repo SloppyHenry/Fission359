@@ -183,6 +183,33 @@ struct DocumentSettings {
 /// the body it is put on, which it only looks at.
 inline constexpr std::string_view kDockType = "dock";
 
+/// What a kit made in the recipe for one of its roles ("background"), see `KitState`.
+struct KitRole {
+    std::string role;
+    std::string what; ///< The type of the step ("box") or "part:" and the building block.
+    std::vector<FeatureId> steps; ///< In the order of the recipe; the person may have deleted some.
+    /// Every value as the kit left it, by which one sees what the person changed since. The
+    /// measures of the kit are written as "kit_" and their key in here.
+    std::map<std::string, std::string> made;
+    /// For a building block: its measures by what they are called in the document.
+    std::map<std::string, std::string> measures;
+
+    bool operator==(const KitRole&) const = default;
+};
+
+/// What a kit (ADR-0018, `core/kit.h`) remembers in its group, to be opened again.
+struct KitState {
+    std::string kit; ///< "nameSign"
+    int version = 1;
+    std::uint32_t seed = 0;                      ///< Of the last throw of the dice; 0 = none.
+    std::map<std::string, std::string> choices;  ///< The option chosen of every choice.
+    std::map<std::string, std::string> texts;    ///< What the person typed.
+    std::map<std::string, std::string> measures; ///< What its measures are called in the document.
+    std::vector<KitRole> roles;
+
+    bool operator==(const KitState&) const = default;
+};
+
 /// Several steps of the recipe under one name (ADR-0017): "screw holes". A group only puts the
 /// recipe in order; it never changes what is calculated, and every step in it stays an ordinary
 /// step.
@@ -194,6 +221,7 @@ struct StepGroup {
     /// group a person made.
     std::string part;
     int partVersion = 0;
+    std::optional<KitState> kit = std::nullopt; ///< Set for a group a kit made.
 
     bool operator==(const StepGroup&) const = default;
 };

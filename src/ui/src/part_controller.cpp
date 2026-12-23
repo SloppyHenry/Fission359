@@ -10,7 +10,9 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <string_view>
 
 #include "fission/io/part_file.h"
 #include "fission/render/picking.h"
@@ -43,6 +45,16 @@ QString wordsIn(const core::LocalText& text, const QString& language) {
     return QString::fromStdString(core::textIn(text, language.toStdString()));
 }
 
+// Where a part of the library is listed: what is needed most comes first and is seen without
+// scrolling, special ones last. One that is not named here follows after them.
+std::size_t rankOf(const std::string& key) {
+    constexpr std::array<std::string_view, 13> kOrder{
+        "eyelet",        "screwHoles",   "feet",      "hinge",      "cableClip",
+        "wallHook",      "magnetPocket", "screwBoss", "gripRecess", "logoPlate",
+        "cornerBracket", "snapHook",     "snapCatch"};
+    return static_cast<std::size_t>(std::ranges::find(kOrder, key) - kOrder.begin());
+}
+
 } // namespace
 
 PartController::PartController(DocumentModel* model, QObject* parent)
@@ -62,6 +74,8 @@ PartController::PartController(DocumentModel* model, QObject* parent)
             qWarning() << "a part of the library cannot be read:" << name;
         }
     }
+    std::ranges::stable_sort(m_entries, {},
+                             [](const Entry& entry) { return rankOf(entry.part.info.key); });
     if (m_model != nullptr) {
         // Esc of the view, another shape, another document: the part is no longer in hand.
         connect(m_model, &DocumentModel::placingChanged, this, [this] {
@@ -69,7 +83,18 @@ PartController::PartController(DocumentModel* model, QObject* parent)
                 endDrag();
             }
         });
-        connect(m_model, &DocumentModel::documentReplaced, this, [this] { endDrag(); });
+        connect(m_model, &DocumentModel::documentReplaced, this, [this] {
+            wait(std::nullopt);
+            endDrag();
+        });
+        const auto goOn = [this] {
+            if (m_waiting && settled()) {
+                const Waiting now = *m_waiting;
+                dragTo(now.key, now.at.x(), now.at.y());
+            }
+        };
+        connect(m_model, &DocumentModel::calculatingChanged, this, goOn);
+        connect(m_model, &DocumentModel::elementsChanged, this, goOn);
     }
 }
 
@@ -88,10 +113,28 @@ void PartController::setSearch(const QString& text) {
     }
 }
 
+void PartController::setOwn(std::vector<core::Part> parts) {
+    cancel();
+    m_own.clear();
+    for (core::Part& part : parts) {
+        m_own.push_back({std::move(part), std::nullopt});
+    }
+    emit languageChanged(); // `all`
+    emit partsChanged();
+}
+
 QVariantList PartController::parts() const {
+    return found(m_entries);
+}
+
+QVariantList PartController::own() const {
+    return found(m_own);
+}
+
+QVariantList PartController::found(const std::vector<Entry>& entries) const {
     QVariantList list;
     const QStringList wanted = m_search.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    for (const Entry& entry : m_entries) {
+    for (const Entry& entry : entries) {
         const core::PartInfo& info = entry.part.info;
         QString all;
         for (const core::LocalText* text : {&info.name, &info.description, &info.keywords}) {
@@ -109,15 +152,18 @@ QVariantList PartController::parts() const {
 
 QVariantList PartController::all() const {
     QVariantList list;
-    for (const Entry& entry : m_entries) {
-        QVariantMap described = describe(entry.part);
-        QVariantMap synonyms;
-        for (const auto& [language, words] : entry.part.info.keywords) {
-            synonyms[QString::fromStdString(language)] =
-                QString::fromStdString(words).toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    for (const std::vector<Entry>* entries : {&m_own, &m_entries}) {
+        for (const Entry& entry : *entries) {
+            QVariantMap described = describe(entry.part);
+            QVariantMap synonyms;
+            for (const auto& [language, words] : entry.part.info.keywords) {
+                synonyms[QString::fromStdString(language)] =
+                    QString::fromStdString(words).toLower().split(QLatin1Char(' '),
+                                                                  Qt::SkipEmptyParts);
+            }
+            described[QStringLiteral("synonyms")] = synonyms;
+            list.push_back(described);
         }
-        described[QStringLiteral("synonyms")] = synonyms;
-        list.push_back(described);
     }
     return list;
 }
@@ -133,15 +179,43 @@ QVariantMap PartController::describe(const core::Part& part) const {
 }
 
 PartController::Entry* PartController::find(const QString& key) {
-    const auto found = std::ranges::find_if(m_entries, [&](const Entry& entry) {
-        return QString::fromStdString(entry.part.info.key) == key;
-    });
-    return found == m_entries.end() ? nullptr : &*found;
+    for (std::vector<Entry>* entries : {&m_entries, &m_own}) {
+        for (Entry& entry : *entries) {
+            if (QString::fromStdString(entry.part.info.key) == key) {
+                return &entry;
+            }
+        }
+    }
+    return nullptr;
+}
+
+const core::Part* PartController::part(const QString& key) const {
+    for (const std::vector<Entry>* entries : {&m_entries, &m_own}) {
+        for (const Entry& entry : *entries) {
+            if (QString::fromStdString(entry.part.info.key) == key) {
+                return &entry.part;
+            }
+        }
+    }
+    return nullptr;
 }
 
 double PartController::step() const {
     const double chosen = m_viewport != nullptr ? m_viewport->fixedSnapStep() : 0.0;
     return chosen > 0.0 ? chosen : 1.0;
+}
+
+// Faces and edges are looked up in the last result: an older one would put the part on nothing.
+bool PartController::settled() const {
+    return !m_model->calculating() && m_model->resultIsCurrent();
+}
+
+void PartController::wait(std::optional<Waiting> waiting) {
+    const bool changed = waiting.has_value() != m_waiting.has_value();
+    m_waiting = std::move(waiting);
+    if (changed) {
+        emit targetChanged();
+    }
 }
 
 void PartController::beginDrag(const QString& key) {
@@ -351,8 +425,13 @@ bool PartController::dragTo(const QString& key, double x, double y) {
     }
     if (m_key != key) {
         cancel();
+        if (!settled()) {
+            wait(Waiting{key, QPointF(x, y)});
+            return false;
+        }
         beginDrag(key);
     }
+    wait(std::nullopt);
     const auto choice = choiceAt(*entry, {x, y});
     if (!choice) {
         return m_model->placing();
@@ -368,6 +447,7 @@ bool PartController::dragTo(const QString& key, double x, double y) {
 }
 
 QString PartController::drop() {
+    wait(std::nullopt);
     if (!m_key || m_model == nullptr || !m_model->placing()) {
         cancel();
         return {};
@@ -381,6 +461,7 @@ QString PartController::drop() {
 }
 
 void PartController::cancel() {
+    wait(std::nullopt);
     if (!m_key) {
         return;
     }
@@ -397,6 +478,9 @@ QString PartController::add(const QString& key, const QString& body, const QStri
         return {};
     }
     cancel();
+    if (!body.isEmpty() && !m_model->bodyIsUsedUp(body) && !settled()) {
+        return {}; // never somewhere else than on the chosen face
+    }
     Choice choice;
     choice.target = QStringLiteral("ground");
     if (!body.isEmpty() && !m_model->bodyIsUsedUp(body)) {

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="13.903mm" viewBox="0 0 20 13.903">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Snowy mountain</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="ski-mountain" category="winter" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Berg im Schnee" en="Snowy mountain"/>
+<f:keywords de="Gipfel, Alpen, Berge" en="peak, alps, mountains"/>
+<f:layer id="mountains" de="Berge" en="Mountains"/>
+<f:layer id="snow" de="Schnee" en="Snow"/>
+<f:layer id="sun" de="Sonne" en="Sun"/>
+</f:motif>
+</metadata>
+<g id="mountains" fill="#27406b">
+<path d="M19.587 13.903C19.912 13.903 20.109 13.546 19.936 13.271L13.644 3.278C13.492 3.036 13.145 3.019 12.97 3.244L10.632 6.251C10.543 6.365 10.367 6.354 10.293 6.23L7.12 0.943C6.954 0.667 6.549 0.68 6.401 0.967L0.046 13.302C-0.095 13.576 0.104 13.903 0.412 13.903Z"/>
+</g>
+<g id="snow" fill="#f4f2e8">
+<path d="M3.769 6.076L4.268 6.076L5.298 8.136L6.74 5.87L7.976 7.724L9.005 5.87L10.076 5.87L7.12 0.943C6.954 0.667 6.549 0.68 6.401 0.967ZM11.408 5.252L12.095 5.252L12.919 6.9L13.949 5.252L14.887 5.252L13.644 3.278C13.492 3.036 13.145 3.019 12.97 3.244Z"/>
+</g>
+<g id="sun" fill="#f6d04d">
+<path d="M18.789 1.957C18.789 1.438 18.583 0.94 18.216 0.573C17.849 0.206 17.351 0 16.832 0C16.313 0 15.815 0.206 15.449 0.573C15.082 0.94 14.875 1.438 14.875 1.957C14.875 2.476 15.082 2.973 15.449 3.34C15.815 3.707 16.313 3.913 16.832 3.913C17.351 3.913 17.849 3.707 18.216 3.34C18.583 2.973 18.789 2.476 18.789 1.957Z"/>
+</g>
+</svg>

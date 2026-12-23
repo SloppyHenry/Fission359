@@ -92,6 +92,22 @@ add_test(NAME messages_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_messages.py"
           "${CMAKE_SOURCE_DIR}")
 
+# AP-5.1: every mission speaks both languages, its conditions can be read, what it points at exists.
+add_test(NAME missions_complete
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_missions.py"
+          "${CMAKE_SOURCE_DIR}")
+
+# AP-5.4: the tiles of the start page and the gallery speak both languages, and what they lead to is
+# there (or there is something instead).
+add_test(NAME start_page_complete
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_start.py"
+          "${CMAKE_SOURCE_DIR}")
+
+# AP-5.9: every motif says who made it and under which license, and is made of plain areas.
+add_test(NAME motifs_complete
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_motifs.py"
+          "${CMAKE_SOURCE_DIR}")
+
 # Pflege P15: every kind of step has a sentence in the recipe.
 add_test(NAME recipe_sentences_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_sentences.py"
@@ -509,7 +525,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_emboss_text
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-text.png" --language de --size 1280x800
-            --camera=20,55,120 --simulate "search:namensschild,menu.embossText;search:gravieren,menu.engraveText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
+            --camera=20,55,120 --simulate "search:namensschild,kit.nameSign;search:prägen,menu.embossText;search:gravieren,menu.engraveText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
   add_test(NAME app_engrave_text
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-text.png" --language en --size 1280x800
@@ -1158,6 +1174,20 @@ if(_fission_run_window_tests)
             ${_fission_app_exe} "${CMAKE_BINARY_DIR}" ${_fission_gui_runner})
   set_tests_properties(app_generators PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 600 RUN_SERIAL TRUE)
+  # AP-5.1: every mission is played to its end, each with a wrong way; overview, guide off, first run.
+  add_test(NAME app_missions
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_missions.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}"
+            "${CMAKE_SOURCE_DIR}/apps/fission359/resources/missions"
+            "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/missions" ${_fission_gui_runner})
+  set_tests_properties(app_missions PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 1500 RUN_SERIAL TRUE)
+  # AP-5.4: every tile of the start page leads to its goal in two clicks at most, mouse and keys.
+  add_test(NAME app_start_page
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_start.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_start_page PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 1200 RUN_SERIAL TRUE)
   # AP-3.8: the triangles of the export in the view, and the picture with a typed width.
   add_test(NAME app_export_view
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_export_view.py"
@@ -1271,6 +1301,147 @@ if(_fission_run_window_tests)
     set_tests_properties(app_flow_c_loop_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()
+  # A kit (AP-5.8): begun from the shapes, a few options, saved, opened again, and gone on with by
+  # a double click on its group. Every option is one step to undo.
+  foreach(_theme light dark)
+    add_test(NAME app_kits_sign_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-sign-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;flyout:shapes;clickitem:kit_nameSign;expecttext:kitName,Namens- und Türschild;expectundo:startKit;clickitem:kitOption_shape_star;expectundo:kitOption;menu:undo;expectundo:startKit;clickitem:kitOption_shape_round;clickitem:kitNext;clickitem:kitNext;clickitem:kitText_0;typetext:Emma;save:${CMAKE_BINARY_DIR}/app_kits_${_theme}.fission;expectmodified:0;menu:close;wait:500;open:${CMAKE_BINARY_DIR}/app_kits_${_theme}.fission;wait:800;doubleclickitem:groupHead_0;expecttext:kitName,Namens- und Türschild;clickitem:kitOption_shape_star;expectundo:kitOption;expectmodified:1;clickitem:kitStep_3;clickitem:kitOption_mount_screws;clickitem:kitStep_0;clickitem:kitMore;wait:1500")
+    # What the person changed: the pencil, and the question before it is replaced.
+    add_test(NAME app_kits_question_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-question-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;search:türschild,kit.nameSign;runcommand:kit.nameSign;step:0;value:cornerRadius,2;clickitem:kitOption_shape_star;expecttext:kitQuestion,Das hast du selbst angepasst;expectundo:setValue;clickitem:kitKeep;expectundo:setValue;clickitem:kitOption_shape_star;clickitem:kitTakeOver;expectundo:kitOption;menu:undo;clickitem:kitOption_shape_hexagon;wait:1500")
+    # Every tile shows the person's own model; the dice leave a kept step alone, and the same code
+    # gives the same again.
+    add_test(NAME app_kits_pictures_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-pictures-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;kitpictures;clickitem:kitOption_shape_round;kitpictures;wait:500")
+    add_test(NAME app_kits_dice_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-dice-${_theme}.png" --language de
+              --size 1280x900 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;clickitem:kitStep_4;clickitem:kitLock;clickitem:kitSurprise;expectundo:kitThrow;menu:undo;expectundo:startKit;clickitem:kitMore;clickitem:kitSeed;typetext:7K3QX2;expectundo:kitThrow;clickitem:kitCombinations;clickitem:kitCombinationKeep;typetext:Nacht;clickitem:kitCombinationKeep;typetext:Flur;clickitem:kitCombinationRemove_1;expecttext:kitCombinationGone,Flur;kitpictures;wait:500")
+    # The vases (AP-5.11): the safety note of the first step, the vase mode of the last one, and what
+    # to do in the slicer when exporting.
+    add_test(NAME app_kits_vases_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-vases-${_theme}.png" --language de
+              --size 1280x1000 --theme ${_theme} --camera=20,25,520
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.vases;expecttext:kitStepNote,Nur mit LED-Teelicht;clickitem:kitStep_1;clickitem:kitOption_silhouette_amphora;expectundo:kitOption;clickitem:kitStep_2;clickitem:kitOption_section_star;clickitem:kitStep_3;clickitem:kitOption_twist_left;clickitem:kitStep_5;wait:2500;expecttext:kitVaseMode,Passt nicht;clickitem:kitOption_print_vaseMode;wait:2500;expecttext:kitVaseMode,Passt zum Vasenmodus;kitpictures;clickitem:kitStep_1;kitpictures;wait:500")
+    add_test(NAME app_kits_vases_print_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-vases-print-${_theme}.png" --language de
+              --size 1280x1000 --theme ${_theme} --camera=20,25,520
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.vases;clickitem:kitStep_5;clickitem:kitOption_print_vaseMode;menu:export;wait:2500;expecttext:exportVaseMode,Passt zum Vasenmodus;kitpictures;wait:500")
+    # A small printer with a wide nozzle: greyed out, with the reason, and still there to take.
+    set(_kit_data "${CMAKE_BINARY_DIR}/kit-printer-${_theme}")
+    file(WRITE "${_kit_data}/settings.ini" "[General]\nprinterId=custom-1\nfirstRunDone=true\n")
+    file(WRITE "${_kit_data}/printers/custom-1.json" [=[
+{"id": "custom-1", "brand": "", "model": "Klein", "bed": {"x": 80, "y": 80, "z": 100}, "nozzle": 0.6,
+ "layerHeight": 0.3, "minWall": 1.2, "holeCorrection": 0.2, "clearance": 0.2, "colours": 1, "slicer": "orca", "source": ""}
+]=])
+    add_test(NAME app_kits_printer_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-printer-${_theme}.png" --language de
+              --size 1280x900 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;runcommand:kit.nameSign;clickitem:kitStep_2;expecttext:kitTooLarge,80;clickitem:kitOption_font_plain;expecttext:kitDoubt,0;clickitem:kitTakeAnyway;expectundo:kitOption;clickitem:kitOption_font_italic;kitpictures;wait:500")
+    add_test(NAME app_kits_printer_clean_${_theme} # no work of the last run to bring back
+      COMMAND ${CMAKE_COMMAND} -E rm -rf "${_kit_data}/recovery")
+    set_tests_properties(app_kits_printer_clean_${_theme} PROPERTIES FIXTURES_SETUP kit_printer_${_theme})
+    set_tests_properties(app_kits_printer_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env};FISSION_DATA_DIR=${_kit_data}" TIMEOUT 240 RUN_SERIAL TRUE
+      FIXTURES_REQUIRED kit_printer_${_theme})
+    set_tests_properties(app_kits_pictures_${_theme} app_kits_dice_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+    set_tests_properties(app_kits_sign_${_theme} app_kits_question_${_theme}
+                         app_kits_vases_${_theme} app_kits_vases_print_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
+  # The kits below the shapes, and every step of the bar in English.
+  add_test(NAME app_kits_shapes
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-kits-shapes.png" --language de --size 1280x900
+            --simulate "flyout:shapes;wait:1500")
+  add_test(NAME app_kits_mount
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-kits-mount.png" --language en --size 1280x800
+            --camera=0,60,220
+            --simulate "clickitem:bodyRow_0;menu:delete;flyout:shapes;clickitem:kit_nameSign;clickitem:kitStep_2;clickitem:kitOption_lettering_engraved;clickitem:kitOption_font_typewriter;clickitem:kitStep_4;clickitem:kitOption_colours_wood;clickitem:kitStep_3;clickitem:kitOption_mount_hang;wait:1500")
+  set_tests_properties(app_kits_shapes app_kits_mount PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # AP-5.3c: a block on a face is pushed along by its arrow and turned by its ring (rule 1).
+  foreach(_theme light dark)
+    add_test(NAME app_loop_handles_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-loop-handles-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=20,50,200
+              --simulate "step:0;value:width,60;value:depth,60;value:height,10;value:x,0;value:y,0;filter:face;clickmm:0,0,10;clickitem:leftTab_library;wait:600;clickitem:part_eyelet;wait:1500;recipe:box,cylinder,box,combine,cylinder,combine,dock,combine;grab:along,40,0;least:along,3;grab:across,0,-70;least:across,4;grab:turn,40,0;least:turn,5;wait:1000")
+    set_tests_properties(app_loop_handles_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
+  # AP-5.3d: a body is saved as a building block: the card with another side chosen in the view, and
+  # the whole way from the card into the library and onto a face.
+  foreach(_theme light dark)
+    add_test(NAME app_own_part_card_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-card-${_theme}.png" --language de
+              --size 1280x900 --theme ${_theme} --camera=20,50,200
+              --simulate "step:0;value:width,40;value:depth,30;value:height,12;value:x,0;value:y,0;clickitem:bodyRow_0;menu:savepart;wait:800;clickitem:ownPartSize_1;clickitem:ownPartSide;expecthint:Klicke die ebene Fläche an;clickmm:0,0,12;wait:600;expecttext:ownPartSideText,Die angeklickte Fläche. Ihre Mitte kommt dahin, wo du den Baustein ansetzt.;wait:800")
+    add_test(NAME app_own_part_flow_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-flow-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,70,220
+              --simulate "step:0;value:width,50;value:depth,50;value:height,10;value:x,0;value:y,0;clickitem:bodyRow_0;menu:savepart;wait:800;clickitem:ownPartSave;wait:6000;expectextent:maxz,10;pullitem:ownPart_0,560,120,12;wait:2000;expectextent:maxz,20;menu:selectnone;clickitem:leftTab_library;wait:1000")
+    set_tests_properties(app_own_part_card_${_theme} app_own_part_flow_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
+  # ... the menu on its tile: deleted, and brought back by the card.
+  add_test(NAME app_own_part_menu
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-menu.png" --language en --size 1280x800
+            --camera=0,70,220
+            --simulate "clickitem:bodyRow_0;menu:savepart;wait:800;clickitem:ownPartSave;wait:6000;rightclickitem:ownPart_0;wait:400;clickitem:menu_partDelete;wait:600;clickitem:notice_undo;wait:600;rightclickitem:ownPart_0;wait:400;clickitem:menu_partRename;typetext:Stone;wait:800;rightclickitem:ownPart_0;wait:800")
+  # ... a building block opened as a file is in the hand: the next click puts it down.
+  add_test(NAME app_own_part_file
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-own-part-file.png" --language de --size 1280x800
+            --camera=0,70,220
+            --simulate "step:0;value:width,120;value:depth,60;value:height,10;value:x,0;value:y,0;open:${CMAKE_SOURCE_DIR}/resources/parts/eyelet.fissionpart;clickitem:viewport;expecthint:Der Baustein ist jetzt eine Gruppe;wait:1500;recipe:box,cylinder,box,combine,cylinder,combine,dock,combine;wait:500")
+  set_tests_properties(app_own_part_menu app_own_part_file PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # ... the hook on an upright face, the hinge on the bed, and the library with all its blocks.
+  add_test(NAME app_part_hook
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-part-hook.png" --language de --size 1280x1000
+            --camera=30,25,220
+            --simulate "step:0;value:width,60;value:depth,10;value:height,50;value:x,0;value:y,0;filter:face;clickmm:0,-5,25;clickitem:leftTab_library;wait:600;clickitem:part_wallHook;wait:1500;recipe:box,box,box,wedge,combine,dock,combine;clickitem:leftTab_library;wait:1000")
+  add_test(NAME app_part_hinge
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-part-hinge.png" --language en --size 1280x1000
+            --camera=30,35,160
+            --simulate "clickitem:bodyRow_0;menu:delete;clickitem:leftTab_library;wait:600;clickitem:part_hinge;wait:2000;menu:selectnone;clickitem:leftTab_library;wait:1000")
+  # ... a snap hook that is asked to catch further than PLA bends: the reason stands in its group.
+  add_test(NAME app_part_snap
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-part-snap.png" --language de --size 1280x1400
+            --camera=60,25,90
+            --simulate "clickitem:bodyRow_0;menu:delete;clickitem:leftTab_library;wait:600;clickitem:part_snapHook;wait:2000;measure:Einhaken,3;wait:1500;expecttext:groupResult_0_4,= 1,11 mm;expecttext:groupLimit_0_4,So weit hakt die Nase wirklich ein. Mehr würde die Arme beim Einrasten zu stark biegen, und PLA bricht. Längere oder dünnere Arme erlauben mehr.;wait:1000")
+  # ... the finger recess in an upright face.
+  add_test(NAME app_part_grip
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-part-grip.png" --language en --size 1280x1000
+            --camera=20,25,260
+            --simulate "step:0;value:width,120;value:depth,30;value:height,60;value:x,0;value:y,0;filter:face;clickmm:0,-15,30;clickitem:leftTab_library;wait:600;clickitem:part_gripRecess;wait:2000;recipe:box,box,wedge,wedge,combine,dock,combine;menu:selectnone;clickitem:leftTab_library;wait:1000")
+  set_tests_properties(app_part_snap app_part_grip PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  set_tests_properties(app_part_hook app_part_hinge PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # ... with 6 points tip 8 is gone: nothing jumps, the step asks for help, one click puts the loop
   # on the nearest tip (the first picture shows the question, the second the answer).
   set(_loop_gone "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,695,309,12;wait:1500;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;step:0;value:points,6;wait:1000;step:6;wait:800")

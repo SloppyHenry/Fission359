@@ -197,6 +197,28 @@ TEST_CASE("acceptance (Ablauf D, step 1): the corners stay true when the box is 
           Approx((80.0 * 40.0 - (4.0 - std::numbers::pi) * 25.0) * 10.0).epsilon(1e-6));
 }
 
+TEST_CASE("handles: the belly of a vase goes up and down, and says when it can go no further",
+          "[ui][handles][generator]") {
+    Fixture f;
+    const int vase = f.model->addShape("vase", false);
+    REQUIRE(vase > 0);
+    f.model->selectStep(vase);
+    f.viewport.setCamera(20.0, 5.0, 500.0); // from the side
+    f.refresh();
+    CHECK_FALSE(f.handles->stopped());
+    const int before = f.stepsDone();
+    f.pull("bellyHeight", 6.0); // 5 % of 120 mm
+    CHECK(f.value("bellyHeight") == Approx(45.0).margin(1.0));
+    CHECK(f.stepsDone() == before + 1);
+
+    f.pull("bellyDiameter", 60.0, false);
+    CHECK(f.handles->stopped());
+    CHECK(f.value("bellyDiameter") < 110.0);
+    CHECK(f.model->recipe().at(vase).toMap()["state"].toString() == "ok");
+    REQUIRE(f.handles->endDrag());
+    CHECK_FALSE(f.handles->stopped());
+}
+
 TEST_CASE("handles: Esc during a drag takes everything back", "[ui][handles]") {
     Fixture f;
     roundedPlate(f);

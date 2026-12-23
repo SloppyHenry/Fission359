@@ -307,6 +307,10 @@ public:
     /// Lights up whole bodies as if the pointer were over them (the pointer is over a row of the
     /// recipe or of the body list). An empty list takes the light away.
     Q_INVOKABLE void lightUpBodies(const QStringList& bodyIds);
+    /// Keeps one face drawn as chosen until told otherwise, whatever is chosen besides. An empty
+    /// body or number 0 takes that away.
+    Q_INVOKABLE void markFace(const QString& bodyId, int number);
+    std::optional<render::Highlight> markedFace() const { return m_marked; }
     /// Asks what can be seen inside a rectangle (item pixels); the answer comes as `regionPicked`.
     void requestRegionPick(const QRectF& area, bool extend);
 
@@ -460,6 +464,7 @@ private:
     std::array<render::HandleGraphics, 10> m_handleGraphics;
     std::optional<render::Highlight> m_hover;
     std::vector<render::Highlight> m_listHover; ///< lit up from a list, see `lightUpBodies`
+    std::optional<render::Highlight> m_marked;  ///< see `markFace`
     std::deque<PickRequest> m_pickQueue;
     QTimer m_pickTimer;
     std::atomic<int> m_picksInFlight{0}; ///< asked of the renderer, answer not yet here

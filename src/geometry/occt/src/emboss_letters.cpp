@@ -111,17 +111,8 @@ Point2d turned(Point2d p, double degrees) {
 
 Ink::Ink(const LetteringSpec& spec, const FontBook& fonts, const std::function<bool()>& stop)
     : spec_(spec) {
-    if (spec.logo) { // laid out like one letter
-        spec_.align = TextAlign::centre;
-        spec_.letterSpacing = 0.0;
-        spec_.bend = 0.0;
-        lineHeight_ = spec.size;
-        advances_.push_back({spec.size});
-        Glyph& glyph = glyphs_.emplace_back().emplace_back();
-        glyph.pieces = logoInk(*spec.logo, spec.size, stop);
-        for (const TopoDS_Face& piece : glyph.pieces) {
-            glyph.outlines.push_back(outlineOf(piece, kLogoFineness * spec.size));
-        }
+    if (spec.logo) {
+        *this = Ink(logoInk(*spec.logo, spec.size, stop), spec.size);
         return;
     }
     const OpenedFont opened = openFont(spec.text, spec.font, spec.style, spec.size, fonts);
@@ -161,6 +152,17 @@ Ink::Ink(const LetteringSpec& spec, const FontBook& fonts, const std::function<b
             glyph.pieces.push_back(TopoDS::Face(it.Current()));
             glyph.outlines.push_back(outlineOf(glyph.pieces.back(), kFineness * spec.size));
         }
+    }
+}
+
+Ink::Ink(std::vector<TopoDS_Face> pieces, double size) {
+    spec_.size = size;
+    lineHeight_ = size;
+    advances_.push_back({size});
+    Glyph& glyph = glyphs_.emplace_back().emplace_back();
+    glyph.pieces = std::move(pieces);
+    for (const TopoDS_Face& piece : glyph.pieces) {
+        glyph.outlines.push_back(outlineOf(piece, kLogoFineness * size));
     }
 }
 

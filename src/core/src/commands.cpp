@@ -1003,6 +1003,22 @@ std::unique_ptr<Command> makeSetGroupName(GroupId id, std::string name) {
         });
 }
 
+std::unique_ptr<Command> makeSetGroup(StepGroup group) {
+    const std::string name = group.name;
+    return std::make_unique<GroupsCommand>(
+        [group = std::move(group)](Document& document) {
+            std::vector<StepGroup> groups = document.groups();
+            const auto old = std::ranges::find(groups, group.id, &StepGroup::id);
+            if (old == groups.end()) {
+                groups.push_back(group);
+            } else {
+                *old = group;
+            }
+            return document.setGroups(std::move(groups));
+        },
+        [name](const Document&) { return CommandDescription{"setGroup", {{"name", name}}}; });
+}
+
 std::unique_ptr<Command> makeAddAsset(std::string name, std::shared_ptr<const Bytes> content) {
     return std::make_unique<AddAssetCommand>(std::move(name), std::move(content));
 }

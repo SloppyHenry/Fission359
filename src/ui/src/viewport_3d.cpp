@@ -873,6 +873,15 @@ void Viewport3D::lightUpBodies(const QStringList& bodyIds) {
     update();
 }
 
+void Viewport3D::markFace(const QString& bodyId, int number) {
+    m_marked.reset();
+    if (!bodyId.isEmpty() && number > 0) {
+        m_marked = render::Highlight{bodyId.toStdString(), core::SelectableKind::face,
+                                     static_cast<std::uint32_t>(number), false};
+    }
+    update();
+}
+
 void Viewport3D::hoverAgain() {
     if (m_hoverPosition && m_pressButton == Qt::NoButton) {
         requestPick(PickIntent::hover, *m_hoverPosition);
@@ -1251,6 +1260,9 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
     snapshot.sceneVersion = m_sceneVersion;
     snapshot.paletteVersion = m_paletteVersion;
     snapshot.highlights = m_selectionHighlights;
+    if (m_marked) {
+        snapshot.highlights.push_back(*m_marked);
+    }
     if (m_hover) {
         // What is chosen already is drawn as chosen, not twice.
         const bool chosen = std::any_of(m_selectionHighlights.begin(), m_selectionHighlights.end(),

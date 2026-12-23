@@ -8,6 +8,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <map>
 #include <memory>
 #include <set>
@@ -517,6 +519,61 @@ TEST_CASE("emboss: what turned the text upright counts like the angle", "[emboss
     }
 }
 
+// Letters taller than the room above the face run into the body again. That is allowed: only what
+// is new counts.
+TEST_CASE("emboss: raised in a groove that is lower than the letters", "[emboss][golden]") {
+    const auto kernel = kernelWithFonts();
+    // A tunnel 20 wide and 3 high through a block of 80 x 30 x 20; its floor is at z = 4.
+    const geo::NamedSolid body =
+        kernel->boolean(geo::BooleanOp::subtract, kernel->makeBox(80, 30, 20, {-40, -15, 0}, 0.0),
+                        {kernel->makeBox(90, 20, 3, {-45, -10, 4}, 0.0)});
+    const auto faces = kernel->signatures(body.solid).faces;
+    const auto floor = std::ranges::find_if(faces, [](const geo::ElementSignature& face) {
+        return face.shape == geo::SignatureShape::plane && std::abs(face.centroid.z - 4.0) < 1e-6 &&
+               face.direction.z > 0.5;
+    });
+    REQUIRE(floor != faces.end());
+
+    // A square of 10 with a hole of 4, and a bar beside it: 84 + 20 mm², 14 wide.
+    const auto square = [](double x0, double y0, double x1, double y1) {
+        const std::array<geo::Point2d, 4> p{{{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}};
+        std::vector<geo::LogoSegment> loop;
+        for (std::size_t i = 0; i < 4; ++i) {
+            loop.push_back({geo::LogoSegment::Kind::line, {p[i], p[(i + 1) % 4]}});
+        }
+        return loop;
+    };
+    auto logo = std::make_shared<geo::LogoDrawing>();
+    logo->shapes.push_back({{square(0, 0, 10, 10), square(3, 3, 7, 7)}, true, true});
+    logo->shapes.push_back({{square(12, 0, 14, 10)}, false, true});
+
+    geo::EmbossSpec text;
+    text.lettering.text = "LENA";
+    text.lettering.size = 10.0;
+    text.frame.origin = {0, 0, 4};
+    geo::EmbossSpec drawing = text;
+    drawing.lettering.logo = logo;
+    drawing.lettering.size = 14.0;
+    const double letters =
+        kernel
+            ->measure(
+                kernel->makePrimitive(geo::TextSpec{"LENA", "IBM Plex Sans", 10.0, 1.0}, {}).solid)
+            .volume;
+    const double before = kernel->measure(body.solid).volume;
+    for (auto& [spec, area] : {std::pair{text, letters}, std::pair{drawing, 104.0}}) {
+        for (const double height : {2.0, 5.0}) {
+            CAPTURE(area, height);
+            geo::EmbossSpec raised = spec;
+            raised.height = height;
+            const geo::SolidReport made =
+                kernel->measure(kernel->emboss(body, floor->id, raised).solid);
+            CHECK(made.valid);
+            CHECK(made.solids == 1);
+            CHECK(made.volume - before == Approx(area * std::min(height, 3.0)).epsilon(1e-5));
+        }
+    }
+}
+
 // --- logos (AP-4.4e)
 
 namespace {
@@ -642,4 +699,20 @@ TEST_CASE("emboss logo: it stays when the body changes", "[emboss][naming]") {
     REQUIRE(cup.ok());
     CHECK(cup.report().volume - kPi * 3600.0 * 90.0 ==
           Approx(kBadgeInk * 9.0 / 16.0 * roundInk(0.8, 60.0)).epsilon(1e-4));
+}
+
+TEST_CASE("emboss round: a small round logo is not taken for a lost letter", "[emboss]") {
+    const std::string logo = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>"
+                             "<circle cx='10' cy='10' r='10'/></svg>";
+    for (const char* mode : {"emboss", "engrave"}) {
+        for (const char* around : {"0", "10"}) { // the first one across the seam
+            for (const char* size : {"3", "8", "20"}) {
+                CAPTURE(mode, around, size);
+                Plate cup({{"height", "0,8"}, {"size", size}, {"around", around}}, {{"mode", mode}},
+                          "/side", kCup, "cylinder", logo);
+                CHECK(cup.ok());
+                CHECK(cup.report().valid);
+            }
+        }
+    }
 }

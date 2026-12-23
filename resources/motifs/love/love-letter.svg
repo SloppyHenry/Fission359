@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="20mm" viewBox="0 0 30 20">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Love letter</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="love-letter" category="love" min-width="18" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Liebesbrief" en="Love letter"/>
+<f:keywords de="Brief, Umschlag, Post, Einladung" en="envelope, mail, invitation"/>
+<f:layer id="envelope" de="Umschlag" en="Envelope"/>
+<f:layer id="folds" de="Falz" en="Folds"/>
+<f:layer id="seal" de="Herz" en="Seal"/>
+</f:motif>
+</metadata>
+<g id="envelope" fill="#f4f2e8">
+<path d="M0 19.062C0 19.58 0.42 20 0.938 20L29.062 20C29.58 20 30 19.58 30 19.062L30 0.938C30 0.42 29.58 0 29.062 0L0.938 0C0.42 0 0 0.42 0 0.938Z"/>
+</g>
+<g id="folds" fill="#ee9fb6">
+<path d="M0 0.964L10.06 8.868C10.103 8.543 10.208 8.228 10.4 7.938C10.48 7.816 10.569 7.702 10.666 7.595L0.999 0L0.938 0C0.42 0 0 0.42 0 0.938ZM19.94 8.868L30 0.964L30 0.938C30 0.42 29.58 0 29.062 0L29.001 0L19.334 7.595C19.431 7.702 19.52 7.816 19.6 7.938C19.792 8.228 19.897 8.543 19.94 8.868ZM0.972 20L10.285 10.687C10.162 10.277 10.062 9.844 10.04 9.415L9.826 9.201L0 19.028L0 19.062C0 19.58 0.42 20 0.938 20ZM30 19.028L20.174 9.201L19.96 9.415C19.938 9.844 19.838 10.277 19.715 10.687L29.028 20L29.062 20C29.58 20 30 19.58 30 19.062Z"/>
+</g>
+<g id="seal" fill="#c8323c">
+<path d="M15 8.537C14.357 7.6 13.832 6.833 12.8 6.738C11.837 6.648 10.929 7.138 10.4 7.938C9.844 8.778 10.02 9.819 10.3 10.738C10.645 11.87 11.703 12.527 12.5 13.338C13.279 14.13 14.053 14.764 15 15.537C15.947 14.764 16.721 14.13 17.5 13.338C18.297 12.527 19.355 11.87 19.7 10.738C19.98 9.819 20.156 8.778 19.6 7.938C19.071 7.138 18.163 6.648 17.2 6.738C16.168 6.833 15.643 7.6 15 8.537Z"/>
+</g>
+</svg>

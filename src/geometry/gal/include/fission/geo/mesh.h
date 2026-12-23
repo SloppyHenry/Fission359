@@ -21,6 +21,9 @@ struct EdgePolyline {
     std::array<std::uint32_t, 2> faces{};
     /// The corners at both ends of the edge, by corner number (0 = none).
     std::array<std::uint32_t, 2> corners{};
+    /// Two free-form faces go over into one another here without a bend (the waves of a vase):
+    /// still an edge of the body, but no line that is drawn.
+    bool smooth = false;
 };
 
 /// A corner (vertex) of a body.

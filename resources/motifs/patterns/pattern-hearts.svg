@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Hearts</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="pattern-hearts" category="patterns" min-width="12" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Herzchen" en="Hearts"/>
+<f:keywords de="Muster, Kachel, Herzen, Liebe, Valentinstag" en="tile, seamless, love, valentine"/>
+<f:layer id="ground" de="Grund" en="Ground"/>
+<f:layer id="red" de="Rote Herzen" en="Red hearts"/>
+<f:layer id="pink" de="Rosa Herzen" en="Pink hearts"/>
+</f:motif>
+</metadata>
+<g id="ground" fill="#f4f2e8">
+<path d="M0 20L20 20L20 0L0 0Z"/>
+</g>
+<g id="red" fill="#c8323c">
+<path d="M5.25 13.2C4.768 12.497 4.374 11.922 3.6 11.85C2.878 11.783 2.196 12.15 1.8 12.75C1.383 13.381 1.515 14.161 1.725 14.85C1.984 15.699 2.777 16.192 3.375 16.8C3.959 17.395 4.54 17.87 5.25 18.45C5.96 17.87 6.541 17.395 7.125 16.8C7.723 16.192 8.516 15.699 8.775 14.85C8.985 14.161 9.117 13.381 8.7 12.75C8.304 12.15 7.622 11.783 6.9 11.85C6.126 11.922 5.732 12.497 5.25 13.2Z"/>
+</g>
+<g id="pink" fill="#ee9fb6">
+<path d="M15 3.2C14.518 2.497 14.124 1.922 13.35 1.85C12.628 1.783 11.946 2.15 11.55 2.75C11.133 3.381 11.265 4.161 11.475 4.85C11.734 5.699 12.527 6.192 13.125 6.8C13.709 7.395 14.29 7.87 15 8.45C15.71 7.87 16.291 7.395 16.875 6.8C17.473 6.192 18.266 5.699 18.525 4.85C18.735 4.161 18.867 3.381 18.45 2.75C18.054 2.15 17.372 1.783 16.65 1.85C15.876 1.922 15.482 2.497 15 3.2Z"/>
+</g>
+</svg>

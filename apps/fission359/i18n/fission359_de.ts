@@ -444,14 +444,6 @@
         <translation>Exportieren …</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Schreibt die Körper als 3MF-, STL-, OBJ- oder STEP-Datei, oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Wähle den Dateityp und wie fein die Oberfläche sein soll.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Im Slicer öffnen</translation>
     </message>
@@ -1420,6 +1412,30 @@
         <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model: the guide shows every step and checks whether it worked.</source>
+        <translation>Kurze Aufgaben am echten Modell: Der Lotse zeigt jeden Schritt und prüft, ob es geklappt hat.</translation>
+    </message>
+    <message>
+        <source>Choose a mission. It starts in a project of its own, your work stays as it is.</source>
+        <translation>Wähle eine Mission. Sie startet in einem eigenen Projekt, deine Arbeit bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+    <message>
+        <source>Shows or hides the help of the guide. The tools stay the same.</source>
+        <translation>Zeigt oder verbirgt die Hilfe des Lotsen. Die Werkzeuge bleiben dieselben.</translation>
+    </message>
+    <message>
+        <source>Switched off, a mission still counts what you do.</source>
+        <translation>Auch ausgeschaltet zählt eine Mission mit, was du machst.</translation>
+    </message>
+    <message>
         <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
         <translation>Wähle zuerst eine Fläche oder Kante, um ihn dort anzusetzen, oder ziehe ihn aus der Bibliothek.</translation>
     </message>
@@ -1428,12 +1444,48 @@
         <translation>Logo prägen …</translation>
     </message>
     <message>
+        <source>Leads you step by step from one choice to the next.</source>
+        <translation>Führt dich Schritt für Schritt von einer Wahl zur nächsten.</translation>
+    </message>
+    <message>
         <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
         <translation>Hebt die gefüllten Formen einer SVG-Datei auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
     </message>
     <message>
         <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
         <translation>Klicke die Stelle auf einem Körper an, dann wähle eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
+    </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Schreibt die Körper zum Drucken (3MF, STL), für andere Programme (STEP, OBJ), für Spiele, Webseiten und AR (GLB, USDZ) oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Wähle, wofür die Datei ist und wie fein die Oberfläche werden soll.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Makes a cookie cutter round a closed area of a sketch: the drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Macht aus einem geschlossenen Bereich einer Skizze eine Ausstechform: Die Zeichnung ist so groß wie das Plätzchen. Das Plätzchen wird spiegelverkehrt: Schrift vorher spiegeln.</translation>
+    </message>
+    <message>
+        <source>Click the closed area of your drawing. A picture works, too: drop it into the window and choose “As a cookie cutter”.</source>
+        <translation>Klick auf den geschlossenen Bereich deiner Zeichnung. Ein Bild geht auch: Zieh es ins Fenster und wähle „Als Ausstechform“.</translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Als Baustein speichern …</translation>
+    </message>
+    <message>
+        <source>Keeps the chosen body in “My building blocks”, with the measures you want to change later.</source>
+        <translation>Legt den gewählten Körper unter „Meine Bausteine“ ab, mit den Maßen, die du später ändern willst.</translation>
+    </message>
+    <message>
+        <source>Choose its name, its measures and the side it stands on.</source>
+        <translation>Wähle seinen Namen, seine Maße und die Seite, die ansitzt.</translation>
     </message>
 </context>
 <context>
@@ -1485,6 +1537,10 @@
     <message>
         <source>Building block</source>
         <translation>Baustein</translation>
+    </message>
+    <message>
+        <source>Kit</source>
+        <translation>Baukasten</translation>
     </message>
 </context>
 <context>
@@ -1694,10 +1750,6 @@
         <translation>Bild</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Spiel-Engines und Web- oder AR-Modelle kommen später.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Farbe ab einer Höhe wechseln</translation>
     </message>
@@ -1828,6 +1880,30 @@
     <message>
         <source>Making the picture…</source>
         <translation>Das Bild wird gemacht…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Spiele-Programme</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web und AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>Eine GLB-Datei mit Form, Namen und Farben, in Metern. Blender, Godot und Unreal lesen sie; Unity braucht dafür den Zusatz glTFast.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>Für Webseiten und für AR auf Android-Handys.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>Für AR auf iPhone und iPad: Öffne die Datei dort, dann steht der Körper in deinem Zimmer.</translation>
+    </message>
+    <message>
+        <source>Fits the vase mode: switch on “vase mode” in your slicer (also called “spiral mode”).</source>
+        <translation>Passt zum Vasenmodus: Schalte im Slicer „Vasenmodus“ ein (heißt auch „Spiralmodus“).</translation>
     </message>
 </context>
 <context>
@@ -2029,16 +2105,28 @@
         <translation>Das kannst du später alles in den Einstellungen ändern.</translation>
     </message>
     <message>
-        <source>Let&apos;s go</source>
-        <translation>Los geht&apos;s</translation>
-    </message>
-    <message>
         <source>Next</source>
         <translation>Weiter</translation>
     </message>
     <message>
         <source>Later</source>
         <translation>Später</translation>
+    </message>
+    <message>
+        <source>Are you new here?</source>
+        <translation>Bist du neu hier?</translation>
+    </message>
+    <message>
+        <source>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</source>
+        <translation>In der ersten Mission baust du einen Schlüsselanhänger mit deinem Namen. Der Lotse zeigt dir jeden Schritt. Alle Missionen stehen auf der Startseite.</translation>
+    </message>
+    <message>
+        <source>Start a mission</source>
+        <translation>Mission starten</translation>
+    </message>
+    <message>
+        <source>Just get going</source>
+        <translation>Einfach loslegen</translation>
     </message>
 </context>
 <context>
@@ -2099,12 +2187,12 @@
         <translation>Vase</translation>
     </message>
     <message>
-        <source>A vase with a smooth profile: choose the widths, make it round or angular, and twist it.</source>
-        <translation>Eine Vase mit weicher Form: Wähle die Breiten, mach sie rund oder eckig und verdrehe sie.</translation>
+        <source>A vase with a smooth profile: choose widths and heights, make it round or angular, let it end in waves, and twist it.</source>
+        <translation>Eine Vase mit weichem Verlauf: Breiten und Höhen wählen, rund oder eckig, mit Wellen am Rand, und verdrehen.</translation>
     </message>
     <message>
-        <source>Pull the dots at the foot, belly, neck and rim. Switch “Hollow” off for the vase mode of your slicer.</source>
-        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
+        <source>Pull the dots at the foot, belly, neck and rim; the ones between them move belly and neck up and down. Switch “Hollow” off for the vase mode of your slicer.</source>
+        <translation>Zieh an den Punkten an Fuß, Bauch, Hals und Rand; die Punkte dazwischen schieben Bauch und Hals hoch und runter. Schalte „Hohl“ aus für den Vasenmodus deines Slicers.</translation>
     </message>
     <message>
         <source>Bauble</source>
@@ -2332,6 +2420,14 @@
         <source>Bright places stand out, dark ones lie low. The relief follows the face when the body changes; what sticks out past its rim is cut off. The body becomes free-form then: do what needs exact edges, like rounding, before.</source>
         <translation>Helle Stellen stehen hervor, dunkle liegen tief. Das Relief folgt der Fläche, wenn der Körper sich ändert; was über ihren Rand ragt, wird abgeschnitten. Der Körper wird dabei frei geformt: Mach vorher, was exakte Kanten braucht, zum Beispiel Abrunden.</translation>
     </message>
+    <message>
+        <source>As a cookie cutter</source>
+        <translation>Als Ausstechform</translation>
+    </message>
+    <message>
+        <source>Puts a finished cookie cutter round the outline. The width is that of the cookie; everything can be changed afterwards.</source>
+        <translation>Setzt eine fertige Ausstechform um die Kontur. Die Breite ist die des Plätzchens; alles lässt sich danach ändern.</translation>
+    </message>
 </context>
 <context>
     <name>LoadArrowLayer</name>
@@ -2512,6 +2608,22 @@
     <message>
         <source>Delete with its steps</source>
         <translation>Mit ihren Schritten löschen</translation>
+    </message>
+    <message>
+        <source>Open the kit</source>
+        <translation>Baukasten öffnen</translation>
+    </message>
+    <message>
+        <source>My building blocks</source>
+        <translation>Meine Bausteine</translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Als Baustein speichern …</translation>
+    </message>
+    <message>
+        <source>Save as a file…</source>
+        <translation>Als Datei speichern …</translation>
     </message>
 </context>
 <context>
@@ -4958,6 +5070,22 @@
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission geschafft!</translation>
+    </message>
+    <message>
+        <source>The mission “%1” has a mistake and was ended. Your model stays as it is.</source>
+        <translation>Die Mission „%1“ hat einen Fehler und wurde beendet. Dein Modell bleibt, wie es ist.</translation>
+    </message>
+    <message>
         <source>Emboss logo…</source>
         <translation>Logo prägen …</translation>
     </message>
@@ -5073,6 +5201,337 @@
         <source>File added</source>
         <translation>Datei hinzugefügt</translation>
     </message>
+    <message>
+        <source>Choose what you like. Everything stays changeable; undo takes one choice back.</source>
+        <translation>Wähle aus, was dir gefällt. Alles bleibt änderbar, Rückgängig nimmt eine Wahl zurück.</translation>
+    </message>
+    <message>
+        <source>This choice does not go with your changes. Nothing was changed.</source>
+        <translation>Diese Wahl passt nicht zu deinen Änderungen. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Kit “%1” started</source>
+        <translation>Baukasten „%1“ angefangen</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB-Dateien (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ-Dateien (*.usdz)</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>An die nächste Spitze setzen</translation>
+    </message>
+    <message>
+        <source>Slope of the sides</source>
+        <translation>Neigung der Seiten</translation>
+    </message>
+    <message>
+        <source>Head diameter</source>
+        <translation>Kopf-Durchmesser</translation>
+    </message>
+    <message>
+        <source>Head depth</source>
+        <translation>Kopf-Tiefe</translation>
+    </message>
+    <message>
+        <source>Nut width</source>
+        <translation>Mutter-Breite</translation>
+    </message>
+    <message>
+        <source>Nut depth</source>
+        <translation>Mutter-Tiefe</translation>
+    </message>
+    <message>
+        <source>Correction</source>
+        <translation>Korrektur</translation>
+    </message>
+    <message>
+        <source>Peg diameter</source>
+        <translation>Zapfen-Durchmesser</translation>
+    </message>
+    <message>
+        <source>Peg length</source>
+        <translation>Zapfen-Länge</translation>
+    </message>
+    <message>
+        <source>Number of pegs</source>
+        <translation>Anzahl Zapfen</translation>
+    </message>
+    <message>
+        <source>Number of rows</source>
+        <translation>Anzahl Reihen</translation>
+    </message>
+    <message>
+        <source>Distance between rows</source>
+        <translation>Abstand der Reihen</translation>
+    </message>
+    <message>
+        <source>Point 1 x</source>
+        <translation>Punkt 1 x</translation>
+    </message>
+    <message>
+        <source>Point 1 y</source>
+        <translation>Punkt 1 y</translation>
+    </message>
+    <message>
+        <source>Point 1 z</source>
+        <translation>Punkt 1 z</translation>
+    </message>
+    <message>
+        <source>Point 2 x</source>
+        <translation>Punkt 2 x</translation>
+    </message>
+    <message>
+        <source>Point 2 y</source>
+        <translation>Punkt 2 y</translation>
+    </message>
+    <message>
+        <source>Point 2 z</source>
+        <translation>Punkt 2 z</translation>
+    </message>
+    <message>
+        <source>Point 3 x</source>
+        <translation>Punkt 3 x</translation>
+    </message>
+    <message>
+        <source>Point 3 y</source>
+        <translation>Punkt 3 y</translation>
+    </message>
+    <message>
+        <source>Point 3 z</source>
+        <translation>Punkt 3 z</translation>
+    </message>
+    <message>
+        <source>Start x</source>
+        <translation>Anfang x</translation>
+    </message>
+    <message>
+        <source>End x</source>
+        <translation>Ende x</translation>
+    </message>
+    <message>
+        <source>Start y</source>
+        <translation>Anfang y</translation>
+    </message>
+    <message>
+        <source>End y</source>
+        <translation>Ende y</translation>
+    </message>
+    <message>
+        <source>Start z</source>
+        <translation>Anfang z</translation>
+    </message>
+    <message>
+        <source>End z</source>
+        <translation>Ende z</translation>
+    </message>
+    <message>
+        <source>This area cannot become a cookie cutter.</source>
+        <translation>Aus diesem Bereich lässt sich keine Ausstechform machen.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made. Pull its arrows or type the height, blade and rim in the panel.</source>
+        <translation>Ausstechform fertig. Zieh an den Pfeilen oder tippe rechts Höhe, Schneide und Rand.</translation>
+    </message>
+    <message>
+        <source>The picture has very many separate shapes. The %1 largest got a cookie cutter; the others are in the sketch.</source>
+        <translation>Das Bild hat sehr viele einzelne Formen. Die %1 größten haben eine Ausstechform bekommen, die anderen stehen in der Skizze.</translation>
+    </message>
+    <message>
+        <source>Too narrow for this blade</source>
+        <translation>Zu schmal für diese Schneide</translation>
+    </message>
+    <message>
+        <source>Only %1 mm wide.</source>
+        <translation>Nur %1 mm breit.</translation>
+    </message>
+    <message>
+        <source>This drawing cannot be made larger here: it follows a body or has fixed measures. Change it in the sketch.</source>
+        <translation>Diese Zeichnung lässt sich hier nicht vergrößern: Sie folgt einem Körper oder hat feste Maße. Ändere sie in der Skizze.</translation>
+    </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Cookie cutter made</source>
+        <translation>Ausstechform gemacht</translation>
+    </message>
+    <message>
+        <source>Drawing made larger</source>
+        <translation>Zeichnung vergrößert</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Schneide</translation>
+    </message>
+    <message>
+        <source>Rim width</source>
+        <translation>Randbreite</translation>
+    </message>
+    <message>
+        <source>Rim height</source>
+        <translation>Randhöhe</translation>
+    </message>
+    <message>
+        <source>Cut holes out, too</source>
+        <translation>Löcher mit ausstechen</translation>
+    </message>
+    <message>
+        <source>Sharpen the blade</source>
+        <translation>Schneide schärfen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n cookie cutters made, one round every separate shape.</source>
+        <translation>
+            <numerusform>%n Ausstechform gemacht.</numerusform>
+            <numerusform>%n Ausstechformen gemacht, eine um jede einzelne Form.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Save as building block…</source>
+        <translation>Als Baustein speichern …</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes. Esc leaves it in the library.</source>
+        <translation>Klicke dahin, wo der Baustein sitzen soll. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Click the flat face the building block will stand on. Esc cancels.</source>
+        <translation>Klicke die ebene Fläche an, mit der der Baustein ansitzt. Esc bricht ab.</translation>
+    </message>
+    <message>
+        <source>This is no flat face of the body. Click a flat one.</source>
+        <translation>Das ist keine ebene Fläche des Körpers. Klicke eine ebene an.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this tip. Esc leaves it in the library.</source>
+        <translation>Ein Klick setzt ihn an diese Spitze. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this edge. Esc leaves it in the library.</source>
+        <translation>Ein Klick setzt ihn an diese Kante. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>A click puts it on this face; it catches in the middle. Esc leaves it in the library.</source>
+        <translation>Ein Klick setzt ihn auf diese Fläche; in der Mitte rastet er ein. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Click where the building block goes: on a body or here by itself. Esc leaves it in the library.</source>
+        <translation>Klicke dahin, wo der Baustein sitzen soll: auf einen Körper oder hier für sich. Esc lässt ihn in der Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Stopped. Nothing was saved.</source>
+        <translation>Abgebrochen. Nichts wurde gespeichert.</translation>
+    </message>
+    <message>
+        <source>Saved in “My building blocks”. Drag it onto a body to use it.</source>
+        <translation>Unter „Meine Bausteine“ gespeichert. Ziehe ihn auf einen Körper, um ihn zu benutzen.</translation>
+    </message>
+    <message>
+        <source>The range of %1 was made smaller: beyond it the shape does not work.</source>
+        <translation>Der Bereich von %1 wurde verkleinert: Darüber hinaus geht die Form nicht.</translation>
+    </message>
+    <message>
+        <source>%1 stays fixed: the shape does not work with other values.</source>
+        <translation>%1 bleibt fest: Mit anderen Werten geht die Form nicht.</translation>
+    </message>
+    <message>
+        <source>“%1” was deleted from your building blocks. What you made with it stays.</source>
+        <translation>„%1“ wurde aus deinen Bausteinen gelöscht. Was du damit gebaut hast, bleibt.</translation>
+    </message>
+    <message>
+        <source>Save building block as a file</source>
+        <translation>Baustein als Datei speichern</translation>
+    </message>
+    <message>
+        <source>Building blocks (*.fissionpart)</source>
+        <translation>Bausteine (*.fissionpart)</translation>
+    </message>
+    <message>
+        <source>Building block saved as a file. Whoever opens it finds it in “My building blocks”.</source>
+        <translation>Baustein als Datei gespeichert. Wer sie öffnet, findet ihn unter „Meine Bausteine“.</translation>
+    </message>
+    <message>
+        <source>Fission359 files (*.fission *.fissionpart)</source>
+        <translation>Fission359-Dateien (*.fission *.fissionpart)</translation>
+    </message>
+    <message>
+        <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
+        <translation>Du hast jeden Schritt festgehalten oder selbst angepasst: Für den Würfel bleibt nichts übrig.</translation>
+    </message>
+    <message>
+        <source>This is no dice code. It looks like 7K3QX2.</source>
+        <translation>Das ist kein Würfel-Code. Er sieht aus wie 7K3QX2.</translation>
+    </message>
+    <message>
+        <source>The combination could not be saved. Is there room on the disk?</source>
+        <translation>Die Kombination konnte nicht gespeichert werden. Ist noch Platz auf der Festplatte?</translation>
+    </message>
+    <message>
+        <source>This kit does not have all of it any more; the usual was taken for: %1</source>
+        <translation>Dieser Baukasten hat nicht mehr alles davon. Das Übliche wurde genommen für: %1</translation>
+    </message>
+    <message>
+        <source>Surprise %1</source>
+        <translation>Überraschung %1</translation>
+    </message>
+    <message>
+        <source>Combination “%1”</source>
+        <translation>Kombination „%1“</translation>
+    </message>
+    <message>
+        <source>This is your own copy: change what you like, then save it.</source>
+        <translation>Das ist deine eigene Kopie: Ändere, was du magst, und speichere sie dann.</translation>
+    </message>
+    <message>
+        <source>Draw a closed outline, press Esc, then click inside it: it becomes the cookie cutter.</source>
+        <translation>Zeichne einen geschlossenen Umriss, drück Esc und klick hinein: Er wird zur Ausstechform.</translation>
+    </message>
+    <message>
+        <source>Height of the belly (%)</source>
+        <translation>Höhe des Bauchs (%)</translation>
+    </message>
+    <message>
+        <source>Height of the neck (%)</source>
+        <translation>Höhe des Halses (%)</translation>
+    </message>
+    <message>
+        <source>Another outline at the top</source>
+        <translation>Oben andere Form</translation>
+    </message>
+    <message>
+        <source>Corners at the top (0 = round)</source>
+        <translation>Ecken oben (0 = rund)</translation>
+    </message>
+    <message>
+        <source>Fluting at the top (%)</source>
+        <translation>Riffelung oben (%)</translation>
+    </message>
+    <message>
+        <source>Floor not as thick as the wall</source>
+        <translation>Boden anders als die Wand</translation>
+    </message>
+    <message>
+        <source>Floor thickness</source>
+        <translation>Bodenstärke</translation>
+    </message>
+    <message>
+        <source>Waves at the rim (0 = smooth)</source>
+        <translation>Wellen am Rand (0 = glatt)</translation>
+    </message>
+    <message>
+        <source>Lip, outwards</source>
+        <translation>Lippe nach außen</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5146,6 +5605,40 @@
     <message>
         <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
         <translation>Dieser Körper ist frei geformt: Er hat keine exakten Flächen, Kanten oder Ecken zum Messen. Größe, Volumen und Gewicht stehen rechts im Panel.</translation>
+    </message>
+</context>
+<context>
+    <name>MeasureRow</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+</context>
+<context>
+    <name>MeasureTipsCard</name>
+    <message>
+        <source>Measure first, then draw</source>
+        <translation>Erst messen, dann zeichnen</translation>
+    </message>
+    <message>
+        <source>Lay the part on squared paper and draw its outline: that shows which lines you need.</source>
+        <translation>Leg das Teil auf Karopapier und zeichne es nach: So siehst du, welche Linien du brauchst.</translation>
+    </message>
+    <message>
+        <source>Measure with a caliper: first the outside, then holes and their distance from the edge.</source>
+        <translation>Miss mit einem Messschieber: zuerst außen, dann die Löcher und ihren Abstand zum Rand.</translation>
+    </message>
+    <message>
+        <source>Draw roughly and type each size: the drawing follows. Then pull the area up.</source>
+        <translation>Zeichne grob und tippe jedes Maß ein: Die Zeichnung passt sich an. Dann zieh die Fläche hoch.</translation>
+    </message>
+    <message>
+        <source>Holes come out a little tight when printed. Add 0.2 mm where something has to fit.</source>
+        <translation>Löcher werden beim Drucken etwas enger. Gib 0,2 mm dazu, wo etwas hineinpassen soll.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Verstanden</translation>
     </message>
 </context>
 <context>
@@ -6713,6 +7206,14 @@
         <translation>Die Datei im Projekt ist beschädigt. Wähle das Logo neu.</translation>
     </message>
     <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nichts geändert: Dieses Loch geht durch den ganzen Körper, seine Form ist aber kürzer. Mach das Loch lang genug oder schalte „Geht ganz durch“ aus und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nichts geändert: Mit diesem Werkzeug würde das Loch seinen Körper nicht mehr ausschneiden.</translation>
+    </message>
+    <message>
         <source>Put it at the nearest place</source>
         <translation>An die nächste Stelle setzen</translation>
     </message>
@@ -6731,6 +7232,283 @@
     <message>
         <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
         <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The hole cuts the body into %n separate part(s). They fall apart when printed. Make the motif smaller or move it.</source>
+        <translation>
+            <numerusform>Der Durchbruch lässt %n Teil übrig. Prüfe, ob das so gewollt ist.</numerusform>
+            <numerusform>Der Durchbruch zerlegt den Körper in %n einzelne Teile. Sie fallen beim Drucken auseinander. Mach das Motiv kleiner oder verschiebe es.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The finest parts of this motif print well from a width of %1 mm.</source>
+        <translation>Die feinsten Teile dieses Motivs lassen sich ab %1 mm Breite gut drucken.</translation>
+    </message>
+    <message>
+        <source>The motif sticks out of the face.</source>
+        <translation>Das Motiv ragt über die Fläche hinaus.</translation>
+    </message>
+    <message>
+        <source>On this surface the motif stays in one colour.</source>
+        <translation>Auf dieser Fläche bleibt das Motiv einfarbig.</translation>
+    </message>
+    <message>
+        <source>The motif cannot be read.</source>
+        <translation>Das Motiv kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The motif is deeper than the wall.</source>
+        <translation>Das Motiv ist tiefer als die Wand.</translation>
+    </message>
+    <message>
+        <source>The motif is too high for this place.</source>
+        <translation>Das Motiv ist zu hoch für diese Stelle.</translation>
+    </message>
+    <message>
+        <source>Here the motif fits up to a width of %1 mm.</source>
+        <translation>Hier passt das Motiv bis zu einer Breite von %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the motif has no room. Move it or make it smaller.</source>
+        <translation>An dieser Stelle hat das Motiv keinen Platz. Verschiebe es oder mach es kleiner.</translation>
+    </message>
+    <message>
+        <source>The file in the project is damaged. Choose the motif again.</source>
+        <translation>Die Datei im Projekt ist beschädigt. Wähle das Motiv neu.</translation>
+    </message>
+    <message>
+        <source>This motif has more than 12 colours. Choose another one.</source>
+        <translation>Dieses Motiv hat mehr als 12 Farben. Wähle ein anderes.</translation>
+    </message>
+    <message>
+        <source>Behind the motif there is a hollow. Make it less deep or move it.</source>
+        <translation>Hinter dem Motiv ist ein Hohlraum. Mach es weniger tief oder verschiebe es.</translation>
+    </message>
+    <message>
+        <source>Layer %1 would go through the wall behind the face. Up to %2 mm deep it works.</source>
+        <translation>Ebene %1 ginge durch die Wand hinter der Fläche. Bis %2 mm Tiefe geht es.</translation>
+    </message>
+    <message>
+        <source>Here the parts of layer %1 would run into each other. Up to %2 mm high it works.</source>
+        <translation>Hier würden die Teile von Ebene %1 ineinanderlaufen. Bis %2 mm Höhe geht es.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: a vase is 25 to %1 mm wide here.</source>
+        <translation>Weiter geht es nicht: Eine Vase ist hier 25 bis %1 mm breit.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: a vase is 40 to 250 mm high.</source>
+        <translation>Weiter geht es nicht: Eine Vase ist 40 bis 250 mm hoch.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: foot, belly, neck and rim need some way between them for a smooth curve.</source>
+        <translation>Weiter geht es nicht: Fuß, Bauch, Hals und Rand brauchen etwas Abstand für einen weichen Verlauf.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: the twisted edges would lean too much to be printed. Less twist gives room.</source>
+        <translation>Weiter geht es nicht: Die verdrehten Kanten würden zu schräg zum Drucken. Weniger verdrehen schafft Platz.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: from one outline to the other the wall would lean too much to be printed.</source>
+        <translation>Weiter geht es nicht: Von der unteren zur oberen Form würde die Wand zu schräg zum Drucken.</translation>
+    </message>
+    <message>
+        <source>This is as far as it goes: the wall would lean too much, and the printer would print into thin air. A higher vase gives room.</source>
+        <translation>Weiter geht es nicht: Die Wand würde zu schräg und der Drucker in die Luft drucken. Eine höhere Vase schafft Platz.</translation>
+    </message>
+    <message>
+        <source>This outline does not work at the top: possible are 0, 4, 5, 6, 8, 10, 12, 16 or 20 corners, and the way there must not lean too much. A higher or a narrower vase gives room.</source>
+        <translation>Diese Form geht oben nicht: Möglich sind 0, 4, 5, 6, 8, 10, 12, 16 oder 20 Ecken, und der Übergang darf nicht zu schräg werden. Eine höhere oder schmalere Vase schafft Platz.</translation>
+    </message>
+    <message>
+        <source>At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.</source>
+        <translation>Am Ring in der Ansicht ist die Zeichnung nur %1 mm weit eingeschnitten. Die Wände auf beiden Seiten wachsen dort zusammen, das Plätzchen zeigt den Einschnitt nicht.</translation>
+    </message>
+    <message>
+        <source>Make the cut wider in the sketch if you need it.</source>
+        <translation>Mach den Einschnitt in der Skizze breiter, wenn du ihn brauchst.</translation>
+    </message>
+    <message>
+        <source>This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.</source>
+        <translation>Dieser Umriss ist zu fein, um die Schneide zu schärfen: Sie bleibt oben so dick wie unten. Ausstechen kannst du trotzdem.</translation>
+    </message>
+    <message>
+        <source>A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.</source>
+        <translation>Eine Ausstechform braucht eine Zeichnung: Zeichne mit „Skizze“ eine geschlossene Form oder zieh ein Bild ins Fenster.</translation>
+    </message>
+    <message>
+        <source>Click the closed area the cookie should have.</source>
+        <translation>Klick auf den geschlossenen Bereich, den das Plätzchen bekommen soll.</translation>
+    </message>
+    <message>
+        <source>This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.</source>
+        <translation>Diese Skizze hat noch keinen geschlossenen Bereich: Der Umriss ist irgendwo offen. Verbinde seine Enden und klick dann auf den Bereich.</translation>
+    </message>
+    <message>
+        <source>The outline is not closed any more.</source>
+        <translation>Der Umriss ist nicht mehr geschlossen.</translation>
+    </message>
+    <message>
+        <source>The rim is too narrow.</source>
+        <translation>Der Rand ist zu schmal.</translation>
+    </message>
+    <message>
+        <source>The cutter is too low.</source>
+        <translation>Die Form ist zu niedrig.</translation>
+    </message>
+    <message>
+        <source>The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.</source>
+        <translation>Den Bereich dieser Ausstechform gibt es in der Skizze nicht mehr. Öffne die Skizze und schließ den Umriss wieder, oder mach aus einem anderen Bereich eine neue Form.</translation>
+    </message>
+    <message>
+        <source>The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.</source>
+        <translation>Der Rand muss breiter sein als die Schneide, damit du darauf drücken kannst. Nimm mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.</source>
+        <translation>Die Form muss höher sein als ihr Rand, sonst schneidet nichts. Nimm mindestens %1 mm.</translation>
+    </message>
+    <message>
+        <source>This building block was made with a newer Fission359 and cannot be read by this version.</source>
+        <translation>Dieser Baustein stammt aus einem neueren Fission359 und kann mit dieser Version nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>This building block is damaged: it does not match what was saved. It was not taken in.</source>
+        <translation>Dieser Baustein ist beschädigt: Er passt nicht zu dem, was gespeichert wurde. Er wurde nicht aufgenommen.</translation>
+    </message>
+    <message>
+        <source>This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.</source>
+        <translation>Dieser Baustein ist zu groß: höchstens 64 MB, 500 Schritte und Texte von üblicher Länge.</translation>
+    </message>
+    <message>
+        <source>The building block could not be saved. Your project is unchanged. Is the disk full?</source>
+        <translation>Der Baustein konnte nicht gespeichert werden. Dein Projekt ist unverändert. Ist die Festplatte voll?</translation>
+    </message>
+    <message>
+        <source>The building block could not be deleted. It is still there.</source>
+        <translation>Der Baustein konnte nicht gelöscht werden. Er ist noch da.</translation>
+    </message>
+    <message>
+        <source>The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?</source>
+        <translation>Die Datei konnte nicht gespeichert werden. Der Baustein ist weiter in der Bibliothek. Ist der Ordner beschreibbar und die Festplatte nicht voll?</translation>
+    </message>
+    <message>
+        <source>A step of this body needs help. Put that right first, then save it.</source>
+        <translation>Ein Schritt dieses Körpers braucht Hilfe. Bring das zuerst in Ordnung, dann speichere ihn.</translation>
+    </message>
+    <message>
+        <source>This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.</source>
+        <translation>Dieser Körper liegt auf einer Hilfe, die nur zu diesem Projekt gehört. Lege ihn zuerst auf eine seiner eigenen Flächen oder auf die Grundebene.</translation>
+    </message>
+    <message>
+        <source>This body holds on to another body that would not come along. Combine the two, or put this one down by itself.</source>
+        <translation>Dieser Körper sitzt an einem anderen, der nicht mitkäme. Kombiniere die beiden oder setze diesen für sich hin.</translation>
+    </message>
+    <message>
+        <source>The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.</source>
+        <translation>Die Skizze liegt auf einem anderen Körper oder übernimmt dessen Kanten. Lege sie zuerst auf eine andere Ebene oder löse die Verknüpfung.</translation>
+    </message>
+    <message>
+        <source>The steps of this body make more than one body. A building block is one body: combine them first.</source>
+        <translation>Die Schritte dieses Körpers ergeben mehr als einen Körper. Ein Baustein ist ein Körper: Kombiniere sie zuerst.</translation>
+    </message>
+    <message>
+        <source>This body has no flat side to stand on here. Choose a flat face in the view.</source>
+        <translation>Hier hat dieser Körper keine ebene Seite zum Ansitzen. Wähle eine ebene Fläche in der Ansicht.</translation>
+    </message>
+    <message>
+        <source>By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.</source>
+        <translation>Für sich allein käme dieser Körper nicht gleich heraus, deshalb wurde er nicht gespeichert. Etwas darin hängt vom Rest des Projekts ab.</translation>
+    </message>
+    <message>
+        <source>There is no body to save any more.</source>
+        <translation>Es gibt keinen Körper mehr zum Speichern.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionGuide</name>
+    <message>
+        <source>“%1” is not there any more. No problem: do it again, or go on.</source>
+        <translation>„%1“ fehlt jetzt wieder. Kein Problem: Mach es noch einmal oder arbeite einfach weiter.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Geschafft</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Lotse</translation>
+    </message>
+    <message>
+        <source>Guide · %1 · %2</source>
+        <translation>Lotse · %1 · %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Switch the guide off</source>
+        <translation>Lotse ausschalten</translation>
+    </message>
+    <message>
+        <source>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</source>
+        <translation>Der Lotse ist aus, die Mission läuft weiter. „Lotse zeigen“ im Menü „Hilfe“ holt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission geschafft!</translation>
+    </message>
+    <message>
+        <source>All missions</source>
+        <translation>Alle Missionen</translation>
+    </message>
+    <message>
+        <source>Next mission</source>
+        <translation>Nächste Mission</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTile</name>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Geschafft</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>ca. %1 Min.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Von vorn</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Weitermachen</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Noch einmal</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
     </message>
 </context>
 <context>
@@ -7677,6 +8455,30 @@
         <source>Logo “%1” embossed, %2 mm high</source>
         <translation>Logo „%1“ geprägt, %2 mm hoch</translation>
     </message>
+    <message>
+        <source>Motif “%1” engraved, %2 mm wide</source>
+        <translation>Motiv „%1“ vertieft, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Motif “%1” cut through, %2 mm wide</source>
+        <translation>Motiv „%1“ durchbrochen, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Motif “%1”, %2 mm wide</source>
+        <translation>Motiv „%1“, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Motif “%1” raised, %2 mm wide</source>
+        <translation>Motiv „%1“ erhaben, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Vase that changes its outline, height %1 mm, %2 mm wide</source>
+        <translation>Vase mit wechselnder Form, Höhe %1 mm, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Cookie cutter, %1 mm tall, blade %2 mm, rim %3 mm</source>
+        <translation>Ausstechform, %1 mm hoch, Schneide %2 mm, Rand %3 mm</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -8532,6 +9334,22 @@
         <source>Other file…</source>
         <translation>Andere Datei …</translation>
     </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Make it larger (× %1)</source>
+        <translation>Größer machen (× %1)</translation>
+    </message>
+    <message>
+        <source>Thinner blade (%1 mm)</source>
+        <translation>Dünnere Schneide (%1 mm)</translation>
+    </message>
+    <message>
+        <source>The drawing is the size of the cookie. The rim lies on the bed, the blade points up: it prints without supports. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Die Zeichnung ist so groß wie das Plätzchen. Der Rand liegt auf dem Druckbett, die Schneide zeigt nach oben: So druckt sie ohne Stützen. Das Plätzchen wird spiegelverkehrt: Schrift vorher spiegeln.</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -8743,6 +9561,10 @@
         <source>Print check: check again after every change</source>
         <translation>Druckcheck: nach jeder Änderung erneut prüfen</translation>
     </message>
+    <message>
+        <source>Guide: show missions and their hints</source>
+        <translation>Lotse: Missionen und Hinweise zeigen</translation>
+    </message>
 </context>
 <context>
     <name>ShapeCatalog</name>
@@ -8816,6 +9638,10 @@
     <message>
         <source>Close</source>
         <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Kits</source>
+        <translation>Baukästen</translation>
     </message>
 </context>
 <context>
@@ -9586,22 +10412,6 @@
         <translation>Start</translation>
     </message>
     <message>
-        <source>Box with a hole</source>
-        <translation>Box mit Loch</translation>
-    </message>
-    <message>
-        <source>Keychain</source>
-        <translation>Schlüsselanhänger</translation>
-    </message>
-    <message>
-        <source>Star</source>
-        <translation>Stern</translation>
-    </message>
-    <message>
-        <source>Box with a lid</source>
-        <translation>Box mit Deckel</translation>
-    </message>
-    <message>
         <source>Back to the project</source>
         <translation>Zurück zum Projekt</translation>
     </message>
@@ -9614,12 +10424,63 @@
         <translation>Zuletzt geöffnet</translation>
     </message>
     <message>
-        <source>Examples</source>
-        <translation>Beispiele</translation>
-    </message>
-    <message>
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>Du nutzt die Browser-Version: Speichern lädt die Datei herunter, Öffnen holt sie von deinem Rechner. Deine Arbeit wird zusätzlich im Browser gesichert.</translation>
+    </message>
+    <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model. The guide checks whether it worked.</source>
+        <translation>Kurze Aufgaben am echten Modell. Der Lotse prüft, ob es geklappt hat.</translation>
+    </message>
+    <message>
+        <source>What do you want to build?</source>
+        <translation>Was möchtest du bauen?</translation>
+    </message>
+    <message>
+        <source>Open …</source>
+        <translation>Öffnen …</translation>
+    </message>
+    <message>
+        <source>Not there any more: moved, renamed or deleted?</source>
+        <translation>Nicht mehr da: verschoben, umbenannt, gelöscht?</translation>
+    </message>
+    <message>
+        <source>Damaged. Click to see what can be saved.</source>
+        <translation>Beschädigt. Klick zeigt, was zu retten ist.</translation>
+    </message>
+    <message>
+        <source>Take off the list</source>
+        <translation>Aus der Liste</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>Meine Kombinationen</translation>
+    </message>
+    <message>
+        <source>What you kept in a kit. A click starts a new project with it.</source>
+        <translation>Was du in einem Baukasten gespeichert hast. Ein Klick beginnt damit ein neues Projekt.</translation>
+    </message>
+    <message>
+        <source>Its kit is not in this program.</source>
+        <translation>Der Baukasten dazu fehlt.</translation>
+    </message>
+    <message>
+        <source>Made like this</source>
+        <translation>So gemacht</translation>
+    </message>
+    <message>
+        <source>Finished things to look at, change and print. You get a copy; the example stays as it is.</source>
+        <translation>Fertige Sachen zum Ansehen, Ändern und Drucken. Du bekommst eine Kopie; das Beispiel bleibt, wie es ist.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n combination(s) cannot be read. The files were left alone: %1</source>
+        <translation>
+            <numerusform>%n Kombination ist nicht lesbar. Die Datei blieb unangetastet: %1</numerusform>
+            <numerusform>%n Kombinationen sind nicht lesbar. Die Dateien blieben unangetastet: %1</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -10122,6 +10983,14 @@
         <source>Shows how the lithophane looks with a lamp behind it, printed in white: thin places bright, thick ones dark. Only the view changes, not the project.</source>
         <translation>Zeigt, wie die Lithophanie mit einer Lampe dahinter aussieht, weiß gedruckt: dünne Stellen hell, dicke dunkel. Nur die Ansicht ändert sich, nicht das Projekt.</translation>
     </message>
+    <message>
+        <source>Cookie cutter</source>
+        <translation>Ausstechform</translation>
+    </message>
+    <message>
+        <source>Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.</source>
+        <translation>Setzt eine dünne Wand mit Rand um den gewählten Bereich. Die Zeichnung ist so groß wie das Plätzchen. Das Plätzchen wird spiegelverkehrt: Schrift vorher spiegeln.</translation>
+    </message>
 </context>
 <context>
     <name>fission::ui::DocumentModel</name>
@@ -10284,6 +11153,294 @@
     <message>
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Ziehe ihn auf einen Körper: Er rastet ein, wo er passt. Ein Klick setzt ihn auf die gewählte Fläche oder Kante oder auf einen freien Platz.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>A right click renames, deletes or saves it as a file.</source>
+        <translation>Ein Rechtsklick benennt ihn um, löscht ihn oder speichert ihn als Datei.</translation>
+    </message>
+</context>
+<context>
+    <name>KitCombinations</name>
+    <message>
+        <source>Rename “%1”</source>
+        <translation>„%1“ umbenennen</translation>
+    </message>
+    <message>
+        <source>Delete “%1”</source>
+        <translation>„%1“ löschen</translation>
+    </message>
+    <message>
+        <source>“%1” deleted</source>
+        <translation>„%1“ gelöscht</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <source>Keep what you have chosen and use it for the next one. Your words are not part of it.</source>
+        <translation>Merke dir deine Auswahl und nimm sie für das nächste Stück. Deine Wörter gehören nicht dazu.</translation>
+    </message>
+    <message>
+        <source>Keep this combination</source>
+        <translation>Diese Kombination merken</translation>
+    </message>
+    <message>
+        <source>Combination %1</source>
+        <translation>Kombination %1</translation>
+    </message>
+</context>
+<context>
+    <name>KitPanel</name>
+    <message>
+        <source>Close the kit; everything stays as it is</source>
+        <translation>Baukasten schließen, alles bleibt, wie es ist</translation>
+    </message>
+    <message>
+        <source>Step %1: %2</source>
+        <translation>Schritt %1: %2</translation>
+    </message>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Von dir angepasst</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>Das hast du selbst angepasst.</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself. “%1” would replace your changes.</source>
+        <translation>Das hast du selbst angepasst. „%1“ würde deine Änderungen ersetzen.</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Meins behalten</translation>
+    </message>
+    <message>
+        <source>Take it over</source>
+        <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mehr</translation>
+    </message>
+    <message>
+        <source>Go on freely</source>
+        <translation>Frei weiter</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>Does not fit on your bed (%1 × %2 mm).</source>
+        <translation>Passt nicht auf dein Druckbett (%1 × %2 mm).</translation>
+    </message>
+    <message>
+        <source>Is taller than your printer can print (%1 mm).</source>
+        <translation>Ist höher, als dein Drucker drucken kann (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Is too fine for your nozzle (%1 mm).</source>
+        <translation>Ist zu fein für deine Düse (%1 mm).</translation>
+    </message>
+    <message>
+        <source>Needs more colours than your printer has.</source>
+        <translation>Braucht mehr Farben, als dein Drucker hat.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Überrasch mich</translation>
+    </message>
+    <message>
+        <source>You have adapted this step: the dice leave it alone.</source>
+        <translation>Diesen Schritt hast du selbst angepasst: Der Würfel lässt ihn in Ruhe.</translation>
+    </message>
+    <message>
+        <source>The dice leave “%1” alone. Click to let them choose again.</source>
+        <translation>Der Würfel lässt „%1“ in Ruhe. Klicke, damit er wieder mitwählt.</translation>
+    </message>
+    <message>
+        <source>Keep “%1” when the dice are thrown</source>
+        <translation>„%1“ beim Würfeln behalten</translation>
+    </message>
+    <message>
+        <source>With %1 × %2 × %3 mm this is larger than your printer can print (%4 × %5 × %6 mm). You change its size in the steps, under “More”.</source>
+        <translation>Mit %1 × %2 × %3 mm ist das größer, als dein Drucker drucken kann (%4 × %5 × %6 mm). Die Größe änderst du in den Schritten unter „Mehr“.</translation>
+    </message>
+    <message>
+        <source>“%1”: %2 Tip: %3</source>
+        <translation>„%1“: %2 Tipp: %3</translation>
+    </message>
+    <message>
+        <source>Rather not</source>
+        <translation>Lieber nicht</translation>
+    </message>
+    <message>
+        <source>Take it anyway</source>
+        <translation>Trotzdem nehmen</translation>
+    </message>
+    <message>
+        <source>Not possible with your model as it is: %1</source>
+        <translation>Geht mit deinem Modell so nicht: %1</translation>
+    </message>
+    <message>
+        <source>Does not go with your changes.</source>
+        <translation>Passt nicht zu deinen Änderungen.</translation>
+    </message>
+    <message>
+        <source>Dice code (can be typed)</source>
+        <translation>Würfel-Code (eintippbar)</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>Meine Kombinationen</translation>
+    </message>
+    <message>
+        <source>Tip: %1</source>
+        <translation>Tipp: %1</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up there is a second outline inside the first, a wall or a hole.</source>
+        <translation>Passt nicht zum Vasenmodus: In %1 mm Höhe liegt ein zweiter Umriss im ersten, also eine Wand oder ein Loch.</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up there are separate parts beside each other.</source>
+        <translation>Passt nicht zum Vasenmodus: In %1 mm Höhe stehen getrennte Teile nebeneinander.</translation>
+    </message>
+    <message>
+        <source>Does not fit the vase mode: %1 mm up a surface is so flat that the line would hang in the air.</source>
+        <translation>Passt nicht zum Vasenmodus: In %1 mm Höhe ist eine Fläche so flach, dass die Linie in der Luft hinge.</translation>
+    </message>
+    <message>
+        <source>Fits the vase mode: one outline at every height and nothing hangs in the air. After exporting, switch on “vase mode” in your slicer (also called “spiral mode”).</source>
+        <translation>Passt zum Vasenmodus: auf jeder Höhe ein Umriss, und nichts hängt in der Luft. Schalte nach dem Export im Slicer „Vasenmodus“ ein (heißt auch „Spiralmodus“).</translation>
+    </message>
+</context>
+<context>
+    <name>KitTile</name>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Von dir angepasst</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>Das hast du selbst angepasst.</translation>
+    </message>
+</context>
+<context>
+    <name>OwnPartCard</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+    <message>
+        <source>Save as building block</source>
+        <translation>Als Baustein speichern</translation>
+    </message>
+    <message>
+        <source>The step in the way: “%1”.</source>
+        <translation>Der Schritt, der im Weg steht: „%1“.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Changeable measures</source>
+        <translation>Änderbare Maße</translation>
+    </message>
+    <message>
+        <source>%1 (%2 to %3)</source>
+        <translation>%1 (%2 bis %3)</translation>
+    </message>
+    <message>
+        <source>That is as many as a building block can have.</source>
+        <translation>Mehr kann ein Baustein nicht haben.</translation>
+    </message>
+    <message>
+        <source>They get a slider later. Both ends are calculated when you save.</source>
+        <translation>Sie bekommen später einen Schieber. Beide Enden werden beim Speichern durchgerechnet.</translation>
+    </message>
+    <message>
+        <source>This body is free-form: as a building block it is a body of its own and cannot be merged or cut out.</source>
+        <translation>Dieser Körper ist frei geformt: Als Baustein bleibt er ein eigener Körper und kann nicht vereint oder ausgeschnitten werden.</translation>
+    </message>
+    <message>
+        <source>The side it stands on</source>
+        <translation>Die Seite, die ansitzt</translation>
+    </message>
+    <message>
+        <source>Click a flat face …</source>
+        <translation>Ebene Fläche anklicken …</translation>
+    </message>
+    <message>
+        <source>Choose in the view</source>
+        <translation>In der Ansicht wählen</translation>
+    </message>
+    <message>
+        <source>Underside</source>
+        <translation>Unterseite</translation>
+    </message>
+    <message>
+        <source>The face you clicked. Its middle goes where you put the building block.</source>
+        <translation>Die angeklickte Fläche. Ihre Mitte kommt dahin, wo du den Baustein ansetzt.</translation>
+    </message>
+    <message>
+        <source>The underside. Its middle goes where you put the building block.</source>
+        <translation>Die Unterseite. Ihre Mitte kommt dahin, wo du den Baustein ansetzt.</translation>
+    </message>
+    <message>
+        <source>Made by (only if you want it in the file)</source>
+        <translation>Von (nur wenn es in der Datei stehen soll)</translation>
+    </message>
+    <message>
+        <source>Calculating both ends of every measure …</source>
+        <translation>Beide Enden jedes Maßes werden durchgerechnet …</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>When it is put on a body</source>
+        <translation>Beim Ansetzen an einen Körper</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Vereinen</translation>
+    </message>
+    <message>
+        <source>Cut out</source>
+        <translation>Ausschneiden</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Einzeln</translation>
     </message>
 </context>
 </TS>

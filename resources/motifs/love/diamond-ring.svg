@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="44.062mm" viewBox="0 0 30 44.062">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Engagement ring</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="diamond-ring" category="love" min-width="17" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Verlobungsring" en="Engagement ring"/>
+<f:keywords de="Diamant, Antrag, Schmuck" en="diamond, proposal, jewellery"/>
+<f:layer id="ring" de="Ring" en="Ring"/>
+<f:layer id="diamond" de="Diamant" en="Diamond"/>
+<f:layer id="facets" de="Facetten" en="Facets"/>
+</f:motif>
+</metadata>
+<g id="ring" fill="#dba62f">
+<path d="M30 29.063C30 25.084 28.42 21.269 25.607 18.456C23.265 16.114 20.228 14.626 16.981 14.194L15.31 15.665C15.133 15.821 14.867 15.821 14.69 15.665L13.019 14.194C9.772 14.626 6.735 16.114 4.393 18.456C1.58 21.269 0 25.084 0 29.062C0 33.041 1.58 36.856 4.393 39.669C7.206 42.482 11.022 44.062 15 44.062C18.978 44.062 22.794 42.482 25.607 39.669C28.42 36.856 30 33.041 30 29.063ZM26.25 29.062C26.25 32.046 25.065 34.908 22.955 37.017C20.845 39.127 17.984 40.312 15 40.312C12.016 40.312 9.155 39.127 7.045 37.017C4.935 34.908 3.75 32.046 3.75 29.062C3.75 26.079 4.935 23.217 7.045 21.108C9.155 18.998 12.016 17.812 15 17.812C17.984 17.812 20.845 18.998 22.955 21.108C25.065 23.217 26.25 26.079 26.25 29.062Z"/>
+</g>
+<g id="diamond" fill="#a8d4ec">
+<path d="M3.573 5.274C3.411 5.47 3.433 5.759 3.624 5.926L14.69 15.665C14.867 15.821 15.133 15.821 15.31 15.665L26.376 5.926C26.567 5.759 26.589 5.47 26.427 5.274L22.172 0.169C22.083 0.062 21.951 0 21.812 0L8.188 0C8.049 0 7.917 0.062 7.828 0.169Z"/>
+</g>
+<g id="facets" fill="#f4f2e8">
+<path d="M10.312 4.688L19.688 4.688L18.281 0L11.719 0ZM15 14.25L19.5 6.562L10.5 6.562Z"/>
+</g>
+</svg>

@@ -82,9 +82,19 @@ void HandleController::setMode(const QString& mode) {
 }
 
 void HandleController::setEditing(bool editing) {
+    if (!editing) {
+        setStopped(false);
+    }
     if (editing != m_editing) {
         m_editing = editing;
         emit editingChanged();
+    }
+}
+
+void HandleController::setStopped(bool stopped) {
+    if (m_stopped != stopped) {
+        m_stopped = stopped;
+        emit stoppedChanged();
     }
 }
 
@@ -1161,7 +1171,9 @@ double HandleController::dragTo(double x, double y) {
     // Where the shape stops being possible (a corner radius wider than half the box, no wall left,
     // a size of zero), the handle stops there, too: as close as the shape allows, on the grid.
     // (It once stayed where it was, so that pulling a box smaller than possible did nothing.)
-    if (wanted != m_dragValue && !m_model->acceptsValue(m_dragParameter, wanted)) {
+    const bool possibleAtAll = m_model->acceptsValue(m_dragParameter, wanted);
+    setStopped(!possibleAtAll);
+    if (wanted != m_dragValue && !possibleAtAll) {
         double possible = m_dragValue;
         double impossible = wanted;
         for (int i = 0; i < 48; ++i) {
@@ -1215,7 +1227,8 @@ bool HandleController::typeInsteadOfDrag() {
         return false;
     }
     m_dragging = false; // still editing: the same transaction goes on
-    clearSnap();        // typed numbers are not caught on anything
+    setStopped(false);
+    clearSnap(); // typed numbers are not caught on anything
     return true;
 }
 

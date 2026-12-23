@@ -1,0 +1,1727 @@
+{
+  "kitFormat": 1,
+  "key": "vases",
+  "version": 1,
+  "name": {
+    "de": "Vasen und Gefäße",
+    "en": "Vases and vessels"
+  },
+  "description": {
+    "de": "Vasen, Windlichter, Stiftebecher, Übertöpfe und Schalen in deiner Form.",
+    "en": "Vases, tea light holders, pen pots, planters and bowls in your own shape."
+  },
+  "keywords": {
+    "de": "Vase Blumenvase Gefäß Windlicht Teelicht Stiftebecher Übertopf Blumentopf Schale Becher Vasenmodus",
+    "en": "vase vessel tea light candle lantern pen pot planter flowerpot bowl cup spiral"
+  },
+  "picture": "shape:vase",
+  "author": "Fission359",
+  "license": "CC0-1.0",
+  "measures": [
+    {
+      "key": "Height",
+      "name": {
+        "de": "Gefäßhöhe",
+        "en": "Vessel_height"
+      },
+      "comment": {
+        "de": "Höhe des Gefäßes",
+        "en": "Height of the vessel"
+      },
+      "value": "180",
+      "kind": "length",
+      "min": 55,
+      "max": 250,
+      "step": 1
+    },
+    {
+      "key": "Opening",
+      "name": {
+        "de": "Öffnung",
+        "en": "Opening"
+      },
+      "comment": {
+        "de": "So breit ist der Rand",
+        "en": "How wide the rim is"
+      },
+      "value": "60",
+      "kind": "length",
+      "min": 40,
+      "max": 150,
+      "step": 1
+    },
+    {
+      "key": "Wall",
+      "name": {
+        "de": "Wandstärke",
+        "en": "Wall"
+      },
+      "comment": {
+        "de": "Dicke der Wand",
+        "en": "Thickness of the wall"
+      },
+      "value": "2",
+      "kind": "length",
+      "min": 1.2,
+      "max": 3,
+      "step": 0.1
+    },
+    {
+      "key": "Floor",
+      "name": {
+        "de": "Bodenstärke",
+        "en": "Floor"
+      },
+      "comment": {
+        "de": "Dicke des Bodens",
+        "en": "Thickness of the floor"
+      },
+      "value": "2.4",
+      "kind": "length",
+      "min": 0.8,
+      "max": 5,
+      "step": 0.2
+    },
+    {
+      "key": "Least",
+      "name": {
+        "de": "Engste_Stelle",
+        "en": "Narrowest_place"
+      },
+      "comment": {
+        "de": "So viel Platz bleibt innen überall",
+        "en": "This much room is left inside everywhere"
+      },
+      "value": "20",
+      "kind": "length",
+      "min": 20,
+      "max": 75,
+      "step": 1
+    },
+    {
+      "key": "Twist",
+      "name": {
+        "de": "Verdrehung",
+        "en": "Twist"
+      },
+      "comment": {
+        "de": "So weit dreht sich der Rand gegen den Fuß",
+        "en": "How far the rim turns against the foot"
+      },
+      "value": "90",
+      "kind": "angle",
+      "min": 10,
+      "max": 180,
+      "step": 5
+    },
+    {
+      "key": "Lip",
+      "name": {
+        "de": "Lippenbreite",
+        "en": "Lip_width"
+      },
+      "comment": {
+        "de": "So weit biegt sich der Rand nach außen",
+        "en": "How far the rim bends outwards"
+      },
+      "value": "3",
+      "kind": "length",
+      "min": 1,
+      "max": 6,
+      "step": 0.5
+    },
+    {
+      "key": "Drain",
+      "name": {
+        "de": "Ablaufloch",
+        "en": "Drain_hole"
+      },
+      "comment": {
+        "de": "Durchmesser des Ablauflochs",
+        "en": "Diameter of the drain hole"
+      },
+      "value": "8",
+      "kind": "length",
+      "min": 4,
+      "max": 12,
+      "step": 1
+    }
+  ],
+  "texts": [],
+  "start": [
+    {
+      "op": "addStep",
+      "role": "vase",
+      "type": "vase",
+      "values": {
+        "height": "Height",
+        "wall": "Wall",
+        "floorOwn": "1",
+        "floor": "Floor"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "drain",
+      "type": "cylinder",
+      "values": {
+        "radius": "Drain / 2",
+        "height": "Floor + 2",
+        "z": "-1"
+      }
+    },
+    {
+      "op": "addStep",
+      "role": "drainCut",
+      "type": "combine",
+      "texts": {
+        "mode": "subtract"
+      },
+      "inputs": [
+        "body",
+        "drain"
+      ]
+    },
+    {
+      "op": "addStep",
+      "role": "whole",
+      "type": "place",
+      "inputs": [
+        "body"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "key": "purpose",
+      "name": {
+        "de": "Zweck",
+        "en": "Purpose"
+      },
+      "tip": {
+        "de": "Wofür ist das Gefäß?",
+        "en": "What is the vessel for?"
+      },
+      "note": {
+        "de": "Windlicht: Nur mit LED-Teelicht verwenden. Kunststoff wird an einer Flamme weich und kann brennen.",
+        "en": "Tea light holder: only use it with an LED tea light. Plastic gets soft near a flame and can burn."
+      },
+      "texts": [],
+      "measures": [
+        "Height",
+        "Opening",
+        "Least"
+      ],
+      "choices": [
+        {
+          "key": "purpose",
+          "name": {
+            "de": "Zweck",
+            "en": "Purpose"
+          },
+          "default": "flowers",
+          "options": [
+            {
+              "key": "flowers",
+              "name": {
+                "de": "Blumenvase",
+                "en": "Flower vase"
+              },
+              "tip": {
+                "de": "Kräftige Wand und dicker Boden. Tipps für Wasser stehen im letzten Schritt.",
+                "en": "A strong wall and a thick floor. Advice about water is in the last step."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "measure": "Height",
+                  "value": "180"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Opening",
+                  "value": "60"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Wall",
+                  "value": "2"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Floor",
+                  "value": "2.4"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Least",
+                  "value": "20"
+                }
+              ]
+            },
+            {
+              "key": "deco",
+              "name": {
+                "de": "Deko-Vase",
+                "en": "Decorative vase"
+              },
+              "tip": {
+                "de": "Für Trockenblumen, ohne Wasser.",
+                "en": "For dried flowers, without water."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "measure": "Height",
+                  "value": "160"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Opening",
+                  "value": "50"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Wall",
+                  "value": "1.6"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Floor",
+                  "value": "1.6"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Least",
+                  "value": "20"
+                }
+              ]
+            },
+            {
+              "key": "lantern",
+              "name": {
+                "de": "Windlicht",
+                "en": "Tea light holder"
+              },
+              "tip": {
+                "de": "Ein LED-Teelicht (etwa 39 mm breit) passt durch die engste Stelle.",
+                "en": "An LED tea light (about 39 mm wide) fits through the narrowest place."
+              },
+              "picture": "shape:cylinder",
+              "do": [
+                {
+                  "op": "setValue",
+                  "measure": "Height",
+                  "value": "90"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Opening",
+                  "value": "80"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Wall",
+                  "value": "1.2"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Floor",
+                  "value": "1.6"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Least",
+                  "value": "42"
+                }
+              ]
+            },
+            {
+              "key": "pens",
+              "name": {
+                "de": "Stiftebecher",
+                "en": "Pen pot"
+              },
+              "tip": {
+                "de": "Überall breit genug für Stifte.",
+                "en": "Wide enough for pens everywhere."
+              },
+              "picture": "shape:tube",
+              "do": [
+                {
+                  "op": "setValue",
+                  "measure": "Height",
+                  "value": "100"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Opening",
+                  "value": "75"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Wall",
+                  "value": "2"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Floor",
+                  "value": "2.4"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Least",
+                  "value": "45"
+                }
+              ]
+            },
+            {
+              "key": "planter",
+              "name": {
+                "de": "Übertopf",
+                "en": "Planter"
+              },
+              "tip": {
+                "de": "Ein Ablaufloch gibt es im Schritt „Rand und Boden“.",
+                "en": "There is a drain hole in the step “Rim and floor”."
+              },
+              "picture": "shape:tube",
+              "do": [
+                {
+                  "op": "setValue",
+                  "measure": "Height",
+                  "value": "110"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Opening",
+                  "value": "130"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Wall",
+                  "value": "2.4"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Floor",
+                  "value": "2.4"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Least",
+                  "value": "60"
+                }
+              ]
+            },
+            {
+              "key": "bowl",
+              "name": {
+                "de": "Schale",
+                "en": "Bowl"
+              },
+              "tip": {
+                "de": "Flach und weit.",
+                "en": "Low and wide."
+              },
+              "picture": "shape:hemisphere",
+              "do": [
+                {
+                  "op": "setValue",
+                  "measure": "Height",
+                  "value": "60"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Opening",
+                  "value": "150"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Wall",
+                  "value": "2"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Floor",
+                  "value": "2"
+                },
+                {
+                  "op": "setValue",
+                  "measure": "Least",
+                  "value": "20"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "silhouette",
+      "name": {
+        "de": "Silhouette",
+        "en": "Silhouette"
+      },
+      "tip": {
+        "de": "Welche Form hat es von der Seite?",
+        "en": "What does it look like from the side?"
+      },
+      "texts": [],
+      "measures": [
+        "Height",
+        "Opening"
+      ],
+      "choices": [
+        {
+          "key": "silhouette",
+          "name": {
+            "de": "Silhouette",
+            "en": "Silhouette"
+          },
+          "default": "bulbous",
+          "options": [
+            {
+              "key": "cylinder",
+              "name": {
+                "de": "Zylinder",
+                "en": "Cylinder"
+              },
+              "tip": {
+                "de": "Oben und unten gleich breit.",
+                "en": "As wide at the top as at the foot."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "40"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "78"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            },
+            {
+              "key": "bulbous",
+              "name": {
+                "de": "Bauchig",
+                "en": "Bulbous"
+              },
+              "tip": {
+                "de": "Ein runder Bauch und ein enger Hals.",
+                "en": "A round belly and a narrow neck."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "40"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "78"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening - min(0.25 * Opening; 0.18 * Height) + min(0.6 * Opening; 0.32 * Height) - min(0.5 * Opening; 0.34 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening - min(0.25 * Opening; 0.18 * Height) + min(0.6 * Opening; 0.32 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening - min(0.25 * Opening; 0.18 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            },
+            {
+              "key": "bottle",
+              "name": {
+                "de": "Flasche",
+                "en": "Bottle"
+              },
+              "tip": {
+                "de": "Ein langer, schlanker Hals.",
+                "en": "A long, slender neck."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "30"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "65"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening + min(1.2 * Opening; 0.3 * Height) - min(0.2 * Opening; 0.2 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening + min(1.2 * Opening; 0.3 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            },
+            {
+              "key": "tulip",
+              "name": {
+                "de": "Tulpe",
+                "en": "Tulip"
+              },
+              "tip": {
+                "de": "Schmaler Fuß, der Rand öffnet sich.",
+                "en": "A narrow foot, the rim opens."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "45"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "80"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening - min(0.12 * Opening; 0.1 * Height) + min(0.2 * Opening; 0.15 * Height) - min(0.6 * Opening; 0.36 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening - min(0.12 * Opening; 0.1 * Height) + min(0.2 * Opening; 0.15 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening - min(0.12 * Opening; 0.1 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            },
+            {
+              "key": "cone",
+              "name": {
+                "de": "Kegel",
+                "en": "Cone"
+              },
+              "tip": {
+                "de": "Wird nach oben gleichmäßig breiter.",
+                "en": "Gets evenly wider towards the top."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "40"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "78"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening - 1 * min(0.45 * Opening; 0.8 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening - 0.6 * min(0.45 * Opening; 0.8 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening - 0.22 * min(0.45 * Opening; 0.8 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            },
+            {
+              "key": "hourglass",
+              "name": {
+                "de": "Sanduhr",
+                "en": "Hourglass"
+              },
+              "tip": {
+                "de": "In der Mitte am engsten.",
+                "en": "Narrowest in the middle."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "45"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "78"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening - min(0.4 * Opening; 0.38 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening - 0.35 * min(0.4 * Opening; 0.38 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            },
+            {
+              "key": "amphora",
+              "name": {
+                "de": "Amphore",
+                "en": "Amphora"
+              },
+              "tip": {
+                "de": "Breite Schultern über einem schlanken Fuß.",
+                "en": "Wide shoulders above a slender foot."
+              },
+              "picture": "shape:vase",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyHeight",
+                  "value": "60"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckHeight",
+                  "value": "82"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "Opening - min(0.2 * Opening; 0.14 * Height) + min(0.7 * Opening; 0.19 * Height) - min(0.8 * Opening; 0.45 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "Opening - min(0.2 * Opening; 0.14 * Height) + min(0.7 * Opening; 0.19 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "Opening - min(0.2 * Opening; 0.14 * Height)"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "Opening"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "section",
+      "name": {
+        "de": "Querschnitt",
+        "en": "Outline"
+      },
+      "tip": {
+        "de": "Welche Form hat es von oben?",
+        "en": "What does it look like from above?"
+      },
+      "texts": [],
+      "measures": [],
+      "choices": [
+        {
+          "key": "section",
+          "name": {
+            "de": "Querschnitt",
+            "en": "Outline"
+          },
+          "default": "round",
+          "options": [
+            {
+              "key": "round",
+              "name": {
+                "de": "Rund",
+                "en": "Round"
+              },
+              "tip": {
+                "de": "Ein Kreis auf jeder Höhe.",
+                "en": "A circle at every height."
+              },
+              "picture": "shape:cylinder",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.86; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.86; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.86; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.86; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "square",
+              "name": {
+                "de": "Viereck",
+                "en": "Square"
+              },
+              "tip": {
+                "de": "Vier gerade Seiten.",
+                "en": "Four straight sides."
+              },
+              "picture": "shape:box",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "4"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "hexagon",
+              "name": {
+                "de": "Sechseck",
+                "en": "Hexagon"
+              },
+              "tip": {
+                "de": "Sechs gerade Seiten.",
+                "en": "Six straight sides."
+              },
+              "picture": "shape:prism",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "6"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "star",
+              "name": {
+                "de": "Stern",
+                "en": "Star"
+              },
+              "tip": {
+                "de": "Acht Zacken.",
+                "en": "Eight points."
+              },
+              "picture": "shape:star",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "8"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "100"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "blossom",
+              "name": {
+                "de": "Blüte",
+                "en": "Blossom"
+              },
+              "tip": {
+                "de": "Zwölf flache Zacken wie Blütenblätter.",
+                "en": "Twelve shallow points like petals."
+              },
+              "picture": "icon:round",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "12"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "60"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "roundStar",
+              "name": {
+                "de": "Rund zu Stern",
+                "en": "Round to star"
+              },
+              "tip": {
+                "de": "Unten rund, oben ein Stern.",
+                "en": "Round at the foot, a star at the top."
+              },
+              "picture": "shape:cone",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "1"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topCorners",
+                  "value": "8"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topFluting",
+                  "value": "100"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "hexagonRound",
+              "name": {
+                "de": "Eckig zu rund",
+                "en": "Angular to round"
+              },
+              "tip": {
+                "de": "Unten sechseckig, oben rund.",
+                "en": "Six sides at the foot, round at the top."
+              },
+              "picture": "shape:pyramid",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "6"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "1"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topCorners",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topFluting",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.72; {value}))"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "structure",
+      "name": {
+        "de": "Struktur",
+        "en": "Structure"
+      },
+      "tip": {
+        "de": "Was soll sich über die Seiten ziehen?",
+        "en": "What should run over the sides?"
+      },
+      "texts": [],
+      "measures": [
+        "Twist"
+      ],
+      "choices": [
+        {
+          "key": "ribs",
+          "name": {
+            "de": "Oberfläche",
+            "en": "Surface"
+          },
+          "default": "plain",
+          "options": [
+            {
+              "key": "plain",
+              "name": {
+                "de": "Glatt",
+                "en": "Plain"
+              },
+              "tip": {
+                "de": "Der Querschnitt bleibt, wie er ist.",
+                "en": "The outline stays as it is."
+              },
+              "picture": "shape:cylinder",
+              "do": []
+            },
+            {
+              "key": "ribs",
+              "name": {
+                "de": "Rippen",
+                "en": "Ribs"
+              },
+              "tip": {
+                "de": "Zwanzig Rippen rundherum, statt des Querschnitts.",
+                "en": "Twenty ribs all round, instead of the outline."
+              },
+              "picture": "shape:gear",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "20"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "100"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.6; {value}))"
+                }
+              ]
+            },
+            {
+              "key": "grooves",
+              "name": {
+                "de": "Kanten",
+                "en": "Edges"
+              },
+              "tip": {
+                "de": "Sechzehn sanfte Kanten rundherum, statt des Querschnitts.",
+                "en": "Sixteen gentle edges all round, instead of the outline."
+              },
+              "picture": "shape:prism",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "corners",
+                  "value": "16"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "fluting",
+                  "value": "40"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "topOwn",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "footDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "bellyDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "neckDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "rimDiameter",
+                  "value": "min(150; max((Least + 2 * Wall) / 0.7; {value}))"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "twist",
+          "name": {
+            "de": "Verdrehen",
+            "en": "Twist"
+          },
+          "default": "none",
+          "options": [
+            {
+              "key": "none",
+              "name": {
+                "de": "Gerade",
+                "en": "Straight"
+              },
+              "tip": {
+                "de": "Die Seiten laufen gerade nach oben.",
+                "en": "The sides go straight up."
+              },
+              "picture": "icon:close",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "twist",
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "key": "left",
+              "name": {
+                "de": "Links herum",
+                "en": "To the left"
+              },
+              "tip": {
+                "de": "Von oben gesehen gegen den Uhrzeigersinn. Bei runden Gefäßen sieht man es nicht.",
+                "en": "Counter-clockwise seen from above. It does not show on round vessels."
+              },
+              "picture": "icon:undo",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "twist",
+                  "value": "min(Twist; 0.7 * Height / 1 mm)"
+                }
+              ]
+            },
+            {
+              "key": "right",
+              "name": {
+                "de": "Rechts herum",
+                "en": "To the right"
+              },
+              "tip": {
+                "de": "Von oben gesehen im Uhrzeigersinn. Bei runden Gefäßen sieht man es nicht.",
+                "en": "Clockwise seen from above. It does not show on round vessels."
+              },
+              "picture": "icon:redo",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "twist",
+                  "value": "-min(Twist; 0.7 * Height / 1 mm)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "rim",
+      "name": {
+        "de": "Rand und Boden",
+        "en": "Rim and floor"
+      },
+      "tip": {
+        "de": "Wie hört es oben auf, und was ist mit dem Boden?",
+        "en": "How does it end at the top, and what about the floor?"
+      },
+      "texts": [],
+      "measures": [
+        "Lip",
+        "Floor",
+        "Drain"
+      ],
+      "choices": [
+        {
+          "key": "rim",
+          "name": {
+            "de": "Rand",
+            "en": "Rim"
+          },
+          "default": "smooth",
+          "options": [
+            {
+              "key": "smooth",
+              "name": {
+                "de": "Glatt",
+                "en": "Smooth"
+              },
+              "tip": {
+                "de": "Der Rand folgt der Form.",
+                "en": "The rim follows the shape."
+              },
+              "picture": "shape:tube",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "waves",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "lip",
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "key": "waves",
+              "name": {
+                "de": "Gewellt",
+                "en": "Wavy"
+              },
+              "tip": {
+                "de": "Acht Wellen, die nach unten auslaufen.",
+                "en": "Eight waves that fade out downwards."
+              },
+              "picture": "icon:round",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "waves",
+                  "value": "8"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "lip",
+                  "value": "0"
+                }
+              ]
+            },
+            {
+              "key": "lip",
+              "name": {
+                "de": "Lippe",
+                "en": "Lip"
+              },
+              "tip": {
+                "de": "Der Rand biegt sich nach außen.",
+                "en": "The rim bends outwards."
+              },
+              "picture": "shape:torus",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "waves",
+                  "value": "0"
+                },
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "lip",
+                  "value": "min(Lip; Height / 20; (Opening - 26) / 3)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "floor",
+          "name": {
+            "de": "Boden",
+            "en": "Floor"
+          },
+          "default": "closed",
+          "options": [
+            {
+              "key": "closed",
+              "name": {
+                "de": "Geschlossen",
+                "en": "Closed"
+              },
+              "tip": {
+                "de": "Ohne Loch.",
+                "en": "Without a hole."
+              },
+              "picture": "shape:cylinder",
+              "do": [
+                {
+                  "op": "removeStep",
+                  "role": "drain"
+                }
+              ]
+            },
+            {
+              "key": "drain",
+              "name": {
+                "de": "Mit Ablaufloch",
+                "en": "With drain hole"
+              },
+              "tip": {
+                "de": "Ein Loch in der Mitte, für Übertöpfe.",
+                "en": "A hole in the middle, for planters."
+              },
+              "picture": "icon:hole",
+              "dice": false,
+              "do": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "print",
+      "name": {
+        "de": "Drucken",
+        "en": "Printing"
+      },
+      "tip": {
+        "de": "Wie soll es gedruckt werden?",
+        "en": "How should it be printed?"
+      },
+      "note": {
+        "de": "Soll Wasser hinein: mehr Wandlinien einstellen, etwas heißer drucken und vor dem Benutzen 24 Stunden mit Wasser testen. Ob es dicht ist, zeigt nur dieser Test.",
+        "en": "If it is to hold water: set more wall lines, print a little hotter and test it with water for 24 hours before you use it. Only this test shows whether it is tight."
+      },
+      "check": "vaseMode",
+      "texts": [],
+      "measures": [
+        "Wall",
+        "Floor"
+      ],
+      "choices": [
+        {
+          "key": "print",
+          "name": {
+            "de": "Druckart",
+            "en": "Way of printing"
+          },
+          "default": "wall",
+          "options": [
+            {
+              "key": "wall",
+              "name": {
+                "de": "Mit Wand",
+                "en": "With a wall"
+              },
+              "tip": {
+                "de": "Hohl, mit der Wandstärke, die du einstellst.",
+                "en": "Hollow, with the wall you set."
+              },
+              "picture": "icon:hollow",
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "hollow",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "key": "vaseMode",
+              "name": {
+                "de": "Vasenmodus",
+                "en": "Vase mode"
+              },
+              "tip": {
+                "de": "Voll gezeichnet: Der Slicer macht daraus eine einzige dünne Wand. Schnell gedruckt, aber nicht für Wasser.",
+                "en": "Drawn solid: the slicer turns it into one single thin wall. Quick to print, but not for water."
+              },
+              "picture": "icon:layers",
+              "dice": false,
+              "do": [
+                {
+                  "op": "setValue",
+                  "role": "vase",
+                  "name": "hollow",
+                  "value": "0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

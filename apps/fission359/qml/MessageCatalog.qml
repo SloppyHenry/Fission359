@@ -51,6 +51,8 @@ QtObject {
         "detailReduced": { actions: [] },
         "transitionUnsure": { actions: [] },
         "connectorsLeftOut": { actions: [] },
+        "cutterNarrow": { actions: [] },
+        "cutterBlunt": { actions: [] },
         "referenceNeedsHelp": { actions: ["pickAgain", "hideStep"] }
     })
 
@@ -64,6 +66,12 @@ QtObject {
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
         "notAPart": { card: false, buttons: [] },
+        "newerPart": { card: false, buttons: [] },
+        "partDamaged": { card: false, buttons: [] },
+        "partTooLarge": { card: false, buttons: [] },
+        "partNotKept": { card: true, buttons: ["ok"] },
+        "partNotRemoved": { card: true, buttons: ["ok"] },
+        "partNotSaved": { card: true, buttons: ["ok"] },
         "documentUnreadable": { card: false, buttons: [] },
         "versionUnreadable": { card: false, buttons: [] },
         "versionsNotRemoved": { card: false, buttons: [] },
@@ -110,6 +118,9 @@ QtObject {
         case "edgesSome": return qsTr("Some edges of this face cannot be taken over yet. The others are in the sketch.")
         case "linked": return qsTr("This edge follows the body. Let go of the link to change it.")
         case "noSweepPath": return qsTr("No path fits this area yet. In another sketch, draw lines, arcs or a curve that start in the plane of the area and leave it at an angle, then use “Along Path”.")
+        case "cutterNoSketch": return qsTr("A cookie cutter needs a drawing: draw a closed shape with “Sketch”, or drop a picture into the window.")
+        case "cutterChoose": return qsTr("Click the closed area the cookie should have.")
+        case "cutterOpen": return qsTr("This sketch has no closed area yet: the outline is open somewhere. Join its ends, then click the area.")
         case "noLoftPartner": return qsTr("In another plane, draw a second closed shape, then use “Blend Between”.")
         case "loftKeepTwo": return qsTr("A blend needs at least two areas. Switch on another one first.")
         case "loftNoArea": return qsTr("This sketch has no closed area without a hole to blend.")
@@ -123,6 +134,49 @@ QtObject {
     }
 
     /// A length in mm as people write it: "3,1" in German, "3.1" in English, no needless zeros.
+    /// Why the handle of `parameter` goes no further (AP-5.11): the first reason that fits, in the
+    /// order in which the step checks them. `generator`: `DocumentModel.generatorInfo`, `values`:
+    /// `DocumentModel.stepValues`.
+    function stopReason(generator, parameter, values) {
+        if (!generator || generator.valid !== true || generator.type !== "vase") {
+            return ""
+        }
+        const limitOf = name => generator.limits.find(limit => limit.name === name)
+        const valueOf = name => {
+            const entry = values.find(value => value.name === name)
+            return entry !== undefined ? entry.value : 0
+        }
+        // A handle rests on whole millimetres, a little before the limit itself.
+        const near = name => {
+            const limit = limitOf(name)
+            return valueOf(name) - limit.min < 1.01 || limit.max - valueOf(name) < 1.01
+        }
+        const value = valueOf(parameter)
+        const widths = ["footDiameter", "bellyDiameter", "neckDiameter", "rimDiameter"]
+        const place = widths.indexOf(parameter)
+        const most = parameter === "footDiameter" ? 150 : 200
+        if (place >= 0 && (value < 26 || value > most - 1)) {
+            return qsTr("This is as far as it goes: a vase is 25 to %1 mm wide here.").arg(most)
+        }
+        if (parameter === "height" && (value < 41 || value > 249)) {
+            return qsTr("This is as far as it goes: a vase is 40 to 250 mm high.")
+        }
+        if ((parameter === "bellyHeight" || parameter === "neckHeight")
+                && (near("neckHeight") || (parameter === "bellyHeight" && near("bellyHeight")))) {
+            return qsTr("This is as far as it goes: foot, belly, neck and rim need some way between them for a smooth curve.")
+        }
+        const steep = place >= 0 ? near(parameter) || (place < 3 && near(widths[place + 1]))
+                                 : widths.slice(1).some(near)
+        const twist = limitOf("twist")
+        if (!steep && twist.active && Math.abs(valueOf("twist")) > 0.9 * twist.max) {
+            return qsTr("This is as far as it goes: the twisted edges would lean too much to be printed. Less twist gives room.")
+        }
+        if (!steep && valueOf("topOwn") >= 0.5) {
+            return qsTr("This is as far as it goes: from one outline to the other the wall would lean too much to be printed.")
+        }
+        return qsTr("This is as far as it goes: the wall would lean too much, and the printer would print into thin air. A higher vase gives room.")
+    }
+
     function mm(value) {
         const text = Number(value).toLocaleString(Qt.locale(), "f", 2)
         const point = Qt.locale().decimalPoint
@@ -177,6 +231,18 @@ QtObject {
             return qsTr("This is not a Fission359 file.")
         case "notAPart":
             return qsTr("This is not a building block, or it comes from a newer Fission359.")
+        case "newerPart":
+            return qsTr("This building block was made with a newer Fission359 and cannot be read by this version.")
+        case "partDamaged":
+            return qsTr("This building block is damaged: it does not match what was saved. It was not taken in.")
+        case "partTooLarge":
+            return qsTr("This building block is too large: at most 64 MB, 500 steps and texts of ordinary length.")
+        case "partNotKept":
+            return qsTr("The building block could not be saved. Your project is unchanged. Is the disk full?")
+        case "partNotRemoved":
+            return qsTr("The building block could not be deleted. It is still there.")
+        case "partNotSaved":
+            return qsTr("The file could not be saved. The building block is still in the library. Is the folder writable and the disk not full?")
         case "documentUnreadable":
             return qsTr("This file is damaged and could not be opened.")
         case "versionUnreadable":
@@ -186,6 +252,21 @@ QtObject {
         case "cannotRead":
         default:
             return qsTr("The file could not be read.")
+        }
+    }
+
+    /// Why a body cannot be saved as a building block (AP-5.3d), and what helps.
+    function partNotice(code) {
+        switch (code) {
+        case "partBroken": return qsTr("A step of this body needs help. Put that right first, then save it.")
+        case "partHelperPlane": return qsTr("This body lies on a helper that belongs to this project only. Put it on one of its own faces or on the ground plane first.")
+        case "partOnOtherBody": return qsTr("This body holds on to another body that would not come along. Combine the two, or put this one down by itself.")
+        case "partSketchOnOther": return qsTr("The sketch lies on another body or takes over its edges. Put it on another plane or let go of the link first.")
+        case "partSeveralBodies": return qsTr("The steps of this body make more than one body. A building block is one body: combine them first.")
+        case "partSideGone": return qsTr("This body has no flat side to stand on here. Choose a flat face in the view.")
+        case "partNotTheSame": return qsTr("By itself this body would not turn out the same, so it was not saved. Something in it depends on the rest of the project.")
+        case "partNoBody":
+        default: return qsTr("There is no body to save any more.")
         }
     }
 
@@ -392,6 +473,9 @@ QtObject {
                 && ["size", "outside", "textBend"].indexOf(problem.field) >= 0) {
             extra.push("fitText")
         }
+        if (step && step.type === "motif" && problem.code === "kernelRejected" && problem.field === "outside") {
+            extra.push("fitText")
+        }
         if (problem.code === "kernelResultInvalid" && step && step.type === "combine"
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
@@ -489,13 +573,38 @@ QtObject {
         return notes.join(" ")
     }
 
+    // A motif is narrower than it can be printed, or parts of the body come loose (AP-5.9b).
+    function motifNotes(numbers) {
+        const notes = []
+        if (numbers.looseParts !== undefined) {
+            notes.push(qsTr("The hole cuts the body into %n separate part(s). They fall apart when printed. Make the motif smaller or move it.", "", numbers.looseParts))
+        }
+        if (numbers.oneColour !== undefined) {
+            notes.push(qsTr("On this surface the motif stays in one colour."))
+        }
+        if (numbers.leastWidth !== undefined) {
+            notes.push(qsTr("The finest parts of this motif print well from a width of %1 mm.").arg(mm(numbers.leastWidth)))
+        }
+        return notes.join(" ")
+    }
+
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.type === "motif") {
+            return motifNotes(hint.numbers)
+        }
         if (hint && hint.type === "emboss" && hint.logo) {
             return logoNotes(hint.numbers)
         }
         if (hint && hint.code === "connectorsLeftOut") {
             return qsTr("%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.", "", hint.numbers.missing)
+        }
+        if (hint && hint.code === "cutterNarrow") {
+            return qsTr("At the ring in the view the drawing has a cut of only %1 mm. The walls on both sides grow together there, so the cookie will not show it.").arg(mm(hint.numbers.gap))
+                + (hint.numbers.blade > 0 || hint.numbers.factor > 0 ? "" : " " + qsTr("Make the cut wider in the sketch if you need it."))
+        }
+        if (hint && hint.code === "cutterBlunt") {
+            return qsTr("This outline is too fine to sharpen the blade: it stays as thick as below. It cuts all the same.")
         }
         if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
             return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
@@ -546,6 +655,14 @@ QtObject {
             }
         case "parameterOutOfRange":
         case "kernelRejected":
+            if (step && step.type === "cookieCutter") {
+                switch (problem.field) {
+                case "region":
+                case "sketch": return qsTr("The outline is not closed any more.")
+                case "rim": return qsTr("The rim is too narrow.")
+                case "height": return qsTr("The cutter is too low.")
+                }
+            }
             if (step && step.type === "perforate") {
                 switch (problem.field) {
                 case "web": return qsTr("The bars are too thin.")
@@ -561,6 +678,18 @@ QtObject {
                 case "structureSize": return qsTr("The structure is too fine.")
                 case "pointSpacing": return qsTr("Too many points.")
                 case "surface": return qsTr("This face cannot take a structure.")
+                }
+            }
+            if (step && step.type === "motif" && problem.code === "kernelRejected") {
+                switch (problem.field) {
+                case "width":
+                case "outside": return qsTr("The motif sticks out of the face.")
+                case "motifUnreadable":
+                case "motifLayers": return qsTr("The motif cannot be read.")
+                }
+                if (problem.field.startsWith("layer")) {
+                    return step.texts && step.texts.mode === "engraved" ? qsTr("The motif is deeper than the wall.")
+                                                                        : qsTr("The motif is too high for this place.")
                 }
             }
             if (step && step.type === "emboss" && problem.code === "kernelRejected") {
@@ -665,6 +794,13 @@ QtObject {
         }
     }
 
+    /// Why a tool left a hole as it was (`DocumentModel.bodyEditRefused`): shown as a hint line.
+    function holeNotice(code) {
+        return code === "holeGoesThrough"
+                ? qsTr("Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.")
+                : qsTr("Nothing was changed: with this tool the hole would not cut its body any more.")
+    }
+
     /// What the badge "free-form" means (AP-4.1, UX §6).
     readonly property string freeFormTip: qsTr("This body is made of many small triangles and has no exact edges. You can still move, turn, resize, colour and combine it.")
 
@@ -754,6 +890,22 @@ QtObject {
             case "surface": return qsTr("A structure needs a flat or an evenly round face. Choose such a face again.")
             }
         }
+        if (step && step.type === "motif" && problem.code === "kernelRejected") {
+            const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
+            switch (problem.field) {
+            case "width": return qsTr("Here the motif fits up to a width of %1 mm.").arg(most) + leaning(step)
+            case "outside": return qsTr("At this place the motif has no room. Move it or make it smaller.") + leaning(step)
+            case "motifUnreadable": return qsTr("The file in the project is damaged. Choose the motif again.")
+            case "motifLayers": return qsTr("This motif has more than 12 colours. Choose another one.")
+            }
+            if (problem.field.startsWith("layer")) {
+                const engraved = step.texts && step.texts.mode === "engraved"
+                const layer = parseInt(problem.field.slice(5))
+                return most === "" ? qsTr("Behind the motif there is a hollow. Make it less deep or move it.")
+                     : engraved ? qsTr("Layer %1 would go through the wall behind the face. Up to %2 mm deep it works.").arg(layer).arg(most)
+                     : qsTr("Here the parts of layer %1 would run into each other. Up to %2 mm high it works.").arg(layer).arg(most)
+            }
+        }
         if (step && step.type === "emboss" && problem.code === "kernelRejected") {
             const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
             if (isLogo(step)) {
@@ -823,13 +975,16 @@ QtObject {
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
             }
-            if (step && (step.type === "deform" || step.type === "emboss" || step.type === "smoothCombine") && problem.numbers && problem.numbers.highest !== undefined) {
+            if (step && (step.type === "deform" || step.type === "emboss" || step.type === "motif" || step.type === "smoothCombine") && problem.numbers && problem.numbers.highest !== undefined) {
                 return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }
             if (problem.numbers && problem.numbers.lowest !== undefined) { // a generator (AP-4.8)
                 if (problem.field === "module") {
                     return qsTr("Gears come in the modules 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5 and 3. Two gears need the same one.")
+                }
+                if (problem.field === "topCorners") {
+                    return qsTr("This outline does not work at the top: possible are 0, 4, 5, 6, 8, 10, 12, 16 or 20 corners, and the way there must not lean too much. A higher or a narrower vase gives room.")
                 }
                 const low = problem.numbers.lowest
                 const high = problem.numbers.highest
@@ -920,6 +1075,14 @@ QtObject {
                 return step && step.type === "loft"
                     ? qsTr("An area with a hole cannot be blended yet. Choose areas without a hole.")
                     : qsTr("An area with a hole cannot be swept yet. Choose an area without a hole.")
+            }
+            if (step && step.type === "cookieCutter") {
+                switch (problem.field) {
+                case "region":
+                case "sketch": return qsTr("The area of this cookie cutter is no longer in its sketch. Open the sketch and close the outline again, or make a new cutter from another area.")
+                case "rim": return qsTr("The rim has to be wider than the blade, so that you can press on it. Use at least %1 mm.").arg(mm(problem.numbers.minValue))
+                case "height": return qsTr("The cutter has to be taller than its rim, otherwise nothing cuts. Use at least %1 mm.").arg(mm(problem.numbers.minValue))
+                }
             }
             if (problem.field === "region" && step && step.type === "loft") {
                 return qsTr("A closed area of this blend is no longer in its sketch. Close the shape again, or switch to the areas of other sketches.")
@@ -1024,6 +1187,8 @@ QtObject {
         case "pictureEmpty":
             return qsTr("Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.")
         case "connectorsLeftOut":
+        case "cutterNarrow":
+        case "cutterBlunt":
         case "detailReduced":
         case "transitionUnsure":
             return stepHint(problem)

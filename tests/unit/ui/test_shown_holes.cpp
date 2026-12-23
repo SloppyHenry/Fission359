@@ -23,6 +23,7 @@
 #include "fission/ui/gizmo_controller.h"
 #include "fission/ui/rotate_controller.h"
 #include "fission/ui/scale_controller.h"
+#include "fission/ui/sketch_controller.h"
 #include "fission/ui/viewport_3d.h"
 
 using Catch::Approx;
@@ -409,4 +410,34 @@ TEST_CASE("shown holes: put on the bed together with its body, a hole does not g
     CHECK(w.box(w.shown()).min.z == Approx(0.0).margin(1e-6));
     CHECK(w.box(w.ghost()).min.z == Approx(0.0).margin(1e-6));
     CHECK(w.fits(w.pin));
+}
+
+TEST_CASE("shown holes: no sketch opens on a hole that cuts, wherever it lies", "[ui][shown]") {
+    Drilled w;
+    ui::SketchController sketch(&w.model, nullptr);
+    QString said;
+    QObject::connect(&sketch, &ui::SketchController::notice, &sketch,
+                     [&](const QString& what) { said = what; });
+    const auto flatFace = [&] {
+        for (int face = 1; face < 10; ++face) {
+            if (w.model.faceIsFlat(w.ghost(), face)) {
+                return face;
+            }
+        }
+        return 0;
+    };
+    // Its own step may stand somewhere else than the hole one sees, so a sketch there could open in
+    // the wrong place (rule 6).
+    for (const bool lying : {false, true}) {
+        if (lying) {
+            w.layDown();
+        }
+        const auto steps = w.model.recipe().size();
+        sketch.start();
+        REQUIRE(flatFace() > 0);
+        said.clear();
+        CHECK_FALSE(sketch.pickFace(w.ghost(), flatFace()));
+        CHECK(said == QStringLiteral("faceUnusable"));
+        CHECK(w.model.recipe().size() == steps);
+    }
 }

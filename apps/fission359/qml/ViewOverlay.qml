@@ -32,6 +32,7 @@ Item {
     signal sketchDoneRequested
     /// "Pull" (AP-2.3b2): the chosen closed area of the sketch becomes a body.
     signal pullRequested
+    signal cutterRequested
     signal spinRequested
     signal sweepRequested
     signal loftRequested
@@ -56,6 +57,7 @@ Item {
     property bool orienting: false
     signal orientationRequested()
     signal flyoutCloseRequested
+    signal kitRequested(string key)
     /// More than one body is chosen: the ways to combine can be used.
     property int chosenCount: 0
     signal combineRequested(string way)
@@ -79,6 +81,12 @@ Item {
     signal panDragged(real dx, real dy)
     signal zoomRequested(real factor)
 
+    /// Where the guide of the missions lies (AP-5.1).
+    property rect guideRect: Qt.rect(0, 0, 0, 0)
+    /// The galleries that are open: the guide makes room for them.
+    readonly property var galleries: [shapeFlyout, combineFlyout, decorateFlyout, sketchFlyout, checkFlyout]
+        .map(f => f.visible ? Qt.rect(f.x, f.y, f.width, f.height) : Qt.rect(0, 0, 0, 0))
+
     // What floats over the 3D view, as rectangles in its coordinates: labels and value bubbles of
     // the handles keep out from under them (they once hid behind the tool palette).
     readonly property var obstacles: [
@@ -96,7 +104,8 @@ Item {
         sketchBar.visible ? Qt.rect(sketchBar.x, sketchBar.y, sketchBar.width, sketchBar.height)
                           : Qt.rect(0, 0, 0, 0),
         sketchFlyout.visible ? Qt.rect(sketchFlyout.x, sketchFlyout.y, sketchFlyout.width, sketchFlyout.height)
-                             : Qt.rect(0, 0, 0, 0)
+                             : Qt.rect(0, 0, 0, 0),
+        root.guideRect
     ]
 
     // How the mouse does it depends on the style chosen in the View menu.
@@ -122,22 +131,34 @@ Item {
 
         objectName: "sketchBar"
         visible: root.sketchActive
-        x: Math.round((root.width - width) / 2)
-        // The display and filter bars at the top left lie above this one: where the view is too
-        // narrow for all of them side by side, it goes into a second row so no button is covered.
+        // Between the tools of the sketch on the left and the view cube. The display and filter bars at the top left
+        // lie above this one: where the view is too narrow for all of them side by side, it goes
+        // into a second row, and the buttons into two lines, so no button is covered.
+        readonly property real from: sketchFlyout.visible ? sketchFlyout.x + sketchFlyout.width + 8
+                                                          : palette.x + palette.width + 8
+        readonly property real most: cubeColumn.x - 8 - from
+        x: Math.round(Math.max(from, Math.min((root.width - width) / 2, cubeColumn.x - 8 - width)))
         y: x < filterBar.x + filterBar.width + 8 ? displayBar.y + displayBar.height + 8 : 12
-        width: sketchRow.implicitWidth + 16
-        height: 38
+        width: sketchRow.width + 20
+        height: sketchRow.height + 8
 
-        Row {
+        Flow {
             id: sketchRow
+
+            readonly property real whole: {
+                let sum = -spacing
+                for (const item of visibleChildren) { sum += item.width + spacing }
+                return sum
+            }
 
             x: 10
             y: 4
-            spacing: 12
+            width: Math.ceil(Math.max(0, Math.min(whole, sketchBar.most - 20)))
+            spacing: 10
 
             Txt {
-                anchors.verticalCenter: parent.verticalCenter
+                height: doneButton.height
+                verticalAlignment: Text.AlignVCenter
                 text: qsTr("Sketch")
                 color: Theme.fg3
                 font.pixelSize: Theme.fontSizeSmallPlus
@@ -145,8 +166,9 @@ Item {
             }
 
             Btn {
+                id: doneButton
+
                 objectName: "sketchDone"
-                anchors.verticalCenter: parent.verticalCenter
                 small: true
                 variant: "primary"
                 iconName: "ok"
@@ -156,7 +178,6 @@ Item {
 
             Btn {
                 objectName: "sketchPull"
-                anchors.verticalCenter: parent.verticalCenter
                 small: true
                 variant: "primary"
                 text: qsTr("Pull")
@@ -165,8 +186,23 @@ Item {
             }
 
             Btn {
+                id: cutterButton
+
+                objectName: "sketchCutter"
+                small: true
+                text: qsTr("Cookie cutter")
+                visible: root.sketchActive && Sketch.selectedRegion !== ""
+                onClicked: root.cutterRequested()
+
+                TooltipCard {
+                    visible: cutterButton.hovered
+                    title: qsTr("Cookie cutter")
+                    sentence: qsTr("Puts a thin wall with a rim round the chosen area. The drawing is the size of the cookie. The cookie comes out mirrored: mirror writing first.")
+                }
+            }
+
+            Btn {
                 objectName: "sketchSpin"
-                anchors.verticalCenter: parent.verticalCenter
                 small: true
                 text: qsTr("Spin")
                 visible: root.sketchActive && Sketch.selectedRegion !== ""
@@ -177,7 +213,6 @@ Item {
                 id: sweepButton
 
                 objectName: "sketchSweep"
-                anchors.verticalCenter: parent.verticalCenter
                 small: true
                 text: qsTr("Along Path")
                 visible: root.sketchActive && Sketch.selectedRegion !== ""
@@ -194,7 +229,6 @@ Item {
                 id: loftButton
 
                 objectName: "sketchLoft"
-                anchors.verticalCenter: parent.verticalCenter
                 small: true
                 text: qsTr("Blend Between")
                 visible: root.sketchActive && Sketch.selectedRegion !== ""
@@ -578,6 +612,7 @@ Item {
         }
         width: Math.min(460, root.width - x - 130)
         onCloseRequested: root.flyoutCloseRequested()
+        onKitRequested: key => root.kitRequested(key)
     }
 
     // --- only rough while something is dragged ------------------------------------------------------

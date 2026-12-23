@@ -22,6 +22,8 @@ public:
 
     /// Existing files only, newest first.
     QStringList paths() const;
+    /// The same with those that are gone (the start page says so).
+    QStringList all() const { return stored(); }
     /// Puts a file at the top (once, even when it was in the list).
     void add(const QString& path);
     void remove(const QString& path);

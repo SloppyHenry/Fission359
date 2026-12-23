@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <set>
+#include <tuple>
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -190,6 +191,24 @@ Json featureJson(const Feature& feature) {
         json["sketch"] = sketchJson(*feature.sketch);
     }
     return json;
+}
+
+Json kitJson(const KitState& kit) {
+    Json roles = Json::array();
+    for (const KitRole& role : kit.roles) {
+        Json steps = Json::array();
+        for (const FeatureId& step : role.steps) {
+            steps.push_back(step.value);
+        }
+        roles.push_back({{"role", role.role},
+                         {"what", role.what},
+                         {"steps", std::move(steps)},
+                         {"made", role.made},
+                         {"measures", role.measures}});
+    }
+    return {{"kit", kit.kit},           {"version", kit.version}, {"seed", kit.seed},
+            {"choices", kit.choices},   {"texts", kit.texts},     {"measures", kit.measures},
+            {"roles", std::move(roles)}};
 }
 
 Json bodyJson(const Body& body) {
@@ -397,6 +416,50 @@ template <class IdT> std::vector<IdT> idsFrom(ObjectReader& reader, const std::s
         ids.push_back(IdT{std::move(text)});
     }
     return ids;
+}
+
+std::map<std::string, std::string> wordsFrom(ObjectReader& reader, const std::string& key) {
+    const Json& json = reader.field(key);
+    if (!json.is_object()) {
+        fail(LoadProblemCode::wrongType, reader.path(key));
+    }
+    std::map<std::string, std::string> words;
+    for (const auto& [name, value] : json.items()) {
+        if (!value.is_string()) {
+            fail(LoadProblemCode::wrongType, childPath(reader.path(key), name));
+        }
+        words[name] = value.get<std::string>();
+    }
+    return words;
+}
+
+KitState kitFrom(const Json& json, const std::string& path, Problems& problems) {
+    ObjectReader reader(json, path, problems);
+    KitState kit;
+    kit.kit = reader.text("kit");
+    kit.version = reader.integer("version");
+    const int seed = reader.integer("seed");
+    if (seed < 0) {
+        fail(LoadProblemCode::wrongType, reader.path("seed"));
+    }
+    kit.seed = static_cast<std::uint32_t>(seed);
+    kit.choices = wordsFrom(reader, "choices");
+    kit.texts = wordsFrom(reader, "texts");
+    kit.measures = wordsFrom(reader, "measures");
+    const Json& roles = reader.array("roles");
+    for (std::size_t i = 0; i < roles.size(); ++i) {
+        ObjectReader entry(roles[i], childPath(reader.path("roles"), std::to_string(i)), problems);
+        KitRole role;
+        role.role = entry.text("role");
+        role.what = entry.text("what");
+        role.steps = idsFrom<FeatureId>(entry, "steps");
+        role.made = wordsFrom(entry, "made");
+        role.measures = wordsFrom(entry, "measures");
+        entry.finish();
+        kit.roles.push_back(std::move(role));
+    }
+    reader.finish();
+    return kit;
 }
 
 ElementLook lookFrom(const Json& json, const std::string& path, Problems& problems) {
@@ -767,6 +830,9 @@ DocumentParts partsFrom(const Json& root, Problems& problems) {
         group.steps = idsFrom<FeatureId>(entry, "steps");
         group.part = entry.text("part");
         group.partVersion = entry.integer("partVersion");
+        if (const Json& kit = entry.field("kit"); !kit.is_null()) { // format 13
+            group.kit = kitFrom(kit, entry.path("kit"), problems);
+        }
         entry.finish();
         parts.groups.push_back(std::move(group));
     }
@@ -874,7 +940,8 @@ std::string toJson(const Document& document) {
                           {"name", group.name},
                           {"steps", std::move(steps)},
                           {"part", group.part},
-                          {"partVersion", group.partVersion}});
+                          {"partVersion", group.partVersion},
+                          {"kit", group.kit ? kitJson(*group.kit) : Json(nullptr)}});
     }
     Json palette = Json::array();
     for (const PaletteEntry& entry : document.settings().palette) {
@@ -989,9 +1056,51 @@ LoadResult fromJson(std::string_view text) {
              }
          }},
         // Version 12 (AP-5.3): steps can be put together in groups; older files have none.
-        {11, [](Json& root) {
+        {11,
+         [](Json& root) {
              if (!root.contains("groups")) {
                  root["groups"] = Json::array();
+             }
+         }},
+        // Version 13 (AP-5.8): a group can be the work of a kit; older groups are not.
+        {12,
+         [](Json& root) {
+             const auto groups = root.find("groups");
+             if (groups == root.end() || !groups->is_array()) {
+                 return;
+             }
+             for (Json& group : *groups) {
+                 if (group.is_object() && !group.contains("kit")) {
+                     group["kit"] = nullptr;
+                 }
+             }
+         }},
+        // Version 14 (AP-5.11): a vase says where its belly and its neck are, how thick its floor
+        // is, and what its top and its rim look like. Older ones get what they were made with.
+        {13, [](Json& root) {
+             const auto features = root.find("features");
+             if (features == root.end() || !features->is_array()) {
+                 return;
+             }
+             for (Json& feature : *features) {
+                 if (!feature.is_object() || feature.value("type", Json{}) != "vase") {
+                     continue;
+                 }
+                 const auto params = feature.find("params");
+                 if (params == feature.end() || !params->is_object()) {
+                     continue;
+                 }
+                 for (const auto& [name, value, kind] :
+                      {std::tuple{"bellyHeight", "40", "plain"},
+                       std::tuple{"neckHeight", "78", "plain"}, std::tuple{"topOwn", "0", "plain"},
+                       std::tuple{"topCorners", "0", "plain"},
+                       std::tuple{"topFluting", "0", "plain"}, std::tuple{"floorOwn", "0", "plain"},
+                       std::tuple{"floor", "1.6", "length"}, std::tuple{"waves", "0", "plain"},
+                       std::tuple{"lip", "0", "length"}}) {
+                     if (!params->contains(name)) {
+                         (*params)[name] = {{"expression", value}, {"kind", kind}};
+                     }
+                 }
              }
          }}};
     return read(text, builtIn, currentFormatVersion);

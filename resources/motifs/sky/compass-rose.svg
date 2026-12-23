@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
+<!-- SPDX-FileCopyrightText: Fission359 contributors -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<title>Compass rose</title>
+<metadata>
+<f:motif xmlns:f="urn:fission359:motif:1" id="compass-rose" category="sky" min-width="51" author="Fission359 contributors" source="own work" license="CC0-1.0">
+<f:name de="Windrose" en="Compass rose"/>
+<f:keywords de="Kompass, Norden, Seefahrt, Himmelsrichtung" en="compass, north, sailing, directions"/>
+<f:layer id="ring" de="Ring" en="Ring"/>
+<f:layer id="minor" de="Nebenrichtungen" en="Minor points"/>
+<f:layer id="major" de="Hauptrichtungen" en="Major points"/>
+<f:layer id="light" de="Helle Seiten" en="Light sides"/>
+</f:motif>
+</metadata>
+<g id="ring" fill="#dba62f">
+<path d="M66.179 36.588C65.495 31.344 63.249 26.408 59.711 22.438L57.587 26.127C59.764 28.887 61.257 32.116 61.953 35.545ZM61.953 44.455C61.257 47.884 59.764 51.113 57.587 53.873L59.711 57.562C63.249 53.592 65.495 48.656 66.179 43.412ZM57.562 20.289C53.592 16.751 48.656 14.505 43.412 13.821L44.455 18.047C47.884 18.743 51.113 20.236 53.873 22.413ZM36.588 13.821C31.344 14.505 26.408 16.751 22.438 20.289L26.127 22.413C28.887 20.236 32.116 18.743 35.545 18.047ZM20.289 22.438C16.751 26.408 14.505 31.344 13.821 36.588L18.047 35.545C18.743 32.116 20.236 28.887 22.413 26.127ZM13.821 43.412C14.505 48.656 16.751 53.592 20.289 57.562L22.413 53.873C20.236 51.113 18.743 47.884 18.047 44.455ZM22.438 59.711C26.408 63.249 31.344 65.495 36.588 66.179L35.545 61.953C32.116 61.257 28.887 59.764 26.127 57.587ZM43.412 66.179C48.656 65.495 53.592 63.249 57.562 59.711L53.873 57.587C51.113 59.764 47.884 61.257 44.455 61.953Z"/>
+</g>
+<g id="minor" fill="#a8d4ec">
+<path d="M62.627 17.373L46.571 26.617L47.92 32.08L53.383 33.429ZM33.429 26.617L17.373 17.373L26.617 33.429L32.08 32.08ZM26.617 46.571L17.373 62.627L33.429 53.383L32.08 47.92ZM46.571 53.383L62.627 62.627L53.383 46.571L47.92 47.92Z"/>
+</g>
+<g id="major" fill="#27406b">
+<path d="M40 0L32.08 32.08L0 40L32.08 47.92L40 80L47.92 47.92L80 40L47.92 32.08Z"/>
+</g>
+<g id="light" fill="#c8323c">
+<path d="M40 36L40 0L32.08 32.08L37.172 37.172C37.922 36.421 38.939 36 40 36ZM36 40L0 40L32.08 47.92L37.172 42.828C36.421 42.078 36 41.061 36 40ZM40 44L40 80L47.92 47.92L42.828 42.828C42.078 43.579 41.061 44 40 44ZM44 40L80 40L47.92 32.08L42.828 37.172C43.579 37.922 44 38.939 44 40Z"/>
+</g>
+</svg>

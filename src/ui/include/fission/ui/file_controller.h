@@ -75,6 +75,10 @@ public:
     QString filePath() const { return m_tabs[static_cast<std::size_t>(m_current)].path; }
     QVariantList tabs() const;
     int currentTab() const noexcept { return m_current; }
+    /// A number that stays with a tab while others are opened and closed, and the position of the
+    /// tab with that number (-1: closed).
+    int currentTabId() const { return cur().recoverySlot; }
+    int tabWithId(int id) const;
     QString fileName() const;
     bool modified() const noexcept { return m_modified; }
     bool saving() const noexcept { return m_saving; }
@@ -128,13 +132,12 @@ public:
     void finishSession();
     /// What a bare number means in a new project: 1 for millimetres, 25.4 for inches (setting).
     void setNewDocumentUnit(double millimetres) { m_newDocumentUnit = millimetres; }
-    /// The recent files as tiles for the start page: [{ path, name, preview }], `preview` is a
-    /// picture as a data URL ("" when the file has none).
-    Q_INVOKABLE QVariantList recentTiles() const;
-    /// The examples that come with the program (names without ending, in a fixed order).
-    Q_INVOKABLE QStringList exampleNames() const;
+    /// The files opened last with those that are gone, newest first (the start page).
+    QStringList everyRecentFile() const;
     /// Opens an example as a new, not yet saved project (saving asks for a name).
     Q_INVOKABLE bool openExample(const QString& name);
+    /// Opens the bytes of a project as a new, not yet saved one; `name` is for a problem.
+    bool openCopy(const QByteArray& bytes, const QString& name);
 
     // --- earlier versions of this project (AP-5.7a) ---
     QVariantList versions() const { return m_versions; }

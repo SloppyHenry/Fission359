@@ -327,3 +327,34 @@ TEST_CASE("random text never crashes and errors stay inside the text", "[express
         }
     }
 }
+
+TEST_CASE("writing the unit behind bare numbers keeps the value", "[expression]") {
+    EvaluationContext inches;
+    inches.defaultUnitMillimetres = 25.4;
+    inches.lookup = [](std::string_view name) -> std::optional<Quantity> {
+        return name == "width" ? std::optional<Quantity>(Quantity{50.0, {1, 0}}) : std::nullopt;
+    };
+    CHECK(withUnitsWritten("2", inches) == "2 in");
+    CHECK(withUnitsWritten("0", inches) == "0");
+    CHECK(withUnitsWritten("2 + Width / 2", inches) == "2 in + Width / 2");
+    CHECK(withUnitsWritten("12 mm", inches) == "12 mm");
+    CHECK(withUnitsWritten("nobody + 2", inches) == "nobody + 2");
+    EvaluationContext feet = inches;
+    feet.defaultUnitMillimetres = 100.0; // no unit has this size
+    for (const EvaluationContext& from : {inches, feet}) {
+        for (const char* text :
+             {"2", "-2", "(1 + 2) * 3", "Width - 2 * (1 + 1)", "min(1; 2; Width)", "max(1; 2)",
+              "round(Width; 5)", "Width / (Width + 2) + 1", "3 - Width / (2 + Width)",
+              "sqrt(Width * Width) - 1", "(5)", "1,5 + Width", "Width * 2 / 4"}) {
+            INFO(text);
+            const auto parsed = Expression::parse(text);
+            const auto written = Expression::parse(withUnitsWritten(text, from));
+            REQUIRE(parsed);
+            REQUIRE(written);
+            EvaluationContext plain = from;
+            plain.defaultUnitMillimetres = 1.0;
+            CHECK(written.value().evaluate(plain).value().value ==
+                  Catch::Approx(parsed.value().evaluate(from).value().value));
+        }
+    }
+}
