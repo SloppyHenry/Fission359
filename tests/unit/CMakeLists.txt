@@ -138,7 +138,8 @@ set(_core_tests
   features/test_box_with_lid.cpp
   features/test_vase.cpp
   features/test_bauble.cpp
-  features/test_snowflake.cpp)
+  features/test_snowflake.cpp
+  features/test_cookie_cutter.cpp)
 
 set(_app_tests
   services/test_settings.cpp

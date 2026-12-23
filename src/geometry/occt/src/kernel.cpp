@@ -12,6 +12,8 @@
 #include "fission/geo/occt/sketch_regions.h"
 #include "fission/geo/occt/solids.h"
 
+#include "cutter_body.h"
+
 namespace fission::geo::occt {
 
 namespace {
@@ -166,6 +168,9 @@ public:
     NamedSolid extrudeRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                              const SketchFrame& frame, const ExtrudeSpec& spec) const override {
         return occt::extrudeRegion(curves, inside, frame, spec);
+    }
+    NamedSolid cutter(const CutterSpec& spec, const SketchFrame& frame) const override {
+        return makeCutterBody(spec, frame);
     }
     NamedSolid revolveRegion(const std::vector<SketchCurve>& curves, Point2d inside,
                              const SketchFrame& frame, const RevolveSpec& spec) const override {

@@ -6,12 +6,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "fission/geo/field.h"
 
+#include <manifold/cross_section.h>
 #include <manifold/manifold.h>
 #include <manifold/polygon.h>
 
@@ -209,6 +211,34 @@ public:
             throw GeometryError(GeometryErrorCode::kernelFailure, "extruded: no closed body");
         }
         return wrap(std::move(body));
+    }
+
+    std::vector<std::vector<Point2d>> offsetLoops(const std::vector<std::vector<Point2d>>& loops,
+                                                  double distance, double sag) const override {
+        if (!std::isfinite(distance) || !(sag > 0.0)) {
+            throw GeometryError(GeometryErrorCode::invalidInput, "offsetLoops: a bad distance");
+        }
+        manifold::Polygons outlines;
+        for (const std::vector<Point2d>& loop : loops) {
+            manifold::SimplePolygon& outline = outlines.emplace_back();
+            for (const Point2d& p : loop) {
+                outline.push_back({p.x, p.y});
+            }
+        }
+        const double reach = std::max(std::abs(distance), 10.0 * sag);
+        const int segments =
+            4 * static_cast<int>(std::ceil(std::numbers::pi / 4.0 / std::acos(1.0 - sag / reach)));
+        const manifold::CrossSection moved =
+            manifold::CrossSection(outlines, manifold::CrossSection::FillRule::Positive)
+                .Offset(distance, manifold::CrossSection::JoinType::Round, 2.0, segments);
+        std::vector<std::vector<Point2d>> out;
+        for (const manifold::SimplePolygon& loop : moved.ToPolygons()) {
+            std::vector<Point2d>& points = out.emplace_back();
+            for (const auto& p : loop) {
+                points.push_back({p.x, p.y});
+            }
+        }
+        return out;
     }
 
     MeshBody simplified(const MeshBody& body, double tolerance) const override {

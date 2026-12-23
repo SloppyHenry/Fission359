@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "fission/geo/cutter.h"
 #include "fission/geo/emboss.h"
 #include "fission/geo/error.h"
 #include "fission/geo/exchange.h"
@@ -676,6 +677,15 @@ public:
         (void)frame;
         (void)spec;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot extrude");
+    }
+
+    /// A cookie cutter (AP-4.5d) that stands on the plane `frame`. Throws `GeometryError`:
+    /// `invalidInput` when the sizes do not go together, `kernelFailure` or `invalidResult` when
+    /// no sound body comes out. The default refuses.
+    virtual NamedSolid cutter(const CutterSpec& spec, const SketchFrame& frame) const {
+        (void)spec;
+        (void)frame;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel makes no cutters");
     }
 
     /// Turns the region of the sketch that contains `inside` (a point of the sketch plane, in

@@ -109,6 +109,13 @@ public:
     /// stands on the XY plane, `height` mm tall.
     virtual MeshBody extruded(const std::vector<AreaLoops>& areas, double height) const = 0;
 
+    /// Flat outlines moved outwards by `distance` (mm): everything within that distance of the area
+    /// they enclose. Outsides run counter-clockwise, holes clockwise, here and in the result.
+    /// Corners become round, within `sag` mm of the true arc.
+    virtual std::vector<std::vector<Point2d>>
+    offsetLoops(const std::vector<std::vector<Point2d>>& loops, double distance,
+                double sag) const = 0;
+
     /// The body with fewer triangles: the surface moves by at most `tolerance` (mm), the body
     /// hangs together as before.
     virtual MeshBody simplified(const MeshBody& body, double tolerance) const = 0;

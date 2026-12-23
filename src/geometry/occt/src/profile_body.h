@@ -20,8 +20,11 @@ namespace fission::geo::occt {
 /// Faces with their roles.
 using FaceRoles = std::vector<std::pair<std::string, TopoDS_Shape>>;
 
-/// The body that these faces enclose. Throws `kernelFailure` when they do not close.
+/// The body that these faces enclose. Throws `kernelFailure` when they do not close or when they
+/// enclose several bodies.
 NamedSolid closedBody(FaceRoles roles, const char* what);
+/// The same for faces that may enclose several bodies beside each other.
+std::vector<NamedSolid> closedBodies(FaceRoles roles, const char* what);
 
 NamedSolid makeProfileBody(const ProfileSpec& spec, const Point3d& base);
 NamedSolid makeVessel(const VesselSpec& spec, const Point3d& base);
