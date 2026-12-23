@@ -74,6 +74,7 @@ Document Document::fromParts(DocumentParts parts) {
     document.activeVariant_ = parts.activeVariant;
     document.features_ = std::move(parts.features);
     document.bodies_ = std::move(parts.bodies);
+    document.groups_ = std::move(parts.groups);
     document.lastFeatureNumber_ = parts.lastFeatureNumber;
     document.rollback_ = parts.rollback;
     document.assets_ = std::move(parts.assets);
@@ -84,8 +85,9 @@ bool Document::sameContentAs(const Document& other) const {
     return title == other.title && settings_ == other.settings_ &&
            parameters_ == other.parameters_ && variants_ == other.variants_ &&
            activeVariant_ == other.activeVariant_ && features_ == other.features_ &&
-           bodies_ == other.bodies_ && lastFeatureNumber_ == other.lastFeatureNumber_ &&
-           rollback() == other.rollback() && sameAssets(assets_, other.assets_);
+           bodies_ == other.bodies_ && groups_ == other.groups_ &&
+           lastFeatureNumber_ == other.lastFeatureNumber_ && rollback() == other.rollback() &&
+           sameAssets(assets_, other.assets_);
 }
 
 // --- embedded files -----------------------------------------------------------------------
@@ -606,11 +608,23 @@ std::optional<FeatureId> Document::addFeature(FeatureDraft draft,
     return id;
 }
 
+namespace {
+
+void leaveGroups(std::vector<StepGroup>& groups, const FeatureId& step) {
+    for (StepGroup& group : groups) {
+        std::erase(group.steps, step);
+    }
+    std::erase_if(groups, [](const StepGroup& group) { return group.steps.empty(); });
+}
+
+} // namespace
+
 bool Document::removeFeature(const FeatureId& id) {
     const auto index = indexOf(id);
     if (!index) {
         return false;
     }
+    leaveGroups(groups_, id);
     std::erase_if(bodies_, [&](const Body& body) { return body.createdBy == id; });
     features_.erase(features_.begin() + static_cast<std::ptrdiff_t>(*index));
     if (rollback_ && *index < *rollback_) {
@@ -633,6 +647,10 @@ std::optional<RemovedFeature> Document::takeFeature(const FeatureId& id) {
             removed.bodies.emplace_back(i, bodies_[i]);
         }
     }
+    if (groupOf(id) != nullptr) {
+        removed.groups = groups_;
+        leaveGroups(groups_, id);
+    }
     std::erase_if(bodies_, [&](const Body& body) { return body.createdBy == id; });
     features_.erase(features_.begin() + static_cast<std::ptrdiff_t>(*index));
     if (rollback_ && *index < *rollback_) {
@@ -650,6 +668,9 @@ void Document::restoreFeature(RemovedFeature removed) {
     for (auto& [index, body] : removed.bodies) { // ascending, so each insert lands in place
         const std::size_t place = std::min(index, bodies_.size());
         bodies_.insert(bodies_.begin() + static_cast<std::ptrdiff_t>(place), std::move(body));
+    }
+    if (removed.groups) {
+        groups_ = std::move(*removed.groups);
     }
     if (removed.movedMarker && rollback_) {
         ++*rollback_;
@@ -1056,9 +1077,75 @@ std::optional<FeatureId> Document::consumerOf(const BodyId& id) const {
             keeps->second == "yes") {
             continue;
         }
+        // Docking a part only looks at the body it is put on.
+        if (used != feature.inputs.begin() && feature.type == kDockType) {
+            continue;
+        }
         return feature.id;
     }
     return std::nullopt;
+}
+
+// --- groups of steps ----------------------------------------------------------------------
+
+bool groupsFit(const std::vector<StepGroup>& groups, const std::vector<Feature>& features) {
+    std::set<FeatureId> known;
+    for (const Feature& feature : features) {
+        known.insert(feature.id);
+    }
+    std::set<GroupId> ids;
+    for (const StepGroup& group : groups) {
+        if (group.id.empty() || !ids.insert(group.id).second || group.steps.empty()) {
+            return false;
+        }
+        for (const FeatureId& step : group.steps) {
+            if (known.erase(step) == 0) { // not there, or taken by a group already
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+const StepGroup* Document::findGroup(const GroupId& id) const {
+    const auto found = std::ranges::find(groups_, id, &StepGroup::id);
+    return found == groups_.end() ? nullptr : &*found;
+}
+
+const StepGroup* Document::groupOf(const FeatureId& step) const {
+    const auto found = std::ranges::find_if(groups_, [&](const StepGroup& group) {
+        return std::ranges::find(group.steps, step) != group.steps.end();
+    });
+    return found == groups_.end() ? nullptr : &*found;
+}
+
+std::optional<GroupId> Document::addGroup(std::string name, std::vector<FeatureId> steps,
+                                          std::string part, int partVersion) {
+    StepGroup group{GroupId{ids_.nextUuid()}, std::move(name), std::move(steps), std::move(part),
+                    partVersion};
+    const GroupId id = group.id;
+    std::vector<StepGroup> next = groups_;
+    next.push_back(std::move(group));
+    return setGroups(std::move(next)) ? std::optional(id) : std::nullopt;
+}
+
+bool Document::setGroups(std::vector<StepGroup> groups) {
+    if (!groupsFit(groups, features_)) {
+        return false;
+    }
+    groups_ = std::move(groups);
+    touch();
+    return true;
+}
+
+bool Document::setGroupName(const GroupId& id, std::string name) {
+    const auto found = std::ranges::find(groups_, id, &StepGroup::id);
+    if (found == groups_.end()) {
+        return false;
+    }
+    found->name = std::move(name);
+    touch();
+    return true;
 }
 
 bool Document::setBodyCutExceptions(const BodyId& id, std::vector<BodyId> exceptions) {

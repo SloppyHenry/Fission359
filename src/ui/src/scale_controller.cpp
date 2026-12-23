@@ -229,7 +229,7 @@ bool ScaleController::beginDrag(int corner, double x, double y) {
         corner > 3) {
         return false;
     }
-    const auto bounds = m_model->currentBodyBounds();
+    const auto bounds = m_model->currentShownBounds();
     const auto ray = m_viewport->rayAt(x, y);
     if (!bounds || !ray) {
         return false;
@@ -288,7 +288,8 @@ bool ScaleController::beginDrag(int corner, double x, double y) {
 }
 
 bool ScaleController::applyFactor(double factor) {
-    if (!m_model->scaleCurrent(factor, m_anchor)) {
+    if (!m_model->scaleCurrent(
+            factor, geo::apply(core::inverseOf(m_model->currentShownPlace()), m_anchor))) {
         return false;
     }
     m_factor = factor;

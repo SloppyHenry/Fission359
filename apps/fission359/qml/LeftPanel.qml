@@ -102,6 +102,54 @@ Rectangle {
         }
     }
     signal addRequested
+    // The library: a tile was clicked, or is dragged (in the coordinates of the window).
+    signal partChosen(string key)
+    signal partDragged(var part, real x, real y)
+    signal partDropped
+    signal partDragCancelled
+
+    onTabChanged: {
+        search.text = ""
+        Parts.search = ""
+    }
+
+    // --- the groups of the recipe (AP-5.3) ---
+    property var groups: []
+    // The ones that are folded out: { id: true }.
+    property var openGroups: ({})
+    signal groupRenamed(string id, string text)
+    signal groupDissolved(string id)
+    signal groupDeleteRequested(string id)
+
+    function openGroup(id, open) {
+        const next = Object.assign({}, root.openGroups)
+        next[id] = open
+        root.openGroups = next
+    }
+
+    function groupState(group) {
+        const states = group.steps.map(at => at < root.recipe.length ? root.recipe[at].state : "ok")
+        return states.indexOf("fails") >= 0 ? "fails" : states.indexOf("warning") >= 0 ? "warning" : "ok"
+    }
+
+    // The place in the recipe a row lands on when it is let go `dy` pixels from where it is.
+    function placeFor(from, dy) {
+        const place = i => {
+            const item = stepRepeater.itemAt(i)
+            const top = item ? item.mapToItem(rows, 0, 0).y : 0
+            return { top: top, bottom: top + (item ? item.height : 0) }
+        }
+        const own = place(from)
+        const middle = (own.top + own.bottom) / 2 + dy
+        let to = from
+        for (let i = from + 1; i < root.recipe.length && middle > place(i).top; ++i) {
+            to = i
+        }
+        for (let i = from - 1; i >= 0 && middle < place(i).bottom; --i) {
+            to = i
+        }
+        return to
+    }
     signal bodyVisibilityRequested(int index, bool visible)
     signal bodyChosen(int index, bool extend)
     signal bodyRenamed(int index, string text)
@@ -144,6 +192,7 @@ Rectangle {
                     required property var modelData
                     readonly property bool selected: root.tab === modelData.value
 
+                    objectName: "leftTab_" + modelData.value
                     height: 46
                     implicitWidth: label.implicitWidth + 20
                     hoverEnabled: true
@@ -247,11 +296,13 @@ Rectangle {
                         font.family: Theme.fontFamilies[0]
                         font.pixelSize: Theme.fontSize
                         clip: true
-                        Accessible.name: qsTr("Search bodies")
+                        objectName: "librarySearch"
+                        Accessible.name: root.tab === "bodies" ? qsTr("Search bodies") : qsTr("Search building blocks")
+                        onTextChanged: if (root.tab === "library") { Parts.search = text }
 
                         Txt {
                             visible: search.text === "" && !search.activeFocus
-                            text: root.tab === "bodies" ? qsTr("Search bodies") : qsTr("Search building blocks and motifs")
+                            text: root.tab === "bodies" ? qsTr("Search bodies") : qsTr("Search building blocks")
                             color: Theme.fg4
                         }
                     }
@@ -339,55 +390,48 @@ Rectangle {
                 }
             }
 
-            // library (placeholder)
-            Column {
+            // the building blocks (AP-5.3)
+            Txt {
                 visible: root.tab === "library"
-                width: parent.width
-                spacing: 6
+                text: qsTr("Building blocks")
+                color: Theme.fg3
+                font.weight: Font.DemiBold
+                font.pixelSize: Theme.fontSizeSmall
+            }
 
-                Txt {
-                    text: qsTr("Building blocks")
-                    color: Theme.fg3
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Theme.fontSizeSmall
-                }
+            Grid {
+                visible: root.tab === "library"
+                columns: 2
+                spacing: 6
+                width: parent.width
 
                 Repeater {
-                    model: [qsTr("Box with lid"), qsTr("Hinge"), qsTr("Snap fit"), qsTr("Hanging loop"),
-                            qsTr("Gear"), qsTr("Screw hole")]
+                    model: Parts.parts
 
-                    delegate: LibraryCard {
-                        required property string modelData
+                    delegate: PartTile {
+                        required property var modelData
 
-                        width: listColumn.width
-                        text: modelData
+                        width: (listColumn.width - 6) / 2
+                        part: modelData
+                        onChosen: root.partChosen(modelData.key)
+                        onDragged: (x, y) => root.partDragged(modelData, x, y)
+                        onDropped: root.partDropped()
+                        onDragCancelled: root.partDragCancelled()
                     }
                 }
+            }
 
-                Txt {
-                    topPadding: 8
-                    text: qsTr("Motifs")
-                    color: Theme.fg3
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Theme.fontSizeSmall
-                }
-
-                Grid {
-                    columns: 2
-                    spacing: 6
-                    width: parent.width
-
-                    Repeater {
-                        model: [qsTr("Fir tree"), qsTr("Star"), qsTr("Snowflake"), qsTr("Heart")]
-
-                        delegate: LibraryCard {
-                            required property string modelData
-
-                            width: (listColumn.width - 6) / 2
-                            text: modelData
-                        }
-                    }
-                }
+            Txt {
+                visible: root.tab === "library"
+                width: parent.width
+                text: Parts.parts.length === 0
+                    ? qsTr("No building block fits this word.")
+                    : qsTr("Drag a building block onto a body, or click it. It becomes ordinary steps in the recipe: everything stays changeable.")
+                color: Theme.fg4
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.25
             }
         }
     }
@@ -581,7 +625,9 @@ Rectangle {
                 Repeater {
                     id: stepRepeater
 
-                    model: root.recipe
+                    // The number of steps, not the steps: a row stays while its values change, so
+                    // that a measure of a group can be typed or pulled in it.
+                    model: root.recipe.length
                     // A new step shows at the bottom of the list.
                     onCountChanged: Qt.callLater(() => {
                         recipeScroll.contentY = Math.max(0, recipeScroll.contentHeight - recipeScroll.height)
@@ -590,10 +636,39 @@ Rectangle {
                     delegate: Column {
                         id: stepItem
 
-                        required property var modelData
                         required property int index
+                        readonly property var modelData: index < root.recipe.length ? root.recipe[index] : root.noStep
+                        readonly property int groupAt: root.groups.findIndex(g => g.id === modelData.group)
+                        readonly property var group: groupAt >= 0 ? root.groups[groupAt] : null
+                        readonly property bool folded: group !== null && root.openGroups[group.id] !== true
 
                         width: rows.width
+
+                        Loader {
+                            id: groupHead
+
+                            width: parent.width
+                            active: stepItem.group !== null && stepItem.group.steps[0] === stepItem.index
+                            visible: active
+                            sourceComponent: GroupRow {
+                                id: groupRow
+
+                                group: stepItem.group !== null ? stepItem.group : root.noGroup
+                                position: stepItem.groupAt
+                                open: !stepItem.folded
+                                state: root.groupState(group)
+                                onOpenRequested: open => root.openGroup(group.id, open)
+                                onRenamed: text => root.groupRenamed(group.id, text)
+                                onMenuRequested: (x, y) => {
+                                    groupMenu.group = group.id
+                                    groupMenu.head = groupRow
+                                    const spot = groupRow.mapToItem(root, x, y)
+                                    groupMenu.x = Math.min(spot.x, root.width - groupMenu.width - 8)
+                                    groupMenu.y = Math.max(8, spot.y - groupMenu.height / 2)
+                                    groupMenu.open()
+                                }
+                            }
+                        }
 
                         MarkerLine {
                             id: markerHere
@@ -612,6 +687,9 @@ Rectangle {
                             id: stepRow
 
                             objectName: "recipeRow_" + stepItem.index
+                            visible: !stepItem.folded
+                            x: stepItem.group !== null ? 14 : 0
+                            width: rows.width - x
                             position: stepItem.index
                             iconName: stepItem.modelData.icon
                             sentence: stepItem.modelData.text
@@ -655,8 +733,7 @@ Rectangle {
                                     const count = root.recipe.length
                                     if (count <= 0 || stepRow.height <= 0)
                                         return
-                                    const to = Math.max(0, Math.min(count - 1,
-                                        stepItem.index + Math.round(stepDrag.translation.y / stepRow.height)))
+                                    const to = root.placeFor(stepItem.index, stepDrag.translation.y)
                                     root.dragTarget = to
                                     root.dragAllowed = to === stepItem.index ||
                                                        DocumentModel.canMoveStep(stepItem.index, to)
@@ -769,6 +846,32 @@ Rectangle {
                 root.stepHideRequested(step, !hidden)
             } else {
                 root.stepDeleteRequested(step)
+            }
+        }
+    }
+
+    readonly property var noGroup: ({ id: "", name: "", part: "", steps: [], measures: [] })
+    readonly property var noStep: ({ text: "", icon: "cube", label: "", state: "ok", type: "", active: false, group: "",
+                                     problemTitle: "", problem: "", problemActions: [], problemField: "" })
+
+    RowMenu {
+        id: groupMenu
+
+        property string group: ""
+        property var head: null
+
+        entries: [
+            { id: "groupRename", text: qsTr("Rename"), icon: "pencil" },
+            { id: "groupDissolve", text: qsTr("Take group apart"), icon: "folder" },
+            { id: "groupDelete", text: qsTr("Delete with its steps"), icon: "x", danger: true }
+        ]
+        onChosen: id => {
+            if (id === "groupRename") {
+                head?.startRename()
+            } else if (id === "groupDissolve") {
+                root.groupDissolved(group)
+            } else {
+                root.groupDeleteRequested(group)
             }
         }
     }

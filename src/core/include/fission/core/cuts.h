@@ -3,14 +3,25 @@
 
 #pragma once
 
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include "fission/core/feature_type.h"
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
 #include "fission/geo/kernel.h"
+#include "fission/geo/pattern.h"
 
 namespace fission::core {
+
+/// What goes on while the cuts are brought up to date.
+struct CutMoment {
+    /// A drag is not over yet.
+    bool dragging = false;
+    /// The hole that is being changed, and where it is shown meanwhile (`shownPlaceOf`).
+    std::optional<std::pair<BodyId, geo::Transform3>> held{};
+};
 
 /// Keeps the cuts of holes up to date (ADR-0011, rule 13): a body marked "as hole" that touches a
 /// body cuts it out, without anybody grouping anything.
@@ -25,6 +36,11 @@ namespace fission::core {
 ///  - a hole that does not cut any more because it is no longer marked as hole leaves its cuts;
 ///  - a hole that touches a body it does not cut yet gets a new cut step after the hole's own.
 ///
+/// A hole shown elsewhere than its step puts it (the body it cuts was laid down after the cut,
+/// `shownPlaceOf`) belongs to that body: it cuts no other one, for nobody would see why. When it
+/// leaves the body, its step gets the place where it was shown, and it is a hole like any other
+/// again. That happens at the end of a drag, never in the middle.
+///
 /// "Touches" is exact (the kernel intersects both bodies, a box test comes first). A hole that goes
 /// all the way through also reaches what it lies on: it is tested made long as well. Calculates the
 /// document on the calling thread, but only when it has holes; `cache` is kept between calls so
@@ -32,7 +48,7 @@ namespace fission::core {
 /// given (ADR-0015). Returns true if the document changed.
 bool reconcileCuts(History& history, const FeatureRegistry& registry,
                    const geo::GeometryKernel& kernel, RecomputeCache& cache,
-                   const geo::MeshKernel* meshKernel = nullptr);
+                   const geo::MeshKernel* meshKernel = nullptr, const CutMoment& moment = {});
 
 /// A body a hole cuts or could cut.
 struct CutTarget {

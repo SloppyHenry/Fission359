@@ -12,6 +12,7 @@
 
 #include "fission/core/body_looks.h"
 #include "fission/core/datum_ref.h"
+#include "fission/core/docking.h"
 #include "fission/core/resolve.h"
 #include "fission/geo/error.h"
 
@@ -224,6 +225,10 @@ std::string cacheKey(const Feature& feature, const FeatureType& type, const Reso
             key += std::to_string(ref.id);
             key += ':';
             key += ref.element;
+            for (const std::uint32_t side : ref.sides) {
+                key += ';';
+                key += std::to_string(side);
+            }
         }
     }
     return key;
@@ -256,6 +261,8 @@ FeatureIssue issueFromKernelCode(const geo::GeometryError& error) {
         return issueOf(FeatureIssueCode::importFileUnreadable, {}, error.what());
     case geo::GeometryErrorCode::importEmpty:
         return issueOf(FeatureIssueCode::importFileEmpty, {}, error.what());
+    case geo::GeometryErrorCode::placeLost:
+        return issueOf(FeatureIssueCode::referenceNeedsHelp, error.subject(), error.what());
     case geo::GeometryErrorCode::kernelFailure:
         break;
     }
@@ -546,7 +553,7 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                 inputIssue = true;
                 break;
             }
-            if (found->second.isFree() && !type->acceptsFreeBodies()) {
+            if (found->second.isFree() && !type->acceptsFreeInput(inputs.size())) {
                 fail(issueOf(FeatureIssueCode::inputFreeForm));
                 inputIssue = true;
                 break;
@@ -700,6 +707,32 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                         resolvedRefs[slot].push_back({ref.kind, {}, 0});
                         continue;
                     }
+                    // A tip is known by its number alone, never by its looks (ADR-0017).
+                    if (const std::optional<int> tip = tipNumber(ref.name)) {
+                        std::optional<FoundTip> found;
+                        for (const Feature& maker : document.features()) {
+                            const FeatureType* made = registry.find(maker.type);
+                            const FeatureState* known = result.state(maker.id);
+                            if (made != nullptr && known != nullptr &&
+                                tipName(maker, *tip) == ref.name) {
+                                found = findTip(maker, *made, known->params, *tip, *looksPtr,
+                                                placement);
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            needHelp(slot, index, ref.kind, HelpReason::notFound,
+                                     "the tip is not there");
+                            resolvedRefs[slot].push_back({ref.kind, {}, 0});
+                            continue;
+                        }
+                        resolvedRefs[slot].push_back(found->target);
+                        if (!(found->ref == ref)) {
+                            result.healed.push_back(
+                                {feature.id, slot, index, ref, std::move(found->ref)});
+                        }
+                        continue;
+                    }
                     const ResolveOutcome outcome =
                         resolve(ref, *looksPtr, inputBodies[*input]->consumed, placement);
                     if (outcome.state != ResolveOutcome::State::found) {
@@ -754,12 +787,20 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             std::optional<FeatureIssue> hint;
             std::vector<DecidedPlace> places;
             try {
+                geo::Angles turn;
+                if (!feature.inputs.empty()) {
+                    const auto face = resolvedRefs.find("face");
+                    turn = turnOfBody(document, registry, result.features, feature.inputs.front(),
+                                      face != resolvedRefs.end() && face->second.size() == 1
+                                          ? face->second.front().element
+                                          : std::string());
+                }
                 const ExecuteContext context{kernel, cancel, &document.assets(), sketchSolver,
                                              meshKernel};
                 FeatureResult made = type->execute(
                     {feature, state.params, inputs, std::move(producers), resolvedRefs,
                      state.sketchMeasures.empty() ? nullptr : &state.sketchMeasures,
-                     &result.sketches, datum},
+                     &result.sketches, datum, turn},
                     context);
                 if (cancel.stop_requested()) {
                     return std::nullopt; // a step that gave up because it was asked to
@@ -807,7 +848,9 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     return std::nullopt;
                 }
                 state.failedPreview = error.preview();
-                fail(issueFromKernel(error));
+                fail(issueFromKernel(error), error.code() == geo::GeometryErrorCode::placeLost
+                                                 ? FeatureStatus::warning
+                                                 : FeatureStatus::error);
                 continue;
             } catch (const std::exception& error) {
                 if (cancel.stop_requested()) {

@@ -54,6 +54,9 @@ struct ImportedPart {
 /// Description key `importFile`, values `file` and `count`.
 std::unique_ptr<Command> makeImportFile(std::string fileName, Bytes bytes,
                                         std::vector<ImportedPart> parts);
+/// Gives a step that has a file (word `asset`) another one. The file it had leaves the project when
+/// no other step uses it. Description key `replaceFile`, value `file`.
+std::unique_ptr<Command> makeReplaceFile(FeatureId step, std::string fileName, Bytes bytes);
 
 // --- sketches (ADR-0013) ------------------------------------------------------------------
 
@@ -200,6 +203,19 @@ std::unique_ptr<Command> makeSetBodyCutExceptions(BodyId id, std::vector<BodyId>
 /// `restoreVersion`, value `saved`: when that version was saved.
 std::unique_ptr<Command> makeRestoreVersion(Document version, DocumentSettings current,
                                             std::string saved);
+
+// Groups of steps (ADR-0017). They never change a result.
+/// Puts steps together under a name. Description key `addGroup`, value `name`.
+std::unique_ptr<Command> makeAddGroup(std::string name, std::vector<FeatureId> steps,
+                                      std::string part = {}, int partVersion = 0);
+/// Takes the group away and leaves its steps. Description key `removeGroup`.
+std::unique_ptr<Command> makeRemoveGroup(GroupId id);
+/// Description key `nameGroup`, values `name` and `value`.
+std::unique_ptr<Command> makeSetGroupName(GroupId id, std::string name);
+
+/// Embeds a file under a name that is still free (`Document::putAsset`); refused when it is taken
+/// by another one. Description key `addAsset`.
+std::unique_ptr<Command> makeAddAsset(std::string name, std::shared_ptr<const Bytes> content);
 
 // Named measures
 std::unique_ptr<Command> makeAddParameter(Parameter parameter);

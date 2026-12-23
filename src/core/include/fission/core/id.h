@@ -20,8 +20,10 @@ template <class Tag> struct Id {
 
 struct FeatureTag {};
 struct BodyTag {};
+struct GroupTag {};
 using FeatureId = Id<FeatureTag>;
 using BodyId = Id<BodyTag>;
+using GroupId = Id<GroupTag>;
 
 /// Makes UUIDs (version 4 layout). A document owns one, so there is no global state and tests
 /// can hand in a seed to get the same ids every time.

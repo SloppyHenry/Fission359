@@ -265,12 +265,19 @@ Window {
     // tool group, what is under the pointer, the tool when something is chosen, and at rest what
     // to do next. Everything that wants to tell the person something goes through here (AP-1.12c).
     readonly property string currentHint: DocumentModel.repairing
-            ? (DocumentModel.repairKind === "edge" ? qsTr("Click the edge that was meant. Esc cancels.")
+            ? (DocumentModel.repairKind === "any" ? qsTr("Click a flat face, a straight edge or a tip. Esc cancels.")
+               : DocumentModel.repairKind === "edge" ? qsTr("Click the edge that was meant. Esc cancels.")
                                                     : qsTr("Click the face that was meant. Esc cancels."))
             : root.seating ? qsTr("Click the face the body should lie on. Esc cancels.")
             : Sketch.picking ? qsTr("Click a flat face, a helper plane or the ground plane. Esc cancels.")
             // In a sketch, a message (a notice, "draw a second shape") comes before the hint.
             : Sketch.active ? (root.transientHint !== "" && hintTimer.running ? root.transientHint : root.sketchHint)
+            : Parts.target === "tip" ? qsTr("Let go to put it on this tip. Esc takes it back.")
+            : Parts.target === "edge" ? qsTr("Let go to put it on this edge. Esc takes it back.")
+            : Parts.target === "face" ? qsTr("Let go to put it on this face; it catches in the middle. Esc takes it back.")
+            : Parts.target === "freeForm" ? qsTr("This body is free-form: a building block cannot hold on to it for sure. It stands by itself here.")
+            : Parts.target === "round" ? qsTr("A building block goes on flat faces, straight edges and tips. Here it stands by itself.")
+            : Parts.target === "ground" ? qsTr("Drag it onto a body to put it there. Here it stands by itself. Esc takes it back.")
             : Placement.active ? qsTr("Let go to put the shape down here; on a wall it lies on it (%1 keeps it upright). Esc takes it back.").arg(Qt.platform.os === "osx" ? "⌥" : "Alt")
             : Gizmo.editing ? qsTr("Type a distance to move exactly (Tab for the next direction), Enter accepts, Esc puts it back.")
             : Rotate.editing ? qsTr("Type an angle to turn exactly (Tab for the next ring), Enter accepts, Esc puts it back.")
@@ -587,6 +594,7 @@ Window {
                 Placement.add(command.run.id, false)
             }
             break
+        case "part": addPart(command.run.id); break
         case "menu": run(command.run.id); break
         }
         return true
@@ -1215,6 +1223,22 @@ Window {
         return DocumentModel.generatorInfo(DocumentModel.currentStep)
     }
 
+    // A building block (AP-5.3) goes on the chosen face or edge, or else on a free place.
+    function addPart(key) {
+        const item = Selection.count === 1 ? Selection.items[0] : null
+        const group = item !== null && (item.kind === "face" || item.kind === "edge")
+            ? Parts.add(key, item.body, item.kind, item.number) : Parts.add(key)
+        if (group !== "") {
+            partPlaced(group)
+        }
+    }
+
+    function partPlaced(group) {
+        Selection.clear()
+        leftPanel.openGroup(group, true)
+        showHint(qsTr("The building block is a group in the recipe now: open it to change its measures."))
+    }
+
     // A generator goes on a free place of the bed, with its panel open.
     function addGenerator(type) {
         if (Placement.add(type, false) < 0) {
@@ -1445,7 +1469,7 @@ Window {
           tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
               .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: qsTr("Relief"), tip: c.tip,
                            icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
-        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : step === "emboss" ? root.letteringReason : "")),
+        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
         { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
           tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
                                                               name: c.name, tip: c.tip, icon: c.icon })) }
@@ -1481,14 +1505,6 @@ Window {
             ? qsTr("A structure needs a flat or an evenly round face. On this one it would be distorted.") : ""
     }
 
-    // Why the chosen face cannot take a text, "" when it can or none is chosen.
-    readonly property string letteringReason: {
-        DocumentModel.bodies
-        return Selection.singleFaceChosen && freeFormReason("emboss") === ""
-                && !DocumentModel.takesLettering(Selection.items[0].body, Selection.items[0].number)
-            ? qsTr("Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.") : ""
-    }
-
     // Puts a text on the chosen face, cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
     // waits for a face.
     function decorate(id) {
@@ -1496,7 +1512,7 @@ Window {
         const grooves = entry.step === "knurl"
         const structure = entry.step === "texture"
         const lettering = entry.step === "emboss"
-        const freeForm = freeFormReason(entry.step) || (structure ? textureReason : lettering ? letteringReason : "")
+        const freeForm = freeFormReason(entry.step) || (structure ? textureReason : "")
         if (freeForm !== "") {
             showHint(freeForm)
             return
@@ -1514,6 +1530,7 @@ Window {
             shell.askLogo(item.body, item.number, Selection.clickedPoint(item.body))
             return
         }
+        const curved = lettering && !DocumentModel.textStaysExact(item.body, item.number)
         const made = lettering ? DocumentModel.embossFace(item.body, item.number, entry.word, Selection.clickedPoint(item.body))
             : structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
             : grooves ? DocumentModel.knurlFace(item.body, item.number, entry.word)
@@ -1528,13 +1545,14 @@ Window {
                 : qsTr("A hole pattern needs a flat face of a body that is not part of another body yet."))
             return
         }
-        root.flyout = ""
+                root.flyout = ""
         Selection.chooseBodies([made])
         if (lettering) {
             root.rightTab = "object"
             Qt.callLater(() => rightPanel.focusText()) // typing replaces the word "Text"
         }
-        showHint(lettering ? qsTr("Type the words in the panel. Pull the text through the face to switch between raised and engraved.")
+        showHint(curved ? qsTr("Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.")
+                         : lettering ? qsTr("Type the words in the panel. Pull the text through the face to switch between raised and engraved.")
                          : structure ? qsTr("Structure pressed in; the body is free-form now. Choose another one, its depth and size in the panel.")
                          : grooves ? qsTr("Grip grooves cut. Type their number and depth in the panel, or push the arrow in.")
                          : qsTr("Hole pattern cut. Choose another pattern, the size and the bars in the panel."))
@@ -1785,8 +1803,8 @@ Window {
                 root.neutralStep = -1
                 root.filterBeforeRepair = Selection.filter
                 Selection.clear()
-                Selection.filter = DocumentModel.repairKind
-            } else if (Selection.filter === "face" || Selection.filter === "edge") {
+                Selection.filter = DocumentModel.repairKind === "any" ? "all" : DocumentModel.repairKind
+            } else if (Selection.filter === "face" || Selection.filter === "edge" || Selection.filter === "all") {
                 Selection.filter = root.filterBeforeRepair
             }
         }
@@ -1823,7 +1841,9 @@ Window {
             if (DocumentModel.completeRepair(item.body, item.kind, item.number)) {
                 Selection.clear()
             } else {
-                root.showHint(DocumentModel.repairKind === "edge"
+                root.showHint(DocumentModel.repairKind === "any"
+                              ? qsTr("Click a flat face, a straight edge or a tip of the body it was on.")
+                              : DocumentModel.repairKind === "edge"
                               ? qsTr("Click an edge of the body this step works on.")
                               : qsTr("Click a face of the body this step works on."))
                 Selection.clear()
@@ -2012,11 +2032,21 @@ Window {
         }
     }
 
-    // The face the next SVG file goes on as a logo (AP-4.4e), or null: { body, number, clicked }.
+    // The face the next SVG file goes on as a logo (AP-4.4e), or null: { body, number, clicked };
+    // { step } when the logo of a step gets another file.
     property var logoFace: null
 
     function askLogo(body, number, clicked) {
         shell.logoFace = { body: body, number: number, clicked: clicked }
+        shell.chooseLogo()
+    }
+
+    function askOtherLogo(step) {
+        shell.logoFace = { step: step }
+        shell.chooseLogo()
+    }
+
+    function chooseLogo() {
         if (Platform.browser) {
             BrowserFiles.pick(".svg", "import")
         } else {
@@ -2459,7 +2489,9 @@ Window {
                 root.rightTab = "object"
                 root.tool = "size"
                 Selection.chooseBodies([notes.body])
-                showHint(qsTr("Logo raised. Pull it through the face to engrave it. Type its width and place in the panel."))
+                showHint(notes.freeForm
+                    ? qsTr("Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.")
+                    : qsTr("Logo raised. Pull it through the face to engrave it. Type its width and place in the panel."))
             }
             if (code === "" && notes.relief) {
                 if (Selection.filter === "face") {
@@ -2474,7 +2506,11 @@ Window {
             if (shell.logoFace !== null) {
                 const face = shell.logoFace
                 shell.logoFace = null
-                Importer.importLogo(face.body, face.number, face.clicked)
+                if (face.step !== undefined) {
+                    Importer.replaceLogo(face.step)
+                } else {
+                    Importer.importLogo(face.body, face.number, face.clicked)
+                }
                 return
             }
             svgImportCard.open(fileName, widthMm, heightMm)
@@ -2697,6 +2733,16 @@ Window {
         onExportRequested: root.run("export")
     }
 
+    // A building block on its way from the library into the view (AP-5.3).
+    PartDragLayer {
+        id: partDrag
+
+        anchors.fill: parent
+        z: 30
+        view: viewport
+        onPlaced: group => root.partPlaced(group)
+    }
+
     Item {
         id: middle
 
@@ -2747,14 +2793,26 @@ Window {
                     if (!DocumentModel.fitText(index)) {
                         root.showHint(qsTr("This text has no room on the face, not even in small letters. Shorten it or choose a bigger face."))
                     }
+                } else if (id === "placeTextAnew") {
+                    DocumentModel.placeTextAnew(index)
                 } else if (id === "halveValue") {
                     DocumentModel.halveValue(index)
+                } else if (id === "nextTip") {
+                    DocumentModel.putOnNearestTip(index)
                 } else if (id === "makeFlush") {
                     DocumentModel.setStepText(index, "fuzzy", "yes")
                 } else if (id === "copyDetails") {
                     DocumentModel.copyProblemDetails(index)
                 }
             }
+            groups: DocumentModel.groups
+            onGroupRenamed: (id, text) => DocumentModel.renameGroup(id, text)
+            onGroupDissolved: id => DocumentModel.dissolveGroup(id)
+            onGroupDeleteRequested: id => root.requestDeletion(DocumentModel.deletionOfGroup(id), true)
+            onPartChosen: key => root.addPart(key)
+            onPartDragged: (part, x, y) => partDrag.moveTo(part, x, y)
+            onPartDropped: partDrag.drop()
+            onPartDragCancelled: partDrag.cancel()
             onStepDeleteRequested: index => root.requestDeletion(DocumentModel.deletionOfStep(index), true)
             onStepMoveRequested: (from, to) => DocumentModel.moveStep(from, to)
             onDeleteConfirmed: {
@@ -3321,6 +3379,10 @@ Window {
             fontStyles: DocumentModel.fontStyles(root.currentFontName)
             onTextCommitted: (name, text) => root.changeWords(name, text)
             wordsStep: DocumentModel.currentStep
+            onOtherLogoRequested: {
+                const step = DocumentModel.recipe[DocumentModel.currentStep]
+                if (step) { shell.askOtherLogo(step.id) }
+            }
             onWordsCommitted: (step, text) => DocumentModel.setStepText(step, "text", text)
             facesChosenForWall: root.facesChosen
             onWallFacesRequested: on => {
@@ -3459,6 +3521,7 @@ Window {
         if (type === "deform") { return qsTr("Deforming") }
         if (type === "smoothCombine") { return qsTr("Melting together") }
         if (type === "place") { return qsTr("Placing") }
+        if (type === "dock") { return qsTr("Putting on") }
         if (type === "import" || type === "importMesh") { return qsTr("Imported body") }
         if (type === "heightmap") { return qsTr("Relief") }
         if (type === "sketch") { return qsTr("Sketch") }
@@ -3485,6 +3548,9 @@ Window {
         case "depth": return qsTr("Depth")
         case "height": return qsTr("Height")
         case "radius": return qsTr("Radius")
+        case "away": return qsTr("Distance from the place")
+        case "along": return qsTr("Shifted along")
+        case "across": return qsTr("Shifted across")
         case "minThickness": return qsTr("Thinnest")
         case "maxThickness":
             return root.chosenStepData && root.chosenStepData.texts && root.chosenStepData.texts.side === "engraved"
@@ -3616,6 +3682,12 @@ Window {
         const body = step.name !== undefined && step.name !== "" ? step.name : typeLabel(step.type)
         switch (step.key) {
         case "addFeature": return qsTr("%1 added").arg(typeLabel(step.type))
+        case "nextTip": return qsTr("Put on the nearest tip")
+        case "insertPart": return qsTr("%1 put in").arg(step.name)
+        case "addGroup": return qsTr("Steps grouped as “%1”").arg(step.name)
+        case "removeGroup": return qsTr("Group “%1” taken apart").arg(step.name)
+        case "nameGroup": return qsTr("Group renamed to “%1”").arg(step.name)
+        case "addAsset": return qsTr("File added")
         case "removeFeature": return qsTr("%1 removed").arg(typeLabel(step.type))
         case "moveFeature": return qsTr("%1 moved in the recipe").arg(typeLabel(step.type))
         case "setValue":
@@ -3674,6 +3746,7 @@ Window {
         case "embossText": return qsTr("Text embossed")
         case "engraveText": return qsTr("Text engraved")
         case "embossLogo": return qsTr("Logo embossed")
+        case "replaceFile": return qsTr("File exchanged")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")
@@ -3718,6 +3791,7 @@ Window {
         case "setRollback": return step.count === "" ? qsTr("Time marker put back to now") : qsTr("Time marker moved")
         case "suppress": return qsTr("%1 step hidden").arg(typeLabel(step.type))
         case "unsuppress": return qsTr("%1 step shown").arg(typeLabel(step.type))
+        case "placeTextAnew": return qsTr("Text put in its place again")
         case "pickAgain": return qsTr("%1 step: chose again").arg(typeLabel(step.type))
         case "editEdges": return qsTr("%1 step: edges changed").arg(typeLabel(step.type))
         case "nameBody": return qsTr("Body renamed to “%1”").arg(step.value)
@@ -3777,7 +3851,8 @@ Window {
         case "removeFaces": return "scissors"
         case "shell":
         case "draft": return "cube"
-        case "place": return "move"
+        case "place":
+        case "dock": return "move"
         case "text":
         case "emboss": return "text"
         case "starGenerator": return "star"
@@ -3807,6 +3882,7 @@ Window {
         label: step.label,
         state: step.state,
         type: step.type,
+        group: step.group,
         active: step.active,
         problemTitle: step.problem ? messageCatalog.title(step.problem, step) : "",
         problem: step.problem ? problemText(step.problem, step) : "",

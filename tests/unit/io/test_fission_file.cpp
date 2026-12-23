@@ -20,8 +20,11 @@
 #include <vector>
 
 #include "fission/core/body_looks.h"
+#include "fission/core/commands.h"
 #include "fission/core/datum_ref.h"
+#include "fission/core/docking.h"
 #include "fission/core/feature_type.h"
+#include "fission/core/history.h"
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
@@ -418,8 +421,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
     // starGenerator, gear, boxWithLid, vase, bauble, snowflake (AP-4.8), emboss (AP-4.4),
-    // smoothCombine (AP-4.2)
-    const std::size_t newer = 26;
+    // smoothCombine (AP-4.2), dock (AP-5.3)
+    const std::size_t newer = 27;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -1517,5 +1520,66 @@ TEST_CASE("a flipped byte never hands out a wrong embedded file silently", "[fis
         if (opened.document) {
             CHECK(opened.document->sameContentAs(original));
         }
+    }
+}
+
+// The first file with a group and a step `dock` (format 12, AP-5.3): a ball on tip 2 of a star.
+// Written once, never changed.
+TEST_CASE("write the version 12 fixture file with a group", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v12") / "docked.fission";
+    fs::create_directories(fixtureFolder("v12"));
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture docked v12";
+    const FeatureId star = *document.addFeature(defaultDraft(*world.registry.find("star")));
+    const FeatureId ball = *document.addFeature(defaultDraft(*world.registry.find("sphere")));
+    const BodyId on = document.findFeature(star)->outputs.front();
+    FeatureDraft dock = defaultDraft(*world.registry.find(std::string(kDockType)));
+    dock.inputs = {document.findFeature(ball)->outputs.front(), on};
+    dock.params.at("away").expression = "1,5";
+    const FeatureId docked = *document.addFeature(std::move(dock));
+
+    RecomputeCache cache;
+    const auto result = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    const BodyResult& body = result->bodies.at(on);
+    const BodyLooks looks = describeBody(body.faces, world.kernel->signatures(body.solid));
+    for (const FoundTip& tip : tipsOf(document, world.registry, *result, looks)) {
+        if (tip.number == 2) {
+            REQUIRE(document.setFeatureRefs(docked, std::string(kDockSlot), {tip.ref}));
+        }
+    }
+    History history(std::move(document));
+    REQUIRE(history.execute(makeAddGroup("Öse", {ball, docked}, "eyelet", 3)));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(history.document(), target, fixed).ok);
+}
+
+TEST_CASE("the version 12 fixture file with a group still opens and calculates",
+          "[fission-file][dock]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v12") / "docked.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 12);
+    REQUIRE(opened.document->groups().size() == 1);
+    const StepGroup& group = opened.document->groups().front();
+    CHECK(group.name == "Öse");
+    CHECK(group.part == "eyelet");
+    CHECK(group.partVersion == 3);
+    REQUIRE(group.steps.size() == 2);
+    const Feature& dock = opened.document->features().back();
+    CHECK(dock.type == kDockType);
+    REQUIRE(dock.refs.at(std::string(kDockSlot)).size() == 1);
+
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    for (const FeatureState& state : result->features) {
+        CHECK(state.status == FeatureStatus::ok);
     }
 }

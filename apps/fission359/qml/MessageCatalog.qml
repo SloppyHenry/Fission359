@@ -63,6 +63,7 @@ QtObject {
         "printerMissing": { card: false, buttons: [] },
         "unsavedWork": { card: true, buttons: ["save", "notnow"] },
         "notAFissionFile": { card: false, buttons: [] },
+        "notAPart": { card: false, buttons: [] },
         "documentUnreadable": { card: false, buttons: [] },
         "versionUnreadable": { card: false, buttons: [] },
         "versionsNotRemoved": { card: false, buttons: [] },
@@ -174,6 +175,8 @@ QtObject {
             return qsTr("This project has not been saved yet. Save it first, then your work is safe.")
         case "notAFissionFile":
             return qsTr("This is not a Fission359 file.")
+        case "notAPart":
+            return qsTr("This is not a building block, or it comes from a newer Fission359.")
         case "documentUnreadable":
             return qsTr("This file is damaged and could not be opened.")
         case "versionUnreadable":
@@ -374,7 +377,8 @@ QtObject {
         }
         const entry = entries[problem.code]
         // A helper plane that is gone is replaced in the panel of the step, not by a click.
-        const ids = problem.field === "datum" ? ["hideStep"] : entry ? entry.actions : ["hideStep"]
+        const ids = problem.field === "datum" ? ["hideStep"]
+                  : problem.field === "place" ? ["placeTextAnew", "hideStep"] : entry ? entry.actions : ["hideStep"]
         const largest = problem.numbers ? problem.numbers.maxValue : undefined
         const extra = []
         if (largest !== undefined && largest > 0 && problem.field !== "") {
@@ -391,6 +395,9 @@ QtObject {
         if (problem.code === "kernelResultInvalid" && step && step.type === "combine"
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
+        }
+        if (step && step.type === "dock" && problem.code === "referenceNeedsHelp" && step.otherTip === true) {
+            extra.push("nextTip")
         }
         if (halvable(problem, step)) {
             extra.push("halveValue")
@@ -426,7 +433,9 @@ QtObject {
                  : field === "margin" ? qsTr("Set the border to %1 mm").arg(least)
                  : qsTr("Set the cell size to %1 mm").arg(least)
         }
+        case "placeTextAnew": return qsTr("Put it at the nearest place")
         case "fitText": return qsTr("Fit into the middle")
+        case "nextTip": return qsTr("Put on the nearest tip")
         case "halveValue": return qsTr("Try half the value")
         case "editValue": return qsTr("Change value")
         case "pickAgain": return qsTr("Choose again")
@@ -442,6 +451,11 @@ QtObject {
     function isFault(problem) {
         return !problem || entries[problem.code] === undefined
             || problem.code === "kernelFailed" || problem.code === "namingContractViolated"
+    }
+
+    // Why there is less room on a curved surface than one would think.
+    function leaning(step) {
+        return step.onCurve ? " " + qsTr("Where the surface leans away too far, it would be distorted.") : ""
     }
 
     // Lettering that stands up from its face, not cut into it.
@@ -513,6 +527,12 @@ QtObject {
         case "referenceNeedsHelp":
             if (problem.field === "datum") {
                 return qsTr("The helper plane is gone.")
+            }
+            if (problem.kind === "tip") {
+                return qsTr("This tip does not exist any more.")
+            }
+            if (problem.field === "place") {
+                return qsTr("The place on the surface has changed.")
             }
             switch (problem.reason) {
             case "consumed":
@@ -668,7 +688,6 @@ QtObject {
         case "drillHole": what = qsTr("Drilling needs an exact face."); break
         case "perforate": what = qsTr("A hole pattern needs an exact face."); break
         case "knurl": what = qsTr("Grip grooves need an exact round face."); break
-        case "emboss": what = qsTr("Text on a face needs an exact face."); break
         case "texture": what = qsTr("A structure needs an exact face."); break
         case "cutThread": what = qsTr("A thread needs an exact round face."); break
         case "split":
@@ -712,6 +731,12 @@ QtObject {
         if (problem.code === "kernelRejected" && problem.field === "unsure") {
             return qsTr("Hollowing did not work here for sure, so nothing was made. Try another wall thickness or leave other faces open.")
         }
+        if (step && step.type === "dock" && problem.field === "target" && problem.code !== "referenceNeedsHelp") {
+            return qsTr("A building block can be put on a flat face, a straight edge or a tip. Choose such a place again.")
+        }
+        if (problem.code === "referenceNeedsHelp" && problem.kind === "tip") {
+            return qsTr("What was put on this tip stays where it was. Put it on another tip, or choose a new place.")
+        }
         if (step && step.type === "texture") {
             const needed = problem.numbers && problem.numbers.minValue !== undefined ? mm(problem.numbers.minValue) : ""
             switch (problem.field) {
@@ -733,8 +758,8 @@ QtObject {
             const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
             if (isLogo(step)) {
                 switch (problem.field) {
-                case "size": return qsTr("Here the logo fits up to a width of %1 mm.").arg(most)
-                case "outside": return qsTr("At this place the logo has no room. Move it or make it smaller.")
+                case "size": return qsTr("Here the logo fits up to a width of %1 mm.").arg(most) + leaning(step)
+                case "outside": return qsTr("At this place the logo has no room. Move it or make it smaller.") + leaning(step)
                 case "height": return raisedLetters(step)
                     ? qsTr("In the middle of the hole the parts of the logo would run into each other. Up to %1 mm high it works.").arg(most)
                     : most !== ""
@@ -746,9 +771,11 @@ QtObject {
                 }
             }
             switch (problem.field) {
-            case "size": return qsTr("Here the letters fit up to a size of %1 mm.").arg(most)
-            case "outside": return qsTr("At this place the text has no room. Move it, make it smaller or shorten it.")
-            case "height": return raisedLetters(step)
+            case "size": return qsTr("Here the letters fit up to a size of %1 mm.").arg(most) + leaning(step)
+            case "outside": return qsTr("At this place the text has no room. Move it, make it smaller or shorten it.") + leaning(step)
+            case "height": return raisedLetters(step) && step.onCurve
+                ? qsTr("In this hollow the letters would run into each other. Up to %1 mm high it works.").arg(most)
+                : raisedLetters(step)
                 ? qsTr("In the middle of the hole the letters would run into each other. Up to %1 mm high it works.").arg(most)
                 : most !== ""
                 ? qsTr("The letters would go through the wall behind the face. Up to %1 mm deep it works.").arg(most)
@@ -954,6 +981,9 @@ QtObject {
         case "referenceNeedsHelp": {
             if (problem.field === "datum") {
                 return qsTr("The helper plane this step lies on is gone or switched off. Switch it on again, undo its removal, or choose another plane in the panel of this step.")
+            }
+            if (problem.field === "place") {
+                return qsTr("The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.")
             }
             const what = problem.kind === "edge" ? qsTr("edge") : qsTr("face")
             switch (problem.reason) {

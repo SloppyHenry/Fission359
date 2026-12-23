@@ -255,6 +255,14 @@ QtObject {
         if (step.type === "place" && v.length === 6) {
             return qsTr("Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm").arg(n(v[0])).arg(n(v[1])).arg(n(v[2])).arg(len(v[3])).arg(len(v[4])).arg(len(v[5]))
         }
+        if (step.type === "dock" && v.length === 2) {
+            const turned = Math.abs(v[1]) > 1e-9 ? qsTr(", turned by %1°").arg(n(v[1])) : ""
+            switch (step.dockOn) {
+            case "tip": return qsTr("Put on a tip") + turned
+            case "edge": return qsTr("Put on an edge") + turned
+            default: return qsTr("Put on a face") + turned
+            }
+        }
         if (step.type === "import" && v.length === 1) {
             return qsTr("Imported from “%1”, part %2").arg(step.texts.asset).arg(n(v[0]))
         }
@@ -341,7 +349,7 @@ QtObject {
             }
         }
         // A kind of step this version does not know (a file from a later version).
-        if (!root.knownShape(step.type) && ["combine", "split", "place", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "smoothCombine", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
+        if (!root.knownShape(step.type) && ["combine", "split", "place", "dock", "import", "importMesh", "heightmap", "sketch", "fillet", "chamfer", "pushFace", "stretch", "removeFaces", "offsetFaces", "fit", "hole", "thread", "perforate", "knurl", "texture", "emboss", "smoothCombine", "tiltFace", "shell", "draft", "helperPlane", "helperAxis", "helperPoint", "pattern", "mirror", "kaleidoscope", "revolve", "sweep", "loft", "deform"].indexOf(step.type) < 0) {
             return qsTr("Step %1 (unknown kind)").arg(step.index + 1)
         }
         return root.typeLabel(step.type)

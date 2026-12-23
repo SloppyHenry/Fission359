@@ -409,3 +409,34 @@ TEST_CASE("resetting replaces the document and forgets the steps", "[history]") 
     CHECK(history.document().features().empty());
     CHECK(history.isClean());
 }
+
+TEST_CASE("exchanging the file of a step keeps a file that another step still uses", "[history]") {
+    History history{Document(3)};
+    const auto part = [] {
+        FeatureDraft draft = boxDraft();
+        draft.texts["asset"] = "";
+        return draft;
+    };
+    REQUIRE(history.execute(makeImportFile("a.svg", {1, 2}, {{part(), {}, {}}, {part(), {}, {}}})));
+    const FeatureId first = history.document().features().at(0).id;
+    const FeatureId second = history.document().features().at(1).id;
+    const auto file = [&](const FeatureId& id) {
+        return history.document().findFeature(id)->texts.at("asset");
+    };
+    REQUIRE(history.execute(makeReplaceFile(first, "a.svg", {3})));
+    CHECK(file(first) == "a-2.svg");
+    CHECK(file(second) == "a.svg");
+    CHECK(history.document().assets().size() == 2);
+    REQUIRE(history.execute(makeReplaceFile(second, "b.svg", {4})));
+    CHECK(file(second) == "b.svg");
+    CHECK_FALSE(history.document().assets().contains("a.svg")); // nobody uses it any more
+    REQUIRE(history.undo());
+    REQUIRE(history.undo());
+    CHECK(file(first) == "a.svg");
+    CHECK(file(second) == "a.svg");
+    CHECK(history.document().assets().size() == 1);
+    CHECK(*history.document().assets().at("a.svg") == Bytes{1, 2});
+    REQUIRE(history.redo());
+    CHECK(file(first) == "a-2.svg");
+    CHECK_FALSE(history.execute(makeReplaceFile(FeatureId{"none"}, "c.svg", {5})));
+}

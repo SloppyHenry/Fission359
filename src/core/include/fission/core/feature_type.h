@@ -18,6 +18,7 @@
 #include "fission/geo/field.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
+#include "fission/geo/pattern.h"
 #include "fission/geo/rotation.h"
 #include "fission/geo/sketch_solver.h"
 
@@ -199,6 +200,8 @@ struct ResolvedRef {
     ElementKind kind = ElementKind::face;
     std::string element;  ///< Current name of the face or edge (may be empty for an unnamed one).
     std::uint32_t id = 0; ///< Its number in the body (as in the tessellation).
+    /// For a tip (`core/docking.h`): the faces to the left and right of it; empty otherwise.
+    std::vector<std::uint32_t> sides = {};
 
     bool operator==(const ResolvedRef&) const = default;
 };
@@ -225,6 +228,8 @@ struct ExecuteInput {
     /// The plane of the helper plane the step lies on (AP-2.12c, `datumRefOf`), as that step
     /// calculated it just now; null for a step without such a reference.
     const SketchPlane* datum = nullptr;
+    /// How the first input body is turned (`turnOfBody`), for a step that keeps a place on it.
+    geo::Angles turn = {};
 };
 
 struct ExecuteContext {
@@ -236,6 +241,15 @@ struct ExecuteContext {
     /// where nobody solves sketches (tests, previews); a step that needs it says so.
     const geo::SketchSolver* sketchSolver = nullptr;
     const geo::MeshKernel* meshKernel = nullptr; ///< For free-form bodies; may be null.
+};
+
+/// A tip of a body (of a star), named by the faces of the step that makes it: the edge between
+/// `left` and `right`, or the face `rounding` between them. Seen from outside with the body's top
+/// up, `left` is the face reached first going counter-clockwise from the tip.
+struct TipSpec {
+    std::string left;
+    std::string right;
+    std::string rounding = {}; ///< Empty for a sharp tip.
 };
 
 /// A worked-out value that is only there while something is dragged (`FeatureType::draftable`).
@@ -263,6 +277,19 @@ public:
     /// Whether the step can work with free-form (mesh) bodies as inputs. Steps that need exact
     /// edges and faces keep the default; the recompute then reports `inputFreeForm` for them.
     virtual bool acceptsFreeBodies() const { return false; }
+
+    /// The same for one input (by position), for a step that needs exact edges of some of them
+    /// only.
+    virtual bool acceptsFreeInput(std::size_t input) const {
+        (void)input;
+        return acceptsFreeBodies();
+    }
+
+    /// The tips of the body, tip 1 first. A part can be put on them (`core/docking.h`).
+    virtual std::vector<TipSpec> tips(const ResolvedParams& params) const {
+        (void)params;
+        return {};
+    }
 
     /// True for a type whose steps hold a sketch (`Feature::sketch`, ADR-0013): a new step then
     /// starts with an empty one.
@@ -376,6 +403,11 @@ public:
     /// point it is turned about (ADR-0010). The default fits a body that stands on the plane z,
     /// centred on (x, y), with a value `height`; a type with another shape says so.
     virtual geo::Point3d bodyCentre(const ResolvedParams& params) const;
+
+    /// What the step does to the body it takes in, if all it does is move and turn it (`place`).
+    virtual std::optional<geo::Transform3> movement(const ResolvedParams&) const {
+        return std::nullopt;
+    }
 
     /// The turn of the body: the values `rotX`, `rotY`, `rotZ` (degrees), none for a type that
     /// has no such values.

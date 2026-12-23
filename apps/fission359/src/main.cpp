@@ -74,6 +74,7 @@
 #include "fission/ui/measure_controller.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/orientation_controller.h"
+#include "fission/ui/part_controller.h"
 #include "fission/ui/placement_controller.h"
 #include "fission/ui/platform_info.h"
 #include "fission/ui/preferences.h"
@@ -255,6 +256,7 @@ CommandLine parseCommandLine(int& argc, char** argv) {
             "keeps the button down), "
             "drag:x,y,40,0,8 (press at a point of the 3D view, "
             "pull, let go), focus:width (the cursor into that field), key:Right (press a key), "
+            "expectextent:maxy,45 (so far do the bodies in the view reach, in mm), "
             "markcamera (store the camera distance), expectcamera:closer / expectcamera:farther "
             "(fail unless the camera came closer to / farther from its target since markcamera), "
             "separated by semicolons."),
@@ -698,6 +700,11 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Sketch", &sketch);
     fission::ui::PlacementController placement(&documentModel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Placement", &placement);
+    fission::ui::PartController partLibrary(&documentModel);
+    partLibrary.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &partLibrary,
+                     [&] { partLibrary.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Parts", &partLibrary);
     fission::ui::HandleController handles(&documentModel);
     handles.setStyle(preferences.handleStyle());
     QObject::connect(&preferences, &fission::ui::Preferences::handleStyleChanged, &handles,
@@ -791,6 +798,7 @@ int main(int argc, char* argv[]) {
     if (viewport != nullptr) {
         selection.attach(viewport);
         placement.attach(viewport);
+        partLibrary.attach(viewport);
         handles.attach(viewport);
         gizmo.attach(viewport);
         rotate.attach(viewport);

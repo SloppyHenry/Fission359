@@ -87,6 +87,14 @@ public:
                       double margin, bool anywhere) const override {
         return textRoomOn(solid, faceId, spec, margin, anywhere, fonts_);
     }
+    std::vector<AreaLoops> inkOutlines(const AreaLoops& area,
+                                       const EmbossSpec& spec) const override {
+        return inkOutlinesIn(area, spec, fonts_);
+    }
+    TextRoom textRoomIn(const AreaLoops& area, const EmbossSpec& spec, double margin,
+                        bool anywhere) const override {
+        return textRoomInArea(area, spec, margin, anywhere, fonts_);
+    }
     NamedSolid perforate(const NamedSolid& solid, const PerforateSpec& spec) const override {
         return perforateNamed(solid, spec);
     }

@@ -291,7 +291,7 @@ void SelectionController::chooseAllBodies() {
     }
     std::vector<core::SelectionItem> all;
     for (const core::Body& body : m_model->document().bodies()) {
-        if (body.visible) {
+        if (m_model->isWithinReach(QString::fromStdString(body.id.value))) {
             core::SelectionItem item;
             item.body = body.id;
             all.push_back(std::move(item));

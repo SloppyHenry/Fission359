@@ -13,19 +13,25 @@ je Schritt, reproduzierbar per Seed. „Meine Kombinationen“ speichern/laden. 
 AP-2.9, AP-5.3 (Gruppen im Rezept, Bausteine), AP-1.9 (Rezept).
 
 ## Vorher lesen
-`docs/07-baukaesten.md` (**ganz**, Grundregeln 1–9 verbindlich), `docs/02-ux-konzept.md` §3, §11; Mockup (Baukasten-Leiste, falls vorhanden; sonst
-Mockup zuerst – Haltepunkt).
+`docs/07-baukaesten.md` (**ganz**, Grundregeln 1–9 verbindlich), `docs/02-ux-konzept.md` §3, §11; `docs/08-gestaltung.md`.
 
-## Haltepunkte
-1. **Abbildung Option → Rezept** (Kern des ADR „Baukästen als Daten“). Empfehlung: Jede Option ist eine Liste von **Operationen** auf einer kleinen,
-   festen Befehlssprache: `setValue(<schritt-rolle>, <wert>, <ausdruck>)`, `addStep(<rolle>, <typ>, <werte>)`, `removeStep(<rolle>)`, `placePart(<baustein>,
-   <andock>)`, `placeMotif(<motiv>, …)`, `setColour(<rolle>, <palettenplatz>)`. Schritte der Gruppe haben **Rollen** (z. B. `background`, `frame`), über die
-   Optionen sie finden. Keine Skriptsprache. Mockup der Leiste zeigen lassen.
-2. **„Von dir angepasst“:** Empfehlung: Die Gruppe merkt sich je Rolle den Wert-Fingerabdruck, den der Baukasten zuletzt gesetzt hat; weicht der
-   aktuelle ab, ist die Rolle „angepasst“ (Symbol am Schritt und an der Option). Bestätigen.
+## Festlegungen (2026-12-23)
+1. **Option → Rezept:** Jede Option ist eine Liste von Operationen einer kleinen, festen Sprache: `setValue`, `setText`, `addStep`, `removeStep`, `placePart`,
+   `setColour`. `placeMotif` ist als Name vorgesehen und kommt mit AP-5.9; bis dahin lehnt der Lader es ab. Schritte der Gruppe haben **Rollen**
+   (z. B. `background`, `frame`), über die Optionen sie finden. Keine Skriptsprache. Als ADR festhalten („Baukästen als Daten“).
+2. **Texte stehen in der Baukasten-Datei**, deutsch und englisch, wie bei den Bausteinen (`core::LocalText`). Der Lader verlangt beide Sprachen. So kommt ein
+   neuer Baukasten ohne Code-Änderung aus. Kein `KitTexts.js`.
+3. **„Von dir angepasst“:** Die Gruppe merkt sich je Rolle einen Fingerabdruck der Werte, die der Baukasten zuletzt gesetzt hat. Weicht der jetzige ab, gilt die
+   Rolle als angepasst (Zeichen an Schritt und Option). Eine Option, die sie ändern würde, fragt in der Leiste (kein Dialog): „Übernehmen“ oder „Meins behalten“.
+4. **Zustand in der Gruppe** (Baukasten, gewählte Optionen, Seed, Rollen, Fingerabdrücke): Dateiformat **13** mit Migration, Roundtrip und Testdatei. Fehlt der
+   Baukasten beim Öffnen, bleibt die Gruppe eine gewöhnliche Gruppe.
+5. **Leiste** nach der Skizze in `docs/07-baukaesten.md`, mit den Bausteinen aus `docs/08-gestaltung.md`; kein eigenes Mockup. Einstieg: Formen ▸ Baukästen und
+   Befehlssuche; der Startbildschirm kommt mit AP-5.4.
+6. **Erster echter Baukasten: „Namens- und Türschild“** (Form → Rand → Text → Befestigung → Farben), nur aus vorhandenen Formen, Text und Bausteinen. Er dient
+   zugleich als Abnahme. Dazu ein kleiner Test-Baukasten nur in den Tests. Der Generator „Namensschild“ (AP-4.8f) entfällt damit.
 
 ## Teil 5.8a – Format und Validierung
-Schema `resources/kits/schema.json`, Baukästen `resources/kits/<id>.json` (Texte wie bei Missionen in `KitTexts.js` mit `qsTr`, AP-5.1 Haltepunkt 2).
+Schema `resources/kits/schema.json`, Baukästen `resources/kits/<id>.json` (Texte siehe Festlegung 2).
 Lader mit Validierung (Pflichtfelder, bekannte Operationen, bekannte Feature-Typen/Bausteine/Motive) – Fehler im Protokoll und Baukasten ausgeblendet.
 Test: jede mitgelieferte Datei gültig; ein Test-Baukasten ohne Code-Änderung lädt und läuft (Akzeptanzkriterium 1).
 

@@ -39,6 +39,13 @@ struct Placement {
 Placement placementOf(const Document& document, const FeatureRegistry& registry,
                       const std::vector<FeatureState>& states, const std::string& elementName);
 
+/// How a body is turned in space: the turn of the step that put it there, looked for from the step
+/// that made the body back along the first body each step works on. `elementName`: the same for a
+/// face of the body, from the step that made that face.
+geo::Angles turnOfBody(const Document& document, const FeatureRegistry& registry,
+                       const std::vector<FeatureState>& states, const BodyId& body,
+                       const std::string& elementName = {});
+
 /// Where a reference used to point, to be drawn as a ghost: four corners of a square of the same
 /// area as the old face (round about its centre, in its plane or along its axis), or the two ends
 /// of the old edge. World coordinates (mm), the place of the creating step put back.

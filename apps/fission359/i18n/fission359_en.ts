@@ -1380,20 +1380,20 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</translation>
+        <source>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
-        <translation>Choose one flat or evenly round face, then type the words in the panel.</translation>
+        <source>Click the place on a body, then type the words in the panel.</source>
+        <translation>Click the place on a body, then type the words in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</translation>
+        <source>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1420,16 +1420,20 @@
         <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
     </message>
     <message>
+        <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
+        <translation>Choose a face or an edge first to put it there, or drag it from the library.</translation>
+    </message>
+    <message>
         <source>Emboss logo…</source>
         <translation>Emboss logo…</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
-        <translation>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
+        <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
-        <translation>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</translation>
+        <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</translation>
     </message>
 </context>
 <context>
@@ -1477,6 +1481,10 @@
     <message>
         <source>Generator</source>
         <translation>Generator</translation>
+    </message>
+    <message>
+        <source>Building block</source>
+        <translation>Building block</translation>
     </message>
 </context>
 <context>
@@ -1968,6 +1976,10 @@
     <message>
         <source>Reading and checking “%1” …</source>
         <translation>Reading and checking “%1” …</translation>
+    </message>
+    <message>
+        <source>Logo exchanged. Its width and place stay as they were.</source>
+        <translation>Logo exchanged. Its width and place stay as they were.</translation>
     </message>
 </context>
 <context>
@@ -2480,6 +2492,26 @@
     <message>
         <source>free-form</source>
         <translation>free-form</translation>
+    </message>
+    <message>
+        <source>Search building blocks</source>
+        <translation>Search building blocks</translation>
+    </message>
+    <message>
+        <source>No building block fits this word.</source>
+        <translation>No building block fits this word.</translation>
+    </message>
+    <message>
+        <source>Drag a building block onto a body, or click it. It becomes ordinary steps in the recipe: everything stays changeable.</source>
+        <translation>Drag a building block onto a body, or click it. It becomes ordinary steps in the recipe: everything stays changeable.</translation>
+    </message>
+    <message>
+        <source>Take group apart</source>
+        <translation>Take group apart</translation>
+    </message>
+    <message>
+        <source>Delete with its steps</source>
+        <translation>Delete with its steps</translation>
     </message>
 </context>
 <context>
@@ -4926,10 +4958,6 @@
         <translation>Click a flat face first, then choose the picture.</translation>
     </message>
     <message>
-        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
-        <translation>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</translation>
-    </message>
-    <message>
         <source>Emboss logo…</source>
         <translation>Emboss logo…</translation>
     </message>
@@ -4956,6 +4984,94 @@
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
         <translation>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</translation>
+    </message>
+    <message>
+        <source>File exchanged</source>
+        <translation>File exchanged</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Text put in its place again</source>
+        <translation>Text put in its place again</translation>
+    </message>
+    <message>
+        <source>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Click a flat face, a straight edge or a tip. Esc cancels.</source>
+        <translation>Click a flat face, a straight edge or a tip. Esc cancels.</translation>
+    </message>
+    <message>
+        <source>Let go to put it on this tip. Esc takes it back.</source>
+        <translation>Let go to put it on this tip. Esc takes it back.</translation>
+    </message>
+    <message>
+        <source>Let go to put it on this edge. Esc takes it back.</source>
+        <translation>Let go to put it on this edge. Esc takes it back.</translation>
+    </message>
+    <message>
+        <source>Let go to put it on this face; it catches in the middle. Esc takes it back.</source>
+        <translation>Let go to put it on this face; it catches in the middle. Esc takes it back.</translation>
+    </message>
+    <message>
+        <source>This body is free-form: a building block cannot hold on to it for sure. It stands by itself here.</source>
+        <translation>This body is free-form: a building block cannot hold on to it for sure. It stands by itself here.</translation>
+    </message>
+    <message>
+        <source>A building block goes on flat faces, straight edges and tips. Here it stands by itself.</source>
+        <translation>A building block goes on flat faces, straight edges and tips. Here it stands by itself.</translation>
+    </message>
+    <message>
+        <source>Drag it onto a body to put it there. Here it stands by itself. Esc takes it back.</source>
+        <translation>Drag it onto a body to put it there. Here it stands by itself. Esc takes it back.</translation>
+    </message>
+    <message>
+        <source>The building block is a group in the recipe now: open it to change its measures.</source>
+        <translation>The building block is a group in the recipe now: open it to change its measures.</translation>
+    </message>
+    <message>
+        <source>Click a flat face, a straight edge or a tip of the body it was on.</source>
+        <translation>Click a flat face, a straight edge or a tip of the body it was on.</translation>
+    </message>
+    <message>
+        <source>Putting on</source>
+        <translation>Putting on</translation>
+    </message>
+    <message>
+        <source>Distance from the place</source>
+        <translation>Distance from the place</translation>
+    </message>
+    <message>
+        <source>Shifted along</source>
+        <translation>Shifted along</translation>
+    </message>
+    <message>
+        <source>Shifted across</source>
+        <translation>Shifted across</translation>
+    </message>
+    <message>
+        <source>%1 put in</source>
+        <translation>%1 put in</translation>
+    </message>
+    <message>
+        <source>Steps grouped as “%1”</source>
+        <translation>Steps grouped as “%1”</translation>
+    </message>
+    <message>
+        <source>Group “%1” taken apart</source>
+        <translation>Group “%1” taken apart</translation>
+    </message>
+    <message>
+        <source>Group renamed to “%1”</source>
+        <translation>Group renamed to “%1”</translation>
+    </message>
+    <message>
+        <source>File added</source>
+        <translation>File added</translation>
     </message>
 </context>
 <context>
@@ -6441,10 +6557,6 @@
         <translation>The arch is too tight.</translation>
     </message>
     <message>
-        <source>Text on a face needs an exact face.</source>
-        <translation>Text on a face needs an exact face.</translation>
-    </message>
-    <message>
         <source>Here the letters fit up to a size of %1 mm.</source>
         <translation>Here the letters fit up to a size of %1 mm.</translation>
     </message>
@@ -6471,6 +6583,26 @@
     <message>
         <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
         <translation>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</translation>
+    </message>
+    <message>
+        <source>This is not a building block, or it comes from a newer Fission359.</source>
+        <translation>This is not a building block, or it comes from a newer Fission359.</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>Put on the nearest tip</translation>
+    </message>
+    <message>
+        <source>This tip does not exist any more.</source>
+        <translation>This tip does not exist any more.</translation>
+    </message>
+    <message>
+        <source>A building block can be put on a flat face, a straight edge or a tip. Choose such a place again.</source>
+        <translation>A building block can be put on a flat face, a straight edge or a tip. Choose such a place again.</translation>
+    </message>
+    <message>
+        <source>What was put on this tip stays where it was. Put it on another tip, or choose a new place.</source>
+        <translation>What was put on this tip stays where it was. Put it on another tip, or choose a new place.</translation>
     </message>
     <message>
         <source>The letters are too high for this hole.</source>
@@ -6579,6 +6711,26 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>The file in the project is damaged. Choose the logo again.</translation>
+    </message>
+    <message>
+        <source>Put it at the nearest place</source>
+        <translation>Put it at the nearest place</translation>
+    </message>
+    <message>
+        <source>Where the surface leans away too far, it would be distorted.</source>
+        <translation>Where the surface leans away too far, it would be distorted.</translation>
+    </message>
+    <message>
+        <source>The place on the surface has changed.</source>
+        <translation>The place on the surface has changed.</translation>
+    </message>
+    <message>
+        <source>In this hollow the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In this hollow the letters would run into each other. Up to %1 mm high it works.</translation>
+    </message>
+    <message>
+        <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
+        <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
     </message>
 </context>
 <context>
@@ -7498,6 +7650,22 @@
         <translation>Picture “%1” raised on a face, %2 mm wide</translation>
     </message>
     <message>
+        <source>, turned by %1°</source>
+        <translation>, turned by %1°</translation>
+    </message>
+    <message>
+        <source>Put on a tip</source>
+        <translation>Put on a tip</translation>
+    </message>
+    <message>
+        <source>Put on an edge</source>
+        <translation>Put on an edge</translation>
+    </message>
+    <message>
+        <source>Put on a face</source>
+        <translation>Put on a face</translation>
+    </message>
+    <message>
         <source>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</source>
         <translation>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</translation>
     </message>
@@ -8359,6 +8527,10 @@
     <message>
         <source>Click a number here or on the cut in the view to leave that connector out.</source>
         <translation>Click a number here or on the cut in the view to leave that connector out.</translation>
+    </message>
+    <message>
+        <source>Other file…</source>
+        <translation>Other file…</translation>
     </message>
 </context>
 <context>
@@ -10057,16 +10229,16 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
+        <source>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
+        <source>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
@@ -10077,12 +10249,41 @@
         <translation>Emboss logo</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
-        <translation>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</translation>
+        <source>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</source>
+        <translation>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</translation>
     </message>
     <message>
         <source>Text, logo, patterns, grooves, structures</source>
         <translation>Text, logo, patterns, grooves, structures</translation>
+    </message>
+</context>
+<context>
+    <name>GroupRow</name>
+    <message>
+        <source>Group %1</source>
+        <translation>Group %1</translation>
+    </message>
+    <message>
+        <source>Name of the group</source>
+        <translation>Name of the group</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n step(s)</source>
+        <translation>
+            <numerusform>%n step</numerusform>
+            <numerusform>%n steps</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A step of this group needs help</source>
+        <translation>A step of this group needs help</translation>
+    </message>
+</context>
+<context>
+    <name>PartTile</name>
+    <message>
+        <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
+        <translation>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</translation>
     </message>
 </context>
 </TS>

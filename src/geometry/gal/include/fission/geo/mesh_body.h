@@ -12,6 +12,7 @@
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh.h"
 #include "fission/geo/pattern.h"
+#include "fission/geo/pattern2d.h"
 #include "fission/geo/refine.h"
 #include "fission/geo/section.h"
 #include "fission/geo/types.h"
@@ -103,6 +104,10 @@ public:
     /// not accepted as a closed body (never a silent stand-in).
     virtual FieldBody fromField(const Field& field, double cell,
                                 const StopAsked& stop = {}) const = 0;
+
+    /// Flat areas (each with its outside first, then its holes; they do not overlap) as a body that
+    /// stands on the XY plane, `height` mm tall.
+    virtual MeshBody extruded(const std::vector<AreaLoops>& areas, double height) const = 0;
 
     /// The body with fewer triangles: the surface moves by at most `tolerance` (mm), the body
     /// hangs together as before.

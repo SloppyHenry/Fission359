@@ -559,34 +559,56 @@ bool ImportController::importFaceRelief(const QString& bodyId, int face, const Q
            });
 }
 
-bool ImportController::importLogo(const QString& bodyId, int face, const QVariantList& clicked) {
+std::optional<ImportController::ReadLogo> ImportController::takeLogo() {
     if (m_importing || m_svgBytes.empty()) {
-        return false;
+        return std::nullopt;
     }
-    const QString name = m_svgName;
-    std::vector<std::uint8_t> file = std::move(m_svgBytes);
+    ReadLogo read{m_svgName, std::move(m_svgBytes), 1.0};
     cancelSvg();
     io::SvgLogo logo;
-    switch (m_drawingIsDxf ? io::SvgLogoError::unreadable : io::readSvgLogo(file, logo)) {
+    switch (m_drawingIsDxf ? io::SvgLogoError::unreadable : io::readSvgLogo(read.file, logo)) {
     case io::SvgLogoError::none:
-        break;
+        read.ratio = logo.ratio;
+        return read;
     case io::SvgLogoError::unreadable:
-        emit finished(QStringLiteral("unreadable"), name, 0, {});
-        return false;
+        emit finished(QStringLiteral("unreadable"), read.name, 0, {});
+        break;
     case io::SvgLogoError::nothingFilled:
-        emit finished(QStringLiteral("logoEmpty"), name, 0, {});
-        return false;
+        emit finished(QStringLiteral("logoEmpty"), read.name, 0, {});
+        break;
     case io::SvgLogoError::tooDetailed:
-        emit finished(QStringLiteral("logoDetailed"), name, 0, {});
+        emit finished(QStringLiteral("logoDetailed"), read.name, 0, {});
+        break;
+    }
+    return std::nullopt;
+}
+
+bool ImportController::importLogo(const QString& bodyId, int face, const QVariantList& clicked) {
+    std::optional<ReadLogo> read = takeLogo();
+    if (!read) {
         return false;
     }
+    const bool exact = m_model->textStaysExact(bodyId, face);
     const QString body =
-        m_model->embossLogo(name, std::move(file), logo.ratio, bodyId, face, clicked);
+        m_model->embossLogo(read->name, std::move(read->file), read->ratio, bodyId, face, clicked);
     if (body.isEmpty()) {
-        emit finished(QStringLiteral("logoNoRoom"), name, 0, {});
+        emit finished(QStringLiteral("logoNoRoom"), read->name, 0, {});
         return false;
     }
-    emit finished({}, name, 0, {{QStringLiteral("logo"), true}, {QStringLiteral("body"), body}});
+    emit finished({}, read->name, 0,
+                  {{QStringLiteral("logo"), true},
+                   {QStringLiteral("body"), body},
+                   {QStringLiteral("freeForm"), !exact}});
+    return true;
+}
+
+bool ImportController::replaceLogo(const QString& stepId) {
+    std::optional<ReadLogo> read = takeLogo();
+    if (!read) {
+        return false;
+    }
+    m_model->replaceLogo(stepId, read->name, std::move(read->file)); // false: the same drawing
+    emit finished({}, read->name, 0, {{QStringLiteral("logoReplaced"), true}});
     return true;
 }
 

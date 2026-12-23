@@ -362,7 +362,12 @@ bool GizmoController::startMove(const QString& moving, const QVector3D& anchorPo
     if (!position || !m_model->beginMove()) {
         return false;
     }
-    m_startPosition = *position;
+    m_startValues = *position;
+    m_written = {};
+    m_place = m_model->currentShownPlace();
+    const geo::Point3d shown =
+        geo::apply(m_place, {m_startValues[0], m_startValues[1], m_startValues[2]});
+    m_startPosition = {shown.x, shown.y, shown.z};
     m_startAnchor = anchorPoint;
     m_offset = {0.0, 0.0, 0.0};
     m_pixelsPerMillimetre = 1.0 / millimetresPerPixel(anchorPoint);
@@ -462,6 +467,17 @@ bool GizmoController::moveTo(std::array<double, 3> target) {
                                        target[2] - m_startPosition[2]};
     if (offset == m_offset) {
         return true;
+    }
+    if (!core::isIdentity(m_place)) {
+        // A hole in a body that was laid down: the way as seen, in the values of its step.
+        const geo::Point3d own =
+            geo::applyToDirection(core::inverseOf(m_place), {offset[0], offset[1], offset[2]});
+        const double by[3] = {own.x, own.y, own.z};
+        for (std::size_t axis = 0; axis < 3; ++axis) {
+            m_written[axis] = m_written[axis] || std::abs(by[axis]) > 1e-9;
+            position[axis] = m_written[axis] ? std::optional<double>(m_startValues[axis] + by[axis])
+                                             : std::nullopt;
+        }
     }
     if (!m_model->moveCurrent(position)) {
         return false;
@@ -614,8 +630,7 @@ bool GizmoController::nudge(int right, int away, int up, bool large) {
     if (m_model == nullptr || m_viewport == nullptr || m_editing) {
         return false;
     }
-    const auto position = m_model->currentPosition();
-    if (!position) {
+    if (!m_model->currentPosition()) {
         return false;
     }
     // The ways of the screen, laid on the bed: right, and away from the viewer.
@@ -645,12 +660,11 @@ bool GizmoController::nudge(int right, int away, int up, bool large) {
         return false;
     }
     const double distance = large ? 10.0 : 1.0;
-    std::array<std::optional<double>, 3> target;
-    for (int axis = 0; axis < 3; ++axis) {
-        if (step[axis] != 0.0F) {
-            target[static_cast<std::size_t>(axis)] =
-                std::clamp((*position)[static_cast<std::size_t>(axis)] + step[axis] * distance,
-                           -kFarthestMillimetres, kFarthestMillimetres);
+    std::array<std::optional<double>, 3> target = m_model->positionAfterShownMove(
+        {step.x() * distance, step.y() * distance, step.z() * distance});
+    for (auto& along : target) {
+        if (along) {
+            along = std::clamp(*along, -kFarthestMillimetres, kFarthestMillimetres);
         }
     }
     if (!m_model->beginMove()) {

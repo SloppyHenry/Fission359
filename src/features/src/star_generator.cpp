@@ -159,6 +159,16 @@ public:
                  {"tipRadius", 1}}};
     }
 
+    std::vector<TipSpec> tips(const ResolvedParams& p) const override {
+        std::vector<TipSpec> all;
+        const int points = static_cast<int>(std::lround(valueOf(p, "points")));
+        for (int tip = 1; tip <= points; ++tip) {
+            const std::string name = "tip" + std::to_string(tip);
+            all.push_back({name + "Left", name + "Right", name + "Round"});
+        }
+        return all;
+    }
+
     Description describe(const ResolvedParams& p) const override {
         return {"starGenerator", {p.at("points"), p.at("outerDiameter"), p.at("height")}};
     }

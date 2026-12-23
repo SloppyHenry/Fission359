@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import Fission359.Ui
 
 // Everything the command search (⌘K) can find, in one list: the tools of the palette, the shapes,
 // the commands of the menus and what comes in later versions ("soon"). The tools and the shapes
@@ -503,22 +504,22 @@ QtObject {
                       en: ["thread", "cut thread", "bolt", "nut", "screw", "metric", "internal thread", "external thread", "tap"] },
           run: { kind: "menu", id: "cutThread" } },
         { id: "menu.embossText", group: "body", name: qsTr("Emboss text"),
-          tip: qsTr("Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable."),
-          hint: qsTr("Choose one flat or evenly round face, then type the words in the panel."),
+          tip: qsTr("Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable."),
+          hint: qsTr("Click the place on a body, then type the words in the panel."),
           needs: "face",
           synonyms: { de: ["text prägen", "prägen", "schrift", "beschriften", "beschriftung", "buchstaben", "name", "namensschild", "schild", "relieftext", "erhaben", "logo"],
                       en: ["emboss text", "emboss", "lettering", "label", "letters", "name", "name tag", "sign", "raised text", "font"] },
           run: { kind: "menu", id: "embossText" } },
         { id: "menu.engraveText", group: "body", name: qsTr("Engrave text"),
-          tip: qsTr("Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable."),
-          hint: qsTr("Choose one flat or evenly round face, then type the words in the panel."),
+          tip: qsTr("Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable."),
+          hint: qsTr("Click the place on a body, then type the words in the panel."),
           needs: "face",
           synonyms: { de: ["text gravieren", "gravieren", "gravur", "eingravieren", "schrift", "beschriften", "beschriftung", "buchstaben", "name", "vertieft"],
                       en: ["engrave text", "engrave", "engraving", "carve", "lettering", "label", "letters", "name", "cut text", "font"] },
           run: { kind: "menu", id: "engraveText" } },
         { id: "menu.embossLogo", group: "body", name: qsTr("Emboss logo…"),
-          tip: qsTr("Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size."),
-          hint: qsTr("Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards."),
+          tip: qsTr("Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size."),
+          hint: qsTr("Click the place on a body, then choose an SVG file. Width and place can be changed afterwards."),
           needs: "face",
           synonyms: { de: ["logo prägen", "logo", "logo gravieren", "svg prägen", "svg gravieren", "vektor", "symbol", "icon", "wappen", "firmenlogo", "vereinslogo", "zeichen"],
                       en: ["emboss logo", "logo", "engrave logo", "emboss svg", "engrave svg", "vector", "symbol", "icon", "crest", "company logo", "badge"] },
@@ -655,6 +656,13 @@ QtObject {
         tip: entry.tip, hint: entry.hint, shortcut: "", synonyms: entry.synonyms,
         run: { kind: "shape", id: entry.type } }))
 
+    // The building blocks of the library (AP-5.3); their words come from the files.
+    readonly property var partCommands: Parts.all.map(part => ({
+        id: "part." + part.key, group: "part", name: part.name, icon: "kit",
+        tip: part.description,
+        hint: qsTr("Choose a face or an edge first to put it there, or drag it from the library."),
+        shortcut: "", synonyms: part.synonyms, run: { kind: "part", id: part.key } }))
+
     // The drawing tools of the sketch mode; they run only while a sketch is open (needs "sketch").
     readonly property var sketchCommands: sketchTools === null ? [] : sketchTools.tools.map(tool => ({
         id: "sketch." + tool.id, group: "tool", name: tool.name, tip: tool.tip, hint: tool.hint,
@@ -708,7 +716,7 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

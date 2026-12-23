@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "fission/core/cancel.h"
@@ -81,6 +82,9 @@ public:
     /// `DocumentModel::embossLogo`; `finished` then carries { logo: true, body }, or says
     /// "logoEmpty", "logoDetailed" or "logoNoRoom".
     Q_INVOKABLE bool importLogo(const QString& bodyId, int face, const QVariantList& clicked);
+    /// The SVG file read by `importFrom` instead of the logo a step has, see
+    /// `DocumentModel::replaceLogo`; a file that is no logo changes nothing and is reported.
+    Q_INVOKABLE bool replaceLogo(const QString& stepId);
     /// Drops a prepared SVG, DXF or picture without importing it.
     Q_INVOKABLE void cancelSvg();
     /// Stops reading a mesh; `finished` then says "cancelled" and nothing is changed.
@@ -112,6 +116,14 @@ signals:
                   const QVariantMap& notes);
 
 private:
+    /// The prepared SVG file, once it is known to be usable as a logo.
+    struct ReadLogo {
+        QString name;
+        std::vector<std::uint8_t> file;
+        double ratio = 1.0; ///< height / width
+    };
+    /// Takes it over; says with `finished` why it is none.
+    std::optional<ReadLogo> takeLogo();
     /// Prepares the waiting picture in the background and hands it to `add`, which makes the step
     /// and gives the new body.
     bool makeRelief(std::function<QString(const QString&, std::vector<std::uint8_t>)> add);

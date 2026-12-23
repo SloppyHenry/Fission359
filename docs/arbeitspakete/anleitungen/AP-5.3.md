@@ -15,24 +15,41 @@ AP-2.9 (Maße), AP-2.10 (Verweise: Andocken ist ein Verweis), AP-1.10 (Dateiform
 ## Vorher lesen
 `docs/07-baukaesten.md` (Abgrenzung Baustein/Generator/Baukasten), `docs/02-ux-konzept.md` §3 (Bibliothek), §15 C; AP-2.10-Anleitung.
 
-## Haltepunkte
-1. **ADR „Bausteine im Rezept“.** Empfehlung: Ein Baustein wird beim Einfügen zu einer **Rezept-Gruppe** gewöhnlicher Schritte (Regel 3: alles bleibt
-   änderbar) plus einem Schritt `dock` (Verweis auf das Andock-Element, Andockart, Versatz/Drehung), der die Lage der Gruppe bestimmt. Gruppen im
-   Rezept (UX §4 „Gruppen“) entstehen damit erstmals: Datenmodell `Document::groups` (Name, Schritt-Ids). Alternative: Baustein als ein einziger
-   Schritt mit eingebettetem Rezept (kompakter, aber innen nicht frei änderbar).
-2. **Andockpunkte für Spitzen:** „Spitze“ eines Körpers (Ecke mit kleinstem Öffnungswinkel in einer Richtung) ist für den Stern nötig. Erkennung per
-   Ecken-Namen aus dem Generator (`tip[i]`) statt Geometrie-Suche. Bestätigen.
+## Teilpakete
+| Teil | Inhalt | Stand |
+|---|---|---|
+| **a** | Gruppen im Dokument, Schritt `dock`, Spitzen, Format `.fissionpart`, Einfügen | gebaut |
+| **b** | Aufhänger-Öse, Schraubenlöcher, Füße; Bibliothek mit Suche, Ziehen und Einrasten; Gruppen im Rezept | gebaut |
+| **c** | Weitere Bausteine: Scharnier (Print-in-Place), Schnappverschluss, Kabelclip, Wandhalter-Lasche, Magnettasche, Griffmulde, Box-Ecken, Gewindeeinsatz, Logo-Platte | offen |
+| **d** | Eigene Bausteine: aus einer Auswahl speichern, Benutzerordner, als Datei teilen und öffnen | offen |
 
-## Schritte
-1. **Format `.fissionpart`** = `.fission`-Container mit zusätzlichem `part.json`: freigegebene Maße (Name, Grenzen), Andockpunkte (Art, Element-Name im
-   Baustein, Ausrichtung), Vorschaubild, Metadaten (Autor, Lizenz CC0/CC-BY). Roundtrip-Test.
-2. **Einfügen + Andocken:** Ziehen aus der Bibliothek; während des Ziehens sucht das Programm passende Ziele (Flächen, Kanten, Spitzen nach Andockart),
-   rastet mit Vorschau ein; Loslassen = Gruppe + `dock`-Schritt (ein Undo-Schritt). Ändert sich das Ziel (Stern 8 → 6 Zacken), löst AP-2.10 den Verweis
-   auf (Spitze `tip[i]` – bei weniger Zacken: „braucht Hilfe“, wenn i nicht mehr existiert; Haltepunkt, falls stattdessen „nächste Spitze“ gewünscht).
-3. **Mitgelieferte Bausteine** als Dateien in `resources/parts/`, jeder mit Vorschaubild, Grenzen, Golden-Test (gültig über den Bereich der Maße).
-4. **Eigene Bausteine:** Auswahl (Körper/Schritte) ▸ „Als Baustein speichern“: Maße freigeben (Liste mit Häkchen), Andockpunkt wählen (Fläche/Kante),
-   Name, speichern in den Benutzerordner; Teilen = Datei.
-5. **Bibliotheks-Leiste** (links, nach Mockup): Kategorien, Suche (Befehlssuche-Logik aus AP-1.12), große Vorschaukacheln.
+## Festlegungen (ADR-0017)
+1. Ein Baustein wird beim Einfügen zu einer **Rezept-Gruppe gewöhnlicher Schritte** plus einem Schritt `dock`. Nichts ist eingekapselt.
+2. `Document::groups`: Id, Name, Schritt-Ids, Herkunft. Eine Gruppe ändert nie das Ergebnis. **Dateiformat 12**.
+3. `dock` = Verweis auf Fläche, Kante oder Spitze, dazu Versatz und Drehung als eintippbare Werte. Der Zielkörper bleibt ein eigener Körper;
+   vereinen oder ausschneiden ist ein normaler Kombinieren-Schritt der Gruppe.
+4. Spitzen über Namen aus der Form (`tip[i]`). Gibt es Spitze i nicht mehr: „braucht Hilfe“ mit „An die nächste Spitze setzen“, nie von selbst.
+5. Freie Körper sind kein Ziel; die Hinweiszeile erklärt es, der Baustein steht dann für sich.
+
+## So ist es gebaut (a und b)
+- **Kern:** `core/docking.h` (Spitzen finden, Lage am Ziel), `core/part.h` (`Part`, `insertPart`), Schritt in `features/src/dock.cpp`,
+  Datei in `io/part_file.h`. Eine Form bietet Spitzen an, indem ihr `FeatureType` `tips()` liefert.
+- **Oberfläche:** `ui/part_controller.h` (Ziehen, Einrasten: Spitze bis 28 px, Kante bis 10 px, sonst Fläche, sonst Druckbett),
+  `document_model_parts.cpp`, `PartTile.qml`, `PartDragLayer.qml`, `GroupRow.qml`.
+- **Neuer Baustein (Teil c):** in `tests/unit/ui/test_make_parts.cpp` beschreiben (Andockpunkt = Ursprung, +Z weg vom Ziel, +X längs), den
+  versteckten Test „write the parts of the library“ laufen lassen, Datei nach `resources/parts/` übernehmen, Golden in
+  `tests/unit/io/test_library_parts.cpp` ergänzen (alle Ecken des Bereichs der Maße gültig).
+
+## Schritte Teil c
+1. Je Baustein Maße, Grenzen und Andockpunkte festlegen; Spiel aus dem Druckerprofil bzw. AP-3.7, nicht als feste Zahl.
+2. Beschreiben, erzeugen, Golden-Test. Scharnier: Spalt ≥ Spiel aus dem Profil.
+3. Ab etwa acht Bausteinen Kategorien in der Bibliothek.
+
+## Schritte Teil d
+1. Auswahl (Körper oder Schritte) ▸ „Als Baustein speichern“: Maße freigeben (Liste mit Häkchen), Andockpunkt wählen (Fläche oder Kante),
+   Name. Schritte, die auf Körper außerhalb der Auswahl verweisen, mit Erklärung ablehnen.
+2. Speichern in den Benutzerordner (hinter `src/services/`), Anzeige neben den mitgelieferten.
+3. `.fissionpart` hineinziehen oder öffnen: Meldungen aus dem Katalog gibt es schon (`notAPart`). Roundtrip-Test.
 
 ## Tests
 Öse an Sternspitze, Stern ändern (Radius) → Öse folgt (Lage gemessen); Scharnier Print-in-Place: Spalt ≥ Spiel aus Profil; jeder mitgelieferte Baustein

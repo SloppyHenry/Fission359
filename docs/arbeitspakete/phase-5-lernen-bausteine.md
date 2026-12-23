@@ -36,7 +36,7 @@
 ---
 
 ### AP-5.3 Bausteine-Bibliothek
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
+**Status:** in Arbeit (Teile a und b gebaut, c und d offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
 **Bauanleitung:** [anleitungen/AP-5.3.md](anleitungen/AP-5.3.md)
 
 **Umfang:**
@@ -46,7 +46,11 @@
 - Bibliotheks-Seitenleiste mit Suche und Vorschaubildern; Drag-and-drop mit Andocken
 
 **Akzeptanzkriterien:**
-- [ ] Aufhänger-Öse rastet an einer Sternspitze ein (Ablauf C, Schritt 3) und folgt ihr bei Parameteränderungen
+- [x] Aufhänger-Öse rastet an einer Sternspitze ein (Ablauf C, Schritt 3) und folgt ihr bei Parameteränderungen
+
+> **Teile a und b (2026-12-23):** Gruppen im Rezept, Schritt `dock`, Dateiformat 12, `.fissionpart`; Aufhänger-Öse, Schraubenlöcher und
+> Füße in der Bibliothek, Ziehen mit Einrasten an Spitzen, Kanten und Flächen. Entscheidungen: [ADR-0017](../adr/0017-bausteine-im-rezept.md).
+> **Offen:** weitere Bausteine (c), eigene Bausteine (d); `dock` hat noch keine Griffe in der 3D-Ansicht, Versatz und Drehung werden getippt.
 
 ---
 
@@ -67,7 +71,7 @@
 ---
 
 ### AP-5.5 Materialien, Darstellung und Teilen
-**Status:** gebaut (2026-12-22), Abnahme offen · **Größe:** S · **Abhängigkeiten:** AP-1.3
+**Status:** erledigt (2026-12-23, PR #208) · **Größe:** S · **Abhängigkeiten:** AP-1.3
 **Bauanleitung:** [anleitungen/AP-5.5.md](anleitungen/AP-5.5.md)
 
 **Umfang:**
@@ -90,7 +94,7 @@
 ---
 
 ### AP-5.7 Versionsverlauf („Zeitreise“) und Varianten
-**Status:** gebaut (Teil a Versionsverlauf, Teil b Varianten), Abnahme offen · **Größe:** M · **Abhängigkeiten:** AP-1.10
+**Status:** erledigt (2026-12-23, PR #205 und #208) · **Größe:** M · **Abhängigkeiten:** AP-1.10
 **Bauanleitung:** [anleitungen/AP-5.7.md](anleitungen/AP-5.7.md)
 
 **Umfang:**

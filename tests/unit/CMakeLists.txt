@@ -20,6 +20,7 @@ set(_core_tests
   core/test_scaling.cpp
   core/test_cuts.cpp
   core/test_serialize.cpp
+  core/test_groups.cpp
   core/test_body_looks.cpp
   core/test_resolve.cpp
   geometry/test_mesh_kernel.cpp
@@ -63,7 +64,10 @@ set(_core_tests
   features/test_deform_step.cpp
   features/test_texture_step.cpp
   features/test_emboss_step.cpp
+  features/test_emboss_curved.cpp
   features/test_smooth_combine.cpp
+  features/test_dock.cpp
+  features/test_insert_part.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -72,6 +76,8 @@ set(_core_tests
   features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
+  io/test_part_file.cpp
+  io/test_library_parts.cpp
   io/test_versions.cpp
   io/test_print_parts.cpp
   io/test_export.cpp
@@ -171,9 +177,11 @@ set(_app_tests
   ui/test_placement.cpp
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
+  ui/test_make_parts.cpp ui/test_parts_ui.cpp
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp
+  ui/test_shown_holes.cpp
   ui/test_scale.cpp
   ui/test_free_bodies.cpp
   ui/test_distances.cpp
@@ -218,6 +226,7 @@ target_include_directories(fission_unit_tests SYSTEM PRIVATE "${FISSION_LIB3MF_C
 
 target_compile_definitions(fission_unit_tests PRIVATE
   FISSION_TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures"
+  FISSION_PARTS_DIR="${CMAKE_SOURCE_DIR}/resources/parts"
   FISSION_APP_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/examples"
   FISSION_APP_FONTS_DIR="${CMAKE_SOURCE_DIR}/apps/fission359/resources/fonts")
 

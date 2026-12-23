@@ -21,14 +21,18 @@
 #include <vector>
 
 #include "fission/core/command.h"
+#include "fission/core/docking.h"
 #include "fission/core/document.h"
 #include "fission/core/element_names.h"
 #include "fission/core/expression.h"
 #include "fission/core/feature_type.h"
 #include "fission/core/generator.h"
 #include "fission/core/history.h"
+#include "fission/core/part.h"
 #include "fission/core/recompute.h"
+#include "fission/core/shown_place.h"
 #include "fission/features/print_cuts.h"
+#include "fission/features/surface_lettering.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
@@ -43,6 +47,8 @@ struct SketchEdit;
 }
 
 namespace fission::ui {
+
+class ShownMeshes;
 
 class Numbers;
 
@@ -112,6 +118,7 @@ class DocumentModel : public QObject {
     /// edge (`repairKind`) of its body picks again (AP-2.10e).
     Q_PROPERTY(bool repairing READ repairing NOTIFY repairChanged)
     /// What is to be picked while repairing: "face" or "edge".
+    Q_PROPERTY(QVariantList groups READ groups NOTIFY recipeChanged)
     Q_PROPERTY(QString repairKind READ repairKind NOTIFY repairChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY historyChanged)
@@ -517,6 +524,44 @@ public:
     Q_INVOKABLE QVariantList revolveAxes(int index) const;
     Q_INVOKABLE bool setExtrudeReach(int index, const QString& reach, int faceNumber);
 
+    // --- parts of the library and groups of the recipe (AP-5.3) ---
+    /// The groups in the order they were made: { id, name, part (key, "" for none), steps (their
+    /// places in the recipe), measures (the names of the measures its steps use) }.
+    QVariantList groups() const;
+    Q_INVOKABLE bool renameGroup(const QString& id, const QString& name);
+    /// Takes the group away; its steps stay.
+    Q_INVOKABLE bool dissolveGroup(const QString& id);
+    /// What deleting all steps of a group would take along (see `deletionOfStep`).
+    Q_INVOKABLE QVariantMap deletionOfGroup(const QString& id) const;
+    /// "Put on the nearest tip": the step `dock` at `index`, whose tip is gone, goes to the tip
+    /// that is now nearest to where the old one was. Only ever on request (rule 6).
+    Q_INVOKABLE bool putOnNearestTip(int index);
+
+    /// A place a part can be put on, as it is now.
+    struct DockSpot {
+        QString body;
+        core::PersistentRef ref;
+        core::DockFrame frame;
+    };
+    std::vector<DockSpot> tipsOfBody(const QString& body) const;
+    /// A face or edge of a body (its number in the mesh). Nothing when no part can be put there,
+    /// or it could not be found again for sure.
+    std::optional<DockSpot> dockSpot(const QString& body, const QString& kind, int number) const;
+    std::vector<DockSpot> edgesOfFace(const QString& body, int face) const;
+    /// Another step has used it up (the tool of a cut, for example): nothing can go on it.
+    bool bodyIsUsedUp(const QString& body) const;
+    bool bodyIsFreeForm(const QString& body) const;
+    /// How far the part reaches below its docking point (mm, 0 or less).
+    double lowestOf(const core::Part& part) const;
+    std::pair<double, double> freePlace() const { return freeSpot(); }
+    /// Puts a part in, or puts the one in hand somewhere else. It is in hand (`placing`) until
+    /// `finishPlacing` or `cancelPlacing`; all of it is one step of the history.
+    bool putPart(const core::Part& part, const core::PartPlace& place, const QString& language);
+    /// Sets values of the step that places the part in hand.
+    bool shiftPart(const std::map<std::string, double>& values);
+    /// The group of the part in hand.
+    QString placingGroup() const;
+
     // --- putting shapes down (AP-1.5) ---
     /// Starts putting a shape of `type` ("sphere", "box" ...) down at (x, y) on the plane z, as
     /// one undo step that is only finished by `finishPlacing`. Returns its step number, or -1
@@ -546,6 +591,7 @@ public:
     // in a value that stays is kept, ADR-0010). A body whose step has no place (later: results of
     // combining) is left out.
     /// The box that touches the body `bodyId` exactly (mm); nothing when it is not calculated.
+    /// Where it is shown (a hole goes with the body it cuts).
     std::optional<geo::Bounds> bodyBounds(const QString& bodyId) const;
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
@@ -593,6 +639,8 @@ public:
                        const std::array<double, 3>& down, double lift);
     /// The body exists and no step has made another one of it.
     bool isShownBody(const QString& bodyId) const;
+    /// It is visible and not part of another body: a body, or a hole within reach.
+    bool isWithinReach(const QString& bodyId) const;
     /// It has been calculated (a body of a step just added has not, for a moment).
     bool isCalculatedBody(const QString& bodyId) const;
     /// Copies the bodies for pasting. Only bodies of steps that work on nothing (shapes and
@@ -625,6 +673,7 @@ public:
     Q_INVOKABLE QVariantMap splitPlane() const;
 
     bool repairing() const noexcept { return !m_repairFeature.empty(); }
+    /// "face", "edge", or "any" for a part (AP-5.3).
     QString repairKind() const;
     /// Starts picking again for the step at `stepIndex` (it must have a reference that needs
     /// help). False when it has none.
@@ -647,6 +696,9 @@ public:
     /// fits with a border; a bend too tight for the lines is straightened. One undo step. False
     /// when not even small letters fit.
     Q_INVOKABLE bool fitText(int stepIndex);
+    /// Lettering on a curved surface that is not where it was any more (AP-4.4d): put where the
+    /// surface is nearest now. One undo step. False when there is no such step or place.
+    Q_INVOKABLE bool placeTextAnew(int stepIndex);
     /// "Try half the value": halves the main size of the step (its first size value: the radius of
     /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
     /// step, for a problem that names no largest value. False when the step has no such value or
@@ -940,16 +992,20 @@ public:
     /// Puts the lettering "Text" on a flat (AP-4.4b) or evenly round face (AP-4.4c): `mode`
     /// "emboss" raises it by 0.8 mm, "engrave" cuts it in 0.4 mm deep. In the middle of the face,
     /// upright, as large as fits with a border; round the axis of a cylinder where the face was
-    /// `clicked` (x, y, z), else in front. Returns the new body, or "" (no such face, no room, or
-    /// the body cannot be used).
+    /// `clicked` (x, y, z), else in front. On any other face and on a free-form body (AP-4.4d) it
+    /// stands at the place that was clicked; the result is free-form. Returns the new body, or ""
+    /// (no such face, no room, or the body cannot be used).
     Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode,
                                    const QVariantList& clicked = {});
+    /// Whether lettering leaves the body exact: on its flat and evenly round faces.
+    Q_INVOKABLE bool textStaysExact(const QString& bodyId, int faceNumber) const;
     /// The same with a logo instead of words (AP-4.4e): the filled areas of an SVG file, which
     /// becomes a part of the project. It is raised by 0.8 mm. Returns the new body, or "".
     QString embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing, double ratio,
                        const QString& bodyId, int faceNumber, const QVariantList& clicked);
-    /// Whether lettering can stand on the face: a flat or an evenly round one of an exact body.
-    Q_INVOKABLE bool takesLettering(const QString& bodyId, int faceNumber) const;
+    /// Another drawing for the logo of a step; its width and place stay. One undo step.
+    bool replaceLogo(const QString& stepId, const QString& fileName,
+                     std::vector<std::uint8_t> drawing);
     /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
     /// behind a flat face (AP-4.7b). The bars between them start at twice the thinnest wall of the
     /// chosen printer and never get thinner than that wall. Returns the new body, or "".
@@ -1115,6 +1171,20 @@ public:
     /// The box that touches the body of the chosen step (mm, exactly: a turned cylinder or a
     /// sphere touches it). Nothing when the step has no body, or its body is from an older result.
     std::optional<geo::Bounds> currentBodyBounds() const;
+
+    // Holes whose body was laid down after the cut are shown where the cut is now (AP-3.6e); the
+    // values stay those of the step of the hole. For everything else both places are the same.
+    /// From where the step puts the body of the current step to where it is shown. Stays as it is
+    /// during a drag.
+    geo::Transform3 currentShownPlace() const;
+    /// The box round the body of the current step where it is shown.
+    std::optional<geo::Bounds> currentShownBounds() const;
+    /// The point the body of the current step turns about, where it is shown.
+    std::optional<geo::Point3d> currentShownTurnCentre() const;
+    /// The position values that move the body of the current step by `delta` as seen; only those
+    /// that change.
+    std::array<std::optional<double>, 3>
+    positionAfterShownMove(const std::array<double, 3>& delta) const;
     /// The same for the shape that is being put down (AP-1.6c2: its size is needed to line it up
     /// with other bodies). Nothing while it has not been calculated yet.
     std::optional<geo::Bounds> placingBodyBounds() const;
@@ -1228,6 +1298,12 @@ private:
                                                                  geo::LetteringSpec lettering,
                                                                  const QVariantList& clicked) const;
     void setCalculating(bool calculating);
+    core::ShownPlace shownPlace(const core::BodyId& body) const;
+    void holdPlace(const core::BodyId& body);
+    void holdCurrentPlace();
+    std::optional<geo::Bounds> shownBounds(const core::BodyId& body) const;
+    /// The handles of `buildStepHandles` where the body is shown.
+    QVariantList shownHandles(QVariantList handles) const;
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
     void finishTransaction();
@@ -1261,6 +1337,10 @@ private:
     std::optional<DeformPlace> deformPlace(const core::Feature& feature, double sideDegrees) const;
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
+    const core::BodyResult* dockableBody(const QString& body) const;
+    bool repairsDock() const;
+    void describeDock(const core::Feature& step, QVariantMap& entry) const;
+    QVariantMap deletionOf(const std::vector<core::FeatureId>& steps) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
     /// Sets a value of a step, also one that its file is too old to have.
     std::unique_ptr<core::Command> valueCommand(const core::FeatureId& id, const std::string& name,
@@ -1319,6 +1399,9 @@ private:
     /// Goes through the history with `move`; a restored version in between changes the document as
     /// a whole. False when `move` did nothing.
     template <class Move> bool travel(Move move);
+    /// The hole that is being changed and where it is shown until the change is over.
+    std::optional<std::pair<core::BodyId, geo::Transform3>> m_heldPlace;
+    std::unique_ptr<ShownMeshes> m_shownMeshes;
     core::RecomputeCache m_cutCache; ///< for the cuts of holes (own memory: a separate calculation)
     std::shared_ptr<const core::RecomputeResult> m_result;
     std::optional<geo::Bounds> boundsOfFeature(const core::Feature& feature) const;
@@ -1387,8 +1470,15 @@ private:
     /// The size of a lettering that fits on a face with a border (0: none), and where: in the
     /// middle or, when that is taken, where the most room is.
     geo::TextRoom textRoomOn(const geo::Solid& solid, std::uint32_t faceId,
-                             const geo::LetteringSpec& lettering, double degrees,
-                             double around) const;
+                             const geo::LetteringSpec& lettering, double degrees, double around,
+                             double upright) const;
+    geo::TextRoom textRoomOn(const features::InkGround& ground, const geo::SketchFrame& frame,
+                             const geo::LetteringSpec& lettering, double degrees) const;
+    /// The surface for lettering when the face is neither flat nor evenly round, or the body is
+    /// free-form; nothing for the other faces.
+    std::optional<features::InkGround> inkGroundOn(const core::BodyId& id,
+                                                   std::uint32_t faceId) const;
+    std::vector<std::uint32_t> letteringFaces(const QString& bodyId, int faceNumber) const;
     /// The facts of the face when it is a cylinder.
     std::optional<geo::RoundFace> roundFaceOn(const geo::Solid& solid, std::uint32_t faceId) const;
     std::string m_changeStartMode; ///< lettering: raised or engraved when `beginChange` came

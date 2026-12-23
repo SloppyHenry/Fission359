@@ -353,7 +353,13 @@ if(_fission_run_window_tests)
             --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-combined.png" --language de --size 1280x800
             --theme light --camera=-35,25,330
             --simulate "recipestep:0;value:height,60;value:depth,10;put:cylinder;value:x,0;value:y,0;value:z,60;value:radius,4;value:height,15;selectall;menu:merge;recipe:box,cylinder,combine;menu:printorientation;wait:2500;clickitem:orientationApply0;wait:3000;expectundo:orientBody;recipe:box,cylinder,combine,place;expecttext:orientationFine,Er liegt schon gut")
-  set_tests_properties(app_orientation_drilled app_orientation_combined PROPERTIES
+  # AP-3.6e: the hole of the body that was laid down lies with it; its arrow moves it as seen.
+  add_test(NAME app_orientation_hole
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-hole.png" --language de --size 1280x800
+            --theme light --camera=-35,25,200
+            --simulate "recipestep:0;value:height,60;value:depth,10;puthole:cylinder;value:x,0;value:y,0;value:z,-5;value:radius,3;value:height,80;wait:500;menu:selectnone;menu:printorientation;wait:2500;clickitem:orientationApply0;wait:3000;clickitem:orientationClose;recipestep:1;expect:x,0;gizmo:x,40,0,10;wait:500;expectundo:moveBody;recipe:box,cylinder,combine,place")
+  set_tests_properties(app_orientation_hole app_orientation_drilled app_orientation_combined PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
@@ -522,7 +528,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_emboss_logo
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo.png" --language de --size 1280x800
-            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;recipe:box,emboss")
+            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;clickitem:otherLogo;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/crown.svg;expecthint:Logo;expectundo:replaceFile;recipe:box,emboss")
   add_test(NAME app_emboss_logo_round
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo-round.png" --language en --size 1280x800
@@ -530,6 +536,13 @@ if(_fission_run_window_tests)
   set_tests_properties(app_emboss_logo app_emboss_logo_round PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   set_tests_properties(app_emboss_text app_engrave_text app_emboss_pull_through app_emboss_cup PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.4d, flow C step 4: "2026" engraved in a ball.
+  add_test(NAME app_engrave_ball
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-ball.png" --language de --size 1280x800
+            --camera=0,15,130 --simulate "selectall;menu:delete;put:sphere;wait:300;value:radius,20;menu:selectnone;flyout:decorate;clickitem:decor_textEngrave;clickmm:0,-20,20;recipe:sphere,emboss;expectundo:engraveText;expecthint:frei geformt;typetext:2026;tool:size;value:size,9;value:height,1;near:height,1;menu:selectnone;expectundo:setText;recipe:sphere,emboss")
+  set_tests_properties(app_engrave_ball PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
   add_test(NAME app_grip_grooves
@@ -922,12 +935,12 @@ if(_fission_run_window_tests)
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-split-angle.png" --language de --size 1280x800
             --theme dark --camera=35,30,330
-            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;menu:split;recipe:box,box,combine,split,place,place;recipestep:3;clickitem:connectorpegs;wait:1500;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen;value:pegDiameter,6;wait:1500")
+            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;selectall;menu:split;recipe:box,box,combine,split,place,place;recipestep:3;clickitem:connectorpegs;wait:1500;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen;value:pegDiameter,6;wait:1500")
   add_test(NAME app_split_angle_hint
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-split-angle-hint.png" --language de --size 1280x800
             --theme light --camera=35,30,330
-            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;menu:split;recipestep:3;clickitem:connectorpegs;wait:1000;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen")
+            --simulate "recipestep:0;value:width,80;value:depth,16;value:height,60;put:box;value:x,-32;value:y,32;value:z,0;value:width,16;value:depth,80;value:height,60;selectall;menu:merge;wait:500;selectall;menu:split;recipestep:3;clickitem:connectorpegs;wait:1000;value:pegDiameter,14;wait:1500;expecttext:connectorHint,2 Verbinder fehlen")
   set_tests_properties(app_split_angle app_split_angle_hint PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-1.7e: one body is split through the menu Body: the cut, and one placing step per part.
@@ -1245,6 +1258,32 @@ if(_fission_run_window_tests)
             --camera=20,40,200
             --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,35;value:innerRadius,17.5;value:height,6;value:x,0;value:y,0;put:sphere;value:radius,10;value:x,0;value:y,0;value:z,-4;recipe:star,sphere;selectall;flyout:combine;clickitem:combine_melt;recipe:star,sphere,smoothCombine;expect:softness,2;wait:1500;pullitem:slider_softness,-20,0,5;least:softness,3;menu:undo;expect:softness,2;menu:redo;least:softness,3;step:0;value:points,6;expect:points,6;wait:2500;step:2;least:softness,3;recipe:star,sphere,smoothCombine;wait:1500")
   set_tests_properties(app_flow_c_melt PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  # Ablauf C, step 3 (AP-5.3): the hanging loop is dragged out of the library onto a tip of the
+  # star, where it catches (the tip lies 30 mm from the middle, the loop is 10 mm high beyond it).
+  # A larger star takes it along; with 6 points its tip is still there.
+  foreach(_theme light dark)
+    add_test(NAME app_flow_c_loop_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-flow-c-loop-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,70,220
+              --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;expectextent:maxy,30;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,549,62,12;wait:1500;expectextent:maxy,40;step:0;value:radius,35;expectextent:maxy,45;value:points,6;expectextent:maxy,45;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;menu:selectnone;wait:1000")
+    set_tests_properties(app_flow_c_loop_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
+  # ... with 6 points tip 8 is gone: nothing jumps, the step asks for help, one click puts the loop
+  # on the nearest tip (the first picture shows the question, the second the answer).
+  set(_loop_gone "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,695,309,12;wait:1500;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;step:0;value:points,6;wait:1000;step:6;wait:800")
+  add_test(NAME app_loop_tip_gone
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-loop-tip-gone.png" --language en --size 1280x1400
+            --camera=0,70,220 --simulate "${_loop_gone};clickitem:problemBadge;wait:800")
+  add_test(NAME app_loop_next_tip
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-loop-next-tip.png" --language de --size 1280x1400
+            --camera=0,70,220
+            --simulate "${_loop_gone};clickitem:problemBadge;wait:500;clickitem:problemAction_nextTip;wait:1500;expectextent:maxx,35.31;menu:selectnone;wait:500")
+  set_tests_properties(app_loop_tip_gone app_loop_next_tip PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # ... a soft cut, in English, for its picture.
   add_test(NAME app_melt_subtract

@@ -127,7 +127,7 @@ Float {
                 text: Preferences.keepVersions
                     ? qsTr("Every save keeps the state before it. You find them under File ▸ Versions…")
                     : qsTr("The next save of a project removes its earlier versions from the file.")
-                color: Preferences.keepVersions ? Theme.fg3 : Theme.amberFg
+                color: Preferences.keepVersions ? Theme.fg3 : Theme.amber
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
             }
@@ -187,7 +187,7 @@ Float {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
-                color: Theme.amberFg
+                color: Theme.amber
                 font.pixelSize: Theme.fontSizeSmall
                 text: root.accentWarning === "red" ? qsTr("This colour looks like an error message (red). It works, but you might take buttons for warnings.")
                     : root.accentWarning === "yellow" ? qsTr("This colour looks like a warning (yellow). It works, but you might take buttons for warnings.")
