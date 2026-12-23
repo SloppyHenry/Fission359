@@ -89,6 +89,7 @@ set(_core_tests
   io/test_mesh_import.cpp
   io/test_stl_catalogue.cpp
   io/test_gif.cpp
+  io/test_scene_export.cpp
   geometry/test_occt_layer.cpp
   geometry/test_solids.cpp
   geometry/test_shapes.cpp
