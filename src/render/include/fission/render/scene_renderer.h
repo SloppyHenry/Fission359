@@ -186,6 +186,7 @@ public:
         int removed = 0;             ///< bodies that are gone
         bool heightFrame = false;    ///< the frame of the build volume is there (AP-3.1)
         std::size_t netVertices = 0; ///< ends of the lines of all nets (AP-3.8)
+        int lightNets = 0;           ///< nets with light lines, on dark bodies
     };
     UploadStats lastUploadStats() const { return m_lastStats; }
 
@@ -271,6 +272,7 @@ private:
         // --- the net of an export (AP-3.8) ---
         std::shared_ptr<const std::vector<geo::Point3f>> net;
         bool netPale = false;
+        bool netLight = false; ///< light lines, for a dark body
         std::unique_ptr<QRhiBuffer> netLines;
         std::size_t netVertexCount = 0;
         /// Where the triangles of each face are in the index buffer, sorted by face.

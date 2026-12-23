@@ -579,6 +579,7 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
         }
         uploadNet(updates, body, gpu);
         m_lastStats.netVertices += gpu.netVertexCount;
+        m_lastStats.lightNets += gpu.netLight ? 1 : 0;
         if (gpu.vertices) {
             boundsMin = QVector3D(std::min(boundsMin.x(), gpu.boundsMin.x()),
                                   std::min(boundsMin.y(), gpu.boundsMin.y()),
@@ -1324,19 +1325,20 @@ void SceneRenderer::createPickResources() {
 
 void SceneRenderer::uploadNet(QRhiResourceUpdateBatch* updates, const RenderBody& body,
                               GpuBody& gpu) {
-    if (gpu.net == body.net && gpu.netPale == body.netPale) {
+    // Seen on every body: dark lines on a light one, light lines on a dark one.
+    const bool light = body.net != nullptr && qGray(body.color.rgb()) < kNetLightBelow;
+    if (gpu.net == body.net && gpu.netPale == body.netPale && gpu.netLight == light) {
         return;
     }
     gpu.net = body.net;
     gpu.netPale = body.netPale;
+    gpu.netLight = light;
     gpu.netLines.reset();
     gpu.netVertexCount = 0;
     if (!body.net || body.net->empty()) {
         return;
     }
-    // Seen on every body: dark lines on a light one, light lines on a dark one.
-    const bool dark = qGray(body.color.rgb()) < kNetLightBelow;
-    const QColor color = dark ? QColor(255, 255, 255) : QColor(10, 11, 13);
+    const QColor color = light ? QColor(255, 255, 255) : QColor(10, 11, 13);
     std::vector<FlatVertex> vertices;
     vertices.reserve(body.net->size());
     for (const geo::Point3f& p : *body.net) {
