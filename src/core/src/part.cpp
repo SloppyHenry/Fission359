@@ -214,12 +214,16 @@ private:
                     added.expression = millimetres(*fitting);
                 }
                 added.comment = textIn(shown->comment, language_);
-                added.slider = shown->range;
                 if (inKit_ != nullptr) {
                     const auto given = inKit_->values.find(shown->name);
                     if (given != inKit_->values.end()) {
                         added.expression = given->second;
                     }
+                }
+                // One that is worked out from others has none: pulling it would undo the formula.
+                const auto parsed = Expression::parse(added.expression);
+                if (parsed.ok() && parsed.value().references().empty()) {
+                    added.slider = shown->range;
                 }
             }
             if (!history_.execute(makeAddParameter(std::move(added)))) {

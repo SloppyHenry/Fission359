@@ -5604,6 +5604,13 @@
     </message>
 </context>
 <context>
+    <name>MeasureRow</name>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+</context>
+<context>
     <name>MeasureTipsCard</name>
     <message>
         <source>Measure first, then draw</source>

@@ -1297,7 +1297,7 @@ if(_fission_run_window_tests)
       COMMAND ${_fission_gui_runner} ${_fission_app_exe}
               --smoke-test "${CMAKE_BINARY_DIR}/window-flow-c-loop-${_theme}.png" --language de
               --size 1280x800 --theme ${_theme} --camera=0,70,220
-              --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;expectextent:maxy,30;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,432,62,12;wait:1500;expectextent:maxy,40;step:0;value:radius,35;expectextent:maxy,45;value:points,6;expectextent:maxy,45;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;menu:selectnone;wait:1000")
+              --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;expectextent:maxy,30;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,549,62,12;wait:1500;expectextent:maxy,40;step:0;value:radius,35;expectextent:maxy,45;value:points,6;expectextent:maxy,45;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;menu:selectnone;wait:1000")
     set_tests_properties(app_flow_c_loop_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()
@@ -1413,11 +1413,25 @@ if(_fission_run_window_tests)
             --smoke-test "${CMAKE_BINARY_DIR}/window-part-hinge.png" --language en --size 1280x1000
             --camera=30,35,160
             --simulate "clickitem:bodyRow_0;menu:delete;clickitem:leftTab_library;wait:600;clickitem:part_hinge;wait:2000;menu:selectnone;clickitem:leftTab_library;wait:1000")
+  # ... a snap hook that is asked to catch further than PLA bends: the reason stands in its group.
+  add_test(NAME app_part_snap
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-part-snap.png" --language de --size 1280x1400
+            --camera=60,25,90
+            --simulate "clickitem:bodyRow_0;menu:delete;clickitem:leftTab_library;wait:600;clickitem:part_snapHook;wait:2000;measure:Einhaken,3;wait:1500;expecttext:groupResult_0_4,= 1,11 mm;expecttext:groupLimit_0_4,So weit hakt die Nase wirklich ein. Mehr würde die Arme beim Einrasten zu stark biegen, und PLA bricht. Längere oder dünnere Arme erlauben mehr.;wait:1000")
+  # ... the finger recess in an upright face.
+  add_test(NAME app_part_grip
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-part-grip.png" --language en --size 1280x1000
+            --camera=20,25,260
+            --simulate "step:0;value:width,120;value:depth,30;value:height,60;value:x,0;value:y,0;filter:face;clickmm:0,-15,30;clickitem:leftTab_library;wait:600;clickitem:part_gripRecess;wait:2000;recipe:box,box,wedge,wedge,combine,dock,combine;menu:selectnone;clickitem:leftTab_library;wait:1000")
+  set_tests_properties(app_part_snap app_part_grip PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   set_tests_properties(app_part_hook app_part_hinge PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # ... with 6 points tip 8 is gone: nothing jumps, the step asks for help, one click puts the loop
   # on the nearest tip (the first picture shows the question, the second the answer).
-  set(_loop_gone "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,578,309,12;wait:1500;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;step:0;value:points,6;wait:1000;step:6;wait:800")
+  set(_loop_gone "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,695,309,12;wait:1500;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;step:0;value:points,6;wait:1000;step:6;wait:800")
   add_test(NAME app_loop_tip_gone
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-loop-tip-gone.png" --language en --size 1280x1400

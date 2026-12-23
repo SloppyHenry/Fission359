@@ -3,9 +3,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QVariantMap>
 
 #include "fission/ui/command_search.h"
+#include "fission/ui/part_controller.h"
 
 using namespace fission::ui;
 
@@ -87,4 +93,109 @@ TEST_CASE("the form of a text for comparing", "[command-search]") {
     CHECK(searchForm("  Größe, MASSE! ") == "grosse masse");
     CHECK(searchForm("Ähnlich ÖL Über") == "ahnlich ol uber");
     CHECK(searchForm("a-b_c") == "a b c");
+}
+
+namespace {
+
+QString textOf(const QString& path) {
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    return QString::fromUtf8(file.readAll());
+}
+
+// The commands of the program with what a person may type for each: from the catalogues, as they
+// are written there, and from the kits.
+QVariantList commandsOfTheProgram() {
+    QVariantList list;
+    const QRegularExpression entry(QStringLiteral("\\{\\s*(?:id|type):\\s*\"([^\"]+)\""));
+    const QRegularExpression name(QStringLiteral("name: qsTr\\(\"([^\"]+)\""));
+    const QRegularExpression synonyms(QStringLiteral("synonyms:\\s*\\{([^}]*)\\}"));
+    const QRegularExpression quoted(QStringLiteral("\"([^\"]+)\""));
+    const QDir folder(QStringLiteral(FISSION_APP_QML_DIR));
+    for (const QString& file : folder.entryList({QStringLiteral("*Catalog.qml")})) {
+        const QString text = textOf(folder.filePath(file));
+        QList<QRegularExpressionMatch> starts;
+        for (auto each = entry.globalMatch(text); each.hasNext();) {
+            starts << each.next();
+        }
+        for (qsizetype i = 0; i < starts.size(); ++i) {
+            const qsizetype from = starts[i].capturedStart();
+            const qsizetype to =
+                i + 1 < starts.size() ? starts[i + 1].capturedStart() : text.size();
+            const QString block = text.mid(from, to - from);
+            const auto words = synonyms.match(block);
+            if (!words.hasMatch()) {
+                continue;
+            }
+            QStringList all;
+            for (auto each = quoted.globalMatch(words.captured(1)); each.hasNext();) {
+                all << each.next().captured(1);
+            }
+            list << command(starts[i].captured(1), name.match(block).captured(1), all);
+        }
+    }
+    const QDir kits(QStringLiteral(FISSION_KITS_DIR));
+    for (const QString& file : kits.entryList({QStringLiteral("*.json")})) {
+        const QJsonObject kit =
+            QJsonDocument::fromJson(textOf(kits.filePath(file)).toUtf8()).object();
+        const QJsonObject words = kit.value(QStringLiteral("keywords")).toObject();
+        if (words.isEmpty()) {
+            continue; // the schema
+        }
+        QStringList all;
+        for (const QJsonValue& text : words) {
+            all << text.toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        }
+        list << command(QStringLiteral("kit.") + file,
+                        kit.value(QStringLiteral("name")).toObject().value("de").toString(), all);
+    }
+    return list;
+}
+
+} // namespace
+
+TEST_CASE("a building block does not push a tool or a kit from the first place",
+          "[command-search][parts]") {
+    const QVariantList commands = commandsOfTheProgram();
+    REQUIRE(commands.size() > 100);
+    for (const char* language : {"de", "en"}) {
+        PartController library(nullptr);
+        library.setLanguage(QString::fromLatin1(language));
+        QVariantList parts;
+        for (const QVariant& each : library.all()) {
+            const QVariantMap part = each.toMap();
+            const QString key = part.value("key").toString();
+            if (!QStringList{"snapHook", "snapCatch", "gripRecess", "cornerBracket", "logoPlate"}
+                     .contains(key)) {
+                continue;
+            }
+            const QVariantMap words = part.value("synonyms").toMap();
+            parts << command(key, part.value("name").toString(),
+                             words.value("de").toStringList() + words.value("en").toStringList());
+        }
+        REQUIRE(parts.size() == 5);
+        for (const QVariant& each : commands) {
+            const QVariantMap entry = each.toMap();
+            for (const QString& typed : entry.value("words").toStringList()) {
+                QVariantList both{entry};
+                for (const QVariant& part : parts) {
+                    // A word of its own name is what a building block is called.
+                    const QStringList own =
+                        searchForm(part.toMap().value("name").toString()).split(QLatin1Char(' '));
+                    if (!own.contains(searchForm(typed))) {
+                        both << part;
+                    }
+                }
+                INFO(language << ": " << typed.toStdString());
+                CHECK(CommandSearch().search(typed, both).value(0) == entry.value("id").toString());
+            }
+        }
+    }
+    // Equal hits keep the order of the catalogue: there the building blocks come after the rest.
+    const QString catalog = textOf(QStringLiteral(FISSION_APP_QML_DIR "/CommandCatalog.qml"));
+    const qsizetype order = catalog.indexOf(QStringLiteral("var commands: toolCommands"));
+    REQUIRE(order > 0);
+    const qsizetype blocks = catalog.indexOf(QStringLiteral("partCommands"), order);
+    CHECK(catalog.indexOf(QStringLiteral("kitCommands"), order) < blocks);
+    CHECK(catalog.indexOf(QStringLiteral("menuCommands"), order) < blocks);
 }

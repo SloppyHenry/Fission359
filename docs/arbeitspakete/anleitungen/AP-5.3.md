@@ -63,15 +63,37 @@ AP-2.9 (Maße), AP-2.10 (Verweise: Andocken ist ein Verweis), AP-1.10 (Dateiform
 | Wandhaken | Breite 4–60, Tiefe 5–100, Dicke 2–15, Nase 1–40 | vereinen; Stütze unter dem Arm |
 | Schraubdom | Loch 2–12, Wand 1,2–8, Höhe 3–80 | vereinen; Loch endet 1 mm über dem Fuß, Einführschräge 0,5 mm |
 
-**Noch nicht gebaut** (nach Bedarf, gleicher Weg): Schnappverschluss, Griffmulde, Box-Ecken, Logo-Platte. Kategorien in der Bibliothek
-lohnen sich, sobald die Kacheln nicht mehr auf einen Blick zu sehen sind; bis dahin genügt die Suche.
+## Bausteine aus Teil e
+| Baustein | Maße (Bereich in mm) | Verwendung |
+|---|---|---|
+| Schnapphaken | Breite 4–40, Länge 10–40, Dicke 1–2,5, Einhaken 0,6–3 | vereinen; zwei Arme, von beiden Seiten gleich |
+| Schnapp-Raste | wie der Haken, Spiel 0,05–0,4 (Druckerprofil) | ausschneiden; Tiefe = Länge + 3 × Einhaken + Spiel |
+| Griffmulde | Breite 20–200, Öffnung 20–60, Tiefe 6–18 | ausschneiden; hinter dem unteren Rand vertieft, Schrägen 45° |
+| Eckwinkel | Breite 30–120, Schenkel 25–100, Dicke 2–6, Loch 2,5–6 | einzeln; Steg und vier Löcher |
+| Logo-Platte | 30–250 × 20–250, Dicke 1–12, Eckenradius 0–10, Löcher 0 oder 2 | vereinen |
+
+- **Dehnung des Schnapphakens:** Dehnung = 1,5 × Dicke × Biegung ÷ Länge² (Bayer, Snap-Fit Joints for Plastics). Bei höchstens 2 % für PLA hakt
+  er um höchstens Länge² ÷ (75 × Dicke) ein. Das eigene Maß „Einhaken_echt“ rechnet das aus; greift die Grenze, steht der Grund sichtbar
+  darunter. Das gilt für jedes Maß der Form `min(Wunsch, …)` mit Kommentar.
+- **Ein ausgerechnetes Maß hat keinen Schieber:** Ziehen würde die Formel löschen.
+- **Druckrichtung:** Das Profil des Hakens ist längs X überall gleich, er druckt liegend ohne Stützen. Der Hinweis steht in der Beschreibung.
+- **Offen:** Der Eckwinkel dockt an eine Fläche. An einer Innenkante sitzt er erst, wenn das Andocken innere von äußeren Kanten unterscheidet.
+- **Offen:** Haken und Raste haben eigene Maße; gleich bleiben sie nur, wenn man in die Raste die Namen der Hakenmaße einträgt.
+
+- **Reihenfolge der Kacheln:** nach Häufigkeit (`rankOf` in `part_controller.cpp`), Öse, Schraubenlöcher und Füße zuerst. Ein neuer
+  Baustein wird dort eingetragen, sonst steht er am Ende.
+- **Suchwörter:** Ein Baustein nimmt keinem Werkzeug oder Baukasten den ersten Platz der Befehlssuche; bei Gleichstand steht er dahinter
+  (geprüft in `test_command_search.cpp` für die Bausteine aus Teil e).
+
+Kategorien in der Bibliothek lohnen sich, sobald die Kacheln nicht mehr auf einen Blick zu sehen sind; bis dahin genügt die Suche.
 
 ## So ist es gebaut (d)
 - **Kern:** `core/part_from_body.h`: `partOutlook` (schnell: was geht mit, was steht im Weg, welche Maße) und `makePart` (langsam, abbrechbar,
   im Hintergrund).
 - **Ordner:** `services/part_store.h`, eine Datei je Baustein in `parts` der Programmdaten. Was da liegt, wird nie überschrieben, auch
   Unlesbares nicht; Löschen gibt den Inhalt zurück, damit „Rückgängig“ geht.
-- **Oberfläche:** `ui/own_parts_controller.h` (in QML `MyParts`), `OwnPartCard.qml`, Abschnitt „Meine Bausteine“ in `LeftPanel.qml`.
+- **Oberfläche:** `ui/own_parts_controller.h` (in QML `MyParts`), `OwnPartCard.qml` (die gewählte Seite bleibt
+  in der Ansicht markiert), Abschnitt „Meine Bausteine“ in `LeftPanel.qml`.
 - **Fremde Dateien:** Grenzen in `io/part_file.h`, geprüft vor dem Auspacken. Gleicher Inhalt wird nicht doppelt aufgenommen; dieselbe
   Kennung mit anderem Inhalt bekommt eine neue Kennung und einen Namenszusatz.
 

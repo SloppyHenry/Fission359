@@ -55,6 +55,30 @@ Column {
         }
     }
 
+    // One that is worked out shows its formula in the field: here is what comes out. When a limit
+    // holds it back, the reason stands there too, not only under the pointer.
+    Txt {
+        readonly property string result: row.measure.kind !== "length" || row.measure.value === undefined ? ""
+            : "= " + qsTr("%1 mm").arg(Numbers.formatLength(row.measure.value, 2))
+
+        objectName: "groupResult_" + row.nameSuffix
+        width: parent.width
+        visible: !row.plainNumber && row.measure.slider === undefined && result !== ""
+        text: result
+        color: Theme.fg2
+        font.pixelSize: Theme.fontSizeSmall
+    }
+
+    Txt {
+        objectName: "groupLimit_" + row.nameSuffix
+        width: parent.width
+        visible: row.measure.limited === true && row.measure.comment !== ""
+        text: row.measure.comment
+        wrapMode: Text.WordWrap
+        color: Theme.amber
+        font.pixelSize: Theme.fontSizeSmall
+    }
+
     SliderBar {
         id: slider
 

@@ -267,6 +267,7 @@ void OwnPartsController::refresh() {
                {QStringLiteral("hole"), m_outlook.hole},
                {QStringLiteral("freeForm"), m_outlook.free},
                {QStringLiteral("underside"), m_side == m_outlook.underside},
+               {QStringLiteral("side"), sideNumber()},
                {QStringLiteral("sizes"), sizes}};
     emit draftChanged();
 }
@@ -287,13 +288,28 @@ bool OwnPartsController::chooseSide(const QString& body, int number) {
     }
     m_side = *side;
     m_draft[QStringLiteral("underside")] = m_side == m_outlook.underside;
+    m_draft[QStringLiteral("side")] = sideNumber();
     emit draftChanged();
     return true;
+}
+
+int OwnPartsController::sideNumber() const {
+    const auto result = m_model->result();
+    if (m_side.empty() || !result) {
+        return 0;
+    }
+    const auto body = result->bodies.find(core::BodyId{m_body.toStdString()});
+    if (body == result->bodies.end()) {
+        return 0;
+    }
+    const auto face = std::ranges::find(body->second.faces, m_side, &core::BodyFace::name);
+    return face == body->second.faces.end() ? 0 : static_cast<int>(face->faceId);
 }
 
 void OwnPartsController::useUnderside() {
     m_side = m_outlook.underside;
     m_draft[QStringLiteral("underside")] = true;
+    m_draft[QStringLiteral("side")] = sideNumber();
     emit draftChanged();
 }
 

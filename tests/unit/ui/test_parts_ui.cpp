@@ -110,8 +110,15 @@ struct PartsWorld {
 
 TEST_CASE("parts ui: the library lists its parts and finds them by their words", "[ui][parts]") {
     PartsWorld f("box");
-    CHECK(f.parts->all().size() == 8);
-    CHECK(f.parts->parts().size() == 8);
+    CHECK(f.parts->all().size() == 13);
+    CHECK(f.parts->parts().size() == 13);
+    // What is needed most stands first; every one of the library has its place.
+    QStringList keys;
+    for (const QVariant& part : f.parts->parts()) {
+        keys << part.toMap().value("key").toString();
+    }
+    CHECK(keys.mid(0, 3) == QStringList{"eyelet", "screwHoles", "feet"});
+    CHECK(keys.mid(11) == QStringList{"snapHook", "snapCatch"});
     f.parts->setSearch(QStringLiteral("aufhänger-"));
     REQUIRE(f.parts->parts().size() == 1);
     const QVariantMap tile = f.parts->parts().first().toMap();
@@ -500,7 +507,8 @@ TEST_CASE("parts ui: the gap of a hinge is the play of the printer or more", "[u
 }
 
 TEST_CASE("parts ui: every part goes on a face and is right there", "[ui][parts][dock]") {
-    for (const char* key : {"hinge", "magnetPocket", "cableClip", "wallHook", "screwBoss"}) {
+    for (const char* key : {"hinge", "magnetPocket", "cableClip", "wallHook", "screwBoss",
+                            "snapHook", "snapCatch", "gripRecess", "logoPlate"}) {
         INFO(key);
         PartsWorld f("box");
         f.set(0, "width", "60");
@@ -518,4 +526,40 @@ TEST_CASE("parts ui: every part goes on a face and is right there", "[ui][parts]
         CHECK(std::ranges::count_if(f.model->scene()->bodies,
                                     [](const auto& body) { return !body.tool; }) == 1);
     }
+}
+
+TEST_CASE("parts ui: a corner bracket stands on a face as a body of its own", "[ui][parts][dock]") {
+    PartsWorld f("box");
+    f.set(0, "width", "60");
+    f.set(0, "depth", "60");
+    f.set(0, "height", "20");
+    f.settle();
+    REQUIRE(f.drag(0, 0, 20, 0, 0, QStringLiteral("cornerBracket")));
+    REQUIRE_FALSE(f.parts->drop().isEmpty());
+    f.settle();
+    CHECK(f.model->scene()->bodies.size() == 2);
+    for (const QVariant& step : f.model->recipe()) {
+        CHECK(step.toMap().value("state").toString() == "ok");
+    }
+}
+
+TEST_CASE("parts ui: a snap hook that would bend too far says so", "[ui][parts]") {
+    PartsWorld f("box");
+    REQUIRE_FALSE(f.parts->add(QStringLiteral("snapHook")).isEmpty());
+    f.settle();
+    const auto measure = [&](const char* name) {
+        for (const QVariant& entry : f.model->measures()) {
+            if (entry.toMap().value("name").toString() == QLatin1String(name)) {
+                return entry.toMap();
+            }
+        }
+        return QVariantMap();
+    };
+    REQUIRE_FALSE(measure("Einhaken_echt").isEmpty());
+    CHECK_FALSE(measure("Einhaken_echt").value("limited").toBool());
+    REQUIRE(f.model->setMeasureExpression(QStringLiteral("Einhaken"), QStringLiteral("3")));
+    f.settle();
+    CHECK(measure("Einhaken_echt").value("limited").toBool());
+    CHECK(measure("Einhaken_echt").value("value").toDouble() == Approx(100.0 / 90.0).epsilon(1e-6));
+    CHECK_FALSE(measure("Einhaken").value("limited").toBool());
 }
