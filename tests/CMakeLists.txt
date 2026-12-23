@@ -1206,7 +1206,7 @@ if(_fission_run_window_tests)
       COMMAND ${_fission_gui_runner} ${_fission_app_exe}
               --smoke-test "${CMAKE_BINARY_DIR}/window-flow-c-loop-${_theme}.png" --language de
               --size 1280x800 --theme ${_theme} --camera=0,70,220
-              --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;expectextent:maxy,30;clickitem:segment_library;wait:600;pullitem:part_eyelet,430,-20,12;wait:1500;expectextent:maxy,40;step:0;value:radius,35;expectextent:maxy,45;value:points,6;expectextent:maxy,45;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;wait:1000")
+              --simulate "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;expectextent:maxy,30;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,549,62,12;wait:1500;expectextent:maxy,40;step:0;value:radius,35;expectextent:maxy,45;value:points,6;expectextent:maxy,45;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;wait:1000")
     set_tests_properties(app_flow_c_loop_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()

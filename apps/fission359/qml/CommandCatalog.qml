@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import Fission359.Ui
 
 // Everything the command search (⌘K) can find, in one list: the tools of the palette, the shapes,
 // the commands of the menus and what comes in later versions ("soon"). The tools and the shapes

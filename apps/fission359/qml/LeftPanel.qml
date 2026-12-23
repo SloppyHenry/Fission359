@@ -192,6 +192,7 @@ Rectangle {
                     required property var modelData
                     readonly property bool selected: root.tab === modelData.value
 
+                    objectName: "leftTab_" + modelData.value
                     height: 46
                     implicitWidth: label.implicitWidth + 20
                     hoverEnabled: true
