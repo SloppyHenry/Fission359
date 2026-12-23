@@ -214,6 +214,9 @@ QtObject {
         "meshOpen": { card: true, buttons: ["ok"] },
         "meshTangled": { card: true, buttons: ["ok"] },
         "meshTooLarge": { card: true, buttons: ["ok"] },
+        "logoEmpty": { card: false, buttons: [] },
+        "logoDetailed": { card: false, buttons: [] },
+        "logoNoRoom": { card: false, buttons: [] },
         "cancelled": { card: false, buttons: [] }
     })
 
@@ -233,6 +236,12 @@ QtObject {
             return qsTr("The file could not be read. Is it still there?")
         case "nothingTraced":
             return qsTr("No outline was found in the picture. Try another threshold.")
+        case "logoEmpty":
+            return qsTr("This drawing has no filled or closed shape that could be raised. Open lines and texts do not count: fill the shapes or turn texts into paths in your drawing program.")
+        case "logoDetailed":
+            return qsTr("This drawing has too many curves for a logo. Make it simpler in your drawing program.")
+        case "logoNoRoom":
+            return qsTr("A logo needs a face with room for it, on a body that is not part of another body yet.")
         case "empty":
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "meshOpen":
@@ -438,8 +447,37 @@ QtObject {
         return !(step.texts && step.texts.mode === "engrave")
     }
 
+    // A drawing instead of words (AP-4.4e).
+    function isLogo(step) {
+        return !!(step.texts && step.texts.asset)
+    }
+
+    // What was done to a drawing so that it could be raised, and what is missing of it.
+    function logoNotes(numbers) {
+        const notes = []
+        if (numbers.closed > 0) {
+            notes.push(qsTr("%n open outline(s) of the logo were closed with a straight line.", "", numbers.closed))
+        }
+        if (numbers.lines > 0) {
+            notes.push(qsTr("%n shape(s) of the logo are only drawn as a line: the area inside was filled.", "", numbers.lines))
+        }
+        if (numbers.crossed > 0) {
+            notes.push(qsTr("%n outline(s) of the logo cross. Check whether it still looks right there.", "", numbers.crossed))
+        }
+        if (numbers.leftOut > 0) {
+            notes.push(qsTr("%n part(s) of the logo are missing: open lines, texts and pictures have no area. Turn them into filled paths in your drawing program.", "", numbers.leftOut))
+        }
+        if (numbers.stroke !== undefined) {
+            notes.push(qsTr("The finest parts of the logo are only about %1 mm wide, thinner than your nozzle (%2 mm). A wider logo prints better.").arg(mm(numbers.stroke)).arg(mm(numbers.nozzle)))
+        }
+        return notes.join(" ")
+    }
+
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.type === "emboss" && hint.logo) {
+            return logoNotes(hint.numbers)
+        }
         if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
             return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
         }
@@ -495,6 +533,17 @@ QtObject {
                 }
             }
             if (step && step.type === "emboss" && problem.code === "kernelRejected") {
+                if (isLogo(step)) {
+                    switch (problem.field) {
+                    case "size":
+                    case "outside": return qsTr("The logo sticks out of the face.")
+                    case "height": return raisedLetters(step) ? qsTr("The logo is too high for this hole.")
+                                                              : qsTr("The logo is deeper than the wall.")
+                    case "logoEmpty": return qsTr("The logo has no filled shape.")
+                    case "logoDetailed": return qsTr("The logo has too many curves.")
+                    case "logoUnreadable": return qsTr("The logo cannot be read.")
+                    }
+                }
                 switch (problem.field) {
                 case "size":
                 case "outside": return qsTr("The text sticks out of the face.")
@@ -671,6 +720,20 @@ QtObject {
         }
         if (step && step.type === "emboss" && problem.code === "kernelRejected") {
             const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
+            if (isLogo(step)) {
+                switch (problem.field) {
+                case "size": return qsTr("Here the logo fits up to a width of %1 mm.").arg(most)
+                case "outside": return qsTr("At this place the logo has no room. Move it or make it smaller.")
+                case "height": return raisedLetters(step)
+                    ? qsTr("In the middle of the hole the parts of the logo would run into each other. Up to %1 mm high it works.").arg(most)
+                    : most !== ""
+                    ? qsTr("The logo would go through the wall behind the face. Up to %1 mm deep it works.").arg(most)
+                    : qsTr("Behind the logo there is a hollow. Engrave less deep or move the logo.")
+                case "logoEmpty": return qsTr("Open lines and texts have no area. Fill the shapes in your drawing program and choose the file again.")
+                case "logoDetailed": return qsTr("Make the drawing simpler in your drawing program and choose the file again.")
+                case "logoUnreadable": return qsTr("The file in the project is damaged. Choose the logo again.")
+                }
+            }
             switch (problem.field) {
             case "size": return qsTr("Here the letters fit up to a size of %1 mm.").arg(most)
             case "outside": return qsTr("At this place the text has no room. Move it, make it smaller or shorten it.")

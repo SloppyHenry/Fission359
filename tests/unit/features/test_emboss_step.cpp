@@ -48,7 +48,7 @@ struct Plate {
 
     explicit Plate(const Values& values, const Values& words, const std::string& faceName = "/top",
                    const Values& plate = {{"width", "80"}, {"depth", "30"}, {"height", "4"}},
-                   const char* baseType = "box") {
+                   const char* baseType = "box", const std::string& svg = {}) {
         fission::features::registerBuiltinFeatures(registry);
         FeatureDraft box = defaultDraft(*registry.find(baseType));
         for (const auto& [name, text] : plate) {
@@ -72,6 +72,9 @@ struct Plate {
         }
         for (const auto& [name, word] : words) {
             draft.texts[name] = word;
+        }
+        if (!svg.empty()) {
+            draft.texts["asset"] = document.addAsset("logo.svg", {svg.begin(), svg.end()});
         }
         step = *document.addFeature(std::move(draft));
         run();
@@ -489,4 +492,133 @@ TEST_CASE("emboss: a face with a hole in its middle has room beside it", "[embos
     const geo::TextRoom room = ring.kernel->textRoom(tube.solid, top->faceId, spec, 1.0, true);
     CHECK(room.size > 4.0);
     CHECK(std::hypot(room.at.x, room.at.y) == Approx(19.0).margin(4.0));
+}
+
+// --- logos (AP-4.4e)
+
+namespace {
+
+std::string drawing(const std::string& shapes) {
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" + shapes + "</svg>";
+}
+
+// 40 x 20 with a white disc of radius 5 on it, and a square of 4 on that.
+const std::string kBadge = drawing("<rect width='40' height='20'/>"
+                                   "<circle cx='20' cy='10' r='5' fill='#fff'/>"
+                                   "<rect x='18' y='8' width='4' height='4' fill='#c00'/>");
+const double kBadgeInk = 800.0 - kPi * 25.0 + 16.0;
+
+const Values kBlock = {{"width", "80"}, {"depth", "30"}, {"height", "4"}};
+
+} // namespace
+
+TEST_CASE("emboss logo: the areas seen as ink stand on a plate", "[emboss][golden]") {
+    for (const char* mode : {"emboss", "engrave"}) {
+        CAPTURE(mode);
+        const double sign = std::string(mode) == "emboss" ? 1.0 : -1.0;
+        Plate plate({{"height", "1"}, {"size", "40"}}, {{"mode", mode}}, "/top", kBlock, "box",
+                    kBadge);
+        REQUIRE(plate.ok());
+        const geo::SolidReport made = plate.report();
+        CHECK(made.valid);
+        CHECK(made.solids == 1);
+        CHECK(made.volume == Approx(kPlate + sign * kBadgeInk).epsilon(1e-6));
+        CHECK(
+            plate.names().contains(sign > 0 ? "F2/emboss/glyph0p2Top" : "F2/emboss/glyph0p2Floor"));
+        CHECK_FALSE(plate.state().hint);
+        // The width is the size; the height follows, nothing is distorted.
+        plate.set("size", "20");
+        REQUIRE(plate.ok());
+        CHECK(plate.report().volume == Approx(kPlate + sign * kBadgeInk / 4.0).epsilon(1e-6));
+    }
+}
+
+TEST_CASE("emboss logo: round a cylinder", "[emboss][golden]") {
+    for (const char* around : {"-90", "0"}) { // in front, and where the round face begins
+        CAPTURE(around);
+        Plate cup({{"height", "0,8"}, {"size", "40"}, {"around", around}}, {}, "/side", kCup,
+                  "cylinder", kBadge);
+        REQUIRE(cup.ok());
+        CHECK(cup.report().valid);
+        CHECK(cup.report().volume - kPi * 1600.0 * 90.0 ==
+              Approx(kBadgeInk * roundInk(0.8, 40.0)).epsilon(1e-4));
+    }
+}
+
+TEST_CASE("emboss logo: shapes that lie on each other, touch or cross", "[emboss]") {
+    struct Case {
+        const char* shapes;
+        double width;
+        double ink;
+        int crossed;
+    };
+    for (const auto& [shapes, width, ink, crossed] :
+         {Case{"<rect width='10' height='10'/><rect x='5' y='5' width='10' height='10'/>", 15.0,
+               175.0, 2},
+          Case{"<rect width='10' height='10'/><rect x='10' width='10' height='10'/>", 20.0, 200.0,
+               0},
+          // The same way round counts twice, so nothing is cut out; even-odd cuts.
+          Case{"<path d='M0 0H20V20H0Z M5 5H15V15H5Z'/>", 20.0, 400.0, 0},
+          Case{"<path fill-rule='evenodd' d='M0 0H20V20H0Z M5 5H15V15H5Z'/>", 20.0, 300.0, 0},
+          Case{"<path d='M0 0L20 20L20 0L0 20Z'/>", 20.0, 200.0, 1}}) {
+        CAPTURE(shapes);
+        Plate plate({{"height", "1"}, {"size", std::to_string(width).c_str()}}, {}, "/top", kBlock,
+                    "box", drawing(shapes));
+        REQUIRE(plate.ok());
+        CHECK(plate.report().valid);
+        CHECK(plate.report().volume == Approx(kPlate + ink).epsilon(1e-6));
+        const auto& hint = plate.state().hint;
+        CHECK((hint ? hint->numbers.count("crossed") : 0U) == (crossed > 0 ? 1U : 0U));
+        if (crossed > 0 && hint) {
+            CHECK(hint->numbers.at("crossed") == crossed);
+        }
+    }
+}
+
+TEST_CASE("emboss logo: a curve that makes a loop of its own", "[emboss]") {
+    Plate plate({{"height", "1"}, {"size", "10"}}, {}, "/top", kBlock, "box",
+                drawing("<path d='M0 0 C60 40 -40 40 20 0 Z'/>"));
+    REQUIRE(plate.ok());
+    CHECK(plate.report().valid);
+    CHECK(plate.report().volume > kPlate + 10.0);
+    REQUIRE(plate.state().hint);
+    CHECK(plate.state().hint->numbers.at("crossed") == 1.0);
+}
+
+TEST_CASE("emboss logo: what was changed or is missing is said", "[emboss]") {
+    Plate plate({{"height", "1"}, {"size", "30"}}, {}, "/top", kBlock, "box",
+                drawing("<path d='M0 0H40V20'/><path d='M0 25H40' fill='none' stroke='red'/>"
+                        "<circle cx='60' cy='10' r='8' fill='none' stroke='red'/>"));
+    REQUIRE(plate.ok());
+    REQUIRE(plate.state().hint);
+    const auto& numbers = plate.state().hint->numbers;
+    CHECK(numbers.at("closed") == 1.0);
+    CHECK(numbers.at("leftOut") == 1.0);
+    CHECK(numbers.at("lines") == 1.0);
+}
+
+TEST_CASE("emboss logo: drawings that cannot be raised name the reason", "[emboss]") {
+    for (const auto& [text, field] :
+         {std::pair{std::string("hello"), "logoUnreadable"},
+          {drawing("<path d='M0 0H40' stroke='red' fill='none'/>"), "logoEmpty"}}) {
+        CAPTURE(field);
+        Plate plate({{"height", "1"}}, {}, "/top", kBlock, "box", text);
+        plate.checkRefused(field, false);
+    }
+    // Too wide for the plate, and too deep: a value that works is named.
+    Plate wide({{"height", "1"}, {"size", "90"}}, {}, "/top", kBlock, "box", kBadge);
+    wide.checkRefused("size", true);
+    Plate deep({{"height", "9"}, {"size", "20"}}, {{"mode", "engrave"}}, "/top", kBlock, "box",
+               kBadge);
+    deep.checkRefused("height", true);
+}
+
+TEST_CASE("emboss logo: it stays when the body changes", "[emboss][naming]") {
+    Plate cup({{"height", "0,8"}, {"size", "30"}}, {}, "/side", kCup, "cylinder", kBadge);
+    REQUIRE(cup.ok());
+    REQUIRE(cup.document.setFeatureValue(cup.base, "radius", "60"));
+    cup.run();
+    REQUIRE(cup.ok());
+    CHECK(cup.report().volume - kPi * 3600.0 * 90.0 ==
+          Approx(kBadgeInk * 9.0 / 16.0 * roundInk(0.8, 60.0)).epsilon(1e-4));
 }

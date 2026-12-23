@@ -34,6 +34,9 @@ void stopIfAsked(const std::function<bool()>& stop);
 /// The point turned about the origin, anticlockwise.
 Point2d turned(Point2d p, double degrees);
 
+/// The boundaries of a flat face in the XY plane, the outer one first.
+AreaLoops outlineOf(const TopoDS_Face& face, double deflection);
+
 /// One letter that can be seen, as the font draws it about its own origin.
 struct Glyph {
     std::vector<TopoDS_Face> pieces;

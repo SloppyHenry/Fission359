@@ -214,6 +214,7 @@ Window {
                 { id: "cutThread", text: qsTr("Thread"), enabled: Selection.singleFaceChosen },
                 { id: "embossText", text: qsTr("Emboss text"), enabled: Selection.singleFaceChosen },
                 { id: "engraveText", text: qsTr("Engrave text"), enabled: Selection.singleFaceChosen },
+                { id: "embossLogo", text: qsTr("Emboss logo…"), enabled: Selection.singleFaceChosen },
                 { id: "perforate", text: qsTr("Hole pattern"), enabled: Selection.singleFaceChosen },
                 { id: "knurl", text: qsTr("Grip grooves"), enabled: Selection.singleFaceChosen },
                 { id: "texture", text: qsTr("Surface structure"), enabled: Selection.singleFaceChosen },
@@ -283,7 +284,7 @@ Window {
             : root.flyout === "combine" ? qsTr("Choose two or more bodies (Shift+click), then merge them, subtract the others from the first or keep only what they share. One body can be split in two.")
             : SectionView.enabled ? qsTr("Section view: drag the slider or type the place. Esc closes it.")
             : Measure.enabled ? qsTr("Click a face, an edge or a corner; Shift+click adds a second one. Esc ends measuring.")
-            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.")
+            : root.flyout === "decorate" ? qsTr("Decorate: “Deform” changes the chosen body at once. For text, a logo, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.")
             : root.flyout === "check" ? qsTr("Check: measure faces, edges and corners.")
             : root.flyout === "shapes" ? qsTr("Drag a shape onto the print bed or onto a face, or click it; on the bed it snaps to corners and middles. Hold Shift to switch snapping off. “As hole” makes it a hole.")
             : root.chosenBlend !== "" ? (root.chosenBlend === "fillet"
@@ -879,6 +880,7 @@ Window {
         case "cutThread": cutThreadChosen(); break
         case "embossText": decorate("textEmboss"); break
         case "engraveText": decorate("textEngrave"); break
+        case "embossLogo": decorate("logoEmboss"); break
         case "perforate": decorate("voronoi"); break
         case "knurl": decorate("knurlStraight"); break
         case "texture": decorate("textureWood"); break
@@ -1474,7 +1476,7 @@ Window {
         DocumentModel.bodies
         return Selection.singleFaceChosen && freeFormReason("emboss") === ""
                 && !DocumentModel.takesLettering(Selection.items[0].body, Selection.items[0].number)
-            ? qsTr("Text needs a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form it does not work yet.") : ""
+            ? qsTr("Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.") : ""
     }
 
     // Puts a text on the chosen face, cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
@@ -1497,6 +1499,11 @@ Window {
             return
         }
         const item = Selection.items[0]
+        if (entry.word === "logo") {
+            root.flyout = ""
+            shell.askLogo(item.body, item.number, Selection.clickedPoint(item.body))
+            return
+        }
         const made = lettering ? DocumentModel.embossFace(item.body, item.number, entry.word, Selection.clickedPoint(item.body))
             : structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
             : grooves ? DocumentModel.knurlFace(item.body, item.number, entry.word)
@@ -1979,6 +1986,7 @@ Window {
 
     // "Relief from picture…" and "Lithophane from picture…" (AP-4.6): only pictures are offered.
     function askPicture(use, onFace) {
+        shell.logoFace = null
         shell.pictureUse = use
         shell.pictureOnFace = onFace
         if (Platform.browser) {
@@ -1988,7 +1996,20 @@ Window {
         }
     }
 
+    // The face the next SVG file goes on as a logo (AP-4.4e), or null: { body, number, clicked }.
+    property var logoFace: null
+
+    function askLogo(body, number, clicked) {
+        shell.logoFace = { body: body, number: number, clicked: clicked }
+        if (Platform.browser) {
+            BrowserFiles.pick(".svg", "import")
+        } else {
+            logoDialog.open()
+        }
+    }
+
     function askImport() {
+        shell.logoFace = null
         shell.pictureUse = "outline"
         shell.pictureOnFace = false
         if (Platform.browser) {
@@ -2090,11 +2111,23 @@ Window {
         onAccepted: Importer.importFrom(selectedFile)
     }
 
+    FileDialog {
+        id: logoDialog
+
+        title: qsTr("Choose a logo")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Drawings (*.svg)")]
+        currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        onAccepted: Importer.importFrom(selectedFile)
+        onRejected: shell.logoFace = null
+    }
+
     // A file dropped on the window: a project opens, a STEP, IGES, STL, OBJ, 3MF, SVG, DXF or picture file is imported.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
         onDropped: drop => {
+            shell.logoFace = null
             shell.pictureUse = "outline"
             shell.pictureOnFace = false
             for (let i = 0; i < drop.urls.length; ++i) {
@@ -2430,6 +2463,12 @@ Window {
 
         // The new relief is chosen: its values stand in the right column, its width at the handle.
         function onFinished(code, fileName, bodies, notes) {
+            if (code === "" && notes.logo) {
+                root.rightTab = "object"
+                root.tool = "size"
+                Selection.chooseBodies([notes.body])
+                showHint(qsTr("Logo raised. Pull it through the face to engrave it. Type its width and place in the panel."))
+            }
             if (code === "" && notes.relief) {
                 if (Selection.filter === "face") {
                     Selection.filter = "all" // a face was asked for; now the body is chosen
@@ -2440,6 +2479,12 @@ Window {
         }
 
         function onSvgReady(fileName, widthMm, heightMm) {
+            if (shell.logoFace !== null) {
+                const face = shell.logoFace
+                shell.logoFace = null
+                Importer.importLogo(face.body, face.number, face.clicked)
+                return
+            }
             svgImportCard.open(fileName, widthMm, heightMm)
             svgImportCard.visible = true
         }
@@ -3396,7 +3441,7 @@ Window {
         if (type === "perforate") { return qsTr("Hole pattern") }
         if (type === "knurl") { return qsTr("Grip grooves") }
         if (type === "texture") { return qsTr("Structure") }
-        if (type === "emboss") { return qsTr("Text on a face") }
+        if (type === "emboss") { return qsTr("Text or logo on a face") }
         if (type === "shell") { return qsTr("Hollowing out") }
         if (type === "draft") { return qsTr("Draft") }
         if (type === "pattern") { return qsTr("Pattern") }
@@ -3417,6 +3462,9 @@ Window {
     // The same for the chosen step: engraved letters have a depth, no height.
     function stepValueLabel(name) {
         const step = chosenStepData
+        if (name === "size" && step && step.type === "emboss" && messageCatalog.isLogo(step)) {
+            return valueLabel("width")
+        }
         return valueLabel(name === "height" && step && step.type === "emboss"
                           && step.texts && step.texts.mode === "engrave" ? "depth" : name)
     }
@@ -3612,6 +3660,7 @@ Window {
         case "textureFace": return qsTr("Surface structure added")
         case "embossText": return qsTr("Text embossed")
         case "engraveText": return qsTr("Text engraved")
+        case "embossLogo": return qsTr("Logo embossed")
         case "shellBody": return qsTr("Body hollowed out")
         case "editOpenFaces": return qsTr("Hollow step: open faces changed")
         case "editWallFaces": return qsTr("Hollow step: wall of single faces changed")

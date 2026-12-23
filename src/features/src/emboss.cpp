@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: Fission359 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Lettering on one flat (AP-4.4b) or evenly round face (AP-4.4c) of a body: raised ("emboss") or
-// cut in ("engrave"). The text stands on the face in the face's own system, so it follows the body.
+// Lettering or a logo (AP-4.4e) on one flat (AP-4.4b) or evenly round face (AP-4.4c) of a body:
+// raised ("emboss") or cut in ("engrave"). The text stands on the face in the face's own system, so
+// it follows the body.
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <numbers>
 #include <optional>
@@ -16,6 +19,7 @@
 #include "fission/features/builtin.h"
 #include "fission/features/lettering.h"
 #include "fission/geo/error.h"
+#include "fission/io/svg_logo.h"
 
 #include "primitives.h"
 
@@ -25,7 +29,9 @@ namespace {
 
 using namespace fission::core;
 
-constexpr const char* kEngraved = "derived.engraved"; // 1 when the text is cut in
+constexpr const char* kEngraved = "derived.engraved";   // 1 when the text is cut in
+constexpr const char* kLogoRatio = "derived.ratio";     // height / width; only there for a logo
+constexpr const char* kLogoContent = "derived.content"; // which drawing it is
 
 // A value that files from before it do not have.
 double numberOf(const ResolvedParams& params, const char* name) {
@@ -49,6 +55,22 @@ std::optional<FeatureIssue> outside(const ResolvedParams& params, const char* na
 
 [[noreturn]] void refuse(const char* why, const char* subject = "") {
     throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, why, subject);
+}
+
+// The drawing the step raises instead of words; says why when the file has none.
+io::SvgLogo readLogo(const core::Bytes& file) {
+    io::SvgLogo logo;
+    switch (io::readSvgLogo(file, logo)) {
+    case io::SvgLogoError::none:
+        break;
+    case io::SvgLogoError::unreadable:
+        refuse("emboss: the drawing cannot be read", "logoUnreadable");
+    case io::SvgLogoError::nothingFilled:
+        refuse("emboss: nothing in the drawing is filled", "logoEmpty");
+    case io::SvgLogoError::tooDetailed:
+        refuse("emboss: the drawing has too many curves", "logoDetailed");
+    }
+    return logo;
 }
 
 class EmbossType final : public FeatureType {
@@ -93,13 +115,35 @@ public:
                 {"font", "IBM Plex Sans"},
                 {"style", "regular"},
                 {"mode", "emboss"},
-                {"align", "centre"}};
+                {"align", "centre"},
+                // A drawing (SVG) in the project instead of the words; `size` is its width then.
+                {"asset", ""}};
     }
 
-    void addDerived(const Feature& feature, const AssetMap& /*assets*/,
+    void addDerived(const Feature& feature, const AssetMap& assets,
                     ResolvedParams& params) const override {
         params[kEngraved] = Quantity{textOf(feature, "mode", "emboss") == "engrave" ? 1.0 : 0.0,
                                      dimensionOf(QuantityKind::plain)};
+        const std::string asset = textOf(feature, "asset", "");
+        if (asset.empty()) {
+            return;
+        }
+        params[kLogoRatio] = Quantity{1.0, dimensionOf(QuantityKind::plain)};
+        const auto file = assets.find(asset);
+        if (file == assets.end()) {
+            return;
+        }
+        io::SvgLogo logo;
+        if (io::readSvgLogo(*file->second, logo) == io::SvgLogoError::none) {
+            params[kLogoRatio] = Quantity{logo.ratio, dimensionOf(QuantityKind::plain)};
+        }
+        // A file of the same name can hold another drawing later (import, undo, import again).
+        std::uint64_t hash = 14695981039346656037U; // FNV-1a
+        for (const std::uint8_t byte : *file->second) {
+            hash = (hash ^ byte) * 1099511628211U;
+        }
+        params[kLogoContent] = Quantity{static_cast<double>(hash >> 11U), // exact as a double
+                                        dimensionOf(QuantityKind::plain)};
     }
 
     std::optional<FeatureIssue> validate(const ResolvedParams& params) const override {
@@ -135,6 +179,16 @@ public:
         if (!style || !align || (mode != "emboss" && mode != "engrave")) {
             refuse("emboss: unknown style, alignment or mode");
         }
+        io::SvgLogo logo;
+        const std::string asset = textOf(input.feature, "asset", "");
+        if (!asset.empty()) {
+            const auto file = context.assets != nullptr ? context.assets->find(asset)
+                                                        : AssetMap::const_iterator();
+            if (context.assets == nullptr || file == context.assets->end()) {
+                refuse("emboss: the drawing is not in the project", "logoUnreadable");
+            }
+            logo = readLogo(*file->second);
+        }
         const LetteringPlace place =
             letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"));
         geo::EmbossSpec spec;
@@ -145,7 +199,11 @@ public:
                           .align = *align,
                           .letterSpacing = valueOf(input.params, "letterSpacing"),
                           .lineSpacing = valueOf(input.params, "lineSpacing"),
-                          .bend = valueOf(input.params, "textBend")};
+                          .bend = valueOf(input.params, "textBend"),
+                          .logo = {}};
+        if (!asset.empty()) {
+            spec.lettering.logo = std::make_shared<const geo::LogoDrawing>(std::move(logo.drawing));
+        }
         spec.frame = place.frame;
         spec.round = place.round;
         spec.at = {valueOf(input.params, "u"), valueOf(input.params, "v")};
@@ -158,12 +216,22 @@ public:
         FeatureResult result;
         result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
                                   std::move(made.faces), std::move(made.history)});
+        FeatureIssue hint;
+        hint.code = FeatureIssueCode::detailReduced;
         const double stroke = context.kernel.strokeWidth(spec.lettering);
         if (const double nozzle = valueOf(input.params, "nozzle"); stroke < nozzle) {
-            FeatureIssue hint;
-            hint.code = FeatureIssueCode::detailReduced;
             hint.numbers["stroke"] = stroke;
             hint.numbers["nozzle"] = nozzle;
+        }
+        // What was done to the drawing, and what is missing of it.
+        for (const auto& [name, count] :
+             {std::pair{"closed", logo.closed}, std::pair{"lines", logo.lines},
+              std::pair{"crossed", logo.crossed}, std::pair{"leftOut", logo.leftOut}}) {
+            if (count > 0) {
+                hint.numbers[name] = count;
+            }
+        }
+        if (!hint.numbers.empty()) {
             result.hint = std::move(hint);
         }
         return result;
@@ -206,13 +274,21 @@ public:
         const geo::Point3d up = plus(plus({0, 0, 0}, u, -std::sin(turn)), v, std::cos(turn));
         // Beside the letters, so that it does not stand on the grip for the height.
         const geo::Point3d side = plus(plus({0, 0, 0}, u, -std::cos(turn)), v, -std::sin(turn));
+        const auto ratio = params.find(kLogoRatio);
+        const bool logo = ratio != params.end();
+        // For a logo at its left end, because there `size` is the width.
+        const HandleSpec wide =
+            logo ? makeHandle("size", HandleKind::distance, plus(centre, side, size / 2.0), side,
+                              size, 0.5)
+                 : makeHandle("size", HandleKind::distance,
+                              plus(plus(centre, up, size / 2.0), side, size), up, size, 0.5);
+        const double away =
+            logo ? size / 2.0 * std::max(1.0, ratio->second.value) + std::max(6.0, size / 4.0)
+                 : 2.2 * size;
         std::vector<HandleSpec> grips{
             makeHandle("height", HandleKind::distance, plus(centre, way, height), way, height),
-            makeHandle("size", HandleKind::distance, plus(plus(centre, up, size / 2.0), side, size),
-                       up, size, 0.5),
-            makeHandle("u", HandleKind::distance, plus(centre, u, 2.2 * size), u, 0.0),
-            makeHandle("v", HandleKind::distance, plus(centre, v, -2.2 * size), {-v.x, -v.y, -v.z},
-                       0.0)};
+            wide, makeHandle("u", HandleKind::distance, plus(centre, u, away), u, 0.0),
+            makeHandle("v", HandleKind::distance, plus(centre, v, -away), {-v.x, -v.y, -v.z}, 0.0)};
         grips.back().sign = -1.0; // below the text, so that it points away from it
         return grips;
     }

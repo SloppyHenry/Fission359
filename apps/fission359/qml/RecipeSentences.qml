@@ -225,6 +225,12 @@ QtObject {
             const word = step.texts && step.texts.textureStyle ? step.texts.textureStyle : "wood"
             return qsTr("Structure “%1”, %2 mm deep, size %3 mm").arg(words[word] || word).arg(len(v[0])).arg(len(v[1]))
         }
+        if (step.type === "emboss" && v.length === 2 && step.texts && step.texts.asset) {
+            const file = step.texts.asset
+            return step.texts.mode === "engrave"
+                ? qsTr("Logo “%1” engraved, %2 mm deep").arg(file).arg(len(v[0]))
+                : qsTr("Logo “%1” embossed, %2 mm high").arg(file).arg(len(v[0]))
+        }
         if (step.type === "emboss" && v.length === 2) {
             const words = (step.texts && step.texts.text !== undefined ? step.texts.text : "Text").replace(/\s+/g, " ")
             return step.texts && step.texts.mode === "engrave"

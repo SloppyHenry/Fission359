@@ -24,7 +24,9 @@ set(FISSION_ALLOWED_DEPS_fission_geometry_occt fission_geometry TK.*)
 set(FISSION_ALLOWED_DEPS_fission_geometry_mesh fission_geometry manifold::manifold)
 set(FISSION_ALLOWED_DEPS_fission_geometry_sketch fission_geometry planegcs Eigen3::Eigen)
 set(FISSION_ALLOWED_DEPS_fission_core fission_geometry nlohmann_json::nlohmann_json)
-set(FISSION_ALLOWED_DEPS_fission_features fission_core fission_geometry Eigen3::Eigen)
+# fission_io reads the files a step keeps in the project (a logo); it belongs to the layer below.
+set(FISSION_ALLOWED_DEPS_fission_features
+  fission_core fission_geometry fission_io Eigen3::Eigen)
 set(FISSION_ALLOWED_DEPS_fission_io
   fission_core fission_geometry
   lib3mf::lib3mf MINIZIP::minizip-ng NanoSVG::nanosvg nlohmann_json::nlohmann_json)

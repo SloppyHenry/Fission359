@@ -140,7 +140,10 @@ Rectangle {
     // Lettering on a face (AP-4.4b).
     readonly property var alignText: stepTexts.find(t => t.name === "align")
     readonly property bool isLettering: alignText !== undefined
-    readonly property var wordsText: isLettering ? stepTexts.find(t => t.kind === "text") : undefined
+    // A logo instead of words (AP-4.4e): its file name.
+    readonly property string logoFile: stepTexts.find(t => t.kind === "file")?.value ?? ""
+    readonly property bool hasWords: isLettering && logoFile === ""
+    readonly property var wordsText: hasWords ? stepTexts.find(t => t.kind === "text") : undefined
     property int wordsStep: -1 // the step they belong to
     signal wordsCommitted(int step, string text)
     readonly property bool isEngraved: isLettering && stepTexts.some(t => t.name === "mode" && t.value === "engrave")
@@ -1602,7 +1605,7 @@ Rectangle {
 
             Section {
                 visible: root.showsStep && root.stepTexts.some(t => t.kind === "text" || t.kind === "font" || t.kind === "style")
-                heading: qsTr("Text")
+                heading: root.logoFile !== "" ? qsTr("Logo") : qsTr("Text")
 
                 Segmented {
                     objectName: "textMode"
@@ -1628,6 +1631,14 @@ Rectangle {
                     }
                 }
 
+                Txt {
+                    visible: root.logoFile !== ""
+                    width: parent.width
+                    elide: Text.ElideMiddle
+                    color: Theme.fg2
+                    text: root.logoFile
+                }
+
                 // Not in a Repeater: that would make a new field with every change of a value and
                 // lose what is being typed.
                 LinesField {
@@ -1642,7 +1653,7 @@ Rectangle {
                 }
 
                 Txt {
-                    visible: root.isLettering
+                    visible: root.hasWords
                     width: parent.width
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -1652,7 +1663,7 @@ Rectangle {
                 }
 
                 Repeater {
-                    model: root.stepTexts.filter(t => t.kind === "font")
+                    model: root.logoFile !== "" ? [] : root.stepTexts.filter(t => t.kind === "font")
 
                     delegate: FontField {
                         required property var modelData
@@ -1668,7 +1679,7 @@ Rectangle {
                 // Bold and italic: a button is available when the font has the style that
                 // pressing it would give.
                 Row {
-                    visible: root.stepTexts.some(t => t.kind === "style")
+                    visible: root.logoFile === "" && root.stepTexts.some(t => t.kind === "style")
                     spacing: 8
 
                     StyleButton {
@@ -1692,7 +1703,7 @@ Rectangle {
 
                 Segmented {
                     objectName: "textAlign"
-                    visible: root.isLettering
+                    visible: root.hasWords
                     accessibleName: qsTr("Alignment of the lines")
                     current: root.isLettering ? root.alignText.value : "centre"
                     model: [{ value: "left", text: qsTr("Left") }, { value: "centre", text: qsTr("Centred") }, { value: "right", text: qsTr("Right") }]

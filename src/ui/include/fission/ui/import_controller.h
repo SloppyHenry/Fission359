@@ -77,6 +77,10 @@ public:
     /// `DocumentModel::addFaceRelief`. False when the face cannot take it.
     Q_INVOKABLE bool importFaceRelief(const QString& bodyId, int face, const QString& side,
                                       double width);
+    /// The SVG file read by `importFrom` as a logo on a face (AP-4.4e), see
+    /// `DocumentModel::embossLogo`; `finished` then carries { logo: true, body }, or says
+    /// "logoEmpty", "logoDetailed" or "logoNoRoom".
+    Q_INVOKABLE bool importLogo(const QString& bodyId, int face, const QVariantList& clicked);
     /// Drops a prepared SVG, DXF or picture without importing it.
     Q_INVOKABLE void cancelSvg();
     /// Stops reading a mesh; `finished` then says "cancelled" and nothing is changed.

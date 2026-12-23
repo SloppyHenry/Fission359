@@ -455,6 +455,17 @@ if(_fission_run_window_tests)
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-cup.png" --language de --size 1280x800
             --camera=20,20,230 --simulate "selectall;menu:delete;put:tube;wait:300;value:radius,30;value:height,60;value:wall,4;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:0,-30,30;recipe:tube,emboss;expectundo:embossText;near:height,0.8;typetext:2026;tool:size;value:size,14;value:height,2;menu:selectnone;expectundo:setText;step:1;grab:u,40,0;least:u,1;recipe:tube,emboss")
+  # AP-4.4e: the tile, the face, then the file; round a cylinder through the menu.
+  add_test(NAME app_emboss_logo
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo.png" --language de --size 1280x800
+            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;recipe:box,emboss")
+  add_test(NAME app_emboss_logo_round
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo-round.png" --language en --size 1280x800
+            --camera=20,20,230 --simulate "selectall;menu:delete;put:tube;wait:300;value:radius,30;value:height,60;value:wall,4;menu:selectnone;clickmm:0,-30,30;menu:embossLogo;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:tube,emboss;expectundo:embossLogo;value:size,36;value:height,2;near:height,2;recipe:tube,emboss")
+  set_tests_properties(app_emboss_logo app_emboss_logo_round PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   set_tests_properties(app_emboss_text app_engrave_text app_emboss_pull_through app_emboss_cup PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.7: grip grooves on a cylinder: the face first, then the tile.

@@ -4,8 +4,10 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <string>
 
+#include "fission/geo/logo.h"
 #include "fission/geo/outline.h"
 #include "fission/geo/primitives.h"
 #include "fission/geo/sketch_edge.h"
@@ -13,7 +15,7 @@
 
 namespace fission::geo {
 
-/// A text as it is laid out on a face (AP-4.4).
+/// A text, or a drawing instead of it, as it is laid out on a face (AP-4.4).
 struct LetteringSpec {
     std::string text = "Text"; ///< UTF-8, new lines allowed.
     std::string font = "IBM Plex Sans";
@@ -23,6 +25,9 @@ struct LetteringSpec {
     double letterSpacing = 0.0; ///< Added between two letters (mm).
     double lineSpacing = 1.0;   ///< Times the line distance of the font.
     double bend = 0.0;          ///< See `TextLayoutSpec::bend` (degrees).
+    /// Instead of the text (AP-4.4e): `size` is the width of the drawing then, its proportions
+    /// stay, and what only concerns letters is not used.
+    std::shared_ptr<const LogoDrawing> logo;
 };
 
 /// Raised or engraved lettering on a flat (AP-4.4b) or an evenly round face (AP-4.4c).

@@ -12,6 +12,7 @@
 #include "fission/geo/error.h"
 
 #include "lettering.h"
+#include "logo_ink.h"
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
@@ -33,8 +34,25 @@ namespace fission::geo::occt {
 
 namespace {
 
-constexpr double kFineness = 0.002; // of a letter's size: how true the polygons are
-constexpr double kLeastFloor = 0.4; // mm, left behind an engraving when a depth is suggested
+constexpr double kFineness = 0.002;      // of a letter's size: how true the polygons are
+constexpr double kLogoFineness = 0.0002; // the same of a drawing's width
+constexpr double kLeastFloor = 0.4;      // mm, left behind an engraving when a depth is suggested
+
+struct Box {
+    Point2d low;
+    Point2d high;
+};
+
+Box boxOf(const AreaLoops& loops) {
+    Box box{loops.front().front(), loops.front().front()};
+    for (const Point2d& p : loops.front()) {
+        box.low = {std::min(box.low.x, p.x), std::min(box.low.y, p.y)};
+        box.high = {std::max(box.high.x, p.x), std::max(box.high.y, p.y)};
+    }
+    return box;
+}
+
+} // namespace
 
 AreaLoops outlineOf(const TopoDS_Face& face, double deflection) {
     const TopoDS_Wire outer = BRepTools::OuterWire(face);
@@ -66,22 +84,6 @@ AreaLoops outlineOf(const TopoDS_Face& face, double deflection) {
     return loops;
 }
 
-struct Box {
-    Point2d low;
-    Point2d high;
-};
-
-Box boxOf(const AreaLoops& loops) {
-    Box box{loops.front().front(), loops.front().front()};
-    for (const Point2d& p : loops.front()) {
-        box.low = {std::min(box.low.x, p.x), std::min(box.low.y, p.y)};
-        box.high = {std::max(box.high.x, p.x), std::max(box.high.y, p.y)};
-    }
-    return box;
-}
-
-} // namespace
-
 void refuseEmboss(const char* why, const char* subject) {
     throw GeometryError(GeometryErrorCode::invalidInput, std::string("emboss: ") + why, subject);
 }
@@ -109,6 +111,19 @@ Point2d turned(Point2d p, double degrees) {
 
 Ink::Ink(const LetteringSpec& spec, const FontBook& fonts, const std::function<bool()>& stop)
     : spec_(spec) {
+    if (spec.logo) { // laid out like one letter
+        spec_.align = TextAlign::centre;
+        spec_.letterSpacing = 0.0;
+        spec_.bend = 0.0;
+        lineHeight_ = spec.size;
+        advances_.push_back({spec.size});
+        Glyph& glyph = glyphs_.emplace_back().emplace_back();
+        glyph.pieces = logoInk(*spec.logo, spec.size, stop);
+        for (const TopoDS_Face& piece : glyph.pieces) {
+            glyph.outlines.push_back(outlineOf(piece, kLogoFineness * spec.size));
+        }
+        return;
+    }
     const OpenedFont opened = openFont(spec.text, spec.font, spec.style, spec.size, fonts);
     StdPrs_BRepFont& font = *opened.font;
     lineHeight_ = font.LineSpacing();

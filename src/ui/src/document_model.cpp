@@ -1259,6 +1259,8 @@ void DocumentModel::rebuildLists() {
                 numbers[toQString(name)] = value;
             }
             hint[QStringLiteral("numbers")] = numbers;
+            const auto file = feature.texts.find("asset"); // a logo instead of words
+            hint[QStringLiteral("logo")] = file != feature.texts.end() && !file->second.empty();
             entry[QStringLiteral("hint")] = hint;
         }
         if (state != nullptr && state->issue) {
@@ -1453,7 +1455,32 @@ static QString patternGroup(const core::Feature& step, const std::string& name) 
 }
 
 // The width of a cylinder follows from its radius, and a flat relief has no radius.
-static bool heightmapHides(const core::Feature& step, const std::string& name) {
+static // What stands for a logo while its room is looked for: its box, so that the interface does
+       // not
+    // wait for a drawing with many curves.
+    std::shared_ptr<const geo::LogoDrawing> boxAround(double ratio) {
+    const double x = 50.0;
+    const double y = 50.0 * std::clamp(ratio, 1e-3, 1e3);
+    const geo::Point2d corners[] = {{-x, -y}, {x, -y}, {x, y}, {-x, y}};
+    geo::LogoShape box;
+    std::vector<geo::LogoSegment>& loop = box.loops.emplace_back();
+    for (std::size_t i = 0; i < 4; ++i) {
+        loop.push_back({geo::LogoSegment::Kind::line, {corners[i], corners[(i + 1) % 4]}});
+    }
+    auto drawing = std::make_shared<geo::LogoDrawing>();
+    drawing->shapes.push_back(std::move(box));
+    return drawing;
+}
+
+// Set when the step is made, or only for letters while the step has a logo.
+bool embossHides(const core::Feature& feature, const std::string& name) {
+    const auto file = feature.texts.find("asset");
+    const bool logo = file != feature.texts.end() && !file->second.empty();
+    return name == "nozzle" || name == "around" ||
+           (logo && (name == "textBend" || name == "letterSpacing" || name == "lineSpacing"));
+}
+
+bool heightmapHides(const core::Feature& step, const std::string& name) {
     if (!step.inputs.empty()) { // on a face it is flat, and sunk in only its depth counts
         const auto side = step.texts.find("side");
         const bool engraved = side != step.texts.end() && side->second == "engraved";
@@ -1616,8 +1643,7 @@ QVariantList DocumentModel::buildStepValues() const {
                 ? QStringLiteral("hidden")
             : feature.type == "perforate" && openingsHide(feature, spec.name)
                 ? QStringLiteral("hidden")
-            : feature.type == "emboss" && (spec.name == "nozzle" || spec.name == "around")
-                ? QStringLiteral("hidden")
+            : feature.type == "emboss" && embossHides(feature, spec.name) ? QStringLiteral("hidden")
             : feature.type == "texture" && textureHides(feature, spec.name)
                 ? QStringLiteral("hidden")
             : feature.type == "pattern" ? patternGroup(feature, spec.name)
@@ -1698,8 +1724,9 @@ QVariantList DocumentModel::buildStepTexts() const {
             toQString(given != feature.texts.end() ? given->second : spec.defaultValue);
         // `mode` and `auto` are the program's business (combine steps), `keepTools` a switch.
         entry[QStringLiteral("kind")] =
-            spec.name == "font"    ? QStringLiteral("font")
-            : spec.name == "style" ? QStringLiteral("style")
+            spec.name == "font"                                ? QStringLiteral("font")
+            : spec.name == "style"                             ? QStringLiteral("style")
+            : spec.name == "asset" && feature.type == "emboss" ? QStringLiteral("file")
             : spec.name == "keepTools" || spec.name == "fuzzy" || spec.name == "shown"
                 ? QStringLiteral("flag")
             : spec.name == "mode" || spec.name == "auto" || spec.name == "kind" ||
@@ -1752,7 +1779,8 @@ QVariantMap DocumentModel::textRing(const core::FeatureState& state) {
     entry[QStringLiteral("riseDx")] = -u.x;
     entry[QStringLiteral("riseDy")] = -u.y;
     entry[QStringLiteral("riseDz")] = -u.z;
-    entry[QStringLiteral("extent")] = 1.3 * number("size");
+    const bool logo = state.params.contains("derived.ratio"); // `size` is its width then
+    entry[QStringLiteral("extent")] = (logo ? 0.65 : 1.3) * number("size");
     entry[QStringLiteral("turns")] = true;
     entry[QStringLiteral("perValue")] = 1.0;
     entry[QStringLiteral("value")] = number("angle");
@@ -2768,6 +2796,10 @@ bool DocumentModel::fitText(int stepIndex) {
     lettering.letterSpacing = number("letterSpacing", 0.0);
     lettering.lineSpacing = number("lineSpacing", 1.0);
     lettering.bend = number("textBend", 0.0);
+    if (const auto ratio = state->params.find("derived.ratio"); ratio != state->params.end()) {
+        lettering.logo = boxAround(ratio->second.value);
+        lettering.bend = 0.0;
+    }
     const std::uint32_t faceId = face->second.front().id;
     const double angle = number("angle", 0.0);
     const double around = number("around", 0.0);
@@ -6012,7 +6044,8 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
                                    const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                                    const std::map<std::string, double>& values,
                                    const std::string& transaction, bool allowNone,
-                                   const std::map<std::string, std::string>& texts) {
+                                   const std::map<std::string, std::string>& texts,
+                                   ProjectFile file) {
     const core::FeatureType* stepType = m_registry.find(type);
     const core::Body* target = findBody(bodyId);
     if (stepType == nullptr || target == nullptr || (faceNumbers.empty() && !allowNone) ||
@@ -6061,8 +6094,17 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
     const core::Body before = *target;
 
     m_history.beginTransaction({transaction, {{"count", std::to_string(faceNumbers.size())}}});
-    const auto id = m_history.addFeature(std::move(draft));
-    const core::Feature* feature = id ? m_history.document().findFeature(*id) : nullptr;
+    const std::size_t steps = m_history.document().features().size();
+    if (file.name.empty()) {
+        m_history.addFeature(std::move(draft));
+    } else {
+        std::vector<core::ImportedPart> parts;
+        parts.push_back({std::move(draft), {}, {}});
+        m_history.execute(
+            core::makeImportFile(std::move(file.name), std::move(file.bytes), std::move(parts)));
+    }
+    const auto& features = m_history.document().features();
+    const core::Feature* feature = features.size() > steps ? &features.back() : nullptr;
     if (feature == nullptr || feature->outputs.empty()) {
         m_history.cancelTransaction();
         return {};
@@ -8847,8 +8889,9 @@ bool DocumentModel::takesLettering(const QString& bodyId, int faceNumber) const 
     }
 }
 
-QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const QString& mode,
-                                  const QVariantList& clicked) {
+std::optional<std::map<std::string, double>>
+DocumentModel::letteringValues(const QString& bodyId, int faceNumber, bool engrave,
+                               geo::LetteringSpec lettering, const QVariantList& clicked) const {
     const core::Body* target = findBody(bodyId);
     if (target == nullptr || faceNumber < 1 || !m_result) {
         return {};
@@ -8858,7 +8901,6 @@ QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const Q
         return {};
     }
     const auto faceId = static_cast<std::uint32_t>(faceNumber);
-    const bool engrave = mode == QLatin1String("engrave");
     std::map<std::string, double> values{{"height", engrave ? 0.4 : 0.8}, {"nozzle", nozzle()}};
     try {
         double around = 0.0;
@@ -8897,10 +8939,6 @@ QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const Q
     } catch (const geo::GeometryError&) {
         return {}; // neither flat nor evenly round
     }
-    geo::LetteringSpec lettering;
-    const core::FeatureDraft draft = core::defaultDraft(*m_registry.find("emboss"));
-    lettering.text = draft.texts.at("text");
-    lettering.font = draft.texts.at("font");
     const geo::TextRoom room =
         textRoomOn(made->second.solid, faceId, lettering, values["angle"], values["around"]);
     if (!(room.size > 0.0)) {
@@ -8909,9 +8947,33 @@ QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const Q
     values["size"] = room.size;
     values["u"] = room.at.x;
     values["v"] = room.at.y;
-    return addFaceStep(bodyId, "emboss", {faceId}, "face", values,
-                       engrave ? "engraveText" : "embossText", false,
-                       {{"mode", engrave ? "engrave" : "emboss"}});
+    return values;
+}
+
+QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const QString& mode,
+                                  const QVariantList& clicked) {
+    const bool engrave = mode == QLatin1String("engrave");
+    const core::FeatureDraft draft = core::defaultDraft(*m_registry.find("emboss"));
+    geo::LetteringSpec lettering;
+    lettering.text = draft.texts.at("text");
+    lettering.font = draft.texts.at("font");
+    const auto values = letteringValues(bodyId, faceNumber, engrave, lettering, clicked);
+    return !values ? QString()
+                   : addFaceStep(bodyId, "emboss", {static_cast<std::uint32_t>(faceNumber)}, "face",
+                                 *values, engrave ? "engraveText" : "embossText", false,
+                                 {{"mode", engrave ? "engrave" : "emboss"}});
+}
+
+QString DocumentModel::embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing,
+                                  double ratio, const QString& bodyId, int faceNumber,
+                                  const QVariantList& clicked) {
+    geo::LetteringSpec lettering;
+    lettering.logo = boxAround(ratio);
+    const auto values = letteringValues(bodyId, faceNumber, false, lettering, clicked);
+    return !values ? QString()
+                   : addFaceStep(bodyId, "emboss", {static_cast<std::uint32_t>(faceNumber)}, "face",
+                                 *values, "embossLogo", false, {{"mode", "emboss"}},
+                                 {fileName.toStdString(), std::move(drawing)});
 }
 
 QString DocumentModel::perforateFace(const QString& bodyId, int faceNumber,

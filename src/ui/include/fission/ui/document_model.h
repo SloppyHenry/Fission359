@@ -907,6 +907,10 @@ public:
     /// the body cannot be used).
     Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode,
                                    const QVariantList& clicked = {});
+    /// The same with a logo instead of words (AP-4.4e): the filled areas of an SVG file, which
+    /// becomes a part of the project. It is raised by 0.8 mm. Returns the new body, or "".
+    QString embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing, double ratio,
+                       const QString& bodyId, int faceNumber, const QVariantList& clicked);
     /// Whether lettering can stand on the face: a flat or an evenly round one of an exact body.
     Q_INVOKABLE bool takesLettering(const QString& bodyId, int faceNumber) const;
     /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
@@ -1161,11 +1165,23 @@ private:
     /// `values` set parameters (as plain digits), the result takes over name and colour of the
     /// body. One transaction, one undo step. Empty when the body or a face cannot be used.
     int splitBodyWith(const QString& bodyId, const std::string& connector);
+    /// A file a new step brings into the project; it is named in the word `asset` of the step.
+    struct ProjectFile {
+        std::string name;
+        std::vector<std::uint8_t> bytes;
+    };
     QString addFaceStep(const QString& bodyId, const std::string& type,
                         const std::vector<std::uint32_t>& faceNumbers, const char* slot,
                         const std::map<std::string, double>& values, const std::string& transaction,
                         bool allowNone = false,
-                        const std::map<std::string, std::string>& texts = {});
+                        const std::map<std::string, std::string>& texts = {},
+                        ProjectFile file = {});
+    /// The values of a new lettering step on the face: upright and as large as there is room.
+    /// Empty when the face takes none.
+    std::optional<std::map<std::string, double>> letteringValues(const QString& bodyId,
+                                                                 int faceNumber, bool engrave,
+                                                                 geo::LetteringSpec lettering,
+                                                                 const QVariantList& clicked) const;
     void setCalculating(bool calculating);
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
