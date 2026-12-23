@@ -80,6 +80,7 @@ verwendet Farbwerte direkt. In QML entspricht das einem zentralen Theme-Singleto
 | `ok` | `#5DBB63` | `#17692F` | **passt**, erledigt |
 | `bad` | `#F47C74` | `#B71F1F` | **geht nicht**, Fehler |
 | `ax-x` / `ax-y` / `ax-z` | `#E5534B` / `#57AB5A` / `#5B97FF` | gleich | Achsen und Achsen-Griffe |
+| `heat-bad` / `heat-thin` / `heat-good` / `heat-thick` / `heat-none` | `#B3261E` / `#F2B134` / `#7DB8EE` / `#2B66B8` / `#9A9FA8` | gleich | Heatmap im Druckcheck: geht nicht / unsicher / gut / dick / nicht gemessen; ohne Grün, auch bei Rot-Grün-Schwäche unterscheidbar, immer mit Legende |
 
 **Bedeutungsfarben:** Rot, Gelb (Amber) und Grün sind für Zustände reserviert und werden nie als Schmuck
 verwendet. Jede Farbaussage hat zusätzlich ein Symbol oder einen Text (Farbenblindheit).

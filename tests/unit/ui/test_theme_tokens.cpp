@@ -9,6 +9,9 @@
 
 #include <QString>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <vector>
 
 #include "fission/ui/theme_tokens.h"
@@ -66,6 +69,53 @@ TEST_CASE("all text tokens reach 4.5:1 on the interface surfaces", "[theme][cont
             for (const Text& text : texts) {
                 INFO((dark ? "dark " : "light ") << text.name << " on " << surface.name);
                 CHECK(contrastRatio(text.color, surface.color) >= 4.5);
+            }
+        }
+    }
+}
+
+TEST_CASE("the colours of the heat map differ for every kind of eye", "[theme][heat]") {
+    // Red-green blindness after Machado et al. (2009), in linear light; the distance is that of
+    // CIE Lab, where 2 to 3 is just visible.
+    using Matrix = std::array<std::array<double, 3>, 3>;
+    const Matrix all{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}};
+    const Matrix noRed{{{0.152286, 1.052583, -0.204868},
+                        {0.114503, 0.786281, 0.099216},
+                        {-0.003882, -0.048116, 1.051998}}};
+    const Matrix noGreen{{{0.367322, 0.860646, -0.227968},
+                          {0.280085, 0.672501, 0.047413},
+                          {-0.011820, 0.042940, 0.968881}}};
+    const auto lab = [](const QColor& color, const Matrix& eye) {
+        const auto linear = [](double c) {
+            return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+        };
+        const std::array<double, 3> in{linear(color.redF()), linear(color.greenF()),
+                                       linear(color.blueF())};
+        std::array<double, 3> c{};
+        for (std::size_t i = 0; i < 3; ++i) {
+            c[i] = std::clamp(eye[i][0] * in[0] + eye[i][1] * in[1] + eye[i][2] * in[2], 0.0, 1.0);
+        }
+        const auto f = [](double t) {
+            return t > 0.008856 ? std::cbrt(t) : 7.787 * t + 16.0 / 116.0;
+        };
+        const double x = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505);
+        const double y = f(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+        const double z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089);
+        return std::array<double, 3>{116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)};
+    };
+    for (const bool dark : {true, false}) {
+        const ThemeTokens t = makeTokens(dark);
+        const std::vector<QColor> colors{t.heatBad, t.heatThin, t.heatGood, t.heatThick,
+                                         t.heatNone};
+        for (const Matrix& eye : {all, noRed, noGreen}) {
+            for (std::size_t a = 0; a < colors.size(); ++a) {
+                for (std::size_t b = a + 1; b < colors.size(); ++b) {
+                    const auto p = lab(colors[a], eye);
+                    const auto q = lab(colors[b], eye);
+                    INFO(colors[a].name().toStdString()
+                         << " and " << colors[b].name().toStdString());
+                    CHECK(std::hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 25.0);
+                }
             }
         }
     }

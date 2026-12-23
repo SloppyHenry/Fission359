@@ -129,6 +129,37 @@ TEST_CASE("printcheck: wall thickness decides the colour", "[analysis][printchec
         CHECK(f->severity == Severity::warning);
         CHECK(r.traffic == Traffic::yellow);
     }
+    SECTION("a wall as thin as the nozzle: red, whatever the last digit says") {
+        for (const float wall : {0.3999F, 0.4F, 0.4001F}) {
+            TriangleMesh m;
+            addBox(m, 0, 0, 0, 20, 20, wall);
+            const auto r = run(m, l);
+            const auto* f = find(r, FindingCode::thinWall);
+            REQUIRE(f);
+            CHECK(f->severity == Severity::error);
+        }
+    }
+    SECTION("a wall of the safe thickness: green, whatever the last digit says") {
+        for (const float wall : {0.7999F, 0.8F, 0.8001F}) {
+            TriangleMesh m;
+            addBox(m, 0, 0, 0, 20, 20, wall);
+            CHECK(run(m, l).traffic == Traffic::green);
+        }
+    }
+    SECTION("the classes of the heat map have the same limits") {
+        using fission::analysis::wallClass;
+        using fission::analysis::WallClass;
+        CHECK(wallClass(-1.0, l) == WallClass::none);
+        CHECK(wallClass(0.3, l) == WallClass::tooThin);
+        CHECK(wallClass(0.4, l) == WallClass::tooThin);
+        CHECK(wallClass(0.6, l) == WallClass::thin);
+        CHECK(wallClass(0.8, l) == WallClass::good);
+        CHECK(wallClass(1.6, l) == WallClass::thick);
+        PrintLimits fine = l;
+        fine.minWall = 0.4; // a printer trusted with one line
+        CHECK(wallClass(0.4, fine) == WallClass::good);
+        CHECK(wallClass(0.3, fine) == WallClass::tooThin);
+    }
     SECTION("1.2 mm plate: green") {
         TriangleMesh m;
         addBox(m, 0, 0, 0, 20, 20, 1.2F);

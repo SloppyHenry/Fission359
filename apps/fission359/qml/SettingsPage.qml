@@ -109,6 +109,13 @@ Float {
             }
 
             Toggle {
+                objectName: "printCheckAutomatic"
+                text: qsTr("Print check: check again after every change")
+                checked: Preferences.printCheckAutomatic
+                onToggled: Preferences.printCheckAutomatic = checked
+            }
+
+            Toggle {
                 objectName: "keepVersions"
                 text: qsTr("Keep versions in the file")
                 checked: Preferences.keepVersions

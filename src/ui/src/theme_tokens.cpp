@@ -222,6 +222,12 @@ ThemeTokens makeTokens(bool dark, const QColor& accent) {
     t.axisX = QColor("#E5534B");
     t.axisY = QColor("#57AB5A");
     t.axisZ = QColor("#5B97FF");
+    // The heat map of the print check: told apart with every kind of colour blindness (tested).
+    t.heatBad = QColor("#B3261E");
+    t.heatThin = QColor("#F2B134");
+    t.heatGood = QColor("#7DB8EE");
+    t.heatThick = QColor("#2B66B8");
+    t.heatNone = QColor("#9A9FA8");
     applyAccent(t, dark, accent.isValid() ? accent : defaultAccent());
     return t;
 }

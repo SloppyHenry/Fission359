@@ -1726,6 +1726,72 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             });
             continue;
         }
+        if (kind == QLatin1String("expecttext")) {
+            // expecttext:printCheckSummary,Ready - the text of the item with that object name
+            // holds these words.
+            const QString name = action.mid(colon + 1).section(QLatin1Char(','), 0, 0).trimmed();
+            const QString words = action.mid(colon + 1).section(QLatin1Char(','), 1);
+            delay += 600;
+            checkAfter(delay, viewport, model, [window, name, words] {
+                std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) {
+                    if (item->objectName() == name && item->isVisible()) {
+                        return item;
+                    }
+                    for (QQuickItem* child : item->childItems()) {
+                        if (QQuickItem* found = find(child)) {
+                            return found;
+                        }
+                    }
+                    return static_cast<QQuickItem*>(nullptr);
+                };
+                const QQuickItem* item = find(window->contentItem());
+                const QString text = item != nullptr ? item->property("text").toString()
+                                                     : QStringLiteral("(no such item)");
+                if (!text.contains(words)) {
+                    qWarning().noquote() << QStringLiteral("expected \"%1\" in %2; found \"%3\"")
+                                                .arg(words, name, text);
+                    g_simulationFailure = 9;
+                }
+            });
+            continue;
+        }
+        if (kind == QLatin1String("expectheat")) {
+            // expectheat:off - no heat map is on screen; expectheat:3,-10,10,#b3261e - this point
+            // of the room (mm) is shown in this colour of the heat map (its tone: a face seen at a
+            // slant is a little darker).
+            const QStringList spec = action.mid(colon + 1).split(QLatin1Char(','));
+            delay += 900;
+            checkAfter(delay, viewport, model, [viewport, spec] {
+                if (spec.size() < 4) {
+                    if (viewport->heatmapShown()) {
+                        qWarning("expected no heat map");
+                        g_simulationFailure = 14;
+                    }
+                    return;
+                }
+                const QPointF at = viewport->mapToScene(
+                    viewport->project(spec[0].toDouble(), spec[1].toDouble(), spec[2].toDouble()));
+                const QImage frame = viewport->window()->grabWindow();
+                const double ratio = double(frame.width()) / viewport->window()->width();
+                const QColor seen = frame.pixelColor((at * ratio).toPoint());
+                const QColor wanted(spec[3]);
+                const auto strongest = [](const QColor& c) {
+                    return std::max({c.redF(), c.greenF(), c.blueF(), 0.01F});
+                };
+                const double shade = strongest(seen) / strongest(wanted);
+                const auto off = [shade](double a, double b) {
+                    return std::abs(a - shade * b) > 0.03;
+                };
+                if (!viewport->heatmapShown() || shade < 0.68 || shade > 1.03 ||
+                    off(seen.redF(), wanted.redF()) || off(seen.greenF(), wanted.greenF()) ||
+                    off(seen.blueF(), wanted.blueF())) {
+                    qWarning().noquote() << QStringLiteral("expected the heat colour %1; found %2")
+                                                .arg(wanted.name(), seen.name());
+                    g_simulationFailure = 14;
+                }
+            });
+            continue;
+        }
         if (kind == QLatin1String("expectversions")) {
             // expectversions:2 - so many earlier versions are in the file of the project
             const int wanted = action.mid(colon + 1).toInt();

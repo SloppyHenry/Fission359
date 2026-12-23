@@ -690,6 +690,10 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Share", &share);
     fission::ui::PrintCheckController printCheck(&documentModel, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "PrintCheck", &printCheck);
+    printCheck.setAutomatic(preferences.printCheckAutomatic());
+    QObject::connect(&preferences, &fission::ui::Preferences::printCheckAutomaticChanged,
+                     &printCheck,
+                     [&] { printCheck.setAutomatic(preferences.printCheckAutomatic()); });
     fission::ui::SketchController sketch(&documentModel, &selection);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Sketch", &sketch);
     fission::ui::PlacementController placement(&documentModel);

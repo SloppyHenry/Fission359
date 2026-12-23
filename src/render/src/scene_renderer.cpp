@@ -136,6 +136,7 @@ MeshVertex meshVertex(float x, float y, float z, float nx, float ny, float nz) {
 
 // The numbers body.frag knows the materials by.
 constexpr float kClearSolid = 6.0F;      // clear filament on a solid body: glossy, not see-through
+constexpr float kHeat = 7.0F;            // the colour of a heat map: as it is, hardly shaded
 constexpr float kLithophaneFlag = 16.0F; // added for a body that light can shine through
 float materialNumber(core::FilamentMaterial material) {
     switch (material) {
@@ -547,6 +548,7 @@ void SceneRenderer::upload(QRhiCommandBuffer* cb, const RenderScene& scene,
                     edgeLines.push_back(flatVertex(b.x, b.y, b.z, palette.edgeLine));
                 }
             }
+            gpu.id = body.id;
             gpu.meshVersion = body.meshVersion;
             gpu.color = body.color;
             gpu.faceColors = body.faceColors;
@@ -722,6 +724,57 @@ void SceneRenderer::setCaps(std::shared_ptr<const CapSet> caps) {
     if (caps != m_caps) {
         m_caps = std::move(caps);
         m_capsDirty = true;
+    }
+}
+
+void SceneRenderer::setHeat(std::shared_ptr<const HeatSet> heat) {
+    if (heat != m_heat) {
+        m_heat = std::move(heat);
+        m_heatDirty = true;
+    }
+}
+
+std::size_t SceneRenderer::heatTriangleCount() const {
+    std::size_t vertices = 0;
+    for (const auto& entry : m_gpuHeat) {
+        vertices += entry.second.vertexCount;
+    }
+    return vertices / 3;
+}
+
+void SceneRenderer::uploadHeat(QRhiResourceUpdateBatch* updates) {
+    m_heatDirty = false;
+    m_gpuHeat.clear();
+    if (!m_heat) {
+        return;
+    }
+    for (const HeatBody& body : *m_heat) {
+        if (!body.mesh || body.colors.size() != body.mesh->triangleCount()) {
+            continue;
+        }
+        // Every triangle has corners of its own: its colour ends exactly at its sides.
+        std::vector<MeshVertex> vertices;
+        vertices.reserve(3 * body.colors.size());
+        for (std::size_t t = 0; t < body.colors.size(); ++t) {
+            QVector3D corners[3];
+            for (std::size_t k = 0; k < 3; ++k) {
+                const geo::Point3f& p = body.mesh->positions[body.mesh->indices[3 * t + k]];
+                corners[k] = QVector3D(p.x, p.y, p.z);
+            }
+            const QVector3D n = QVector3D::normal(corners[0], corners[1], corners[2]);
+            for (const QVector3D& p : corners) {
+                MeshVertex vertex = meshVertex(p.x(), p.y(), p.z(), n.x(), n.y(), n.z());
+                setColor(vertex.color, QColor::fromRgb(body.colors[t]));
+                vertex.pattern[3] = kHeat;
+                vertices.push_back(vertex);
+            }
+        }
+        GpuHeat gpu;
+        gpu.vertices =
+            makeVertexBuffer(updates, vertices.data(), vertices.size() * sizeof(MeshVertex),
+                             QRhiBuffer::VertexBuffer);
+        gpu.vertexCount = gpu.vertices ? vertices.size() : 0;
+        m_gpuHeat[body.id] = std::move(gpu);
     }
 }
 
@@ -1124,6 +1177,9 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
     if (m_capsDirty) {
         uploadCaps(updates);
     }
+    if (m_heatDirty) {
+        uploadHeat(updates);
+    }
     prepareHighlights(updates, frame, size);
     prepareHandles(updates, frame, size);
 
@@ -1157,6 +1213,13 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
         cb->setShaderResources(bodySrb);
         for (const GpuBody* body : m_drawOrder) {
             if (isGhost(*body)) {
+                continue;
+            }
+            const auto heat = frame.heatmap ? m_gpuHeat.find(body->id) : m_gpuHeat.end();
+            if (heat != m_gpuHeat.end() && heat->second.vertexCount > 0) {
+                const QRhiCommandBuffer::VertexInput input(heat->second.vertices.get(), 0);
+                cb->setVertexInput(0, 1, &input);
+                cb->draw(static_cast<quint32>(heat->second.vertexCount));
                 continue;
             }
             const bool isClearHere =
@@ -1222,7 +1285,7 @@ void SceneRenderer::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const 
             cb->draw(static_cast<quint32>(body->lineVertexCount));
         }
     }
-    drawHighlights(cb);
+    drawHighlights(cb, frame);
     drawHandles(cb);
     cb->endPass();
 }
@@ -1897,8 +1960,8 @@ void SceneRenderer::drawHandles(QRhiCommandBuffer* cb) {
     cb->draw(half, 1, 0, 0);
 }
 
-void SceneRenderer::drawHighlights(QRhiCommandBuffer* cb) {
-    if (!m_tintDraws.empty()) {
+void SceneRenderer::drawHighlights(QRhiCommandBuffer* cb, const Frame& frame) {
+    if (!m_tintDraws.empty() && !frame.heatmap) { // a tint would falsify the colours
         cb->setGraphicsPipeline(m_overlayPipeline.get());
         for (const TintDraw& tint : m_tintDraws) {
             const GpuBody& body = *tint.body;

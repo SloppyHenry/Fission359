@@ -88,6 +88,9 @@ inline const Key<int> autosaveMinutes{"autosaveMinutes", 1,
                                       [](const int& v) { return v >= 1 && v <= 60; }};
 /// Saving keeps the version before in the file (AP-5.7a).
 inline const Key<bool> keepVersions{"keepVersions", true, [](const bool&) { return true; }};
+/// The print check runs again after every change while its card is open (AP-3.2b).
+inline const Key<bool> printCheckAutomatic{"printCheckAutomatic", true,
+                                           [](const bool&) { return true; }};
 /// The first-start assistant was shown (and finished or skipped).
 inline const Key<bool> firstRunDone{"firstRunDone", false, [](const bool&) { return true; }};
 

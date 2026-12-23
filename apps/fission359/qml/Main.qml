@@ -2301,6 +2301,7 @@ Window {
         id: printCheckCard
 
         visible: PrintCheck.enabled
+        maxHeight: Math.max(240, root.height - y - 44)
         anchors.top: docTabs.bottom
         anchors.topMargin: Measure.enabled ? 330 : SectionView.enabled ? 280 : 10
         anchors.right: parent.right

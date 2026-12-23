@@ -78,7 +78,8 @@ float lightAmount(vec3 normal) {
 }
 
 // --- filaments (AP-5.5). The numbers are those of materialNumber() in scene_renderer.cpp:
-// 0 matte PLA, 1 silk, 2 PETG, 3 clear, 4 marble, 5 wood, 6 clear on a solid body.
+// 0 matte PLA, 1 silk, 2 PETG, 3 clear, 4 marble, 5 wood, 6 clear on a solid body,
+// 7 the colour of a heat map.
 
 // Smooth noise from 0 to 1 without sin(): the same on every graphics card.
 float hash(vec3 p) {
@@ -163,6 +164,12 @@ void main() {
         vec3 tone = vColor.rgb / max(max(vColor.r, max(vColor.g, vColor.b)), 0.01);
         vec3 through = lightThrough() * vec3(1.0, 0.94, 0.84);
         fragColor = vec4(pow(through, vec3(1.0 / 2.2)) * tone, 1.0);
+        return;
+    }
+    if (int(vPattern.w + 0.5) == 7) {
+        // The heat map of a check: the colour of the legend, with just enough shading to see the
+        // shape. No shadows and no light of the room: they would look like another value.
+        fragColor = vec4(vColor.rgb * (0.72 + 0.28 * max(dot(n, viewDir), 0.0)), 1.0);
         return;
     }
     float lit = lightAmount(n);

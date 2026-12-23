@@ -45,6 +45,13 @@ class PrintCheckController : public QObject {
     /// The finding the view points at (-1: none): the camera went there, a ring marks it.
     Q_PROPERTY(int shown READ shown NOTIFY shownChanged)
     Q_PROPERTY(QVariantMap shownSpot READ shownSpot NOTIFY shownChanged)
+    /// The heat map in the view (AP-3.2b): "off", "wall" (thickness) or "overhang". Off again when
+    /// the check is turned off.
+    Q_PROPERTY(QString heat READ heat WRITE setHeat NOTIFY heatChanged)
+    /// The colours by class, from the design: too thin, thin, good, thick, not measured.
+    Q_PROPERTY(QVariantList heatColors READ heatColors WRITE setHeatColors NOTIFY heatChanged)
+    /// The legend of the heat map: [{ key, color, share }], `share` = percent of the surface.
+    Q_PROPERTY(QVariantList legend READ legend NOTIFY legendChanged)
     /// The printer's numbers the texts quote.
     Q_PROPERTY(double nozzle READ nozzle NOTIFY resultChanged)
     Q_PROPERTY(double minWall READ minWall NOTIFY resultChanged)
@@ -66,6 +73,11 @@ public:
     QVariantList findings() const { return m_findings; }
     int shown() const noexcept { return m_shown; }
     QVariantMap shownSpot() const;
+    QString heat() const { return m_heat; }
+    void setHeat(const QString& heat);
+    QVariantList heatColors() const { return m_heatColors; }
+    void setHeatColors(const QVariantList& colors);
+    QVariantList legend() const { return m_legend; }
     double nozzle() const noexcept { return m_nozzle; }
     double minWall() const noexcept { return m_minWall; }
 
@@ -82,6 +94,8 @@ signals:
     void stateChanged();
     void resultChanged();
     void shownChanged();
+    void heatChanged();
+    void legendChanged();
     /// The check was asked for, but no body is shown.
     void nothingToCheck();
 
@@ -95,10 +109,22 @@ private:
         double x = 0.0, y = 0.0, z = 0.0;
         std::string body;
     };
+    /// What was measured on one body, per triangle of the mesh that was checked.
+    struct Checked {
+        std::string body;
+        std::uint64_t shapeVersion = 0;
+        std::shared_ptr<const geo::TriangleMesh> mesh;
+        std::vector<float> wallThickness;
+        std::vector<analysis::OverhangClass> overhangClass;
+    };
     struct Result {
+        std::vector<Checked> bodies;
+        analysis::PrintLimits limits;
         std::string traffic;
         std::vector<Row> rows;
     };
+    /// Hands the view the colours of the newest result, or none while it is outdated.
+    void showHeat();
     void finished(std::uint64_t generation, std::shared_ptr<const Result> result);
 
     QPointer<DocumentModel> m_model;
@@ -115,6 +141,10 @@ private:
     QString m_traffic = QStringLiteral("green");
     QVariantList m_findings;
     int m_shown = -1;
+    std::shared_ptr<const Result> m_result;
+    QString m_heat = QStringLiteral("off");
+    QVariantList m_heatColors;
+    QVariantList m_legend;
     double m_nozzle = 0.4;
     double m_minWall = 0.8;
 };

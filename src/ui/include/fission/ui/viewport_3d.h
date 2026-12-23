@@ -98,6 +98,12 @@ public:
     /// The cut faces drawn on the section plane (null: none). Not stored, not pickable.
     void setSectionCaps(std::shared_ptr<const render::CapSet> caps);
     const std::shared_ptr<const render::CapSet>& sectionCaps() const { return m_caps; }
+    /// The heat map of the print check. While `on` without colours that fit the shapes on screen
+    /// (a check is running, a body is being changed), all bodies are drawn in one neutral colour:
+    /// never old colours on a new shape.
+    void setHeatmap(bool on, std::shared_ptr<const render::HeatSet> heat);
+    /// The colours are on screen now.
+    bool heatmapShown() const;
     bool snapGridShown() const { return m_snapGridShown; }
     void setSnapGridShown(bool shown);
     /// The step (mm) of the grid a drag in progress snaps to; 0 when none. Shown on the bed when
@@ -333,6 +339,8 @@ public:
     // --- used by the renderer (render thread while the GUI thread waits in synchronize) ---
     struct Snapshot {
         std::shared_ptr<const render::RenderScene> scene;
+        bool heatmap = false;
+        std::shared_ptr<const render::HeatSet> heat;
         render::ViewPalette palette;
         QMatrix4x4 view;
         QMatrix4x4 projection;
@@ -489,6 +497,8 @@ private:
     bool m_bedVisible = true;
     std::optional<render::ClipPlane> m_clip;
     std::shared_ptr<const render::CapSet> m_caps;
+    bool m_heatOn = false;
+    std::shared_ptr<const render::HeatSet> m_heat;
     bool m_snapGridShown = true;
     double m_snapGridStep = 0.0;
     double m_fixedSnapStep = 0.0;

@@ -47,6 +47,20 @@ enum class Severity { note, warning, error };
 enum class Traffic { green, yellow, red };
 
 /// What one triangle is, for the overhang heat map.
+/// How a measured wall prints. The limits are those of the findings: what is `tooThin` or `thin`
+/// here is what a finding is made of.
+enum class WallClass : std::uint8_t {
+    none,    ///< not measured
+    tooThin, ///< not thicker than the nozzle: it does not print (red)
+    thin,    ///< under the safe wall of the printer (yellow)
+    good,    ///< up to twice the safe wall
+    thick,
+};
+/// Two facets stand up to 0.01 mm off a round surface each: a wall measured this much under a
+/// limit may well be as thick as the limit.
+inline constexpr double kWallSlack = 0.02;
+WallClass wallClass(double thickness, const PrintLimits& limits);
+
 enum class OverhangClass : std::uint8_t { none, bedContact, overhang, bridge };
 
 struct Finding {

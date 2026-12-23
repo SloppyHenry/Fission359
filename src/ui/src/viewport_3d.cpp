@@ -86,9 +86,11 @@ public:
         frame.highlights = m_snapshot.highlights;
         frame.handles = m_snapshot.handles;
         frame.accent = m_snapshot.accent;
+        frame.heatmap = m_snapshot.heatmap;
         const auto started = std::chrono::steady_clock::now();
         m_renderer->setClipPlane(m_snapshot.clip);
         m_renderer->setCaps(m_snapshot.caps);
+        m_renderer->setHeat(m_snapshot.heat);
         m_renderer->draw(cb, renderTarget(), frame);
         const double cpuMilliseconds =
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started)
@@ -412,6 +414,19 @@ void Viewport3D::setSectionCaps(std::shared_ptr<const render::CapSet> caps) {
         m_caps = std::move(caps);
         update();
     }
+}
+
+void Viewport3D::setHeatmap(bool on, std::shared_ptr<const render::HeatSet> heat) {
+    if (m_heatOn != on || m_heat != heat) {
+        m_heatOn = on;
+        m_heat = std::move(heat);
+        update();
+    }
+}
+
+bool Viewport3D::heatmapShown() const {
+    const auto& scene = m_shown ? m_shown : m_scene;
+    return m_heatOn && m_heat && scene && render::heatFits(*m_heat, *scene);
 }
 
 void Viewport3D::setBedVisible(bool visible) {
@@ -1216,6 +1231,13 @@ Viewport3D::Snapshot Viewport3D::takeSnapshot(float aspect, bool pickIdle) {
     snapshot.displayMode = m_displayMode == QLatin1String("wire") ? render::DisplayMode::wireframe
                            : m_displayMode == QLatin1String("solid") ? render::DisplayMode::solid
                                                                      : render::DisplayMode::colors;
+    snapshot.heat = m_heat;
+    snapshot.heatmap = heatmapShown();
+    if (m_heatOn) {
+        // Also instead of the wireframe, which has no surfaces to colour.
+        snapshot.displayMode =
+            snapshot.heatmap ? render::DisplayMode::colors : render::DisplayMode::solid;
+    }
     snapshot.palette = palette();
     snapshot.view = m_camera.view();
     snapshot.projection = m_camera.projection(aspect);

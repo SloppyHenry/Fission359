@@ -1152,6 +1152,7 @@ void DocumentModel::rebuildScene() {
             }
             render::RenderBody drawn;
             drawn.id = body.id.value;
+            drawn.shapeVersion = key;
             if (const auto snaps = m_snapPoints.find(key); snaps != m_snapPoints.end()) {
                 drawn.snapPoints = snaps->second;
             }
