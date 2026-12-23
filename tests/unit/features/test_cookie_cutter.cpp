@@ -437,11 +437,11 @@ TEST_CASE("cutter: every traced drawing becomes a printable cutter", "[cutter][g
             static_cast<double>(std::clock() - work) / CLOCKS_PER_SEC);
         const World::Made made = world.make();
         INFO(took << " s, " << made.faces.size() << " faces");
-#if !defined(__SANITIZE_ADDRESS__)
         // The snowflake has some 300 curves and takes about 3 s, in the background like every step.
-        CHECK(took <
-              (std::string(shape.name) == "snowflake" ? 7.0 : 1.0) * fission::test::kTimeFactor);
-#endif
+        if (!fission::test::kMemoryChecked) {
+            CHECK(took < (std::string(shape.name) == "snowflake" ? 7.0 : 1.0) *
+                             fission::test::kTimeFactor);
+        }
         CHECK(made.report.solids == 1);
         CHECK(made.report.boxMin.z == Approx(0).margin(1e-6));
         CHECK(made.report.boxMax.z == Approx(12).margin(1e-3));
