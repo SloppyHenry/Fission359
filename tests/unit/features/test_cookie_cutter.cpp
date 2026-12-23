@@ -181,7 +181,11 @@ bool inTriangles(const geo::SectionMesh& mesh, double x, double y) {
         const double s = side(a, b);
         const double t = side(b, c);
         const double u = side(c, a);
-        if ((s >= 0 && t >= 0 && u >= 0) || (s <= 0 && t <= 0 && u <= 0)) {
+        // The middle of the wall lies just on the line two triangles share: rounded one way it
+        // would be in neither of them. (Twice an area, so some 1e-9 mm beside the line.)
+        constexpr double kOnLine = 1e-9;
+        if ((s >= -kOnLine && t >= -kOnLine && u >= -kOnLine) ||
+            (s <= kOnLine && t <= kOnLine && u <= kOnLine)) {
             return true;
         }
     }
