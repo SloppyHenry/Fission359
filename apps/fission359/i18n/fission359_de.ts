@@ -1352,20 +1352,20 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Hebt Buchstaben auf einer ebenen Fläche an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Hebt Buchstaben auf einer ebenen Fläche oder rund um einen Zylinder an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
-        <source>Choose one flat face, then type the words in the panel.</source>
-        <translation>Wähle eine ebene Fläche, dann tippe rechts die Wörter ein.</translation>
+        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
+        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann tippe rechts die Wörter ein.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Schneidet Buchstaben in eine ebene Fläche: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Schneidet Buchstaben in eine ebene Fläche oder rund um einen Zylinder: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -4765,8 +4765,8 @@
         <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Text, Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
     </message>
     <message>
-        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
-        <translation>Text braucht eine ebene Fläche mit Platz in der Mitte, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+        <source>Text needs a face with room for it, on a body that is not part of another body yet.</source>
+        <translation>Text braucht eine Fläche mit genug Platz, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
     </message>
     <message>
         <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
@@ -4827,6 +4827,10 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
+    </message>
+    <message>
+        <source>Text needs a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form it does not work yet.</source>
+        <translation>Text braucht eine ebene oder eine gleichmäßig runde Fläche (einen Zylinder, die Wand eines Lochs). Auf Kegel, Kugel oder Freiform geht es noch nicht.</translation>
     </message>
 </context>
 <context>
@@ -6327,6 +6331,14 @@
     <message>
         <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
         <translation>Das Bild liegt neben der Fläche, deshalb ist nichts zu sehen. Setz „Quer“ und „Längs“ zurück auf 0 oder mach es größer.</translation>
+    </message>
+    <message>
+        <source>The letters are too high for this hole.</source>
+        <translation>Die Buchstaben sind zu hoch für dieses Loch.</translation>
+    </message>
+    <message>
+        <source>In the middle of the hole the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In der Mitte des Lochs würden die Buchstaben ineinander laufen. Bis %1 mm Höhe geht es.</translation>
     </message>
 </context>
 <context>
@@ -9630,16 +9642,16 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Erhabene Buchstaben auf einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Erhabene Buchstaben auf einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Vertiefte Buchstaben in einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Vertiefte Buchstaben in einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>

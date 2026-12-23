@@ -63,7 +63,7 @@
 ---
 
 ### AP-4.4 Text und Logos: Prägen und Gravieren
-**Status:** teilweise (Teile a und b erledigt 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-1.5, AP-4.1
+**Status:** teilweise (Teile a bis c erledigt 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-1.5, AP-4.1
 **Bauanleitung:** [anleitungen/AP-4.4.md](anleitungen/AP-4.4.md)
 
 **Umfang:**
@@ -75,12 +75,13 @@
 **Akzeptanzkriterien:**
 - [ ] „2026“ auf einer Kugel graviert (Ablauf C) und auf einem Becher (Zylinder) präzise geprägt
 
-**Abschlussvermerk Teile a, b (2026-12-23):**
+**Abschlussvermerk Teile a bis c (2026-12-23):**
 - Text-Layout als reine Rechnung (Zeilen, Ausrichtung, Laufweite, Zeilenabstand, Biegung, Pfad); Schritt `emboss` für ebene Flächen, Ergebnis bleibt präzise.
 - Bedienung: Deko-Leiste und Körper ▸ Ändern, Wörter/Schrift/Ausrichtung im rechten Bereich, Griffe für Höhe, Größe, Lage und Drehung; durch die Fläche gezogen
   wechseln Prägen und Gravieren. Zu großer Text und zu tiefe Gravur bieten einen passenden Wert mit einem Klick.
 - Weiter geltende Festlegungen: siehe Bauanleitung, „Festlegungen aus dem Bau“.
-- Offen: Teile c bis f; Text auf einem Skizzen-Pfad hat noch keine Bedienung.
+- Rundungen (Teil c): Außenseiten von Zylindern und Lochwände, der Text läuft herum und liegt glatt an; das Ergebnis bleibt präzise.
+- Offen: Teile d bis f; Text auf einem Skizzen-Pfad hat noch keine Bedienung.
 
 ---
 

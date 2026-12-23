@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Fission359 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Lettering on one flat face of a body (AP-4.4b): raised ("emboss") or cut in ("engrave"). The
-// text stands on the face in the face's own plane, so it follows the body.
+// Lettering on one flat (AP-4.4b) or evenly round face (AP-4.4c) of a body: raised ("emboss") or
+// cut in ("engrave"). The text stands on the face in the face's own system, so it follows the body.
 
 #include <cmath>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <utility>
@@ -13,6 +14,7 @@
 
 #include "fission/core/sketch.h"
 #include "fission/features/builtin.h"
+#include "fission/features/lettering.h"
 #include "fission/geo/error.h"
 
 #include "primitives.h"
@@ -24,6 +26,12 @@ namespace {
 using namespace fission::core;
 
 constexpr const char* kEngraved = "derived.engraved"; // 1 when the text is cut in
+
+// A value that files from before it do not have.
+double numberOf(const ResolvedParams& params, const char* name) {
+    const auto found = params.find(name);
+    return found != params.end() ? found->second.value : 0.0;
+}
 
 std::optional<FeatureIssue> outside(const ResolvedParams& params, const char* name, double lowest,
                                     double highest) {
@@ -49,7 +57,8 @@ public:
     int version() const override { return 1; }
 
     // `height` is how far the letters stand up or, engraved, how deep they go: always positive.
-    // `u` and `v` move the middle of the text away from the middle of the face.
+    // `u` and `v` move the middle of the text away from the middle of the face; on a round face `u`
+    // runs round the axis, measured along the face, from the angle `around`.
     std::vector<ParamSpec> parameters() const override {
         std::vector<ParamSpec> params{{"height", QuantityKind::length, "0.8"},
                                       {"size", QuantityKind::length, "10"},
@@ -61,11 +70,16 @@ public:
                                       {"lineSpacing", QuantityKind::plain, "1"},
                                       // The nozzle of the printer when the step was made.
                                       {"nozzle", QuantityKind::length, "0.4"},
+                                      // On a round face: where round the axis `u` is 0. Set when
+                                      // the step is made, not shown.
+                                      {"around", QuantityKind::angle, "0"},
                                       // Where the grips stand: set when the step is made, not
                                       // shown (all 0 = no grips).
                                       {"anchorX", QuantityKind::length, "0"},
                                       {"anchorY", QuantityKind::length, "0"},
-                                      {"anchorZ", QuantityKind::length, "0"}};
+                                      {"anchorZ", QuantityKind::length, "0"},
+                                      // `EmbossSpec::round` of that face
+                                      {"anchorR", QuantityKind::length, "0"}};
         for (const char* way : {"D", "U", "V"}) {
             for (const char* axis : {"x", "y", "z"}) {
                 params.push_back({std::string("anchor") + way + axis, QuantityKind::plain, "0"});
@@ -121,9 +135,8 @@ public:
         if (!style || !align || (mode != "emboss" && mode != "engrave")) {
             refuse("emboss: unknown style, alignment or mode");
         }
-        // The plane of the face, worked out from the face itself, so the text follows the body.
-        const geo::FlatFace face = context.kernel.flatFace(body.solid, faceId);
-        const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
+        const LetteringPlace place =
+            letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"));
         geo::EmbossSpec spec;
         spec.lettering = {.text = textOf(input.feature, "text", "Text"),
                           .font = textOf(input.feature, "font", "IBM Plex Sans"),
@@ -133,7 +146,8 @@ public:
                           .letterSpacing = valueOf(input.params, "letterSpacing"),
                           .lineSpacing = valueOf(input.params, "lineSpacing"),
                           .bend = valueOf(input.params, "textBend")};
-        spec.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+        spec.frame = place.frame;
+        spec.round = place.round;
         spec.at = {valueOf(input.params, "u"), valueOf(input.params, "v")};
         spec.degrees = valueOf(input.params, "angle");
         spec.height = (mode == "engrave" ? -1.0 : 1.0) * valueOf(input.params, "height");
@@ -176,13 +190,16 @@ public:
         if (std::hypot(out.x, out.y, out.z) < 1e-9) {
             return {};
         }
-        const geo::Point3d u = vector("anchorU", "xyz");
         const geo::Point3d v = vector("anchorV", "xyz");
-        const geo::Point3d centre =
-            plus(plus(vector("anchor", "XYZ"), u, valueOf(params, "u")), v, valueOf(params, "v"));
+        const LetteringSeat seat =
+            letteringSeat(vector("anchor", "XYZ"), out, vector("anchorU", "xyz"), v,
+                          numberOf(params, "anchorR"), valueOf(params, "u"), valueOf(params, "v"));
+        const geo::Point3d& u = seat.u;
+        const geo::Point3d& centre = seat.middle;
         const auto derived = params.find(kEngraved);
         const bool engraved = derived != params.end() && derived->second.value > 0.5;
-        const geo::Point3d way = engraved ? geo::Point3d{-out.x, -out.y, -out.z} : out;
+        const geo::Point3d way =
+            engraved ? geo::Point3d{-seat.out.x, -seat.out.y, -seat.out.z} : seat.out;
         const double height = valueOf(params, "height");
         const double size = valueOf(params, "size");
         const double turn = valueOf(params, "angle") * 3.14159265358979323846 / 180.0;
@@ -206,6 +223,75 @@ public:
 };
 
 } // namespace
+
+LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Solid& solid,
+                              std::uint32_t faceId, double around) {
+    std::optional<geo::RoundFace> round;
+    try {
+        round = kernel.roundFace(solid, faceId);
+    } catch (const geo::GeometryError& error) {
+        if (error.code() != geo::GeometryErrorCode::invalidInput) {
+            throw;
+        }
+    }
+    LetteringPlace place;
+    if (!round) {
+        const geo::FlatFace face = kernel.flatFace(solid, faceId);
+        const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
+        place.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+        return place;
+    }
+    const geo::Point3d& axis = round->axis;
+    const geo::Point3d& zero = round->reference;
+    const geo::Point3d side{axis.y * zero.z - axis.z * zero.y, axis.z * zero.x - axis.x * zero.z,
+                            axis.x * zero.y - axis.y * zero.x};
+    const double angle = around * std::numbers::pi / 180.0;
+    const double c = std::cos(angle);
+    const double s = std::sin(angle);
+    const geo::Point3d way{c * zero.x + s * side.x, c * zero.y + s * side.y,
+                           c * zero.z + s * side.z};
+    const double half = 0.5 * round->length;
+    place.frame.origin = {round->base.x + half * axis.x + round->radius * way.x,
+                          round->base.y + half * axis.y + round->radius * way.y,
+                          round->base.z + half * axis.z + round->radius * way.z};
+    // u x v looks out of the body: from the axis on a pin, to it in a hole.
+    const double sign = round->outside ? 1.0 : -1.0;
+    place.frame.u = {sign * (c * side.x - s * zero.x), sign * (c * side.y - s * zero.y),
+                     sign * (c * side.z - s * zero.z)};
+    place.frame.v = axis;
+    place.round = sign * round->radius;
+    return place;
+}
+
+double angleAround(const geo::RoundFace& face, const geo::Point3d& towards) {
+    const geo::Point3d& axis = face.axis;
+    const geo::Point3d& zero = face.reference;
+    const geo::Point3d side{axis.y * zero.z - axis.z * zero.y, axis.z * zero.x - axis.x * zero.z,
+                            axis.x * zero.y - axis.y * zero.x};
+    const geo::Point3d way{towards.x - face.base.x, towards.y - face.base.y,
+                           towards.z - face.base.z};
+    return std::atan2(way.x * side.x + way.y * side.y + way.z * side.z,
+                      way.x * zero.x + way.y * zero.y + way.z * zero.z) *
+           180.0 / std::numbers::pi;
+}
+
+LetteringSeat letteringSeat(const geo::Point3d& anchor, const geo::Point3d& out,
+                            const geo::Point3d& u, const geo::Point3d& v, double round, double x,
+                            double y) {
+    // On a flat face `along` and `rise` are x and 0; on a round one the seat goes round the axis.
+    const double angle = round != 0.0 ? x / round : 0.0; // turns out towards u, or away from it
+    const double along = round != 0.0 ? round * std::sin(angle) : x;
+    const double rise = round != 0.0 ? round * (std::cos(angle) - 1.0) : 0.0;
+    const double c = std::cos(angle);
+    const double s = std::sin(angle);
+    LetteringSeat seat;
+    seat.middle = {anchor.x + along * u.x + rise * out.x + y * v.x,
+                   anchor.y + along * u.y + rise * out.y + y * v.y,
+                   anchor.z + along * u.z + rise * out.z + y * v.z};
+    seat.out = {c * out.x + s * u.x, c * out.y + s * u.y, c * out.z + s * u.z};
+    seat.u = {c * u.x - s * out.x, c * u.y - s * out.y, c * u.z - s * out.z};
+    return seat;
+}
 
 namespace detail {
 std::unique_ptr<const core::FeatureType> makeEmbossType() {

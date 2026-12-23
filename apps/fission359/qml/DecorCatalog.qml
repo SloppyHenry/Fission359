@@ -40,9 +40,9 @@ QtObject {
     ]
     readonly property var letterings: [
         { id: "textEmboss", step: "emboss", word: "emboss", name: qsTr("Emboss text"),
-          tip: qsTr("Raised letters on a flat face. Type the words and choose the font in the panel.") },
+          tip: qsTr("Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.") },
         { id: "textEngrave", step: "emboss", word: "engrave", name: qsTr("Engrave text"),
-          tip: qsTr("Letters cut into a flat face. Type the words and choose the font in the panel.") }
+          tip: qsTr("Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.") }
     ]
     readonly property var all: letterings.concat(patterns, grooves, structures)
 

@@ -91,7 +91,12 @@ struct Plate {
         run();
     }
     const FeatureState& state() const { return *result.state(step); }
-    bool ok() const { return state().status == FeatureStatus::ok; }
+    bool ok() const {
+        if (state().issue) {
+            UNSCOPED_INFO("issue: " << state().issue->subject << " / " << state().issue->detail);
+        }
+        return state().status == FeatureStatus::ok;
+    }
     const BodyResult& body() const {
         return result.bodies.at(document.findFeature(step)->outputs.front());
     }
@@ -288,8 +293,200 @@ TEST_CASE("emboss: the largest size that fits", "[emboss]") {
     spec.lettering.text = "I";
     spec.lettering.font = "IBM Plex Sans";
     spec.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
-    CHECK(plate.kernel->fittingTextSize(box.solid, top->faceId, spec, 2.0) ==
+    CHECK(plate.kernel->textRoom(box.solid, top->faceId, spec, 2.0, false).size ==
           Approx(26.0).epsilon(0.01)); // 30 mm less 2 mm at both ends
     spec.at = {100.0, 0.0};
-    CHECK(plate.kernel->fittingTextSize(box.solid, top->faceId, spec, 2.0) == 0.0);
+    CHECK(plate.kernel->textRoom(box.solid, top->faceId, spec, 2.0, false).size == 0.0);
+}
+
+namespace {
+
+constexpr double kPi = 3.14159265358979323846;
+
+// How much a letter raised by `height` (negative: cut in) round an axis changes the volume, for
+// each mm² it covers: its walls run straight to the axis.
+double roundInk(double height, double radius) {
+    return std::abs(height) * (1.0 + height / (2.0 * radius));
+}
+
+const Values kCup{{"radius", "40"}, {"height", "90"}};
+
+} // namespace
+
+TEST_CASE("emboss round: an I on a cylinder has the volume of the formula", "[emboss][golden]") {
+    Plate cup({{"height", "1,5"}, {"size", "20"}, {"around", "-90"}}, {{"text", "I"}}, "/side",
+              kCup, "cylinder");
+    REQUIRE(cup.ok());
+    const double before = kPi * 40.0 * 40.0 * 90.0;
+    const geo::SolidReport ink = cup.ink("I", 20.0); // 1 mm tall: its volume is its area
+    const geo::SolidReport made = cup.report();
+    CHECK(made.valid);
+    CHECK(made.solids == 1);
+    CHECK(made.volume - before == Approx(ink.volume * roundInk(1.5, 40.0)).epsilon(1e-5));
+    CHECK(made.boxMin.y == Approx(-41.5).margin(1e-5)); // in front
+    CHECK(made.boxMax.y == Approx(40.0).margin(1e-5));
+    CHECK(made.faces == 3 + ink.faces - 1);
+    CHECK(cup.names().contains("F2/emboss/glyph0Top"));
+    CHECK(cup.names().contains("F1/cylinder/side"));
+
+    cup.word("mode", "engrave");
+    cup.set("height", "0,5");
+    REQUIRE(cup.ok());
+    CHECK(cup.report().valid);
+    CHECK(before - cup.report().volume == Approx(ink.volume * roundInk(-0.5, 40.0)).epsilon(1e-5));
+    CHECK(cup.names().contains("F2/emboss/glyph0Floor"));
+}
+
+TEST_CASE("emboss round: letters with curves, holes and dots, moved, turned and bent",
+          "[emboss][golden]") {
+    for (const char* mode : {"emboss", "engrave"}) {
+        CAPTURE(mode);
+        const double height = std::string(mode) == "emboss" ? 0.8 : -0.8;
+        Plate cup({{"height", "0,8"}, {"size", "10"}, {"around", "-90"}},
+                  {{"text", "Bö 2026"}, {"mode", mode}}, "/side", kCup, "cylinder");
+        REQUIRE(cup.ok());
+        const double before = kPi * 40.0 * 40.0 * 90.0;
+        const double expected = cup.ink("Bö 2026", 10.0).volume * roundInk(height, 40.0);
+        const auto check = [&] {
+            REQUIRE(cup.ok());
+            CHECK(cup.report().valid);
+            CHECK(cup.report().solids == 1);
+            CHECK(std::abs(cup.report().volume - before) == Approx(expected).epsilon(1e-4));
+        };
+        check();
+        cup.set("v", "20");
+        check();
+        cup.set("u", "80"); // across where the round face begins and ends
+        check();
+        cup.set("u", "10");
+        cup.set("angle", "30");
+        check();
+        cup.set("textBend", "60");
+        check();
+    }
+}
+
+TEST_CASE("emboss round: a letter inside another one stands on the island", "[emboss]") {
+    // The dots of a % lie beside each other; the a of an @ stands in its ring.
+    Plate cup({{"height", "0,8"}, {"size", "20"}, {"around", "10"}}, {{"text", "@%8"}}, "/side",
+              kCup, "cylinder");
+    REQUIRE(cup.ok());
+    CHECK(cup.report().valid);
+    CHECK(cup.report().solids == 1);
+    CHECK(cup.report().volume - kPi * 1600.0 * 90.0 ==
+          Approx(cup.ink("@%8", 20.0).volume * roundInk(0.8, 40.0)).epsilon(1e-4));
+}
+
+TEST_CASE("emboss round: letters that overlap become one", "[emboss]") {
+    for (const char* mode : {"emboss", "engrave"}) {
+        // At 0 degrees the middle of the O lies where the round face begins and ends.
+        for (const char* around : {"-90", "0"}) {
+            for (const char* spacing : {"0", "-3", "-4"}) {
+                CAPTURE(mode, around, spacing);
+                Plate cup({{"height", "0,8"},
+                           {"size", "12"},
+                           {"letterSpacing", spacing},
+                           {"around", around}},
+                          {{"text", "HOH"}, {"mode", mode}}, "/side", kCup, "cylinder");
+                REQUIRE(cup.ok());
+                CHECK(cup.report().valid);
+                CHECK(cup.report().solids == 1);
+                const double change = std::abs(cup.report().volume - kPi * 1600.0 * 90.0);
+                CHECK(change < cup.ink("HOH", 12.0).volume * 0.8 * 1.02);
+                CHECK(change > cup.ink("HOH", 12.0).volume * 0.8 * 0.7);
+            }
+        }
+    }
+}
+
+TEST_CASE("emboss round: strokes that lie exactly where the round face begins", "[emboss]") {
+    // The I is moved so that its middle, then its left side runs along the seam.
+    for (const char* u : {"0", "1", "0,5"}) {
+        for (const char* text : {"I", "O", "T"}) {
+            CAPTURE(u, text);
+            Plate cup({{"height", "0,8"}, {"size", "12"}, {"u", u}}, {{"text", text}}, "/side",
+                      kCup, "cylinder");
+            REQUIRE(cup.ok());
+            CHECK(cup.report().volume - kPi * 1600.0 * 90.0 ==
+                  Approx(cup.ink(text, 12.0).volume * roundInk(0.8, 40.0)).epsilon(1e-4));
+        }
+    }
+}
+
+TEST_CASE("emboss round: the wall of a pipe, inside and outside", "[emboss]") {
+    const Values pipe{{"radius", "30"}, {"wall", "3"}, {"height", "40"}};
+    const double before = kPi * (900.0 - 729.0) * 40.0;
+    SECTION("inside, raised and engraved") {
+        Plate hole({{"height", "1"}, {"size", "8"}}, {{"text", "OK"}}, "/inner", pipe, "tube");
+        REQUIRE(hole.ok());
+        CHECK(hole.report().valid);
+        const double ink = hole.ink("OK", 8.0).volume;
+        CHECK(hole.report().volume - before == Approx(ink * roundInk(1.0, -27.0)).epsilon(1e-4));
+        hole.word("mode", "engrave");
+        REQUIRE(hole.ok());
+        CHECK(before - hole.report().volume == Approx(ink * roundInk(-1.0, -27.0)).epsilon(1e-4));
+        hole.word("mode", "emboss");
+        hole.set("height", "26");
+        hole.checkRefused("height", true);
+    }
+    SECTION("outside, never through the wall") {
+        Plate cup({{"height", "3"}, {"size", "8"}}, {{"text", "OK"}, {"mode", "engrave"}}, "/outer",
+                  pipe, "tube");
+        cup.checkRefused("height", true);
+        CHECK(cup.state().params.at("height").value == Approx(2.6).margin(1e-3));
+        CHECK(cup.report().valid);
+    }
+}
+
+TEST_CASE("emboss round: as wide as the way round, not wider", "[emboss]") {
+    Plate cup({{"size", "10"}}, {{"text", "Einmal ganz um den Becher herum und noch weiter"}},
+              "/side", kCup, "cylinder");
+    cup.checkRefused("size", true);
+    const double size = cup.state().params.at("size").value;
+    CHECK(size > 5.0);
+    CHECK(size < 10.0);
+    CHECK(cup.report().valid);
+    cup.set("size", "3");
+    cup.set("v", "60"); // over the rim
+    cup.checkRefused("outside", false);
+}
+
+TEST_CASE("emboss round: the text stays where it is when the cylinder grows", "[emboss][naming]") {
+    Plate cup({{"height", "1"}, {"size", "10"}, {"around", "-90"}}, {{"text", "2026"}}, "/side",
+              kCup, "cylinder");
+    REQUIRE(cup.ok());
+    const std::set<std::string> names = cup.names();
+    REQUIRE(cup.document.setFeatureValue(cup.base, "radius", "60"));
+    REQUIRE(cup.document.setFeatureValue(cup.base, "height", "140"));
+    cup.run();
+    REQUIRE(cup.ok());
+    CHECK(cup.report().valid);
+    CHECK(cup.names() == names);
+    CHECK(cup.report().boxMin.y == Approx(-61.0).margin(0.02)); // still in front
+    CHECK(cup.report().volume - kPi * 3600.0 * 140.0 ==
+          Approx(cup.ink("2026", 10.0).volume * roundInk(1.0, 60.0)).epsilon(1e-4));
+}
+
+TEST_CASE("emboss round: a cone and a ball are refused", "[emboss]") {
+    Plate ball({}, {{"text", "O"}}, "/surface", {}, "sphere");
+    CHECK(ball.state().status == FeatureStatus::error);
+}
+
+TEST_CASE("emboss: a face with a hole in its middle has room beside it", "[emboss]") {
+    Plate ring({{"size", "2"}, {"u", "19"}}, {{"text", "I"}}, "/top",
+               {{"radius", "25"}, {"wall", "12"}, {"height", "5"}}, "tube");
+    REQUIRE(ring.ok());
+    const auto& tube = ring.result.bodies.at(ring.document.findFeature(ring.base)->outputs.front());
+    const auto top = std::ranges::find_if(
+        tube.faces, [](const auto& face) { return face.name.ends_with("/top"); });
+    const geo::FlatFace face = ring.kernel->flatFace(tube.solid, top->faceId);
+    const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
+    geo::EmbossSpec spec;
+    spec.lettering.text = "OK";
+    spec.lettering.font = "IBM Plex Sans";
+    spec.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+    CHECK(ring.kernel->textRoom(tube.solid, top->faceId, spec, 1.0, false).size == 0.0);
+    const geo::TextRoom room = ring.kernel->textRoom(tube.solid, top->faceId, spec, 1.0, true);
+    CHECK(room.size > 4.0);
+    CHECK(std::hypot(room.at.x, room.at.y) == Approx(19.0).margin(4.0));
 }

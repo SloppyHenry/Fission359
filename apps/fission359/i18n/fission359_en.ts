@@ -1352,20 +1352,20 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</translation>
+        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</translation>
     </message>
     <message>
-        <source>Choose one flat face, then type the words in the panel.</source>
-        <translation>Choose one flat face, then type the words in the panel.</translation>
+        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
+        <translation>Choose one flat or evenly round face, then type the words in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</translation>
+        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -4765,8 +4765,8 @@
         <translation>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
     </message>
     <message>
-        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
-        <translation>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</translation>
+        <source>Text needs a face with room for it, on a body that is not part of another body yet.</source>
+        <translation>Text needs a face with room for it, on a body that is not part of another body yet.</translation>
     </message>
     <message>
         <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
@@ -4827,6 +4827,10 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Click a flat face first, then choose the picture.</translation>
+    </message>
+    <message>
+        <source>Text needs a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form it does not work yet.</source>
+        <translation>Text needs a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form it does not work yet.</translation>
     </message>
 </context>
 <context>
@@ -6327,6 +6331,14 @@
     <message>
         <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
         <translation>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</translation>
+    </message>
+    <message>
+        <source>The letters are too high for this hole.</source>
+        <translation>The letters are too high for this hole.</translation>
+    </message>
+    <message>
+        <source>In the middle of the hole the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In the middle of the hole the letters would run into each other. Up to %1 mm high it works.</translation>
     </message>
 </context>
 <context>
@@ -9630,16 +9642,16 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Raised letters on a flat face. Type the words and choose the font in the panel.</translation>
+        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Letters cut into a flat face. Type the words and choose the font in the panel.</translation>
+        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>

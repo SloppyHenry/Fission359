@@ -1433,7 +1433,7 @@ Window {
           tiles: commandCatalog.menuCommands.filter(c => c.id === "menu.facerelief")
               .map(c => ({ id: c.run.id, objectName: "decorate_" + c.run.id, name: qsTr("Relief"), tip: c.tip,
                            icon: c.icon, reason: root.freeFormReason(c.run.id) })) },
-        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : "")),
+        decorCatalog.galleryGroup(step => root.freeFormReason(step) || (step === "texture" ? root.textureReason : step === "emboss" ? root.letteringReason : "")),
         { id: "generator", heading: qsTr("Generators"), note: qsTr("Puts something finished on the bed; you set the values in the panel."),
           tiles: commandCatalog.generatorCommands.map(c => ({ id: c.run.id, objectName: "generator_" + c.run.id,
                                                               name: c.name, tip: c.tip, icon: c.icon })) }
@@ -1469,6 +1469,14 @@ Window {
             ? qsTr("A structure needs a flat or an evenly round face. On this one it would be distorted.") : ""
     }
 
+    // Why the chosen face cannot take a text, "" when it can or none is chosen.
+    readonly property string letteringReason: {
+        DocumentModel.bodies
+        return Selection.singleFaceChosen && freeFormReason("emboss") === ""
+                && !DocumentModel.takesLettering(Selection.items[0].body, Selection.items[0].number)
+            ? qsTr("Text needs a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form it does not work yet.") : ""
+    }
+
     // Puts a text on the chosen face, cuts a hole pattern or grip grooves into the chosen face or presses a structure into it, or
     // waits for a face.
     function decorate(id) {
@@ -1476,7 +1484,7 @@ Window {
         const grooves = entry.step === "knurl"
         const structure = entry.step === "texture"
         const lettering = entry.step === "emboss"
-        const freeForm = freeFormReason(entry.step) || (structure ? textureReason : "")
+        const freeForm = freeFormReason(entry.step) || (structure ? textureReason : lettering ? letteringReason : "")
         if (freeForm !== "") {
             showHint(freeForm)
             return
@@ -1489,13 +1497,13 @@ Window {
             return
         }
         const item = Selection.items[0]
-        const made = lettering ? DocumentModel.embossFace(item.body, item.number, entry.word)
+        const made = lettering ? DocumentModel.embossFace(item.body, item.number, entry.word, Selection.clickedPoint(item.body))
             : structure ? DocumentModel.textureFace(item.body, item.number, entry.word)
             : grooves ? DocumentModel.knurlFace(item.body, item.number, entry.word)
             : DocumentModel.perforateFace(item.body, item.number, entry.word)
         if (made === "") {
             showHint(lettering
-                ? qsTr("Text needs a flat face with room in its middle, on a body that is not part of another body yet.")
+                ? qsTr("Text needs a face with room for it, on a body that is not part of another body yet.")
                 : structure
                 ? qsTr("A structure needs a flat or round face of a body that is not part of another body yet.")
                 : grooves
@@ -3258,6 +3266,8 @@ Window {
             fonts: DocumentModel.fontFamilies
             fontStyles: DocumentModel.fontStyles(root.currentFontName)
             onTextCommitted: (name, text) => root.changeWords(name, text)
+            wordsStep: DocumentModel.currentStep
+            onWordsCommitted: (step, text) => DocumentModel.setStepText(step, "text", text)
             facesChosenForWall: root.facesChosen
             onWallFacesRequested: on => {
                 const faces = on ? chosenFaceItems() : []

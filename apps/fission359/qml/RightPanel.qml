@@ -140,6 +140,9 @@ Rectangle {
     // Lettering on a face (AP-4.4b).
     readonly property var alignText: stepTexts.find(t => t.name === "align")
     readonly property bool isLettering: alignText !== undefined
+    readonly property var wordsText: isLettering ? stepTexts.find(t => t.kind === "text") : undefined
+    property int wordsStep: -1 // the step they belong to
+    signal wordsCommitted(int step, string text)
     readonly property bool isEngraved: isLettering && stepTexts.some(t => t.name === "mode" && t.value === "engrave")
     readonly property int patternSeed: {
         const entry = stepValues.find(v => v.name === "seed")
@@ -352,7 +355,7 @@ Rectangle {
         }
     }
     function focusText() {
-        (isLettering ? linesRepeater : wordRepeater).itemAt(0)?.focusAndSelect()
+        (isLettering ? linesField : wordRepeater.itemAt(0))?.focusAndSelect()
     }
     readonly property var sizeValues: stepValues.filter(v => v.group === "size" && !v.advanced)
     readonly property var advancedSizeValues: stepValues.filter(v => v.group === "size" && v.advanced)
@@ -1625,19 +1628,17 @@ Rectangle {
                     }
                 }
 
-                Repeater {
-                    id: linesRepeater
+                // Not in a Repeater: that would make a new field with every change of a value and
+                // lose what is being typed.
+                LinesField {
+                    id: linesField
 
-                    model: root.isLettering ? root.stepTexts.filter(t => t.kind === "text") : []
-
-                    delegate: LinesField {
-                        required property var modelData
-
-                        width: parent.width
-                        label: qsTr("Words")
-                        value: modelData.value
-                        onCommitted: text => root.textCommitted(modelData.name, text)
-                    }
+                    visible: root.wordsText !== undefined
+                    width: parent.width
+                    label: qsTr("Words")
+                    step: root.wordsStep
+                    value: root.wordsText !== undefined ? root.wordsText.value : ""
+                    onCommitted: (step, text) => root.wordsCommitted(step, text)
                 }
 
                 Txt {

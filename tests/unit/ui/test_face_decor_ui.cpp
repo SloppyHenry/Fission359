@@ -340,3 +340,59 @@ TEST_CASE("text on a face ui: one click puts a text right that has no room",
     f.model->waitForCalculation();
     CHECK_FALSE(f.model->fitText(1));
 }
+
+TEST_CASE("text on a face ui: round a cylinder, in front or where it was clicked",
+          "[ui][facedecor][emboss]") {
+    DecorWorld f("cylinder");
+    const int side = f.face("/cylinder/side");
+    CHECK(f.model->takesLettering(f.body, side));
+    CHECK(f.model->takesLettering(f.body, f.face("/cylinder/top")));
+    REQUIRE_FALSE(f.model->embossFace(f.body, side, "emboss").isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.value("around").value("group").toString() == "hidden");
+    CHECK(f.value("angle").value("value").toDouble() == 0.0);
+    CHECK(f.grips() == QStringList{"height", "size", "u", "v", "angle"});
+    const auto grip = [&](int i) { return f.model->stepHandles().at(i).toMap(); };
+    CHECK(grip(0).value("dy").toDouble() == Approx(-1.0).margin(1e-6)); // out, to the front
+    CHECK(grip(1).value("dz").toDouble() == Approx(1.0));               // the letters stand upright
+    // A quarter round: the grips go along.
+    const double around = 0.25 * 2.0 * 3.14159265358979 * 10.0;
+    REQUIRE(f.model->setStepValue(1, "u", QString::number(around, 'f', 6)));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(grip(0).value("dx").toDouble() == Approx(1.0).margin(1e-5));
+
+    REQUIRE(f.model->undo());
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    // Clicked on the left side; a click that lies elsewhere by now does not count.
+    REQUIRE_FALSE(f.model->embossFace(f.body, side, "emboss", {-10.0, 0.0, 5.0}).isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    CHECK(grip(0).value("dx").toDouble() == Approx(-1.0).margin(1e-5));
+    REQUIRE(f.model->undo());
+    f.model->waitForCalculation();
+    REQUIRE_FALSE(f.model->embossFace(f.body, side, "emboss", {-30.0, 0.0, 5.0}).isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    CHECK(grip(0).value("dy").toDouble() == Approx(-1.0).margin(1e-5));
+}
+
+TEST_CASE("text on a face ui: a hole in the middle of the face, and faces that take no text",
+          "[ui][facedecor][emboss]") {
+    {
+        DecorWorld f("tube");
+        REQUIRE(f.model->setStepValue(0, "radius", "30"));
+        REQUIRE(f.model->setStepValue(0, "wall", "12"));
+        f.model->waitForCalculation();
+        REQUIRE_FALSE(f.model->embossFace(f.body, f.face("/tube/top"), "engrave").isEmpty());
+        f.model->waitForCalculation();
+        f.model->selectStep(1);
+        CHECK(f.step(1).value("state").toString() == "ok");
+    }
+    DecorWorld ball("sphere");
+    CHECK_FALSE(ball.model->takesLettering(ball.body, ball.face("/sphere/surface")));
+    CHECK(ball.model->embossFace(ball.body, ball.face("/sphere/surface"), "emboss").isEmpty());
+}

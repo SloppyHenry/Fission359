@@ -116,6 +116,9 @@ struct RoundFace {
     double length = 0.0; ///< Extent of the face along the axis (mm).
     bool outside = true; ///< true: the face looks away from the axis (a pin, a bolt).
     bool full = true;    ///< true: it goes all the way round (false: a rounded edge, a half pipe).
+    /// Unit vector square to the axis that turns with the body: angles about `axis` count from it.
+    Point3d reference{1.0, 0.0, 0.0};
+    double middle = 0.0; ///< Angle of the middle of the face about `axis`, from `reference` (rad).
 };
 
 /// Many openings cut into a flat face at once (AP-4.7b). `cells` lie in the plane `frame`, whose
@@ -361,13 +364,14 @@ public:
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot read faces");
     }
 
-    /// Raises lettering on a flat face or engraves it (see `EmbossSpec`). Faces of the body keep
-    /// their roles; letter i (counted without spaces) gets "glyph<i>Top" or, engraved,
+    /// Raises lettering on a flat or round face or engraves it (see `EmbossSpec`). Faces of the
+    /// body keep their roles; letter i (counted without spaces) gets "glyph<i>Top" or, engraved,
     /// "glyph<i>Floor", and "glyph<i>Side<k>"; further pieces of a letter (the dot of an i) are
     /// "glyph<i>p<n>...", n from 2. Throws the errors of `TextSpec`, and `invalidInput` with the
     /// subject "size" (the text sticks out of the face; "maxValue": the largest size that fits),
     /// "outside" (no size fits at this place), "height" (engraved deeper than the wall is thick;
-    /// "maxValue": a depth that works) or "textBend" (too tight). The default refuses.
+    /// "maxValue": a depth that works; raised in a hole: higher than the hole has room for) or
+    /// "textBend" (too tight). The result is always exact. The default refuses.
     virtual NamedSolid emboss(const NamedSolid& solid, std::uint32_t faceId,
                               const EmbossSpec& spec) const {
         (void)solid;
@@ -377,13 +381,15 @@ public:
     }
 
     /// The largest letter size (mm, at most 1000) with which the text of `spec` fits on the face
-    /// at its place, `margin` mm away from the edges; 0 when none does. Throws like `emboss`.
-    virtual double fittingTextSize(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
-                                   double margin) const {
+    /// at its place, `margin` mm away from the edges; 0 when none does. `anywhere`: at the place
+    /// of the face that has the most room. Throws like `emboss`.
+    virtual TextRoom textRoom(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                              double margin, bool anywhere) const {
         (void)solid;
         (void)faceId;
         (void)spec;
         (void)margin;
+        (void)anywhere;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
     }
 

@@ -25,15 +25,25 @@ struct LetteringSpec {
     double bend = 0.0;          ///< See `TextLayoutSpec::bend` (degrees).
 };
 
-/// Raised or engraved lettering on a flat face (AP-4.4b).
+/// Raised or engraved lettering on a flat (AP-4.4b) or an evenly round face (AP-4.4c).
 struct EmbossSpec {
     LetteringSpec lettering;
-    SketchFrame frame;          ///< In the plane of the face; u x v looks out of the body.
+    /// In the plane of the face; u x v looks out of the body. On a round face it touches the face
+    /// at its origin, with v along the axis: x is measured round the axis, along the face.
+    SketchFrame frame;
+    /// 0: a flat face. Otherwise the radius of the round face, negative for the wall of a hole.
+    double round = 0.0;
     Point2d at;                 ///< Where the middle of the ink lies, in the frame.
     double degrees = 0.0;       ///< Turn of the text, anticlockwise.
     double height = 0.8;        ///< Above the face (mm); negative: that deep into the body.
     std::string prefix;         ///< Put before the names of the new faces.
     std::function<bool()> stop; ///< Asked now and then: true gives up (`kernelFailure`).
+};
+
+/// Where a text has room on a face, and up to what letter size (mm; 0: nowhere).
+struct TextRoom {
+    Point2d at;
+    double size = 0.0;
 };
 
 } // namespace fission::geo

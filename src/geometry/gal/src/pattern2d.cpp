@@ -439,7 +439,10 @@ double webToEdge(const PatternCell& cell, const AreaLoops& area) {
     return least - cell.radius;
 }
 
-bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance) {
+namespace {
+
+// Whether an edge of one shape crosses an edge of the other or comes closer than `clearance`.
+bool edgesMeet(const AreaLoops& shape, const AreaLoops& other, double clearance) {
     const auto toSide = [](Point2d p, Point2d a, Point2d b) {
         const double x = b.x - a.x;
         const double y = b.y - a.y;
@@ -455,10 +458,7 @@ bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance)
         for (std::size_t i = 0; i < loop.size(); ++i) {
             const Point2d a = loop[i];
             const Point2d b = loop[(i + 1) % loop.size()];
-            if (!insideArea(area, a)) {
-                return false;
-            }
-            for (const std::vector<Point2d>& edge : area) {
+            for (const std::vector<Point2d>& edge : other) {
                 for (std::size_t k = 0; k < edge.size(); ++k) {
                     const Point2d c = edge[k];
                     const Point2d d = edge[(k + 1) % edge.size()];
@@ -472,11 +472,25 @@ bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance)
                         turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0;
                     if (cross || std::min({toSide(a, c, d), toSide(b, c, d), toSide(c, a, b),
                                            toSide(d, a, b)}) < clearance) {
-                        return false;
+                        return true;
                     }
                 }
             }
         }
+    }
+    return false;
+}
+
+} // namespace
+
+bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance) {
+    for (const std::vector<Point2d>& loop : shape) {
+        if (!std::ranges::all_of(loop, [&](Point2d p) { return insideArea(area, p); })) {
+            return false;
+        }
+    }
+    if (edgesMeet(shape, area, clearance)) {
+        return false;
     }
     for (std::size_t k = 1; k < area.size(); ++k) {
         if (!area[k].empty() && insideArea(shape, area[k].front())) {
@@ -484,6 +498,11 @@ bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance)
         }
     }
     return true;
+}
+
+bool areasTouch(const AreaLoops& a, const AreaLoops& b, double clearance) {
+    return edgesMeet(a, b, clearance) || insideArea(a, b.front().front()) ||
+           insideArea(b, a.front().front());
 }
 
 double openingArea(const PatternCell& cell) {

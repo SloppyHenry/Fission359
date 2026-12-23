@@ -34,7 +34,7 @@ Reihenfolge a → b → c; d nach AP-4.1b; e (SVG) nach b. Jeder Teil ein PR.
 3. **Gravurtiefe** auf Netzen wird entlang der Flächennormale gemessen (Test: Abweichung ≤ 0,05 mm); Standardtiefe 0,4 mm (Düse), Hinweis bei Details unter der Düse.
 4. Ein Körper, der durch Prägen frei wird (Fall d), trägt das Badge; Fälle b, c bleiben präzise.
 
-## Festlegungen aus dem Bau (Teile a, b)
+## Festlegungen aus dem Bau (Teile a bis c)
 - **Layout** (`geo/text_layout.h`): Laufweite in mm zwischen den Buchstaben, Zeilenabstand als Vielfaches des Schriftwerts, Biegung in Grad über die längste
   Zeile (positiv = Bogen nach oben, höchstens ±340°). Buchstaben behalten ihre Breite; weitere Zeilen laufen auf konzentrischen Kreisen. Text auf einem Pfad
   (`layOutTextOnPath`) rechnet auf der Linienkette einer Skizzen-Kurve; eine Bedienung dafür gibt es noch nicht.
@@ -46,6 +46,13 @@ Reihenfolge a → b → c; d nach AP-4.1b; e (SVG) nach b. Jeder Teil ein PR.
   einpassen“. Gravuren sind höchstens so tief, dass die Wand nicht durchbricht; vorgeschlagen wird Wand minus 0,4 mm.
 - **Namen:** `glyph<i>Top` (geprägt), `glyph<i>Floor` (graviert), `glyph<i>Side<k>`; weitere Teile eines Buchstabens (i-Punkt) `glyph<i>p<n>…`; Leerzeichen zählen nicht.
 - **Hinweis** unter der Düsenbreite: mittlere Strichbreite = 2 × Fläche / Umfang des dünnsten Buchstabens.
+- **Freie Stelle:** Ist in der Flächenmitte kein Platz (Loch in der Mitte), sucht das Anlegen die Stelle mit dem meisten Platz.
+- **Zylinder (Teil c):** derselbe Schritt. `u` ist die Bogenlänge auf der Fläche, `v` läuft längs der Achse, `height` radial. Der versteckte Winkel `around` sagt, wo
+  `u` = 0 liegt: dort, wo geklickt wurde, sonst vorn. Er hängt am Körper, nicht am Radius: Wird der Zylinder größer, bleibt der Text an seiner Stelle und so groß.
+- **Rechnung am Zylinder** (`emboss_round.cpp`): Die Haut des Körpers wird direkt geändert (Rundung entlang der Umrisse geteilt, Wände und Deckel angesetzt), keine
+  Booleschen Operationen; nur wo erhabene Buchstaben etwas anderes berühren, vereinigt der Kernel ganze Buchstaben. Danach wird das Volumen gegen die Formel geprüft.
+  Liegt eine Ecke genau auf der Naht der Rundung, rückt der Text um etwa ein Hundertstel mm.
+- **Grenzen am Zylinder:** Text höchstens einmal herum; erhaben in einer Lochwand höchstens 0,8 × Radius hoch. Kegel, Kugel und Freiform sind ausgegraut mit Grund (Teil d).
 
 ## Haltepunkte
 1. **Schriften:** Vorschlag 3–5 OFL-Schriften mit guter Druckbarkeit (z. B. eine fette Grotesk, eine runde, eine Schablonenschrift mit Stegen,

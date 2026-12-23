@@ -433,6 +433,11 @@ QtObject {
             || problem.code === "kernelFailed" || problem.code === "namingContractViolated"
     }
 
+    // Lettering that stands up from its face, not cut into it.
+    function raisedLetters(step) {
+        return !(step.texts && step.texts.mode === "engrave")
+    }
+
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
         if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
@@ -493,7 +498,8 @@ QtObject {
                 switch (problem.field) {
                 case "size":
                 case "outside": return qsTr("The text sticks out of the face.")
-                case "height": return qsTr("The text is deeper than the wall.")
+                case "height": return raisedLetters(step) ? qsTr("The letters are too high for this hole.")
+                                                          : qsTr("The text is deeper than the wall.")
                 case "textBend": return qsTr("The arch is too tight.")
                 }
             }
@@ -668,7 +674,9 @@ QtObject {
             switch (problem.field) {
             case "size": return qsTr("Here the letters fit up to a size of %1 mm.").arg(most)
             case "outside": return qsTr("At this place the text has no room. Move it, make it smaller or shorten it.")
-            case "height": return most !== ""
+            case "height": return raisedLetters(step)
+                ? qsTr("In the middle of the hole the letters would run into each other. Up to %1 mm high it works.").arg(most)
+                : most !== ""
                 ? qsTr("The letters would go through the wall behind the face. Up to %1 mm deep it works.").arg(most)
                 : qsTr("Behind the letters there is a hollow. Engrave less deep or move the text.")
             case "textBend": return qsTr("The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.")
