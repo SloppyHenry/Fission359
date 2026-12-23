@@ -681,7 +681,7 @@ NamedSolid embossRound(const NamedSolid& solid, std::uint32_t faceId, const Embo
     // The kernel is not trusted blindly: what has to come out is known.
     const double bend = (around.outside() ? 0.5 : -0.5) * spec.height / around.radius();
     const double expected = covered * spec.height * (1.0 + bend) - shared;
-    const double change = measure(result.solid).volume - measure(solid.solid).volume;
+    const double change = exactVolume(result.solid) - exactVolume(solid.solid);
     if (std::abs(change - expected) >
         0.01 * covered * std::abs(spec.height) + covered * kLift * (tools.empty() ? 0.0 : 1.0)) {
         throw GeometryError(GeometryErrorCode::invalidResult,

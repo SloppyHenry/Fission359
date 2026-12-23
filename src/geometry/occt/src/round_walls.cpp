@@ -137,7 +137,7 @@ namespace {
 
 // Whether the point lies on the face: a line from it along the axis leaves the face an odd number
 // of times. The rims count wherever they come round again.
-bool onFace(const Ground& ground, double period, Point2d p) {
+bool oddAbove(const Ground& ground, double period, Point2d p) {
     int above = 0;
     for (const std::vector<Point2d>& rim : ground.rims) {
         for (std::size_t i = 0; i + 1 < rim.size(); ++i) {
@@ -151,6 +151,17 @@ bool onFace(const Ground& ground, double period, Point2d p) {
         }
     }
     return above % 2 == 1;
+}
+
+// Straight above or below the seam all rims begin and end, and rounding decides whether both ends
+// count or none. A hair beside it there is no doubt.
+bool onFace(const Ground& ground, double period, Point2d p) {
+    constexpr double kHair = 1e-6; // mm
+    int votes = 0;
+    for (const double aside : {-kHair, 0.0, kHair}) {
+        votes += oddAbove(ground, period, {p.x + aside, p.y}) ? 1 : 0;
+    }
+    return votes >= 2;
 }
 
 // The rims near `span`, moved round to it, as shapes of two or more points that run there and

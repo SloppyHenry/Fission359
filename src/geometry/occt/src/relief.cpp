@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -37,6 +38,7 @@
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <Geom2dConvert.hxx>
+#include <Geom2d_BSplineCurve.hxx>
 #include <Geom2d_Line.hxx>
 #include <Geom2d_TrimmedCurve.hxx>
 #include <Geom_Circle.hxx>
@@ -463,6 +465,13 @@ private:
         double tolerance = 0.0;
         bool onSeam = false;
         std::vector<double> heights{};
+        // The areas that have a corner here, each with its two lines.
+        struct Corner {
+            int cell = 0;
+            int in = 0;
+            int out = 0;
+        };
+        std::vector<Corner> corners{};
     };
     struct Line {
         Stroke stroke;
@@ -492,10 +501,12 @@ private:
                 --count;
                 const int index = edges.FindIndex(it.Current());
                 const std::vector<int>& own = pieces[static_cast<std::size_t>(index - 1)];
-                const bool forward = (it.Orientation() != TopAbs_REVERSED) == up;
+                // `it.Orientation()` is that of a corner: always forward for a closed edge.
+                const bool along = it.Current().Orientation() != TopAbs_REVERSED;
+                const bool forward = along == up;
                 // The way of the wire: along the edge or against it, whichever way the face looks.
                 std::vector<int> order = own;
-                if (it.Orientation() == TopAbs_REVERSED) {
+                if (!along) {
                     std::ranges::reverse(order);
                 }
                 for (const int line : order) {
@@ -513,6 +524,13 @@ private:
             }
             if (!up) { // then the loops run the other way round
                 std::ranges::reverse(loop);
+            }
+            for (std::size_t i = 0; i < loop.size(); ++i) {
+                const Step& in = loop[i];
+                const Step& out = loop[(i + 1) % loop.size()];
+                const Line& line = lines_[static_cast<std::size_t>(in.line)];
+                nodes_[static_cast<std::size_t>(in.forward ? line.to : line.from)]
+                    .corners.push_back({cell, in.line, out.line});
             }
             loops.push_back(std::move(loop));
         }
@@ -550,13 +568,39 @@ private:
         }
         return edge;
     }
-    const TopoDS_Edge& riseAt(int node, double low, double high) {
-        TopoDS_Edge& edge = rises_[{node, low}];
+    // Where parts of the relief touch only in a corner, more than two walls meet in one upright
+    // line. Each part has an edge of its own there: an edge joins two faces. The number tells the
+    // parts apart: the least line at the corner that belongs to it.
+    int partAt(const Node& corner, int line, double low) const {
+        const bool sunk = outside_ > low; // then the hollows are told apart, the body is around
+        std::vector<int> part{line};
+        for (std::size_t i = 0; i < part.size(); ++i) {
+            for (const Node::Corner& own : corner.corners) {
+                if ((heightOf(own.cell) > low) == sunk) {
+                    continue;
+                }
+                for (const auto& [a, b] :
+                     {std::pair{own.in, own.out}, std::pair{own.out, own.in}}) {
+                    if (a == part[i] && std::ranges::find(part, b) == part.end()) {
+                        part.push_back(b);
+                    }
+                }
+            }
+        }
+        return std::ranges::min(part);
+    }
+    const TopoDS_Edge& riseAt(int node, int line, double low, double high) {
+        TopoDS_Edge& edge =
+            rises_[{node, partAt(nodes_[static_cast<std::size_t>(node)], line, low), low}];
         if (edge.IsNull()) {
             const Point2d p = nodes_[static_cast<std::size_t>(node)].at;
-            const occ::handle<Geom_Curve> line =
+            const occ::handle<Geom_Curve> upright =
                 new Geom_Line(place_.at(p, low), gp_Dir(place_.out(p)));
-            BRep_Builder().MakeEdge(edge, line, Precision::Confusion());
+            // The lines meet in the corner only this well, and the walls stand on the lines.
+            BRep_Builder().MakeEdge(
+                edge, upright,
+                std::max(1.05 * nodes_[static_cast<std::size_t>(node)].tolerance,
+                         Precision::Confusion()));
             Winding::close(edge, spotAt(node, low), spotAt(node, high), 0.0, high - low);
         }
         return edge;
@@ -625,13 +669,15 @@ private:
             return parts;
         };
         for (const auto& [a, b] : risesAt(line.to)) {
-            put(riseAt(line.to, a, b), true, {line.stroke.last, rise * (a - low)}, upwards);
+            put(riseAt(line.to, static_cast<int>(index), a, b), true,
+                {line.stroke.last, rise * (a - low)}, upwards);
         }
         put(edgeAt(index, high), false, {0.0, rise * (high - low)}, along);
         std::vector<std::pair<double, double>> down = risesAt(line.from);
         std::ranges::reverse(down);
         for (const auto& [a, b] : down) {
-            put(riseAt(line.from, a, b), false, {line.stroke.first, rise * (a - low)}, upwards);
+            put(riseAt(line.from, static_cast<int>(index), a, b), false,
+                {line.stroke.first, rise * (a - low)}, upwards);
         }
         wire.Closed(true);
         builder.Add(face, wire);
@@ -651,7 +697,7 @@ private:
     double outside_ = 0.0;
     std::map<double, occ::handle<Geom_Surface>> levels_;
     std::map<std::pair<int, double>, TopoDS_Vertex> spots_;
-    std::map<std::pair<int, double>, TopoDS_Edge> rises_;
+    std::map<std::tuple<int, int, double>, TopoDS_Edge> rises_; // node, part, low end
     std::map<std::pair<std::size_t, double>, TopoDS_Edge> edges_;
 };
 
@@ -963,7 +1009,7 @@ NamedSolid reliefOn(const NamedSolid& solid, std::uint32_t faceId, const ReliefS
         }
     }
     // The kernel is not trusted blindly: what has to come out is known.
-    const double change = measure(made->solid).volume - measure(solid.solid).volume;
+    const double change = exactVolume(made->solid) - exactVolume(solid.solid);
     if (std::abs(change - expected) > slack) {
         throw GeometryError(GeometryErrorCode::invalidResult,
                             "relief: a part got lost, " + std::to_string(change) +

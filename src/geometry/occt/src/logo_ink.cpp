@@ -195,7 +195,7 @@ bool allValid(const TopoDS_Shape& areas) {
 // The outlines of a drawing as edges and, for telling what is inside, as polygons.
 struct Outlines {
     std::vector<Shape> shapes;
-    NCollection_List<TopoDS_Shape> edges;
+    std::vector<NCollection_List<TopoDS_Shape>> edges; // of each shape
     double reach = 1.0;
 };
 
@@ -204,6 +204,7 @@ Outlines outlinesOf(const LogoDrawing& drawing, const std::function<bool()>& sto
     for (const LogoShape& given : drawing.shapes) {
         stopIfAsked(stop);
         Shape& shape = out.shapes.emplace_back();
+        NCollection_List<TopoDS_Shape>& edges = out.edges.emplace_back();
         shape.evenOdd = given.evenOdd;
         shape.ink = given.ink;
         for (const std::vector<LogoSegment>& outline : given.loops) {
@@ -215,9 +216,9 @@ Outlines outlinesOf(const LogoDrawing& drawing, const std::function<bool()>& sto
                 const occ::handle<Geom_Curve> curve = curveOf(segment);
                 if (curve.IsNull()) {
                     if (distance(segment.start(), segment.end()) > 1e-6) {
-                        out.edges.Append(BRepBuilderAPI_MakeEdge(inSpace(segment.start()),
-                                                                 inSpace(segment.end()))
-                                             .Edge());
+                        edges.Append(BRepBuilderAPI_MakeEdge(inSpace(segment.start()),
+                                                             inSpace(segment.end()))
+                                         .Edge());
                     }
                     continue;
                 }
@@ -229,15 +230,15 @@ Outlines outlinesOf(const LogoDrawing& drawing, const std::function<bool()>& sto
                     out.reach = std::max({out.reach, std::abs(p.X()), std::abs(p.Y())});
                 }
                 if (const auto middle = loopOf(curve)) {
-                    out.edges.Append(BRepBuilderAPI_MakeEdge(curve, first, *middle).Edge());
-                    out.edges.Append(BRepBuilderAPI_MakeEdge(curve, *middle, last).Edge());
+                    edges.Append(BRepBuilderAPI_MakeEdge(curve, first, *middle).Edge());
+                    edges.Append(BRepBuilderAPI_MakeEdge(curve, *middle, last).Edge());
                 } else {
-                    out.edges.Append(BRepBuilderAPI_MakeEdge(curve).Edge());
+                    edges.Append(BRepBuilderAPI_MakeEdge(curve).Edge());
                 }
             }
         }
     }
-    if (out.edges.IsEmpty()) {
+    if (std::ranges::all_of(out.edges, [](const auto& edges) { return edges.IsEmpty(); })) {
         refuseEmboss("the drawing is empty", "logoEmpty");
     }
     return out;
@@ -248,23 +249,50 @@ struct InkCell {
     std::size_t shape = 0; // the topmost one there
 };
 
-// The cells of ink. `fuzzy`: outlines this near lie on each other.
-std::vector<InkCell> cellsOf(const Outlines& outlines, double fuzzy,
+// A way to cut the plane into cells. `fuzzy`: outlines this near lie on each other. `inTurn`: the
+// shapes cut one after the other; slower, but no line gets lost that runs along another one.
+struct Cut {
+    double fuzzy = 0.0;
+    bool inTurn = false;
+};
+
+// The cells of ink.
+std::vector<InkCell> cellsOf(const Outlines& outlines, const Cut& cut,
                              const std::function<bool()>& stop) {
     const double border = 1.5 * outlines.reach + 1.0;
-    NCollection_List<TopoDS_Shape> plane;
-    plane.Append(BRepBuilderAPI_MakeFace(gp_Pln(), -border, border, -border, border).Face());
-    BRepAlgoAPI_Splitter splitter;
-    splitter.SetArguments(plane);
-    splitter.SetTools(outlines.edges);
-    splitter.SetNonDestructive(true); // the edges may be needed again
-    splitter.SetFuzzyValue(fuzzy);
-    splitter.Build();
-    if (!splitter.IsDone() || splitter.HasErrors()) {
-        failed("the outlines did not cut the plane");
+    TopoDS_Shape plane = BRepBuilderAPI_MakeFace(gp_Pln(), -border, border, -border, border).Face();
+    const auto cutWith = [&](const NCollection_List<TopoDS_Shape>& edges) {
+        NCollection_List<TopoDS_Shape> pieces;
+        for (TopExp_Explorer it(plane, TopAbs_FACE); it.More(); it.Next()) {
+            pieces.Append(it.Current());
+        }
+        BRepAlgoAPI_Splitter splitter;
+        splitter.SetArguments(pieces);
+        splitter.SetTools(edges);
+        splitter.SetNonDestructive(true); // the edges may be needed again
+        splitter.SetFuzzyValue(cut.fuzzy);
+        splitter.Build();
+        if (!splitter.IsDone() || splitter.HasErrors()) {
+            failed("the outlines did not cut the plane");
+        }
+        plane = splitter.Shape();
+    };
+    NCollection_List<TopoDS_Shape> all;
+    for (const NCollection_List<TopoDS_Shape>& edges : outlines.edges) {
+        if (cut.inTurn && !edges.IsEmpty()) {
+            stopIfAsked(stop);
+            cutWith(edges);
+        } else {
+            for (const TopoDS_Shape& edge : edges) {
+                all.Append(edge);
+            }
+        }
+    }
+    if (!cut.inTurn) {
+        cutWith(all);
     }
     std::vector<InkCell> cells;
-    for (TopExp_Explorer it(splitter.Shape(), TopAbs_FACE); it.More(); it.Next()) {
+    for (TopExp_Explorer it(plane, TopAbs_FACE); it.More(); it.Next()) {
         stopIfAsked(stop);
         const TopoDS_Face cell = withoutLooseEnds(TopoDS::Face(it.Current()));
         const AreaLoops outline = outlineOf(cell, kCellDeflection);
@@ -277,6 +305,70 @@ std::vector<InkCell> cellsOf(const Outlines& outlines, double fuzzy,
         }
     }
     return cells;
+}
+
+constexpr int kLook = 160;                  // rows and columns of points that are looked at
+using Row = std::array<std::size_t, kLook>; // the number of the shape on top, from 1; 0: no ink
+
+// Puts `number` where the points of a level row lie in the shape.
+void fillRow(Row& row, const Shape& shape, std::size_t number, double y, double low, double step) {
+    std::vector<std::pair<double, int>> crossings;
+    for (const Loop& loop : shape.loops) {
+        for (std::size_t i = 0; i < loop.size(); ++i) {
+            const Point2d& a = loop[i];
+            const Point2d& b = loop[(i + 1) % loop.size()];
+            if ((a.y <= y) != (b.y <= y)) {
+                crossings.emplace_back(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x),
+                                       b.y > a.y ? 1 : -1);
+            }
+        }
+    }
+    std::ranges::sort(crossings);
+    std::size_t next = 0;
+    int winding = 0;
+    for (int i = 0; i < kLook; ++i) {
+        for (; next < crossings.size() && crossings[next].first < low + i * step; ++next) {
+            winding += shape.evenOdd ? 1 : crossings[next].second;
+        }
+        if (shape.evenOdd ? winding % 2 != 0 : winding != 0) {
+            row[static_cast<std::size_t>(i)] = number;
+        }
+    }
+}
+
+// Whether the cells are what the drawing shows. The splitter may lose an area or a line without a
+// word, so the drawing is looked at in a grid; what is wrong in a whole square of it is more than
+// rounding. `apart`: it also matters which shape the ink belongs to.
+bool faithful(const Outlines& outlines, const std::vector<InkCell>& cells, bool apart) {
+    std::vector<Shape> made;
+    made.reserve(cells.size());
+    for (const InkCell& cell : cells) {
+        made.push_back({outlineOf(cell.face, kCellDeflection), /*evenOdd=*/true, /*ink=*/true});
+    }
+    const double step = 2.0 * outlines.reach / kLook;
+    const double low = -outlines.reach + 0.5003 * step;
+    std::array<bool, kLook> before{};
+    for (int k = 0; k < kLook; ++k) {
+        const double y = low + k * step;
+        Row wanted{};
+        for (std::size_t i = 0; i < outlines.shapes.size(); ++i) { // the later shape lies on top
+            const Shape& shape = outlines.shapes[i];
+            fillRow(wanted, shape, shape.ink ? i + 1 : 0, y, low, step);
+        }
+        Row there{};
+        for (std::size_t i = 0; i < made.size(); ++i) {
+            fillRow(there, made[i], cells[i].shape + 1, y, low, step);
+        }
+        std::array<bool, kLook> wrong{};
+        for (std::size_t i = 0; i < wrong.size(); ++i) {
+            wrong[i] = apart ? wanted[i] != there[i] : (wanted[i] == 0) != (there[i] == 0);
+            if (i > 0 && wrong[i] && wrong[i - 1] && before[i] && before[i - 1]) {
+                return false;
+            }
+        }
+        before = wrong;
+    }
+    return true;
 }
 
 TopoDS_Compound together(const std::vector<InkCell>& cells) {
@@ -337,8 +429,14 @@ std::vector<TopoDS_Face> bySize(const TopoDS_Shape& areas, double width) {
 // Two shapes side by side share a line, but a file rounds it for each of them, and cuts it at
 // other places: no sliver may be left between them. Where that much tolerance spoils an area,
 // less may do.
-std::array<double, 3> tolerancesFor(double reach) {
-    return {kSameLine * reach, 0.1 * kSameLine * reach, 0.0};
+std::array<Cut, 6> cutsFor(double reach) {
+    const double most = kSameLine * reach;
+    return {{{most, false},
+             {0.1 * most, false},
+             {0.0, false},
+             {most, true},
+             {0.1 * most, true},
+             {0.0, true}}};
 }
 
 } // namespace
@@ -347,11 +445,17 @@ std::vector<TopoDS_Face> logoInk(const LogoDrawing& drawing, double width,
                                  const std::function<bool()>& stop) {
     const Outlines outlines = outlinesOf(drawing, stop);
     TopoDS_Shape ink;
-    for (const double fuzzy : tolerancesFor(outlines.reach)) {
-        ink = joined(together(cellsOf(outlines, fuzzy, stop)));
-        if (allValid(ink)) {
-            break;
+    for (const Cut& cut : cutsFor(outlines.reach)) {
+        const std::vector<InkCell> cells = cellsOf(outlines, cut, stop);
+        if (faithful(outlines, cells, /*apart=*/false)) {
+            ink = joined(together(cells));
+            if (allValid(ink)) {
+                break;
+            }
         }
+    }
+    if (ink.IsNull()) {
+        failed("a part of the drawing got lost");
     }
     return bySize(BRepBuilderAPI_Transform(ink, toWidth(ink, width), /*copy=*/true).Shape(), width);
 }
@@ -360,13 +464,20 @@ LayeredInk layeredInk(const LogoDrawing& drawing, double width, const std::funct
     const Outlines outlines = outlinesOf(drawing, stop);
     std::vector<InkCell> cells;
     TopoDS_Shape whole;
-    for (const double fuzzy : tolerancesFor(outlines.reach)) {
-        cells = cellsOf(outlines, fuzzy, stop);
+    for (const Cut& cut : cutsFor(outlines.reach)) {
+        std::vector<InkCell> found = cellsOf(outlines, cut, stop);
+        if (!faithful(outlines, found, /*apart=*/true)) {
+            continue;
+        }
+        cells = std::move(found);
         whole = joined(together(cells));
         if (allValid(whole) &&
             std::ranges::all_of(cells, [](const InkCell& c) { return allValid(c.face); })) {
             break;
         }
+    }
+    if (whole.IsNull()) {
+        failed("a part of the drawing got lost");
     }
     const gp_Trsf place = toWidth(whole, width);
     LayeredInk ink;

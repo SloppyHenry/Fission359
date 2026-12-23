@@ -50,6 +50,11 @@ AP-4.4 (Prägen/Gravieren auf Flächen), AP-4.5 (SVG-Import), AP-3.4 (Farben).
 
 **Offene Reste 5.9b:** Auf Kugel, Kegel, Freiform und freien Körpern bleibt das Motiv einfarbig, weil Netze keine benannten Flächen haben; der Schritt
 sagt es („Auf dieser Fläche bleibt das Motiv einfarbig.“). Oberfläche (Leiste, Platzieren, rechte Seite) und eigene Motive.
+Volumen: Die Anzeige rechnet mit der Vorgabe des Kernels; runde Umrisse auf Zylindern zählen dort bis etwa 1 % der Prägung falsch, am ganzen Körper rund
+0,001 %. Die Prüfung „ein Teil ging verloren“ rechnet deshalb mit `exactVolume`, sonst lehnte sie kleine runde Motive ab.
+
+**Ebenen schneiden** (`logo_ink.cpp`): Der Kernel verliert manchmal ohne Meldung eine Linie oder Fläche, vor allem wo Umrisse aufeinander liegen. Jeder
+Schnitt wird deshalb im Raster mit der Zeichnung verglichen; stimmt keiner, schneiden die Ebenen nacheinander.
 
 ### Format
 ```xml

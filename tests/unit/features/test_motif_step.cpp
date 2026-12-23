@@ -214,16 +214,16 @@ TEST_CASE("motif: raised and engraved on a plate", "[motif][golden]") {
     CHECK(names.contains("F2/motif/layer1/top1"));
     CHECK(names.contains("F2/motif/layer3/top1"));
 
-    world.set(step, "layer2", "2,5");
+    world.set(step, "layer2", "1,2");
     REQUIRE(world.ok(step));
-    CHECK(world.report(step).volume == Approx(kPlateVolume + layers(0.6, 2.5, 1.4)).epsilon(1e-7));
-    CHECK(world.names(step) == names); // the names do not depend on the heights
+    CHECK(world.report(step).volume == Approx(kPlateVolume + layers(0.6, 1.2, 1.4)).epsilon(1e-7));
+    CHECK(world.names(step) == names); // the names do not depend on the sizes
     world.set(step, "width", "20");
     world.set(step, "angle", "30");
     world.set(step, "u", "7");
     REQUIRE(world.ok(step));
     CHECK(world.report(step).volume ==
-          Approx(kPlateVolume + layers(0.6, 2.5, 1.4) / 4.0).epsilon(1e-7));
+          Approx(kPlateVolume + layers(0.6, 1.2, 1.4) / 4.0).epsilon(1e-7));
     CHECK(world.names(step) == names);
 
     World other;

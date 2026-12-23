@@ -34,8 +34,15 @@ std::vector<LogoSegment> rectangle(double x, double y, double wide, double high)
 }
 
 std::vector<LogoSegment> circle(double x, double y, double r) {
-    return {{LogoSegment::Kind::arc, {Point2d{x + r, y}, Point2d{x, y + r}, Point2d{x - r, y}}},
-            {LogoSegment::Kind::arc, {Point2d{x - r, y}, Point2d{x, y - r}, Point2d{x + r, y}}}};
+    const auto at = [&](int sixteenth) {
+        const double angle = sixteenth * kPi / 8.0;
+        return Point2d{x + r * std::cos(angle), y + r * std::sin(angle)};
+    };
+    std::vector<LogoSegment> loop;
+    for (int i = 0; i < 16; i += 2) {
+        loop.push_back({LogoSegment::Kind::arc, {at(i), at(i + 1), at((i + 2) % 16)}});
+    }
+    return loop;
 }
 
 // A plate of 20 x 10, on it a disc of radius 3 and a square of 2 that ends at the plate's edge.
@@ -76,6 +83,22 @@ ReliefSpec roundPin(ReliefSpec spec, double radius) { // on a pin that stands on
     spec.frame.u = {0, radius > 0.0 ? 1.0 : -1.0, 0};
     spec.frame.v = {0, 0, 1};
     return spec;
+}
+
+// The volume from a very fine mesh. The kernel's own integration is off by up to half a percent of
+// a relief whose lines run in curves over a round face; the faces themselves are exact.
+double meshVolume(const GeometryKernel& kernel, const Solid& solid) {
+    const TriangleMesh mesh = kernel.tessellate(solid, {2e-5, 0.005});
+    double volume = 0.0;
+    for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+        const auto& a = mesh.positions[mesh.indices[i]];
+        const auto& b = mesh.positions[mesh.indices[i + 1]];
+        const auto& c = mesh.positions[mesh.indices[i + 2]];
+        volume += (a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) +
+                   a.z * (b.x * c.y - b.y * c.x)) /
+                  6.0;
+    }
+    return volume;
 }
 
 } // namespace
@@ -195,7 +218,7 @@ TEST_CASE("relief: on a pin and in a hole", "[geo][relief]") {
     const auto ring = [](double area, double height) {
         return area * height * (1.0 + 0.5 * height / 15.0);
     };
-    const double before = kernel->measure(pin.solid).volume;
+    const double before = meshVolume(*kernel, pin.solid);
     // Also across the line where the surface begins and ends.
     for (const double at : {0.0, 20.0, 47.1, 60.0}) {
         for (const double degrees : {0.0, 25.0}) {
@@ -206,7 +229,7 @@ TEST_CASE("relief: on a pin and in a hole", "[geo][relief]") {
             const NamedSolid made = kernel->relief(pin, side, spec);
             const SolidReport report = kernel->measure(made.solid);
             CHECK(report.valid);
-            CHECK(report.volume - before ==
+            CHECK(meshVolume(*kernel, made.solid) - before ==
                   Approx(ring(kPlate, 0.6) + ring(kDisc, 1.0) + ring(4.0, 1.4)).epsilon(1e-4));
             CHECK(rolesOf(made).contains("m/layer3/top1"));
             CHECK(rolesOf(made).contains("side"));
@@ -214,7 +237,7 @@ TEST_CASE("relief: on a pin and in a hole", "[geo][relief]") {
             spec.heights = {-1.4, -1.0, -0.6};
             const NamedSolid cut = kernel->relief(pin, side, spec);
             CHECK(kernel->measure(cut.solid).valid);
-            CHECK(kernel->measure(cut.solid).volume - before ==
+            CHECK(meshVolume(*kernel, cut.solid) - before ==
                   Approx(ring(kPlate, -1.4) + ring(kDisc, -1.0) + ring(4.0, -0.6)).epsilon(1e-4));
         }
     }
@@ -234,8 +257,34 @@ TEST_CASE("relief: on a pin and in a hole", "[geo][relief]") {
     const auto inwards = [](double area, double height) {
         return area * height * (1.0 - 0.5 * height / 15.0);
     };
-    CHECK(kernel->measure(made.solid).volume - kernel->measure(pipe.solid).volume ==
+    CHECK(meshVolume(*kernel, made.solid) - meshVolume(*kernel, pipe.solid) ==
           Approx(inwards(kPlate, 0.6) + inwards(kDisc, 1.0) + inwards(4.0, 1.4)).epsilon(1e-4));
+}
+
+TEST_CASE("relief: a circle on a pin is not taken for a lost part", "[geo][relief]") {
+    const auto kernel = occt::makeKernel();
+    for (const double radius : {15.0, 60.0}) {
+        const NamedSolid pin = kernel->makeCylinder(radius, 40.0, {});
+        const double before = meshVolume(*kernel, pin.solid);
+        for (const double at : {0.0, 20.0}) { // the first one across the seam
+            for (const double r : {1.5, 3.0, 8.0}) {
+                CAPTURE(radius, at, r);
+                ReliefSpec spec;
+                spec.prefix = "m/";
+                spec.layers = {{{circle(0, 0, r)}}};
+                spec.heights = {1.0};
+                spec.width = 2.0 * r;
+                spec = roundPin(spec, radius);
+                spec.at = {at, 1.0};
+                const NamedSolid made = kernel->relief(pin, faceOf(pin, "side"), spec);
+                CHECK(kernel->measure(made.solid).valid);
+                if (radius < 20.0 && r > 2.0) { // where the mesh is fine enough to tell
+                    CHECK(meshVolume(*kernel, made.solid) - before ==
+                          Approx(kPi * r * r * (1.0 + 0.5 / radius)).epsilon(2e-3));
+                }
+            }
+        }
+    }
 }
 
 TEST_CASE("relief: too large for the face names a width that fits", "[geo][relief]") {
