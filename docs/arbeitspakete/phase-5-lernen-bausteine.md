@@ -122,7 +122,7 @@
 Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](../07-baukaesten.md). Die folgenden APs setzen es um.
 
 ### AP-5.8 Baukasten-Engine
-**Status:** offen · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
+**Status:** in Arbeit (Teile a und b mit „Namens- und Türschild“ 2026-12-23) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
 **Bauanleitung:** [anleitungen/AP-5.8.md](anleitungen/AP-5.8.md)
 
 **Umfang:**
@@ -136,8 +136,8 @@ Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](..
 - Druckerprofil-Bewusstsein: Optionen, die nicht aufs Bett oder zur Düse passen, sind erklärt statt versteckt
 
 **Akzeptanzkriterien:**
-- [ ] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
-- [ ] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
+- [x] Ein neuer Test-Baukasten lässt sich ohne Code-Änderung hinzufügen
+- [x] Baukasten verlassen → frei weiterarbeiten → Baukasten wieder öffnen: Die eigenen Änderungen bleiben erhalten
 - [ ] Vorschau-Kacheln blockieren nie die UI; die erste Kachel erscheint in < 1 s
 
 ---

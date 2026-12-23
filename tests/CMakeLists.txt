@@ -514,7 +514,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_emboss_text
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-text.png" --language de --size 1280x800
-            --camera=20,55,120 --simulate "search:namensschild,menu.embossText;search:gravieren,menu.engraveText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
+            --camera=20,55,120 --simulate "search:namensschild,kit.nameSign;search:prägen,menu.embossText;search:gravieren,menu.engraveText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
   add_test(NAME app_engrave_text
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-text.png" --language en --size 1280x800
@@ -1284,6 +1284,35 @@ if(_fission_run_window_tests)
     set_tests_properties(app_flow_c_loop_${_theme} PROPERTIES
       ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   endforeach()
+  # A kit (AP-5.8): begun from the shapes, a few options, saved, opened again, and gone on with by
+  # a double click on its group. Every option is one step to undo.
+  foreach(_theme light dark)
+    add_test(NAME app_kits_sign_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-sign-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;flyout:shapes;clickitem:kit_nameSign;expecttext:kitName,Namens- und Türschild;expectundo:startKit;clickitem:kitOption_shape_star;expectundo:kitOption;menu:undo;expectundo:startKit;clickitem:kitOption_shape_round;clickitem:kitNext;clickitem:kitNext;clickitem:kitText_0;typetext:Emma;save:${CMAKE_BINARY_DIR}/app_kits_${_theme}.fission;expectmodified:0;menu:close;wait:500;open:${CMAKE_BINARY_DIR}/app_kits_${_theme}.fission;wait:800;doubleclickitem:groupHead_0;expecttext:kitName,Namens- und Türschild;clickitem:kitOption_shape_star;expectundo:kitOption;expectmodified:1;clickitem:kitStep_3;clickitem:kitOption_mount_screws;clickitem:kitStep_0;clickitem:kitMore;wait:1500")
+    # What the person changed: the pencil, and the question before it is replaced.
+    add_test(NAME app_kits_question_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-kits-question-${_theme}.png" --language de
+              --size 1280x800 --theme ${_theme} --camera=0,60,220
+              --simulate "clickitem:bodyRow_0;menu:delete;search:türschild,kit.nameSign;runcommand:kit.nameSign;step:0;value:cornerRadius,2;clickitem:kitOption_shape_star;expecttext:kitQuestion,Das hast du selbst angepasst;expectundo:setValue;clickitem:kitKeep;expectundo:setValue;clickitem:kitOption_shape_star;clickitem:kitTakeOver;expectundo:kitOption;menu:undo;clickitem:kitOption_shape_hexagon;wait:1500")
+    set_tests_properties(app_kits_sign_${_theme} app_kits_question_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
+  endforeach()
+  # The kits below the shapes, and every step of the bar in English.
+  add_test(NAME app_kits_shapes
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-kits-shapes.png" --language de --size 1280x900
+            --simulate "flyout:shapes;wait:1500")
+  add_test(NAME app_kits_mount
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-kits-mount.png" --language en --size 1280x800
+            --camera=0,60,220
+            --simulate "clickitem:bodyRow_0;menu:delete;flyout:shapes;clickitem:kit_nameSign;clickitem:kitStep_2;clickitem:kitOption_lettering_engraved;clickitem:kitOption_font_typewriter;clickitem:kitStep_4;clickitem:kitOption_colours_wood;clickitem:kitStep_3;clickitem:kitOption_mount_hang;wait:1500")
+  set_tests_properties(app_kits_shapes app_kits_mount PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 240 RUN_SERIAL TRUE)
   # ... with 6 points tip 8 is gone: nothing jumps, the step asks for help, one click puts the loop
   # on the nearest tip (the first picture shows the question, the second the answer).
   set(_loop_gone "clickitem:bodyRow_0;menu:delete;put:star;value:points,8;value:radius,30;value:innerRadius,15;value:height,6;value:x,0;value:y,0;clickitem:leftTab_library;wait:600;pullitem:part_eyelet,695,309,12;wait:1500;recipe:star,cylinder,box,combine,cylinder,combine,dock,combine;step:0;value:points,6;wait:1000;step:6;wait:800")

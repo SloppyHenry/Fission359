@@ -422,7 +422,7 @@ bool takenAwayByPart(const core::Document& document, const core::Feature* step) 
         }
         const core::StepGroup* group = document.groupOf(step->id);
         if (step->type == core::kDockType ||
-            (step->type == "place" && group != nullptr && !group->part.empty())) {
+            (step->type == "place" && group != nullptr && (!group->part.empty() || group->kit))) {
             return true;
         }
     }

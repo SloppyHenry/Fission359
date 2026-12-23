@@ -1444,6 +1444,10 @@
         <translation>Emboss logo…</translation>
     </message>
     <message>
+        <source>Leads you step by step from one choice to the next.</source>
+        <translation>Leads you step by step from one choice to the next.</translation>
+    </message>
+    <message>
         <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
         <translation>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
     </message>
@@ -1509,6 +1513,10 @@
     <message>
         <source>Building block</source>
         <translation>Building block</translation>
+    </message>
+    <message>
+        <source>Kit</source>
+        <translation>Kit</translation>
     </message>
 </context>
 <context>
@@ -2564,6 +2572,10 @@
     <message>
         <source>Delete with its steps</source>
         <translation>Delete with its steps</translation>
+    </message>
+    <message>
+        <source>Open the kit</source>
+        <translation>Open the kit</translation>
     </message>
 </context>
 <context>
@@ -5140,6 +5152,22 @@
     <message>
         <source>File added</source>
         <translation>File added</translation>
+    </message>
+    <message>
+        <source>Choose what you like. Everything stays changeable; undo takes one choice back.</source>
+        <translation>Choose what you like. Everything stays changeable; undo takes one choice back.</translation>
+    </message>
+    <message>
+        <source>This choice does not go with your changes. Nothing was changed.</source>
+        <translation>This choice does not go with your changes. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>Kit “%1” started</source>
+        <translation>Kit “%1” started</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
     <message>
         <source>GLB files (*.glb)</source>
@@ -8995,6 +9023,10 @@
         <source>Close</source>
         <translation>Close</translation>
     </message>
+    <message>
+        <source>Kits</source>
+        <translation>Kits</translation>
+    </message>
 </context>
 <context>
     <name>ShareCard</name>
@@ -10470,6 +10502,68 @@
     <message>
         <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
         <translation>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</translation>
+    </message>
+</context>
+<context>
+    <name>KitPanel</name>
+    <message>
+        <source>Close the kit; everything stays as it is</source>
+        <translation>Close the kit; everything stays as it is</translation>
+    </message>
+    <message>
+        <source>Step %1: %2</source>
+        <translation>Step %1: %2</translation>
+    </message>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Adapted by you</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>You have adapted this yourself.</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself. “%1” would replace your changes.</source>
+        <translation>You have adapted this yourself. “%1” would replace your changes.</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Keep mine</translation>
+    </message>
+    <message>
+        <source>Take it over</source>
+        <translation>Take it over</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>More</translation>
+    </message>
+    <message>
+        <source>Go on freely</source>
+        <translation>Go on freely</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Next</translation>
+    </message>
+</context>
+<context>
+    <name>KitTile</name>
+    <message>
+        <source>Adapted by you</source>
+        <translation>Adapted by you</translation>
+    </message>
+    <message>
+        <source>You have adapted this yourself.</source>
+        <translation>You have adapted this yourself.</translation>
     </message>
 </context>
 </TS>

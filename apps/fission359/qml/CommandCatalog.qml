@@ -675,6 +675,12 @@ QtObject {
         hint: qsTr("Choose a face or an edge first to put it there, or drag it from the library."),
         shortcut: "", synonyms: part.synonyms, run: { kind: "part", id: part.key } }))
 
+    // The kits (AP-5.8); their words come from the files.
+    readonly property var kitCommands: Kits.all.map(kit => ({
+        id: "kit." + kit.key, group: "kit", name: kit.name, icon: "kit",
+        tip: kit.description, hint: qsTr("Leads you step by step from one choice to the next."),
+        shortcut: "", synonyms: kit.synonyms, run: { kind: "kit", id: kit.key } }))
+
     // The drawing tools of the sketch mode; they run only while a sketch is open (needs "sketch").
     readonly property var sketchCommands: sketchTools === null ? [] : sketchTools.tools.map(tool => ({
         id: "sketch." + tool.id, group: "tool", name: tool.name, tip: tool.tip, hint: tool.hint,
@@ -728,7 +734,7 @@ QtObject {
         needs: "sketch",
         run: { kind: "menu", id: "sketchloft" } })
 
-    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
+    readonly property var commands: toolCommands.concat(shapeCommands, generatorCommands, partCommands, kitCommands, sketchCommands, [sketchPullCommand, sketchSpinCommand, sketchSweepCommand, sketchLoftCommand], menuCommands, soonCommands)
 
     // The words to search by: the name and the synonyms of both languages.
     function wordsOf(command) {

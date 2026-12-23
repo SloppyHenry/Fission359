@@ -25,12 +25,15 @@
 #include "fission/core/docking.h"
 #include "fission/core/feature_type.h"
 #include "fission/core/history.h"
+#include "fission/core/kit.h"
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
 #include "fission/io/fission_file.h"
+
+#include "../kit_world.h"
 
 using Catch::Approx;
 using namespace fission::core;
@@ -1582,4 +1585,48 @@ TEST_CASE("the version 12 fixture file with a group still opens and calculates",
     for (const FeatureState& state : result->features) {
         CHECK(state.status == FeatureStatus::ok);
     }
+}
+
+TEST_CASE("write the version 13 fixture file with a kit", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v13") / "kit.fission";
+    fs::create_directories(fixtureFolder("v13"));
+    if (fs::exists(target)) {
+        return;
+    }
+    History history{Document(1000)};
+    const Kit kit = fission::testing::kitOf("tag", true);
+    const KitTools tools{world.registry, {}, {}, "de"};
+    KitRequest request;
+    request.choices = {{"base", "disc"}};
+    const KitOutcome made = applyKit(history, kit, tools, request, {"startKit", {}});
+    REQUIRE(made.state == KitOutcome::State::done);
+    // Adapted by the person: the drill stands off the middle.
+    const auto& steps = history.document().features();
+    REQUIRE(history.execute(makeSetFeatureValue(steps.at(1).id, "x", "3")));
+    Document document = history.document();
+    document.title = "Fixture kit v13";
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 13 fixture file with a kit still opens and goes on", "[fission-file]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v13") / "kit.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    const StepGroup group = opened.document->groups().at(0);
+    REQUIRE(group.kit);
+    CHECK(group.kit->kit == "tag");
+    CHECK(group.kit->choices.at("base") == "disc");
+    CHECK(changedRoles(*opened.document, world.registry, group) == std::set<std::string>{"drill"});
+    History history{std::move(*opened.document)};
+    KitRequest request;
+    request.group = group.id;
+    request.choices = {{"base", "square"}};
+    CHECK(applyKit(history, fission::testing::kitOf("tag", true), {world.registry, {}, {}, "de"},
+                   request, {"kitOption", {}})
+              .state == KitOutcome::State::done);
+    CHECK(history.document().features().at(0).type == "box");
+    CHECK(history.document().features().at(1).params.at("x").expression == "3");
 }

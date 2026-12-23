@@ -139,6 +139,13 @@ PartController::Entry* PartController::find(const QString& key) {
     return found == m_entries.end() ? nullptr : &*found;
 }
 
+const core::Part* PartController::part(const QString& key) const {
+    const auto found = std::ranges::find_if(m_entries, [&](const Entry& entry) {
+        return QString::fromStdString(entry.part.info.key) == key;
+    });
+    return found == m_entries.end() ? nullptr : &found->part;
+}
+
 double PartController::step() const {
     const double chosen = m_viewport != nullptr ? m_viewport->fixedSnapStep() : 0.0;
     return chosen > 0.0 ? chosen : 1.0;
