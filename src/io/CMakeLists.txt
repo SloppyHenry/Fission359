@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 fission_add_library(fission_io
-  SOURCES src/layer.cpp src/fission_file.cpp src/atomic_file.cpp src/export.cpp src/drawing.cpp src/svg_import.cpp src/dxf_import.cpp src/trace.cpp src/mesh_import.cpp src/mesh_readers.cpp src/stl_import.cpp src/obj_import.cpp src/threemf_import.cpp src/gif.cpp
+  SOURCES src/layer.cpp src/fission_file.cpp src/part_file.cpp src/atomic_file.cpp src/export.cpp src/drawing.cpp src/svg_import.cpp src/dxf_import.cpp src/trace.cpp src/mesh_import.cpp src/mesh_readers.cpp src/stl_import.cpp src/obj_import.cpp src/threemf_import.cpp src/gif.cpp
   PUBLIC fission_core
   PRIVATE NanoSVG::nanosvg MINIZIP::minizip-ng nlohmann_json::nlohmann_json lib3mf::lib3mf)
 

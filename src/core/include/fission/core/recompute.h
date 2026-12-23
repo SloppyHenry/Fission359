@@ -77,6 +77,9 @@ struct BodyResult {
     /// combine bodies fill it (they are the ones that can use elements up).
     std::vector<ConsumedElement> consumed;
     bool stale = false;
+    /// Which names the faces have. Equal steps (two boxes of the same size) share a token, but
+    /// their faces are named after the step each: what depends on names has to look at both.
+    std::uint64_t names = 0;
     std::uint64_t token = 0;     ///< Identity of the result in the memory (for cache keys) ...
     std::size_t outputIndex = 0; ///< ... together with the number of the output.
 

@@ -1419,6 +1419,10 @@
         <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
         <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
     </message>
+    <message>
+        <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
+        <translation>Wähle zuerst eine Fläche oder Kante, um ihn dort anzusetzen, oder ziehe ihn aus der Bibliothek.</translation>
+    </message>
 </context>
 <context>
     <name>CommandPalette</name>
@@ -1465,6 +1469,10 @@
     <message>
         <source>Generator</source>
         <translation>Generator</translation>
+    </message>
+    <message>
+        <source>Building block</source>
+        <translation>Baustein</translation>
     </message>
 </context>
 <context>
@@ -2437,6 +2445,26 @@
     <message>
         <source>free-form</source>
         <translation>frei geformt</translation>
+    </message>
+    <message>
+        <source>Search building blocks</source>
+        <translation>Bausteine suchen</translation>
+    </message>
+    <message>
+        <source>No building block fits this word.</source>
+        <translation>Kein Baustein passt zu diesem Wort.</translation>
+    </message>
+    <message>
+        <source>Drag a building block onto a body, or click it. It becomes ordinary steps in the recipe: everything stays changeable.</source>
+        <translation>Ziehe einen Baustein auf einen Körper oder klicke ihn an. Er wird zu gewöhnlichen Schritten im Rezept: Alles bleibt änderbar.</translation>
+    </message>
+    <message>
+        <source>Take group apart</source>
+        <translation>Gruppe auflösen</translation>
+    </message>
+    <message>
+        <source>Delete with its steps</source>
+        <translation>Mit ihren Schritten löschen</translation>
     </message>
 </context>
 <context>
@@ -4883,6 +4911,78 @@
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
     </message>
+    <message>
+        <source>Click a flat face, a straight edge or a tip. Esc cancels.</source>
+        <translation>Klicke eine ebene Fläche, eine gerade Kante oder eine Spitze an. Esc bricht ab.</translation>
+    </message>
+    <message>
+        <source>Let go to put it on this tip. Esc takes it back.</source>
+        <translation>Loslassen setzt ihn an diese Spitze. Esc nimmt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>Let go to put it on this edge. Esc takes it back.</source>
+        <translation>Loslassen setzt ihn an diese Kante. Esc nimmt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>Let go to put it on this face; it catches in the middle. Esc takes it back.</source>
+        <translation>Loslassen setzt ihn auf diese Fläche; in der Mitte rastet er ein. Esc nimmt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>This body is free-form: a building block cannot hold on to it for sure. It stands by itself here.</source>
+        <translation>Dieser Körper ist frei geformt: Ein Baustein kann sich dort nicht sicher festhalten. Er steht hier für sich.</translation>
+    </message>
+    <message>
+        <source>A building block goes on flat faces, straight edges and tips. Here it stands by itself.</source>
+        <translation>Ein Baustein passt auf ebene Flächen, gerade Kanten und Spitzen. Hier steht er für sich.</translation>
+    </message>
+    <message>
+        <source>Drag it onto a body to put it there. Here it stands by itself. Esc takes it back.</source>
+        <translation>Ziehe ihn auf einen Körper, um ihn dort anzusetzen. Hier steht er für sich. Esc nimmt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>The building block is a group in the recipe now: open it to change its measures.</source>
+        <translation>Der Baustein ist jetzt eine Gruppe im Rezept: Dort änderst du seine Maße.</translation>
+    </message>
+    <message>
+        <source>Click a flat face, a straight edge or a tip of the body it was on.</source>
+        <translation>Klicke eine ebene Fläche, eine gerade Kante oder eine Spitze des Körpers an, auf dem er saß.</translation>
+    </message>
+    <message>
+        <source>Putting on</source>
+        <translation>Ansetzen</translation>
+    </message>
+    <message>
+        <source>Distance from the place</source>
+        <translation>Abstand von der Stelle</translation>
+    </message>
+    <message>
+        <source>Shifted along</source>
+        <translation>Längs verschoben</translation>
+    </message>
+    <message>
+        <source>Shifted across</source>
+        <translation>Quer verschoben</translation>
+    </message>
+    <message>
+        <source>%1 put in</source>
+        <translation>%1 eingefügt</translation>
+    </message>
+    <message>
+        <source>Steps grouped as “%1”</source>
+        <translation>Schritte als „%1“ gruppiert</translation>
+    </message>
+    <message>
+        <source>Group “%1” taken apart</source>
+        <translation>Gruppe „%1“ aufgelöst</translation>
+    </message>
+    <message>
+        <source>Group renamed to “%1”</source>
+        <translation>Gruppe in „%1“ umbenannt</translation>
+    </message>
+    <message>
+        <source>File added</source>
+        <translation>Datei hinzugefügt</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -6391,6 +6491,26 @@
         <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
         <translation>Das Bild liegt neben der Fläche, deshalb ist nichts zu sehen. Setz „Quer“ und „Längs“ zurück auf 0 oder mach es größer.</translation>
     </message>
+    <message>
+        <source>This is not a building block, or it comes from a newer Fission359.</source>
+        <translation>Das ist kein Baustein, oder er stammt aus einem neueren Fission359.</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>An die nächste Spitze setzen</translation>
+    </message>
+    <message>
+        <source>This tip does not exist any more.</source>
+        <translation>Diese Spitze gibt es nicht mehr.</translation>
+    </message>
+    <message>
+        <source>A building block can be put on a flat face, a straight edge or a tip. Choose such a place again.</source>
+        <translation>Ein Baustein lässt sich auf eine ebene Fläche, eine gerade Kante oder eine Spitze setzen. Wähle so eine Stelle neu.</translation>
+    </message>
+    <message>
+        <source>What was put on this tip stays where it was. Put it on another tip, or choose a new place.</source>
+        <translation>Was an dieser Spitze saß, bleibt, wo es war. Setze es an eine andere Spitze oder wähle eine neue Stelle.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -7287,6 +7407,22 @@
     <message>
         <source>Picture “%1” raised on a face, %2 mm wide</source>
         <translation>Bild „%1“ erhaben auf einer Fläche, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>, turned by %1°</source>
+        <translation>, gedreht um %1°</translation>
+    </message>
+    <message>
+        <source>Put on a tip</source>
+        <translation>An eine Spitze gesetzt</translation>
+    </message>
+    <message>
+        <source>Put on an edge</source>
+        <translation>An eine Kante gesetzt</translation>
+    </message>
+    <message>
+        <source>Put on a face</source>
+        <translation>Auf eine Fläche gesetzt</translation>
     </message>
 </context>
 <context>
@@ -9831,6 +9967,35 @@
     <message>
         <source>Text, patterns, grooves, structures</source>
         <translation>Text, Muster, Rillen, Strukturen</translation>
+    </message>
+</context>
+<context>
+    <name>GroupRow</name>
+    <message>
+        <source>Group %1</source>
+        <translation>Gruppe %1</translation>
+    </message>
+    <message>
+        <source>Name of the group</source>
+        <translation>Name der Gruppe</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n step(s)</source>
+        <translation>
+            <numerusform>%n Schritt</numerusform>
+            <numerusform>%n Schritte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A step of this group needs help</source>
+        <translation>Ein Schritt dieser Gruppe braucht Hilfe</translation>
+    </message>
+</context>
+<context>
+    <name>PartTile</name>
+    <message>
+        <source>Drag it onto a body: it catches where it fits. A click puts it on the chosen face or edge, or on a free place.</source>
+        <translation>Ziehe ihn auf einen Körper: Er rastet ein, wo er passt. Ein Klick setzt ihn auf die gewählte Fläche oder Kante oder auf einen freien Platz.</translation>
     </message>
 </context>
 </TS>

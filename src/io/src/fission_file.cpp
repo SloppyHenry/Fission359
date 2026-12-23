@@ -40,6 +40,7 @@ using Json = nlohmann::json;
 constexpr const char* manifestName = "manifest.json";
 constexpr const char* documentName = "document.json";
 constexpr const char* previewName = "preview.png";
+constexpr const char* partName = "part.json";
 constexpr std::string_view assetsFolder = "assets/";
 constexpr std::string_view versionsFolder = "versions/";
 constexpr std::string_view versionAssetsFolder = "versions/assets/";
@@ -487,6 +488,9 @@ SaveResult save(const core::Document& document, const std::filesystem::path& pat
     if (!extras.previewPng.empty()) {
         checksums[previewName] = sha256Hex(extras.previewPng);
     }
+    if (!extras.partJson.empty()) {
+        checksums[partName] = sha256Hex(bytesOf(extras.partJson));
+    }
     for (const std::string& name : assetNames) {
         checksums[std::string(assetsFolder) + name] = sha256Hex(*document.assets().at(name));
     }
@@ -502,6 +506,9 @@ SaveResult save(const core::Document& document, const std::filesystem::path& pat
     entries.emplace_back(documentName, documentBytes);
     if (!extras.previewPng.empty()) {
         entries.emplace_back(previewName, extras.previewPng);
+    }
+    if (!extras.partJson.empty()) {
+        entries.emplace_back(partName, bytesOf(extras.partJson));
     }
     for (const std::string& name : assetNames) {
         entries.emplace_back(std::string(assetsFolder) + name, *document.assets().at(name));
@@ -528,6 +535,16 @@ SaveResult save(const core::Document& document, const std::filesystem::path& pat
 }
 
 OpenResult open(const std::filesystem::path& path, const OpenOptions& options) {
+    const auto file = readFile(path);
+    if (!file) {
+        OpenResult result;
+        result.problems.push_back({FileProblemCode::cannotRead});
+        return result;
+    }
+    return open(*file, options);
+}
+
+OpenResult open(const std::vector<std::uint8_t>& bytes, const OpenOptions& options) {
     OpenResult result;
     const auto fail = [&](FileProblemCode code, bool readableAnyway = false) {
         result.document.reset();
@@ -535,12 +552,8 @@ OpenResult open(const std::filesystem::path& path, const OpenOptions& options) {
         return std::move(result);
     };
 
-    const auto file = readFile(path);
-    if (!file) {
-        return fail(FileProblemCode::cannotRead);
-    }
     // The history is not looked at: a damaged version never keeps the project from opening.
-    const auto content = readZip(*file, History::skip);
+    const auto content = readZip(bytes, History::skip);
     const Entries* const entries = content ? &content->entries : nullptr;
     if (entries == nullptr || !entries->contains(manifestName) ||
         !entries->contains(documentName)) {
@@ -612,9 +625,13 @@ OpenResult open(const std::filesystem::path& path, const OpenOptions& options) {
     if (const auto preview = entries->find(previewName); preview != entries->end()) {
         result.previewPng = preview->second;
     }
+    if (const auto part = entries->find(partName);
+        part != entries->end() && manifest["checksums"].contains(partName)) {
+        result.partJson = std::string(viewOf(part->second));
+    }
     result.document = std::move(loaded.document);
-    for (const auto& [name, bytes] : assets) {
-        result.document->putAsset(name, bytes);
+    for (const auto& [name, data] : assets) {
+        result.document->putAsset(name, data);
     }
     return result;
 }

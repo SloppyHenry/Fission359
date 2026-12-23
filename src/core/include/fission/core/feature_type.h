@@ -189,6 +189,8 @@ struct ResolvedRef {
     ElementKind kind = ElementKind::face;
     std::string element;  ///< Current name of the face or edge (may be empty for an unnamed one).
     std::uint32_t id = 0; ///< Its number in the body (as in the tessellation).
+    /// For a tip (`core/docking.h`): the faces to the left and right of it; empty otherwise.
+    std::vector<std::uint32_t> sides = {};
 
     bool operator==(const ResolvedRef&) const = default;
 };
@@ -228,6 +230,15 @@ struct ExecuteContext {
     const geo::MeshKernel* meshKernel = nullptr; ///< For free-form bodies; may be null.
 };
 
+/// A tip of a body (of a star), named by the faces of the step that makes it: the edge between
+/// `left` and `right`, or the face `rounding` between them. Seen from outside with the body's top
+/// up, `left` is the face reached first going counter-clockwise from the tip.
+struct TipSpec {
+    std::string left;
+    std::string right;
+    std::string rounding = {}; ///< Empty for a sharp tip.
+};
+
 /// A worked-out value that is only there while something is dragged (`FeatureType::draftable`).
 inline constexpr std::string_view kDraftParameter = "derived.draft";
 
@@ -253,6 +264,19 @@ public:
     /// Whether the step can work with free-form (mesh) bodies as inputs. Steps that need exact
     /// edges and faces keep the default; the recompute then reports `inputFreeForm` for them.
     virtual bool acceptsFreeBodies() const { return false; }
+
+    /// The same for one input (by position), for a step that needs exact edges of some of them
+    /// only.
+    virtual bool acceptsFreeInput(std::size_t input) const {
+        (void)input;
+        return acceptsFreeBodies();
+    }
+
+    /// The tips of the body, tip 1 first. A part can be put on them (`core/docking.h`).
+    virtual std::vector<TipSpec> tips(const ResolvedParams& params) const {
+        (void)params;
+        return {};
+    }
 
     /// True for a type whose steps hold a sketch (`Feature::sketch`, ADR-0013): a new step then
     /// starts with an empty one.

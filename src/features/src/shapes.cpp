@@ -320,6 +320,16 @@ public:
         return valueOf(p, "innerRadius") < valueOf(p, "radius") ? std::nullopt
                                                                 : outOfRange("innerRadius");
     }
+    std::vector<TipSpec> tips(const ResolvedParams& p) const override {
+        std::vector<TipSpec> all;
+        const int points = static_cast<int>(std::lround(valueOf(p, "points")));
+        for (int tip = 0; tip < points; ++tip) { // two sides per tip, the first one left of tip 1
+            all.push_back({"side" + std::to_string(2 * tip + 1),
+                           "side" + std::to_string(tip == 0 ? 2 * points : 2 * tip)});
+        }
+        return all;
+    }
+
     Description describe(const ResolvedParams& p) const override {
         return {"star", {p.at("points"), p.at("radius"), p.at("height")}};
     }

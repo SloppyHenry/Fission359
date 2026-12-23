@@ -20,6 +20,7 @@ set(_core_tests
   core/test_scaling.cpp
   core/test_cuts.cpp
   core/test_serialize.cpp
+  core/test_groups.cpp
   core/test_body_looks.cpp
   core/test_resolve.cpp
   geometry/test_mesh_kernel.cpp
@@ -64,6 +65,8 @@ set(_core_tests
   features/test_texture_step.cpp
   features/test_emboss_step.cpp
   features/test_smooth_combine.cpp
+  features/test_dock.cpp
+  features/test_insert_part.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp
@@ -72,6 +75,7 @@ set(_core_tests
   features/test_loft_feature.cpp
   features/test_sketch_edges.cpp
   io/test_fission_file.cpp
+  io/test_part_file.cpp
   io/test_versions.cpp
   io/test_print_parts.cpp
   io/test_export.cpp

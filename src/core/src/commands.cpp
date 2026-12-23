@@ -796,6 +796,106 @@ std::unique_ptr<Command> makeRestoreVersion(Document version, DocumentSettings c
                                                    std::move(saved));
 }
 
+// --- groups of steps ----------------------------------------------------------------------
+
+namespace {
+
+/// Whatever changes the groups: undo puts all of them back. Redo writes the state it made, so that
+/// a new group keeps its id.
+class GroupsCommand final : public Command {
+public:
+    using Change = std::function<bool(Document&)>;
+    using Describe = std::function<CommandDescription(const Document&)>;
+
+    GroupsCommand(Change change, Describe describe)
+        : change_(std::move(change)), describe_(std::move(describe)) {}
+
+    ApplyResult apply(Document& document) override {
+        if (after_) {
+            return document.setGroups(*after_) ? ApplyResult::applied : ApplyResult::refused;
+        }
+        description_ = describe_(document);
+        before_ = document.groups();
+        if (!change_(document)) {
+            return ApplyResult::refused;
+        }
+        if (document.groups() == before_) {
+            return ApplyResult::unchanged;
+        }
+        after_ = document.groups();
+        return ApplyResult::applied;
+    }
+    void revert(Document& document) override { document.setGroups(before_); }
+    CommandDescription describe() const override { return description_; }
+
+private:
+    Change change_;
+    Describe describe_;
+    std::vector<StepGroup> before_;
+    std::optional<std::vector<StepGroup>> after_;
+    CommandDescription description_;
+};
+
+std::string groupName(const Document& document, const GroupId& id) {
+    const StepGroup* group = document.findGroup(id);
+    return group != nullptr ? group->name : std::string();
+}
+
+class AddAssetCommand final : public Command {
+public:
+    AddAssetCommand(std::string name, std::shared_ptr<const Bytes> content)
+        : name_(std::move(name)), content_(std::move(content)) {}
+
+    ApplyResult apply(Document& document) override {
+        if (document.assets().contains(name_)) {
+            return ApplyResult::refused;
+        }
+        return document.putAsset(name_, content_) ? ApplyResult::applied : ApplyResult::refused;
+    }
+    void revert(Document& document) override { document.removeAsset(name_); }
+    CommandDescription describe() const override { return {"addAsset", {{"file", name_}}}; }
+
+private:
+    std::string name_;
+    std::shared_ptr<const Bytes> content_;
+};
+
+} // namespace
+
+std::unique_ptr<Command> makeAddGroup(std::string name, std::vector<FeatureId> steps,
+                                      std::string part, int partVersion) {
+    return std::make_unique<GroupsCommand>(
+        [name, steps = std::move(steps), part = std::move(part), partVersion](Document& document) {
+            return document.addGroup(name, steps, part, partVersion).has_value();
+        },
+        [name](const Document&) { return CommandDescription{"addGroup", {{"name", name}}}; });
+}
+
+std::unique_ptr<Command> makeRemoveGroup(GroupId id) {
+    return std::make_unique<GroupsCommand>(
+        [id](Document& document) {
+            std::vector<StepGroup> groups = document.groups();
+            return std::erase_if(groups, [&](const StepGroup& g) { return g.id == id; }) > 0 &&
+                   document.setGroups(std::move(groups));
+        },
+        [id](const Document& document) {
+            return CommandDescription{"removeGroup", {{"name", groupName(document, id)}}};
+        });
+}
+
+std::unique_ptr<Command> makeSetGroupName(GroupId id, std::string name) {
+    return std::make_unique<GroupsCommand>(
+        [id, name](Document& document) { return document.setGroupName(id, name); },
+        [id, name](const Document& document) {
+            return CommandDescription{"nameGroup",
+                                      {{"name", groupName(document, id)}, {"value", name}}};
+        });
+}
+
+std::unique_ptr<Command> makeAddAsset(std::string name, std::shared_ptr<const Bytes> content) {
+    return std::make_unique<AddAssetCommand>(std::move(name), std::move(content));
+}
+
 std::unique_ptr<Command> makeAddParameter(Parameter parameter) {
     return std::make_unique<AddParameterCommand>(std::move(parameter));
 }

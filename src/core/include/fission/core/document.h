@@ -179,6 +179,25 @@ struct DocumentSettings {
     bool operator==(const DocumentSettings&) const = default;
 };
 
+/// The step type that puts a part on another body (ADR-0017, `core/docking.h`). Its second input is
+/// the body it is put on, which it only looks at.
+inline constexpr std::string_view kDockType = "dock";
+
+/// Several steps of the recipe under one name (ADR-0017): "screw holes". A group only puts the
+/// recipe in order; it never changes what is calculated, and every step in it stays an ordinary
+/// step.
+struct StepGroup {
+    GroupId id;
+    std::string name;
+    std::vector<FeatureId> steps; ///< Never empty; a step is in one group at most.
+    /// The part of the library the group came from ("eyelet") and its version; empty and 0 for a
+    /// group a person made.
+    std::string part;
+    int partVersion = 0;
+
+    bool operator==(const StepGroup&) const = default;
+};
+
 /// Everything a saved file holds, to build a document from (`Document::fromParts`).
 struct DocumentParts {
     std::string title;
@@ -188,10 +207,15 @@ struct DocumentParts {
     std::optional<std::size_t> activeVariant;
     std::vector<Feature> features;
     std::vector<Body> bodies;
+    std::vector<StepGroup> groups;
     int lastFeatureNumber = 0;
     std::optional<std::size_t> rollback;
     AssetMap assets;
 };
+
+/// True when the groups fit the recipe: ids all different, steps that exist, none in two groups, no
+/// group empty.
+bool groupsFit(const std::vector<StepGroup>& groups, const std::vector<Feature>& features);
 
 /// A new step, before the document gave it an id and a number.
 struct FeatureDraft {
@@ -220,6 +244,8 @@ struct RemovedFeature {
     std::size_t index = 0;
     std::vector<std::pair<std::size_t, Body>> bodies; ///< Ascending by index.
     bool movedMarker = false; ///< taking it out moved the time marker one step back
+    /// The groups as they were, when the step was in one.
+    std::optional<std::vector<StepGroup>> groups;
 };
 
 /// The document: named measures, the recipe (features in order) and the bodies it makes.
@@ -368,7 +394,8 @@ public:
     /// The step that uses the body as an input, which is then "consumed": it is part of that
     /// step's result and not a body of its own any more (ADR-0011). Steps that are switched off
     /// consume nothing, and a combine with the word `keepTools` = `yes` only uses its tools (all
-    /// inputs but the first): they stay bodies of their own. A sketch step reads a face of a body
+    /// inputs but the first): they stay bodies of their own. A step that docks a part only looks at
+    /// the body it docks to (ADR-0017). A sketch step reads a face of a body
     /// (ADR-0013, AP-2.1b) and consumes nothing. nullopt when no step uses it.
     std::optional<FeatureId> consumerOf(const BodyId& id) const;
     bool setFeatureSuppressed(const FeatureId& id, bool suppressed);
@@ -410,6 +437,19 @@ public:
     /// Moves the marker; `count` at or beyond the end of the recipe means "all".
     bool setRollback(std::optional<std::size_t> count);
 
+    // --- groups of steps (ADR-0017) ---------------------------------------------------------
+    const std::vector<StepGroup>& groups() const noexcept { return groups_; }
+    const StepGroup* findGroup(const GroupId& id) const;
+    /// The group a step is in; null when it is in none.
+    const StepGroup* groupOf(const FeatureId& step) const;
+    /// Puts steps together. nullopt when there are none, one does not exist or one is in a group
+    /// already. Taking out the last step of a group takes the group away too.
+    std::optional<GroupId> addGroup(std::string name, std::vector<FeatureId> steps,
+                                    std::string part = {}, int partVersion = 0);
+    /// Replaces all groups (undo). False when they do not fit the recipe.
+    bool setGroups(std::vector<StepGroup> groups);
+    bool setGroupName(const GroupId& id, std::string name);
+
     // --- embedded files ------------------------------------------------------------------
     const AssetMap& assets() const noexcept { return assets_; }
     /// Embeds a file and returns the name it got: `preferredName` made safe (a plain file name),
@@ -449,6 +489,7 @@ private:
     std::optional<std::size_t> activeVariant_;
     std::vector<Feature> features_;
     std::vector<Body> bodies_;
+    std::vector<StepGroup> groups_;
     int lastFeatureNumber_ = 0;
     std::optional<std::size_t> rollback_;
     AssetMap assets_;

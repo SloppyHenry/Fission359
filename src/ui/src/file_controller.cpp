@@ -58,6 +58,8 @@ QString codeOf(io::FileProblemCode code) {
         return QStringLiteral("documentUnreadable");
     case io::FileProblemCode::newerFormat:
         return QStringLiteral("newerFormat");
+    case io::FileProblemCode::notAPart:
+        return QStringLiteral("notAPart");
     }
     return QStringLiteral("cannotRead");
 }

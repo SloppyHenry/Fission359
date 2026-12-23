@@ -24,6 +24,7 @@ enum class FileProblemCode {
     damaged,            ///< A checksum does not match: the file was changed or is broken.
     documentUnreadable, ///< `document.json` is not usable; `documentProblems` says why.
     newerFormat,        ///< Saved by a newer program; opened as far as understood.
+    notAPart,           ///< A `.fissionpart` file without a usable description of the part.
 };
 
 struct FileProblem {
@@ -45,6 +46,8 @@ struct SaveExtras {
     /// along, within the limits below. False writes a file without any history. Only for saving a
     /// project over its own file: a foreign file must not become the past of this project.
     bool keepVersions = false;
+    /// `part.json`: makes the file a part of the library (`io/part_file.h`); empty = a project.
+    std::string partJson = {};
 };
 
 /// The most versions a file holds, and the most bytes (not compressed, files that only versions
@@ -104,9 +107,12 @@ struct OpenResult {
     std::vector<core::LoadProblem> documentProblems; ///< From reading `document.json`.
     FileInfo info;
     std::vector<std::uint8_t> previewPng;
+    std::string partJson = {}; ///< Empty for a project.
 };
 
 OpenResult open(const std::filesystem::path& path, const OpenOptions& options = {});
+/// The same for a file that is in memory already.
+OpenResult open(const std::vector<std::uint8_t>& bytes, const OpenOptions& options = {});
 
 /// Only the small picture of a `.fission` file (`preview.png`), for the tiles of the start page;
 /// empty when the file has none or cannot be read.

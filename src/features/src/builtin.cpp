@@ -17,6 +17,7 @@ std::unique_ptr<const core::FeatureType> makePatternType();
 std::unique_ptr<const core::FeatureType> makeMirrorType();
 std::unique_ptr<const core::FeatureType> makeKaleidoscopeType();
 std::unique_ptr<const core::FeatureType> makePlaceType();
+std::unique_ptr<const core::FeatureType> makeDockType();
 std::unique_ptr<const core::FeatureType> makeSplitType();
 std::unique_ptr<const core::FeatureType> makeFilletType();
 std::unique_ptr<const core::FeatureType> makeChamferType();
@@ -65,6 +66,7 @@ void registerBuiltinFeatures(core::FeatureRegistry& registry) {
     registry.add(detail::makeMirrorType());
     registry.add(detail::makeKaleidoscopeType());
     registry.add(detail::makePlaceType());
+    registry.add(detail::makeDockType());
     registry.add(detail::makeSplitType());
     registry.add(detail::makeFilletType());
     registry.add(detail::makeChamferType());
