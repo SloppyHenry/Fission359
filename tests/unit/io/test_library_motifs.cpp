@@ -457,9 +457,12 @@ TEST_CASE("library motifs: every piece lies wholly on a lower layer or beside it
     }
 }
 
-TEST_CASE("library motifs: every motif can be printed at its smallest width", "[motifs]") {
-    for (const auto& path : files()) {
-        const Motif motif = load(path);
+// In parts, so that each stays short and they run side by side.
+TEMPLATE_TEST_CASE_SIG("library motifs: every motif can be printed at its smallest width",
+                       "[motifs]", ((int Part), Part), 0, 1, 2, 3, 4, 5, 6, 7) {
+    const auto all = files();
+    for (std::size_t n = Part; n < all.size(); n += 8) {
+        const Motif motif = load(all[n]);
         const std::string thin = thinPlace(motif, motif.minWidth);
         if (!thin.empty()) {
             double fits = std::ceil(motif.minWidth) + 1.0;
@@ -524,7 +527,6 @@ TEST_CASE("library motifs: a selection stands on a plate as a valid body", "[io]
     }
 }
 
-// In parts, so that each stays short and they run side by side.
 TEMPLATE_TEST_CASE_SIG("library motifs: every motif stands on a plate as a valid body",
                        "[motifs][emboss]", ((int Part), Part), 0, 1, 2, 3, 4, 5, 6, 7) {
     const auto kernel = ::kernel();
