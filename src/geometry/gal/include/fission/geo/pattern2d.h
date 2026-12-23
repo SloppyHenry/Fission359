@@ -60,6 +60,10 @@ bool insideArea(const AreaLoops& area, Point2d at);
 double webBetween(const PatternCell& a, const PatternCell& b);
 double webToEdge(const PatternCell& cell, const AreaLoops& area);
 
+/// Whether a shape (its outside first, then its holes) lies in the area with at least `clearance`
+/// (mm, positive) to its edge, and no hole of the area lies in the shape.
+bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance);
+
 /// The area of one opening (mm²).
 double openingArea(const PatternCell& cell);
 

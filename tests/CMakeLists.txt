@@ -428,6 +428,18 @@ if(_fission_run_window_tests)
             --camera=20,30,110 --simulate "selectall;menu:delete;put:sphere;wait:300;menu:selectnone;clickmm:0,-10,10;flyout:decorate;clickitem:decor_textureWaves;expecthint:verzerrt;recipe:sphere")
   set_tests_properties(app_surface_structure app_surface_structure_round app_surface_structure_gallery PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.4b: text on a face. Raised: the tile, then the face, words typed over "Text", the grips.
+  # Engraved on a wall: over the menu.
+  add_test(NAME app_emboss_text
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-text.png" --language de --size 1280x800
+            --camera=20,55,120 --simulate "search:namensschild,menu.embossText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
+  add_test(NAME app_engrave_text
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-text.png" --language en --size 1280x800
+            --camera=15,20,90 --simulate "search:engraving,menu.engraveText;menu:selectnone;clickmm:3,-10,14;menu:engraveText;recipe:box,emboss;expectundo:engraveText;near:height,0.4;value:height,25;value:height,1;value:textBend,60;tool:size;near:height,1;recipe:box,emboss")
+  set_tests_properties(app_emboss_text app_engrave_text PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
   add_test(NAME app_grip_grooves
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

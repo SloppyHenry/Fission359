@@ -61,6 +61,7 @@ set(_core_tests
   features/test_heightmap.cpp
   features/test_deform_step.cpp
   features/test_texture_step.cpp
+  features/test_emboss_step.cpp
   features/test_sketch_feature.cpp
   features/test_extrude_feature.cpp
   features/test_revolve_feature.cpp

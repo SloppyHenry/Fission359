@@ -103,7 +103,7 @@ Jede Änderung zeigt sofort das Ergebnis. Bei teuren Operationen erscheint zuers
 | **Prüfen** | Messen, Schnitt, Druckcheck, Gewicht und Material |
 | **Export** | Speichern als 3MF/STL/STEP, Im Slicer öffnen, Bild teilen |
 
-**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Löchermuster, Griffrillen, Oberflächenstruktur und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
+**Menü „Körper“:** „Als Loch“, „Aufs Bett legen“ und „Auf Fläche legen“ stehen oben, der Rest in Untermenüs: Kombinieren, Ändern (auch Bohren, Gewinde, Text prägen und gravieren, Löchermuster, Griffrillen, Oberflächenstruktur und Passung, weil sie an einer Fläche ansetzen), Muster, Verformen, Hilfen. Untermenüs lassen sich immer öffnen; ausgegraut sind nur die Einträge darin.
 
 **Bausteine** (parametrische Fertigteile wie Box mit Deckel, Scharnier, Schnappverschluss, Aufhänger-Öse, Zahnrad, Schraubenloch) öffnen sich über eine eigene Bibliothek-Seitenleiste, ebenso die **Motiv-Bibliothek** (2D-Motive für Karten, Reliefs, Schilder).
 

@@ -365,7 +365,7 @@ TEST_CASE("write the version 1 fixture files", "[.generate-fixtures]") {
             type == "pattern" || type == "mirror" || type == "kaleidoscope" || type == "extrude" ||
             type == "revolve" || type == "sweep" || type == "loft" || type == "thread" ||
             type == "fit" || type == "heightmap" || type == "perforate" || type == "knurl" ||
-            type == "deform" || type == "texture") {
+            type == "deform" || type == "texture" || type == "emboss") {
             continue; // came after format 1 (extrude: its file lives in v4/)
         }
         const fs::path target = fixtureFolder("v1") / (type + ".fission");
@@ -417,8 +417,8 @@ TEST_CASE("every version 1 fixture file still opens and calculates", "[fission-f
     // files are the print test parts in tests/fixtures/print/), fit (AP-3.3)
     // + helperAxis, helperPoint (AP-2.12d), importMesh (AP-4.1b1), kaleidoscope (AP-4.9d),
     // heightmap (AP-4.6), perforate, knurl and texture (AP-4.7), deform (AP-4.3),
-    // starGenerator, gear (AP-4.8)
-    const std::size_t newer = 20;
+    // starGenerator, gear (AP-4.8), emboss (AP-4.4)
+    const std::size_t newer = 21;
     CHECK(count + newer == world.registry.ids().size());
 }
 
@@ -659,6 +659,62 @@ TEST_CASE("the version 11 fixture file with a surface structure still opens and 
     const auto report = meshes->report(result->bodies.at(step.outputs.front()).mesh);
     CHECK(report.manifold);
     CHECK(report.volume == Approx(7936.9932).epsilon(2e-5));
+}
+
+// The first file with engraved lettering (AP-4.4b; the format stays 11). Written once, never
+// changed.
+TEST_CASE("write the version 11 fixture file with lettering on a face", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "emboss.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture emboss v11";
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "60";
+    const BodyId body = document.findFeature(*document.addFeature(std::move(box)))->outputs.front();
+    RecomputeCache cache;
+    const auto made = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(made.has_value());
+    const BodyResult& solid = made->bodies.at(body);
+    const BodyLooks looks = describeBody(solid.faces, world.kernel->signatures(solid.solid));
+    const auto top = std::find_if(looks.faces.begin(), looks.faces.end(),
+                                  [](const NamedLook& f) { return f.name.ends_with("/box/top"); });
+    REQUIRE(top != looks.faces.end());
+    FeatureDraft draft = defaultDraft(*world.registry.find("emboss"));
+    draft.inputs = {body};
+    draft.refs["face"] = {
+        *makeRef(looks, ElementKind::face, top->id,
+                 placementOf(document, world.registry, made->features, top->name))};
+    draft.texts["text"] = "Größe\n12";
+    draft.texts["mode"] = "engrave";
+    draft.texts["align"] = "left";
+    draft.params.at("height").expression = "0,4 mm";
+    draft.params.at("size").expression = "5";
+    draft.params.at("textBend").expression = "30";
+    document.addFeature(std::move(draft));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with lettering on a face still opens",
+          "[fission-file][emboss]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v11") / "emboss.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "emboss");
+    CHECK(step.texts.at("text") == "Größe\n12");
+    CHECK(step.texts.at("mode") == "engrave");
+    CHECK(step.texts.at("align") == "left");
+    CHECK(step.params.at("height").expression == "0,4 mm");
+    CHECK(step.params.at("size").expression == "5");
+    CHECK(step.params.at("textBend").expression == "30");
+    CHECK(step.refs.at("face").size() == 1);
 }
 
 // The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never

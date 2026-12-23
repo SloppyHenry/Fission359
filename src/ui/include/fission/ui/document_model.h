@@ -595,6 +595,10 @@ public:
     Q_INVOKABLE bool useMaximum(int stepIndex);
     /// The same for a value that is too small: the smallest one that works.
     Q_INVOKABLE bool useMinimum(int stepIndex);
+    /// Lettering on a face that has no room (AP-4.4b): back to the middle of the face, as large as
+    /// fits with a border; a bend too tight for the lines is straightened. One undo step. False
+    /// when not even small letters fit.
+    Q_INVOKABLE bool fitText(int stepIndex);
     /// "Try half the value": halves the main size of the step (its first size value: the radius of
     /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
     /// step, for a problem that names no largest value. False when the step has no such value or
@@ -876,6 +880,10 @@ public:
     /// bolt, the wall of a hole a nut. The size is the table size nearest to the face, the
     /// clearance 0.2 mm. Empty when the face is not round or the body cannot be used.
     Q_INVOKABLE QString cutThread(const QString& bodyId, int faceNumber);
+    /// Puts the lettering "Text" on a flat face (AP-4.4b): `mode` "emboss" raises it by 0.8 mm,
+    /// "engrave" cuts it in 0.4 mm deep. In the middle of the face, upright, as large as fits with
+    /// a border. Returns the new body, or "" (not flat, no room, or the body cannot be used).
+    Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode);
     /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
     /// behind a flat face (AP-4.7b). The bars between them start at twice the thinnest wall of the
     /// chosen printer and never get thinner than that wall. Returns the new body, or "".
@@ -1274,8 +1282,13 @@ private:
     int m_currentStep = -1;
     core::FeatureId m_currentFeature; // the chosen step, by id so that undo cannot shift it
     bool m_calculating = false;
-    bool m_dragging = false;   // between the begin and the end of a drag
-    bool m_draftAsked = false; // the newest calculation asked for is a coarse one
+    static QVariantMap textRing(const core::FeatureState& state);
+    /// The size of a lettering that fits in the middle of a flat face with a border; 0 for none.
+    double textSizeOn(const geo::Solid& solid, std::uint32_t faceId,
+                      const geo::LetteringSpec& lettering, double degrees) const;
+    std::string m_changeStartMode; ///< lettering: raised or engraved when `beginChange` came
+    bool m_dragging = false;       // between the begin and the end of a drag
+    bool m_draftAsked = false;     // the newest calculation asked for is a coarse one
 
     // Tessellations by result, made on the worker thread, read when the scene is put together.
     std::mutex m_meshMutex;

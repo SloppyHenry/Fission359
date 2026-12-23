@@ -373,6 +373,10 @@ QtObject {
         if (least !== undefined && least > 0) {
             extra.push("useMinimum")
         }
+        if (step && step.type === "emboss" && problem.code === "kernelRejected"
+                && ["size", "outside", "textBend"].indexOf(problem.field) >= 0) {
+            extra.push("fitText")
+        }
         if (problem.code === "kernelResultInvalid" && step && step.type === "combine"
                 && !(step.texts && step.texts.fuzzy === "yes")) {
             extra.push("makeFlush")
@@ -411,6 +415,7 @@ QtObject {
                  : field === "margin" ? qsTr("Set the border to %1 mm").arg(least)
                  : qsTr("Set the cell size to %1 mm").arg(least)
         }
+        case "fitText": return qsTr("Fit into the middle")
         case "halveValue": return qsTr("Try half the value")
         case "editValue": return qsTr("Change value")
         case "pickAgain": return qsTr("Choose again")
@@ -430,6 +435,9 @@ QtObject {
 
     /// A quiet line about a step that works (`hint` in the recipe of the model), "" for none.
     function stepHint(hint) {
+        if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
+            return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
+        }
         if (hint && hint.code === "detailReduced" && hint.numbers.facets !== undefined) {
             return qsTr("This body needs at least %1 facets: every hole and every separate part takes some.").arg(hint.numbers.facets)
         }
@@ -479,6 +487,14 @@ QtObject {
                 case "structureSize": return qsTr("The structure is too fine.")
                 case "pointSpacing": return qsTr("Too many points.")
                 case "surface": return qsTr("This face cannot take a structure.")
+                }
+            }
+            if (step && step.type === "emboss" && problem.code === "kernelRejected") {
+                switch (problem.field) {
+                case "size":
+                case "outside": return qsTr("The text sticks out of the face.")
+                case "height": return qsTr("The text is deeper than the wall.")
+                case "textBend": return qsTr("The arch is too tight.")
                 }
             }
             if (step && step.type === "knurl" && problem.field === "round") {
@@ -585,6 +601,7 @@ QtObject {
         case "drillHole": what = qsTr("Drilling needs an exact face."); break
         case "perforate": what = qsTr("A hole pattern needs an exact face."); break
         case "knurl": what = qsTr("Grip grooves need an exact round face."); break
+        case "emboss": what = qsTr("Text on a face needs an exact face."); break
         case "texture": what = qsTr("A structure needs an exact face."); break
         case "cutThread": what = qsTr("A thread needs an exact round face."); break
         case "split":
@@ -645,6 +662,17 @@ QtObject {
             case "surface": return qsTr("A structure needs a flat or an evenly round face. Choose such a face again.")
             }
         }
+        if (step && step.type === "emboss" && problem.code === "kernelRejected") {
+            const most = largest !== undefined ? mm(Math.floor(largest * 100) / 100) : ""
+            switch (problem.field) {
+            case "size": return qsTr("Here the letters fit up to a size of %1 mm.").arg(most)
+            case "outside": return qsTr("At this place the text has no room. Move it, make it smaller or shorten it.")
+            case "height": return most !== ""
+                ? qsTr("The letters would go through the wall behind the face. Up to %1 mm deep it works.").arg(most)
+                : qsTr("Behind the letters there is a hollow. Engrave less deep or move the text.")
+            case "textBend": return qsTr("The lines have no room inside so tight an arch. Use a smaller angle or fewer lines.")
+            }
+        }
         if (largest !== undefined && problem.field !== ""
                 && (problem.code === "parameterOutOfRange" || problem.code === "kernelRejected")) {
             const given = problem.numbers.given
@@ -685,7 +713,7 @@ QtObject {
                     ? qsTr("A bevel takes either a second distance or an angle. Set one of the two to 0.")
                     : qsTr("The angle of a bevel lies between 0 and 90 degrees. 0 means: no angle.")
             }
-            if (step && step.type === "deform" && problem.numbers && problem.numbers.highest !== undefined) {
+            if (step && (step.type === "deform" || step.type === "emboss") && problem.numbers && problem.numbers.highest !== undefined) {
                 return qsTr("“%1” lies between %2 and %3.").arg(valueLabel(problem.field))
                     .arg(problem.numbers.lowest).arg(problem.numbers.highest)
             }

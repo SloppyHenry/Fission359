@@ -12,6 +12,7 @@
 #include <QVariantMap>
 
 #include <memory>
+#include <string>
 
 #include "fission/geo/mesh/manifold_kernel.h"
 #include "fission/geo/occt/kernel.h"
@@ -33,7 +34,9 @@ QCoreApplication& application() {
 struct DecorWorld {
     explicit DecorWorld(const char* shape) {
         application();
-        kernel = fission::geo::occt::makeKernel();
+        fission::geo::occt::KernelOptions options;
+        options.fontFiles = {std::string(FISSION_APP_FONTS_DIR) + "/IBMPlexSans-Regular.ttf"};
+        kernel = fission::geo::occt::makeKernel(options);
         model = std::make_unique<DocumentModel>(kernel, nullptr, nullptr,
                                                 fission::geo::mesh::makeMeshKernel());
         REQUIRE(model->addShape(QString::fromLatin1(shape), false) == 0);
@@ -223,4 +226,117 @@ TEST_CASE("surface structure ui: every structure has a picture", "[ui][facedecor
     }
     CHECK(DocumentModel::texturePreview("velvet", 1, 64, 40).isEmpty());
     CHECK(DocumentModel::texturePreview("wood", 1, 0, 40).isEmpty());
+}
+
+TEST_CASE("text on a face ui: one step, what the panel shows, and the grips",
+          "[ui][facedecor][emboss]") {
+    DecorWorld f("box");
+    CHECK(f.model->embossFace(f.body, 0, "emboss").isEmpty());
+    const int before = f.model->historyPosition();
+    const QString made = f.model->embossFace(f.body, f.face("/box/top"), "emboss");
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    f.model->selectStep(1);
+    CHECK(f.step(1).value("type").toString() == "emboss");
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.value("height").value("value").toDouble() == Approx(0.8));
+    CHECK(f.value("size").value("value").toDouble() > 4.0);
+    CHECK(f.value("nozzle").value("group").toString() == "hidden");
+    CHECK(f.value("anchorX").value("group").toString() == "hidden");
+    CHECK(f.value("textBend").value("group").toString() == "size");
+    CHECK(f.grips() == QStringList{"height", "size", "u", "v", "angle"});
+}
+
+TEST_CASE("text on a face ui: upright on a wall whichever edge is the longest",
+          "[ui][facedecor][emboss]") {
+    for (const char* height : {"10", "60"}) {
+        CAPTURE(height);
+        DecorWorld f("box");
+        REQUIRE(f.model->setStepValue(0, "height", height));
+        f.model->waitForCalculation();
+        REQUIRE_FALSE(f.model->embossFace(f.body, f.face("/box/front"), "engrave").isEmpty());
+        f.model->waitForCalculation();
+        f.model->selectStep(1);
+        CHECK(f.step(1).value("state").toString() == "ok");
+        CHECK(f.value("height").value("value").toDouble() == Approx(0.4));
+        const QVariantMap size = f.model->stepHandles().at(1).toMap(); // along the letters
+        CHECK(size.value("dz").toDouble() == Approx(1.0));
+    }
+}
+
+TEST_CASE("text on a face ui: pulled through the face, raised and engraved change places",
+          "[ui][facedecor][emboss]") {
+    DecorWorld f("box");
+    REQUIRE_FALSE(f.model->embossFace(f.body, f.face("/box/top"), "emboss").isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    const auto mode = [&] { return f.step(1).value("texts").toMap().value("mode").toString(); };
+    const int before = f.model->historyPosition();
+    f.model->beginChange("height");
+    CHECK(f.model->acceptsValue("height", -0.5));
+    CHECK_FALSE(f.model->acceptsValue("height", 0.0));
+    for (const char* value : {"0.3", "-0.2", "-0.5"}) { // further down stays engraved
+        REQUIRE(f.model->setStepValue(1, "height", value));
+    }
+    f.model->commitChange();
+    f.model->waitForCalculation();
+    CHECK(mode() == "engrave");
+    CHECK(f.value("height").value("value").toDouble() == Approx(0.5));
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.model->historyPosition() == before + 1);
+    // Out again, and back on the same drag.
+    f.model->beginChange("height");
+    REQUIRE(f.model->setStepValue(1, "height", "-0.4"));
+    CHECK(mode() == "emboss");
+    REQUIRE(f.model->setStepValue(1, "height", "0.4"));
+    CHECK(mode() == "engrave");
+    f.model->commitChange();
+    // Typed: a plain number keeps the way, a negative one turns it round.
+    REQUIRE(f.model->setStepValue(1, "height", "0,6"));
+    CHECK(mode() == "engrave");
+    REQUIRE(f.model->setStepValue(1, "height", "-0,7"));
+    CHECK(mode() == "emboss");
+    f.model->waitForCalculation();
+    CHECK(f.value("height").value("value").toDouble() == Approx(0.7));
+    REQUIRE(f.model->undo());
+    CHECK(mode() == "engrave");
+}
+
+TEST_CASE("text on a face ui: one click puts a text right that has no room",
+          "[ui][facedecor][emboss]") {
+    DecorWorld f("box");
+    REQUIRE_FALSE(f.model->embossFace(f.body, f.face("/box/top"), "engrave").isEmpty());
+    f.model->waitForCalculation();
+    f.model->selectStep(1);
+    const auto field = [&] { return f.step(1).value("problem").toMap().value("field").toString(); };
+    REQUIRE(f.model->setStepText(1, "text", "Werkzeug"));
+    f.model->waitForCalculation();
+    CHECK(field() == "size");
+    REQUIRE(f.model->useMaximum(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+
+    REQUIRE(f.model->setStepValue(1, "u", "40"));
+    f.model->waitForCalculation();
+    CHECK(field() == "outside");
+    CHECK(f.grips().contains("u")); // can be pulled back
+    const int before = f.model->historyPosition();
+    REQUIRE(f.model->fitText(1));
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.value("u").value("value").toDouble() == 0.0);
+
+    REQUIRE(f.model->setStepValue(1, "height", "25"));
+    f.model->waitForCalculation();
+    CHECK(field() == "height");
+    REQUIRE(f.model->useMaximum(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.value("height").value("value").toDouble() == Approx(19.6).margin(0.011));
+
+    REQUIRE(f.model->setStepText(1, "text", QString(200, 'W')));
+    f.model->waitForCalculation();
+    CHECK_FALSE(f.model->fitText(1));
 }

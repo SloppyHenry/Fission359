@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "fission/geo/emboss.h"
 #include "fission/geo/error.h"
 #include "fission/geo/exchange.h"
 #include "fission/geo/extrude.h"
@@ -357,6 +358,39 @@ public:
         (void)frame;
         (void)deflection;
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot read faces");
+    }
+
+    /// Raises lettering on a flat face or engraves it (see `EmbossSpec`). Faces of the body keep
+    /// their roles; letter i (counted without spaces) gets "glyph<i>Top" or, engraved,
+    /// "glyph<i>Floor", and "glyph<i>Side<k>"; further pieces of a letter (the dot of an i) are
+    /// "glyph<i>p<n>...", n from 2. Throws the errors of `TextSpec`, and `invalidInput` with the
+    /// subject "size" (the text sticks out of the face; "maxValue": the largest size that fits),
+    /// "outside" (no size fits at this place), "height" (engraved deeper than the wall is thick;
+    /// "maxValue": a depth that works) or "textBend" (too tight). The default refuses.
+    virtual NamedSolid emboss(const NamedSolid& solid, std::uint32_t faceId,
+                              const EmbossSpec& spec) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
+    /// The largest letter size (mm, at most 1000) with which the text of `spec` fits on the face
+    /// at its place, `margin` mm away from the edges; 0 when none does. Throws like `emboss`.
+    virtual double fittingTextSize(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec,
+                                   double margin) const {
+        (void)solid;
+        (void)faceId;
+        (void)spec;
+        (void)margin;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
+    /// How wide the thinnest letter of a text is drawn (mm): twice its area by its outline, so a
+    /// good measure for letters made of even strokes. Throws like `emboss`.
+    virtual double strokeWidth(const LetteringSpec& spec) const {
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
     }
 
     /// Cuts openings into a body (see `PerforateSpec`). Faces of the body keep their roles; the
