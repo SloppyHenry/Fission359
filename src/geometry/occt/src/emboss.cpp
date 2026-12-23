@@ -131,6 +131,35 @@ void check(const EmbossSpec& spec) {
     }
 }
 
+TextRoom roomFor(const Room& room, const EmbossSpec& spec, double margin, bool anywhere,
+                 const FontBook& fonts) {
+    try {
+        const Ink ink(spec.lettering, fonts, spec.stop);
+        margin = std::max(margin, kEmbossToEdge);
+        TextRoom best{spec.at, largestFitting(ink, room.fits, spec, spec.at, margin)};
+        if (!anywhere) {
+            return best;
+        }
+        constexpr int kPlaces = 12; // along each side of the face
+        for (int i = 1; i < kPlaces; ++i) {
+            for (int k = 1; k < kPlaces; ++k) {
+                stopIfAsked(spec.stop);
+                const Point2d at{room.low.x + (room.high.x - room.low.x) * i / kPlaces,
+                                 room.low.y + (room.high.y - room.low.y) * k / kPlaces};
+                // Only where clearly larger letters fit than at the best place so far.
+                if (room.fits(ink.placed(std::max(1.1 * best.size, 0.5), at, spec.degrees),
+                              margin)) {
+                    best = {at, largestFitting(ink, room.fits, spec, at, margin)};
+                }
+            }
+        }
+        return best;
+    } catch (const Standard_Failure& failure) {
+        throw GeometryError(GeometryErrorCode::kernelFailure,
+                            std::string("emboss: the kernel failed: ") + failure.what());
+    }
+}
+
 } // namespace
 
 double strokeWidthOf(const LetteringSpec& spec, const FontBook& fonts) {
@@ -163,41 +192,53 @@ double strokeWidthOf(const LetteringSpec& spec, const FontBook& fonts) {
 TextRoom textRoomOn(const Solid& solid, std::uint32_t faceId, const EmbossSpec& spec, double margin,
                     bool anywhere, const FontBook& fonts) {
     check(spec);
+    return spec.round != 0.0
+               ? roomFor(roomOnRound(solid, faceId, spec), spec, margin, anywhere, fonts)
+               : textRoomInArea(faceLoopsOf(solid, faceId, spec.frame, kFaceDeflection), spec,
+                                margin, anywhere, fonts);
+}
+
+TextRoom textRoomInArea(const AreaLoops& area, const EmbossSpec& spec, double margin, bool anywhere,
+                        const FontBook& fonts) {
+    check(spec);
+    if (area.empty() || area.front().empty()) {
+        return {};
+    }
     Room room;
-    if (spec.round != 0.0) {
-        room = roomOnRound(solid, faceId, spec);
-    } else {
-        const AreaLoops area = faceLoopsOf(solid, faceId, spec.frame, kFaceDeflection);
-        room.low = room.high = area.front().front();
-        for (const Point2d& p : area.front()) {
-            room.low = {std::min(room.low.x, p.x), std::min(room.low.y, p.y)};
-            room.high = {std::max(room.high.x, p.x), std::max(room.high.y, p.y)};
-        }
-        room.fits = [area](const Letters& letters, double clearance) {
-            return fitsIn(letters, area, clearance);
-        };
+    room.low = room.high = area.front().front();
+    for (const Point2d& p : area.front()) {
+        room.low = {std::min(room.low.x, p.x), std::min(room.low.y, p.y)};
+        room.high = {std::max(room.high.x, p.x), std::max(room.high.y, p.y)};
+    }
+    room.fits = [&area](const Letters& letters, double clearance) {
+        return fitsIn(letters, area, clearance);
+    };
+    return roomFor(room, spec, margin, anywhere, fonts);
+}
+
+std::vector<AreaLoops> inkOutlinesIn(const AreaLoops& area, const EmbossSpec& spec,
+                                     const FontBook& fonts) {
+    check(spec);
+    if (!(std::abs(spec.height) > 1e-6)) {
+        refuseEmboss("neither raised nor engraved", "height");
+    }
+    if (area.empty()) {
+        refuseEmboss("no room here", "outside");
     }
     try {
         const Ink ink(spec.lettering, fonts, spec.stop);
-        margin = std::max(margin, kEmbossToEdge);
-        TextRoom best{spec.at, largestFitting(ink, room.fits, spec, spec.at, margin)};
-        if (!anywhere) {
-            return best;
+        const Letters letters = ink.placed(spec.lettering.size, spec.at, spec.degrees);
+        const Fits fits = [&area](const Letters& placed, double clearance) {
+            return fitsIn(placed, area, clearance);
+        };
+        if (!fits(letters, kEmbossToEdge)) {
+            refuseRoom(ink, fits, spec);
         }
-        constexpr int kPlaces = 12; // along each side of the face
-        for (int i = 1; i < kPlaces; ++i) {
-            for (int k = 1; k < kPlaces; ++k) {
-                stopIfAsked(spec.stop);
-                const Point2d at{room.low.x + (room.high.x - room.low.x) * i / kPlaces,
-                                 room.low.y + (room.high.y - room.low.y) * k / kPlaces};
-                // Only where clearly larger letters fit than at the best place so far.
-                if (room.fits(ink.placed(std::max(1.1 * best.size, 0.5), at, spec.degrees),
-                              margin)) {
-                    best = {at, largestFitting(ink, room.fits, spec, at, margin)};
-                }
-            }
+        std::vector<AreaLoops> outlines;
+        for (InkPiece& piece : inkPieces(letters, spec)) {
+            outlines.push_back(std::move(piece.outline));
         }
-        return best;
+        return outlines;
     } catch (const Standard_Failure& failure) {
         throw GeometryError(GeometryErrorCode::kernelFailure,
                             std::string("emboss: the kernel failed: ") + failure.what());

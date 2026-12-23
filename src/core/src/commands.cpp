@@ -3,6 +3,7 @@
 
 #include "fission/core/commands.h"
 
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <utility>
@@ -531,7 +532,69 @@ private:
     int numberAfter_ = 0;
 };
 
+class ReplaceFileCommand final : public Command {
+public:
+    ReplaceFileCommand(FeatureId step, std::string fileName, Bytes bytes)
+        : step_(std::move(step)), fileName_(std::move(fileName)),
+          content_(std::make_shared<const Bytes>(std::move(bytes))) {}
+
+    ApplyResult apply(Document& document) override {
+        const Feature* step = document.findFeature(step_);
+        if (step == nullptr) {
+            return ApplyResult::refused;
+        }
+        const auto word = step->texts.find("asset");
+        if (word == step->texts.end() || word->second.empty()) {
+            return ApplyResult::refused;
+        }
+        before_ = word->second;
+        const auto old = document.assets().find(before_);
+        if (old != document.assets().end() && *old->second == *content_) {
+            return ApplyResult::unchanged;
+        }
+        const bool shared = std::ranges::any_of(document.features(), [&](const Feature& other) {
+            const auto file = other.texts.find("asset");
+            return other.id != step_ && file != other.texts.end() && file->second == before_;
+        });
+        taken_ = shared || old == document.assets().end() ? nullptr : old->second;
+        if (taken_) {
+            document.removeAsset(before_);
+        }
+        if (now_.empty()) {
+            now_ = document.addAsset(fileName_, *content_);
+            content_ = document.assets().at(now_);
+        } else { // redo: the same name
+            document.putAsset(now_, content_);
+        }
+        document.setFeatureText(step_, "asset", now_);
+        return ApplyResult::applied;
+    }
+
+    void revert(Document& document) override {
+        document.removeAsset(now_);
+        if (taken_) {
+            document.putAsset(before_, taken_);
+        }
+        document.setFeatureText(step_, "asset", before_);
+    }
+
+    CommandDescription describe() const override { return {"replaceFile", {{"file", fileName_}}}; }
+
+private:
+    FeatureId step_;
+    std::string fileName_;
+    std::shared_ptr<const Bytes> content_;
+    std::shared_ptr<const Bytes> taken_; // the file it had, when it left the project
+    std::string before_;
+    std::string now_;
+};
+
 } // namespace
+
+std::unique_ptr<Command> makeReplaceFile(FeatureId step, std::string fileName, Bytes bytes) {
+    return std::make_unique<ReplaceFileCommand>(std::move(step), std::move(fileName),
+                                                std::move(bytes));
+}
 
 std::unique_ptr<Command> makeImportFile(std::string fileName, Bytes bytes,
                                         std::vector<ImportedPart> parts) {

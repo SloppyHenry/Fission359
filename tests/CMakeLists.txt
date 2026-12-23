@@ -528,7 +528,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_emboss_logo
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo.png" --language de --size 1280x800
-            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;recipe:box,emboss")
+            --camera=20,55,120 --simulate "search:firmenlogo,menu.embossLogo;menu:selectnone;flyout:decorate;clickitem:decor_logoEmboss;clickmm:3,3,20;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/badge.svg;recipe:box,emboss;expectundo:embossLogo;near:height,0.8;expecthint:Logo;value:size,12;grab:u,12,0;least:u,0.5;clickitem:otherLogo;import:${CMAKE_CURRENT_SOURCE_DIR}/fixtures/drawings/crown.svg;expecthint:Logo;expectundo:replaceFile;recipe:box,emboss")
   add_test(NAME app_emboss_logo_round
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-logo-round.png" --language en --size 1280x800
@@ -536,6 +536,13 @@ if(_fission_run_window_tests)
   set_tests_properties(app_emboss_logo app_emboss_logo_round PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   set_tests_properties(app_emboss_text app_engrave_text app_emboss_pull_through app_emboss_cup PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-4.4d, flow C step 4: "2026" engraved in a ball.
+  add_test(NAME app_engrave_ball
+    COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+            --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-ball.png" --language de --size 1280x800
+            --camera=0,15,130 --simulate "selectall;menu:delete;put:sphere;wait:300;value:radius,20;menu:selectnone;flyout:decorate;clickitem:decor_textEngrave;clickmm:0,-20,20;recipe:sphere,emboss;expectundo:engraveText;expecthint:frei geformt;typetext:2026;tool:size;value:size,9;value:height,1;near:height,1;menu:selectnone;expectundo:setText;recipe:sphere,emboss")
+  set_tests_properties(app_engrave_ball PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
   # AP-4.7: grip grooves on a cylinder: the face first, then the tile.
   add_test(NAME app_grip_grooves

@@ -34,7 +34,7 @@ Reihenfolge a → b → c; d nach AP-4.1b; e (SVG) nach b. Jeder Teil ein PR.
 3. **Gravurtiefe** auf Netzen wird entlang der Flächennormale gemessen (Test: Abweichung ≤ 0,05 mm); Standardtiefe 0,4 mm (Düse), Hinweis bei Details unter der Düse.
 4. Ein Körper, der durch Prägen frei wird (Fall d), trägt das Badge; Fälle b, c bleiben präzise.
 
-## Festlegungen aus dem Bau (Teile a bis c und e)
+## Festlegungen aus dem Bau (Teile a bis e)
 - **Layout** (`geo/text_layout.h`): Laufweite in mm zwischen den Buchstaben, Zeilenabstand als Vielfaches des Schriftwerts, Biegung in Grad über die längste
   Zeile (positiv = Bogen nach oben, höchstens ±340°). Buchstaben behalten ihre Breite; weitere Zeilen laufen auf konzentrischen Kreisen. Text auf einem Pfad
   (`layOutTextOnPath`) rechnet auf der Linienkette einer Skizzen-Kurve; eine Bedienung dafür gibt es noch nicht.
@@ -52,7 +52,7 @@ Reihenfolge a → b → c; d nach AP-4.1b; e (SVG) nach b. Jeder Teil ein PR.
 - **Rechnung am Zylinder** (`emboss_round.cpp`): Die Haut des Körpers wird direkt geändert (Rundung entlang der Umrisse geteilt, Wände und Deckel angesetzt), keine
   Booleschen Operationen; nur wo erhabene Buchstaben etwas anderes berühren, vereinigt der Kernel ganze Buchstaben. Danach wird das Volumen gegen die Formel geprüft.
   Liegt eine Ecke genau auf der Naht der Rundung, rückt der Text um etwa ein Hundertstel mm.
-- **Grenzen am Zylinder:** Text höchstens einmal herum; erhaben in einer Lochwand höchstens 0,8 × Radius hoch. Kegel, Kugel und Freiform sind ausgegraut mit Grund (Teil d).
+- **Grenzen am Zylinder:** Text höchstens einmal herum; erhaben in einer Lochwand höchstens 0,8 × Radius hoch. Kegel, Kugel und Freiform: siehe Teil d.
 - **Logos (Teil e):** derselbe Schritt; das Wort `asset` nennt die SVG-Datei im Projekt, dann zählen Text, Schrift, Ausrichtung, Abstände und Biegung nicht.
   `size` ist die Breite dessen, was geprägt wird; die Höhe folgt (`derived.ratio`), verzerrt wird nie. Alles andere (Lage, Zylinder, Grenzen) gilt wie bei Text.
 - **Was am Logo Tinte ist** (`io/svg_logo.h`): gefüllte Formen; Weiß (alle Kanäle über 92 %) auf anderem ist Papier und schneidet aus, außer alles ist weiß. Oben
@@ -60,6 +60,17 @@ Reihenfolge a → b → c; d nach AP-4.1b; e (SVG) nach b. Jeder Teil ein PR.
 - **Gemeldet, nie still:** geschlossene, gefüllte, sich kreuzende und fehlende Teile (offene Linien, Texte, Bilder) stehen als Hinweis am Schritt. Ohne Fläche,
   unlesbar oder über 3000 Kurvenstücke: Meldung statt Schritt.
 - **Schichten:** `fission_features` darf `fission_io` benutzen (nur zum Lesen eingebetteter Dateien). Dateiformat bleibt 11.
+- **Aufrecht = 0° (2026-12-23):** Was den Text beim Anlegen aufrecht stellt, steht im versteckten Wert `upright` (Vielfache von 90°), nicht mehr im sichtbaren Winkel.
+  Ältere Schritte ohne den Wert bleiben, wie sie sind.
+- **Logo austauschen (2026-12-23):** „Andere Datei …“ setzt nur `asset`, ein Undo-Schritt. Die alte Datei verlässt das Projekt, wenn kein anderer Schritt sie braucht.
+- **Beliebige Flächen (Teil d):** derselbe Schritt `emboss`; Ziel ist jede Fläche, die weder eben noch zylindrisch ist, und jeder freie Körper. Das Ergebnis ist ein freier Körper.
+  Der flache Text wird längs der Normale am angeklickten Punkt auf das Netz gelegt (`geo::InkSurface`), die Höhe zählt längs der geglätteten Flächennormale (Kanten über
+  40° bleiben Kanten). `u` und `v` zählen in der Ebene am angeklickten Punkt.
+- **Grenze in Teil d:** Der Text bleibt auf dem zusammenhängenden Stück, das höchstens 60° aus der Projektionsrichtung kippt, und läuft nicht über scharfe Kanten (über 40°). Sonst gelten dieselben Meldungen wie auf ebenen
+  Flächen („size“, „outside“, „height“) mit passendem Wert per Klick.
+- **Lage in Teil d:** versteckte Werte `spot…`: Ort als Anteil am Hüllquader, Normale und Schreibrichtung, alles in der Drehung des Körpers. Eine Fläche eines präzisen Körpers
+  findet der Verweis. Ein freier Körper hat keine Namen: Liegt die Oberfläche dort mehr als 0,05 mm oder 3° anders, „braucht Hilfe“ der Schritt, und „An die nächste Stelle
+  setzen“ legt den Text mit einem Klick neu auf.
 
 ## Haltepunkte
 1. **Schriften:** Vorschlag 3–5 OFL-Schriften mit guter Druckbarkeit (z. B. eine fette Grotesk, eine runde, eine Schablonenschrift mit Stegen,

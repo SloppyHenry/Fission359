@@ -32,6 +32,7 @@
 #include "fission/core/recompute.h"
 #include "fission/core/shown_place.h"
 #include "fission/features/print_cuts.h"
+#include "fission/features/surface_lettering.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
 #include "fission/geo/seat.h"
@@ -695,6 +696,9 @@ public:
     /// fits with a border; a bend too tight for the lines is straightened. One undo step. False
     /// when not even small letters fit.
     Q_INVOKABLE bool fitText(int stepIndex);
+    /// Lettering on a curved surface that is not where it was any more (AP-4.4d): put where the
+    /// surface is nearest now. One undo step. False when there is no such step or place.
+    Q_INVOKABLE bool placeTextAnew(int stepIndex);
     /// "Try half the value": halves the main size of the step (its first size value: the radius of
     /// a rounding, the wall of a hollow, the distance of a pull, else its first value) as one undo
     /// step, for a problem that names no largest value. False when the step has no such value or
@@ -988,16 +992,20 @@ public:
     /// Puts the lettering "Text" on a flat (AP-4.4b) or evenly round face (AP-4.4c): `mode`
     /// "emboss" raises it by 0.8 mm, "engrave" cuts it in 0.4 mm deep. In the middle of the face,
     /// upright, as large as fits with a border; round the axis of a cylinder where the face was
-    /// `clicked` (x, y, z), else in front. Returns the new body, or "" (no such face, no room, or
-    /// the body cannot be used).
+    /// `clicked` (x, y, z), else in front. On any other face and on a free-form body (AP-4.4d) it
+    /// stands at the place that was clicked; the result is free-form. Returns the new body, or ""
+    /// (no such face, no room, or the body cannot be used).
     Q_INVOKABLE QString embossFace(const QString& bodyId, int faceNumber, const QString& mode,
                                    const QVariantList& clicked = {});
+    /// Whether lettering leaves the body exact: on its flat and evenly round faces.
+    Q_INVOKABLE bool textStaysExact(const QString& bodyId, int faceNumber) const;
     /// The same with a logo instead of words (AP-4.4e): the filled areas of an SVG file, which
     /// becomes a part of the project. It is raised by 0.8 mm. Returns the new body, or "".
     QString embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing, double ratio,
                        const QString& bodyId, int faceNumber, const QVariantList& clicked);
-    /// Whether lettering can stand on the face: a flat or an evenly round one of an exact body.
-    Q_INVOKABLE bool takesLettering(const QString& bodyId, int faceNumber) const;
+    /// Another drawing for the logo of a step; its width and place stay. One undo step.
+    bool replaceLogo(const QString& stepId, const QString& fileName,
+                     std::vector<std::uint8_t> drawing);
     /// Cuts a pattern of openings ("voronoi", "honeycomb", "circles", "diamonds") through the wall
     /// behind a flat face (AP-4.7b). The bars between them start at twice the thinnest wall of the
     /// chosen printer and never get thinner than that wall. Returns the new body, or "".
@@ -1462,8 +1470,15 @@ private:
     /// The size of a lettering that fits on a face with a border (0: none), and where: in the
     /// middle or, when that is taken, where the most room is.
     geo::TextRoom textRoomOn(const geo::Solid& solid, std::uint32_t faceId,
-                             const geo::LetteringSpec& lettering, double degrees,
-                             double around) const;
+                             const geo::LetteringSpec& lettering, double degrees, double around,
+                             double upright) const;
+    geo::TextRoom textRoomOn(const features::InkGround& ground, const geo::SketchFrame& frame,
+                             const geo::LetteringSpec& lettering, double degrees) const;
+    /// The surface for lettering when the face is neither flat nor evenly round, or the body is
+    /// free-form; nothing for the other faces.
+    std::optional<features::InkGround> inkGroundOn(const core::BodyId& id,
+                                                   std::uint32_t faceId) const;
+    std::vector<std::uint32_t> letteringFaces(const QString& bodyId, int faceNumber) const;
     /// The facts of the face when it is a cylinder.
     std::optional<geo::RoundFace> roundFaceOn(const geo::Solid& solid, std::uint32_t faceId) const;
     std::string m_changeStartMode; ///< lettering: raised or engraved when `beginChange` came

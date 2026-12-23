@@ -669,6 +669,46 @@ TEST_CASE("an SVG file becomes a logo on a face, or the reason is said", "[ui][i
     CHECK(session.model.document().assets().contains("badge.svg"));
     CHECK(session.model.nextUndo().value("key").toString() == "embossLogo");
 
+    // Another file: one step back, width and place stay; one that is no logo changes nothing.
+    const QTemporaryDir folder;
+    const auto write = [&folder](const char* name, const char* shapes) {
+        QFile file(folder.filePath(name));
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write("<svg xmlns='http://www.w3.org/2000/svg'>");
+        file.write(shapes);
+        file.write("</svg>");
+        return QUrl::fromLocalFile(folder.filePath(name));
+    };
+    const QString stepId = step.value("id").toString();
+    const auto word = [&] {
+        return session.model.recipe().at(1).toMap().value("texts").toMap().value("asset");
+    };
+    const auto width = [&] {
+        return session.model.document().features().back().params.at("size").expression;
+    };
+    const std::string wide = width();
+    REQUIRE(session.importer.importFrom(write("bar.svg", "<rect width='40' height='10'/>")));
+    REQUIRE(session.importer.replaceLogo(stepId));
+    session.model.waitForCalculation();
+    CHECK(session.notes.value("logoReplaced").toBool());
+    CHECK(word().toString() == "bar.svg");
+    CHECK(width() == wide);
+    CHECK(session.model.recipe().at(1).toMap().value("state").toString() == "ok");
+    CHECK(session.model.document().assets().size() == 1); // the old file is gone
+    REQUIRE(session.importer.importFrom(
+        write("line.svg", "<path d='M0 0H9' stroke='red' fill='none'/>")));
+    CHECK_FALSE(session.importer.replaceLogo(stepId));
+    CHECK(session.code == "logoEmpty");
+    CHECK(word().toString() == "bar.svg");
+    REQUIRE(session.model.undo());
+    session.model.waitForCalculation();
+    CHECK(word().toString() == "badge.svg");
+    CHECK(session.model.document().assets().size() == 1);
+    REQUIRE(session.model.redo());
+    CHECK(word().toString() == "bar.svg");
+    REQUIRE(session.model.undo());
+    session.model.waitForCalculation();
+
     // Too wide: one click puts it right.
     REQUIRE(session.model.setStepValue(1, "size", "60"));
     session.model.waitForCalculation();
@@ -682,14 +722,7 @@ TEST_CASE("an SVG file becomes a logo on a face, or the reason is said", "[ui][i
     CHECK(session.steps() == 1);
     CHECK(session.model.document().assets().empty());
 
-    const QTemporaryDir folder;
-    const QString line = folder.filePath("line.svg");
-    QFile file(line);
-    REQUIRE(file.open(QIODevice::WriteOnly));
-    file.write("<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0H9' stroke='red' "
-               "fill='none'/></svg>");
-    file.close();
-    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(line)));
+    REQUIRE(session.importer.importFrom(QUrl::fromLocalFile(folder.filePath("line.svg"))));
     CHECK_FALSE(session.importer.importLogo(body, top, {}));
     CHECK(session.code == "logoEmpty");
     CHECK(session.steps() == 1);

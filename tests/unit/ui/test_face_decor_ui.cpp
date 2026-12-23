@@ -345,8 +345,6 @@ TEST_CASE("text on a face ui: round a cylinder, in front or where it was clicked
           "[ui][facedecor][emboss]") {
     DecorWorld f("cylinder");
     const int side = f.face("/cylinder/side");
-    CHECK(f.model->takesLettering(f.body, side));
-    CHECK(f.model->takesLettering(f.body, f.face("/cylinder/top")));
     REQUIRE_FALSE(f.model->embossFace(f.body, side, "emboss").isEmpty());
     f.model->waitForCalculation();
     f.model->selectStep(1);
@@ -380,8 +378,33 @@ TEST_CASE("text on a face ui: round a cylinder, in front or where it was clicked
     CHECK(grip(0).value("dy").toDouble() == Approx(-1.0).margin(1e-5));
 }
 
-TEST_CASE("text on a face ui: a hole in the middle of the face, and faces that take no text",
-          "[ui][facedecor][emboss]") {
+TEST_CASE("text on a face ui: a new text is upright at 0 degrees", "[ui][facedecor][emboss]") {
+    const auto check = [](const char* shape, const char* face) {
+        CAPTURE(shape, face);
+        DecorWorld f(shape);
+        REQUIRE_FALSE(f.model->embossFace(f.body, f.face(face), "engrave").isEmpty());
+        f.model->waitForCalculation();
+        f.model->selectStep(1);
+        CHECK(f.step(1).value("state").toString() == "ok");
+        CHECK(f.value("angle").value("value").toDouble() == 0.0);
+        CHECK(f.value("upright").value("group").toString() == "hidden");
+        for (const QVariant& entry : f.model->stepHandles()) {
+            const QVariantMap grip = entry.toMap();
+            if (grip.value("parameter").toString() == "size") { // the way the letters stand
+                CHECK(grip.value("dz").toDouble() + grip.value("dy").toDouble() ==
+                      Approx(1.0).margin(1e-6));
+            }
+        }
+    };
+    check("box", "/box/top");
+    check("box", "/box/front");
+    check("box", "/box/left");
+    check("cylinder", "/cylinder/side");
+    check("tube", "/tube/outer");
+    check("tube", "/tube/inner");
+}
+
+TEST_CASE("text on a face ui: a hole in the middle of the face", "[ui][facedecor][emboss]") {
     {
         DecorWorld f("tube");
         REQUIRE(f.model->setStepValue(0, "radius", "30"));
@@ -392,7 +415,60 @@ TEST_CASE("text on a face ui: a hole in the middle of the face, and faces that t
         f.model->selectStep(1);
         CHECK(f.step(1).value("state").toString() == "ok");
     }
-    DecorWorld ball("sphere");
-    CHECK_FALSE(ball.model->takesLettering(ball.body, ball.face("/sphere/surface")));
-    CHECK(ball.model->embossFace(ball.body, ball.face("/sphere/surface"), "emboss").isEmpty());
+}
+
+TEST_CASE("text on a face ui: on a ball and on a free-form body, at the place that was clicked",
+          "[ui][facedecor][emboss]") {
+    DecorWorld f("sphere");
+    CHECK_FALSE(f.model->textStaysExact(f.body, f.face("/sphere/surface")));
+    DecorWorld pin("cylinder");
+    CHECK(pin.model->textStaysExact(pin.body, pin.face("/cylinder/side")));
+    const int before = f.model->historyPosition();
+    const QString onBall =
+        f.model->embossFace(f.body, f.face("/sphere/surface"), "engrave", {3.0, -9.0, 12.0});
+    REQUIRE_FALSE(onBall.isEmpty());
+    CHECK(f.model->historyPosition() == before + 1);
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+    CHECK(f.step(1).value("onCurve").toBool());
+    CHECK(f.model->isFreeForm(onBall));
+    f.model->selectStep(1);
+    CHECK(f.grips().contains("size"));
+    CHECK(f.value("spotX").value("group").toString() == "hidden");
+
+    // Too large: it says so, and one click puts it right.
+    REQUIRE(f.model->setStepValue(1, "size", "60"));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("problem").toMap().value("field").toString() == "size");
+    REQUIRE(f.model->fitText(1));
+    f.model->waitForCalculation();
+    CHECK(f.step(1).value("state").toString() == "ok");
+
+    // Another text on the free-form body that came out, on the other side.
+    const QString second = f.model->embossFace(onBall, 1, "emboss", {0.0, 10.0, 12.0});
+    REQUIRE_FALSE(second.isEmpty());
+    f.model->waitForCalculation();
+    CHECK(f.step(2).value("state").toString() == "ok");
+}
+
+TEST_CASE("text on a face ui: a free-form surface that changed asks, and one click helps",
+          "[ui][facedecor][emboss]") {
+    DecorWorld f("prism");
+    const QString twisted = f.model->addDeform(f.body, "twist");
+    f.model->waitForCalculation();
+    const QString made = f.model->embossFace(twisted, 1, "emboss");
+    REQUIRE_FALSE(made.isEmpty());
+    f.model->waitForCalculation();
+    INFO(f.step(2).value("problem").toMap().value("field").toString().toStdString());
+    REQUIRE(f.step(2).value("state").toString() == "ok");
+    REQUIRE(f.model->setStepValue(1, "twist", "20"));
+    f.model->waitForCalculation();
+    const QVariantMap problem = f.step(2).value("problem").toMap();
+    CHECK(problem.value("code").toString() == "referenceNeedsHelp");
+    CHECK(problem.value("field").toString() == "place");
+    const int before = f.model->historyPosition();
+    REQUIRE(f.model->placeTextAnew(2));
+    f.model->waitForCalculation();
+    CHECK(f.model->historyPosition() == before + 1);
+    CHECK(f.step(2).value("problem").toMap().value("code").toString() != "referenceNeedsHelp");
 }

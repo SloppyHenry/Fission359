@@ -64,6 +64,7 @@ set(_core_tests
   features/test_deform_step.cpp
   features/test_texture_step.cpp
   features/test_emboss_step.cpp
+  features/test_emboss_curved.cpp
   features/test_smooth_combine.cpp
   features/test_dock.cpp
   features/test_insert_part.cpp

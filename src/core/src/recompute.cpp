@@ -261,6 +261,8 @@ FeatureIssue issueFromKernelCode(const geo::GeometryError& error) {
         return issueOf(FeatureIssueCode::importFileUnreadable, {}, error.what());
     case geo::GeometryErrorCode::importEmpty:
         return issueOf(FeatureIssueCode::importFileEmpty, {}, error.what());
+    case geo::GeometryErrorCode::placeLost:
+        return issueOf(FeatureIssueCode::referenceNeedsHelp, error.subject(), error.what());
     case geo::GeometryErrorCode::kernelFailure:
         break;
     }
@@ -785,12 +787,20 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
             std::optional<FeatureIssue> hint;
             std::vector<DecidedPlace> places;
             try {
+                geo::Angles turn;
+                if (!feature.inputs.empty()) {
+                    const auto face = resolvedRefs.find("face");
+                    turn = turnOfBody(document, registry, result.features, feature.inputs.front(),
+                                      face != resolvedRefs.end() && face->second.size() == 1
+                                          ? face->second.front().element
+                                          : std::string());
+                }
                 const ExecuteContext context{kernel, cancel, &document.assets(), sketchSolver,
                                              meshKernel};
                 FeatureResult made = type->execute(
                     {feature, state.params, inputs, std::move(producers), resolvedRefs,
                      state.sketchMeasures.empty() ? nullptr : &state.sketchMeasures,
-                     &result.sketches, datum},
+                     &result.sketches, datum, turn},
                     context);
                 if (cancel.stop_requested()) {
                     return std::nullopt; // a step that gave up because it was asked to
@@ -838,7 +848,9 @@ std::optional<RecomputeResult> recompute(const Document& document, const Feature
                     return std::nullopt;
                 }
                 state.failedPreview = error.preview();
-                fail(issueFromKernel(error));
+                fail(issueFromKernel(error), error.code() == geo::GeometryErrorCode::placeLost
+                                                 ? FeatureStatus::warning
+                                                 : FeatureStatus::error);
                 continue;
             } catch (const std::exception& error) {
                 if (cancel.stop_requested()) {

@@ -46,6 +46,7 @@
 #include "fission/features/loft_profiles.h"
 #include "fission/features/sketch_regions.h"
 #include "fission/features/split_connectors.h"
+#include "fission/features/surface_lettering.h"
 #include "fission/features/sweep_paths.h"
 #include "fission/features/texture.h"
 #include "fission/geo/error.h"
@@ -337,6 +338,35 @@ bool comesFromLithophane(const core::Document& document, const core::Body& body)
                     step->inputs.begin() + static_cast<std::ptrdiff_t>(count));
     }
     return false;
+}
+
+// The hidden place of the grips of a step: a point, and ways named by a letter.
+void putAnchor(std::map<std::string, double>& values, const geo::Point3d& at,
+               const std::vector<std::pair<char, geo::Point3d>>& ways) {
+    values["anchorX"] = at.x;
+    values["anchorY"] = at.y;
+    values["anchorZ"] = at.z;
+    for (const auto& [letter, way] : ways) {
+        const std::string prefix = std::string("anchor") + letter;
+        values[prefix + "x"] = way.x;
+        values[prefix + "y"] = way.y;
+        values[prefix + "z"] = way.z;
+    }
+}
+
+features::InkPlace inkPlaceIn(const core::ResolvedParams& params) {
+    std::array<double, 9> n{};
+    for (std::size_t i = 0; i < n.size(); ++i) {
+        const auto found = params.find(features::inkPlaceNames()[i]);
+        n[i] = found != params.end() ? found->second.value : 0.0;
+    }
+    return {{n[0], n[1], n[2]}, {n[3], n[4], n[5]}, {n[6], n[7], n[8]}};
+}
+
+geo::Point3d outOf(const geo::SketchFrame& frame) {
+    const geo::Point3d& u = frame.u;
+    const geo::Point3d& v = frame.v;
+    return {u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
 }
 
 // The recipe number (1-based) of the first step that made `body` free-form by combining an exact
@@ -1317,6 +1347,10 @@ void DocumentModel::rebuildLists() {
             words[toQString(name)] = toQString(text);
         }
         entry[QStringLiteral("texts")] = words;
+        if (feature.type == "emboss" && state != nullptr) {
+            const geo::Point3d out = inkPlaceIn(state->params).out;
+            entry[QStringLiteral("onCurve")] = std::hypot(out.x, out.y, out.z) > 0.5;
+        }
         if (state != nullptr && state->hint) {
             QVariantMap hint;
             hint[QStringLiteral("code")] = QString::fromLatin1(issueCodeName(state->hint->code));
@@ -1548,11 +1582,9 @@ static QString patternGroup(const core::Feature& step, const std::string& name) 
     return QStringLiteral("hidden");
 }
 
-// The width of a cylinder follows from its radius, and a flat relief has no radius.
-static // What stands for a logo while its room is looked for: its box, so that the interface does
-       // not
-    // wait for a drawing with many curves.
-    std::shared_ptr<const geo::LogoDrawing> boxAround(double ratio) {
+// What stands for a logo while its room is looked for: its box, so that the interface does not wait
+// for a drawing with many curves.
+std::shared_ptr<const geo::LogoDrawing> boxAround(double ratio) {
     const double x = 50.0;
     const double y = 50.0 * std::clamp(ratio, 1e-3, 1e3);
     const geo::Point2d corners[] = {{-x, -y}, {x, -y}, {x, y}, {-x, y}};
@@ -1570,10 +1602,11 @@ static // What stands for a logo while its room is looked for: its box, so that 
 bool embossHides(const core::Feature& feature, const std::string& name) {
     const auto file = feature.texts.find("asset");
     const bool logo = file != feature.texts.end() && !file->second.empty();
-    return name == "nozzle" || name == "around" ||
+    return name == "nozzle" || name == "around" || name == "upright" || name.starts_with("spot") ||
            (logo && (name == "textBend" || name == "letterSpacing" || name == "lineSpacing"));
 }
 
+// The width of a cylinder follows from its radius, and a flat relief has no radius.
 bool heightmapHides(const core::Feature& step, const std::string& name) {
     if (!step.inputs.empty()) { // on a face it is flat, and sunk in only its depth counts
         const auto side = step.texts.find("side");
@@ -1854,12 +1887,22 @@ QVariantMap DocumentModel::textRing(const core::FeatureState& state) {
         return geo::Point3d{number(prefix + names[0]), number(prefix + names[1]),
                             number(prefix + names[2])};
     };
-    const geo::Point3d v = vector("anchorV", "xyz");
-    const auto round = state.params.find("anchorR");
-    const features::LetteringSeat seat = features::letteringSeat(
-        vector("anchor", "XYZ"), vector("anchorD", "xyz"), vector("anchorU", "xyz"), v,
-        round != state.params.end() ? round->second.value : 0.0, number("u"), number("v"));
-    const geo::Point3d& u = seat.u;
+    const auto numberOr0 = [&](const char* name) {
+        const auto found = state.params.find(name);
+        return found != state.params.end() ? found->second.value : 0.0;
+    };
+    geo::Point3d v = vector("anchorV", "xyz");
+    const double round = numberOr0("anchorR");
+    const features::LetteringSeat seat =
+        features::letteringSeat(vector("anchor", "XYZ"), vector("anchorD", "xyz"),
+                                vector("anchorU", "xyz"), v, round, number("u"), number("v"));
+    geo::Point3d u = seat.u;
+    if (const double turn = features::letteringTurn(round, numberOr0("upright")); turn != 0.0) {
+        const double s = turn > 0.0 ? 1.0 : -1.0; // a quarter: angle 0 is beside v
+        const geo::Point3d before = u;
+        u = {s * v.x, s * v.y, s * v.z};
+        v = {-s * before.x, -s * before.y, -s * before.z};
+    }
     QVariantMap entry;
     entry[QStringLiteral("parameter")] = QStringLiteral("angle");
     entry[QStringLiteral("kind")] = QStringLiteral("angle");
@@ -2890,6 +2933,35 @@ bool DocumentModel::useMinimum(int stepIndex) {
     return setStepValue(stepIndex, toQString(name), QString::number(value, 'f', 2));
 }
 
+namespace {
+
+// The largest letters with a border, in the middle; where that is taken (a hole, a handle), at the
+// place with the most room.
+template <class Ask> geo::TextRoom roomWithBorder(geo::EmbossSpec spec, const Ask& ask) {
+    constexpr double kBorder = 2.0; // mm, around the text; less where there is no room for it
+    constexpr double kSmall = 2.0;  // mm: letters this small are hardly worth it
+    spec.lettering.size = 10.0;
+    geo::TextRoom room;
+    for (const auto& [border, anywhere] : {std::pair{kBorder, false},
+                                           {0.1 * kBorder, false},
+                                           {kBorder, true},
+                                           {0.1 * kBorder, true}}) {
+        const geo::TextRoom found = ask(spec, border, anywhere);
+        if (found.size > room.size) {
+            room = found;
+        }
+        if (room.size >= kSmall) {
+            break;
+        }
+    }
+    const double step = room.size >= 4.0 ? 0.5 : 0.1; // a plain number, a little smaller
+    room.size = room.size < 1.0 ? 0.0 : std::floor(room.size / step) * step;
+    room.at = {std::round(room.at.x * 100.0) / 100.0, std::round(room.at.y * 100.0) / 100.0};
+    return room;
+}
+
+} // namespace
+
 bool DocumentModel::fitText(int stepIndex) {
     const auto& features = m_history.document().features();
     if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
@@ -2902,7 +2974,8 @@ bool DocumentModel::fitText(int stepIndex) {
     }
     const auto made = m_result->bodies.find(step.inputs.front());
     const auto face = state->refs.find("face");
-    if (made == m_result->bodies.end() || face == state->refs.end() || face->second.empty()) {
+    if (made == m_result->bodies.end() ||
+        (!made->second.isFree() && (face == state->refs.end() || face->second.empty()))) {
         return false;
     }
     const auto number = [&](const char* name, double fallback) {
@@ -2925,14 +2998,30 @@ bool DocumentModel::fitText(int stepIndex) {
         lettering.logo = boxAround(ratio->second.value);
         lettering.bend = 0.0;
     }
-    const std::uint32_t faceId = face->second.front().id;
+    const std::uint32_t faceId = made->second.isFree() ? 0 : face->second.front().id;
+    std::optional<features::InkGround> ground;
+    std::optional<geo::SketchFrame> frame;
+    try {
+        ground = inkGroundOn(step.inputs.front(), faceId);
+        frame = ground ? ground->find(inkPlaceIn(state->params)) : std::nullopt;
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+    if (ground && !frame) {
+        return false;
+    }
     const double angle = number("angle", 0.0);
     const double around = number("around", 0.0);
-    geo::TextRoom room = textRoomOn(made->second.solid, faceId, lettering, angle, around);
+    const double upright = number("upright", 0.0);
+    const auto look = [&] {
+        return ground ? textRoomOn(*ground, *frame, lettering, angle)
+                      : textRoomOn(made->second.solid, faceId, lettering, angle, around, upright);
+    };
+    geo::TextRoom room = look();
     const bool straighten = !(room.size > 0.0) && lettering.bend != 0.0;
     if (straighten) {
         lettering.bend = 0.0;
-        room = textRoomOn(made->second.solid, faceId, lettering, angle, around);
+        room = look();
     }
     if (!(room.size > 0.0)) {
         return false;
@@ -2958,39 +3047,63 @@ bool DocumentModel::fitText(int stepIndex) {
 
 geo::TextRoom DocumentModel::textRoomOn(const geo::Solid& solid, std::uint32_t faceId,
                                         const geo::LetteringSpec& lettering, double degrees,
-                                        double around) const {
-    constexpr double kBorder = 2.0; // mm, around the text; less where there is no room for it
-    constexpr double kSmall = 2.0;  // mm: letters this small are hardly worth it
+                                        double around, double upright) const {
     try {
         const features::LetteringPlace place =
-            features::letteringPlace(*m_kernel, solid, faceId, around);
+            features::letteringPlace(*m_kernel, solid, faceId, around, upright);
         geo::EmbossSpec spec;
         spec.lettering = lettering;
-        spec.lettering.size = 10.0;
         spec.frame = place.frame;
         spec.round = place.round;
-        spec.degrees = degrees;
-        // In the middle; where that is taken (a hole, a handle), at the place with the most room.
-        geo::TextRoom room;
-        for (const auto& [border, anywhere] : {std::pair{kBorder, false},
-                                               {0.1 * kBorder, false},
-                                               {kBorder, true},
-                                               {0.1 * kBorder, true}}) {
-            const geo::TextRoom found = m_kernel->textRoom(solid, faceId, spec, border, anywhere);
-            if (found.size > room.size) {
-                room = found;
-            }
-            if (room.size >= kSmall) {
-                break;
-            }
-        }
-        const double step = room.size >= 4.0 ? 0.5 : 0.1; // a plain number, a little smaller
-        room.size = room.size < 1.0 ? 0.0 : std::floor(room.size / step) * step;
-        room.at = {std::round(room.at.x * 100.0) / 100.0, std::round(room.at.y * 100.0) / 100.0};
-        return room;
+        spec.degrees = place.degrees + degrees;
+        return roomWithBorder(std::move(spec),
+                              [&](const geo::EmbossSpec& asked, double border, bool anywhere) {
+                                  return m_kernel->textRoom(solid, faceId, asked, border, anywhere);
+                              });
     } catch (const geo::GeometryError&) {
         return {};
     }
+}
+
+geo::TextRoom DocumentModel::textRoomOn(const features::InkGround& ground,
+                                        const geo::SketchFrame& frame,
+                                        const geo::LetteringSpec& lettering, double degrees) const {
+    try {
+        geo::EmbossSpec spec;
+        spec.lettering = lettering;
+        spec.frame = frame;
+        spec.degrees = degrees;
+        return roomWithBorder(
+            std::move(spec), [&](const geo::EmbossSpec& asked, double border, bool anywhere) {
+                return features::textRoomOnGround(*m_kernel, ground, asked, border, anywhere);
+            });
+    } catch (const geo::GeometryError&) {
+        return {};
+    }
+}
+
+std::optional<features::InkGround> DocumentModel::inkGroundOn(const core::BodyId& id,
+                                                              std::uint32_t faceId) const {
+    const auto made = m_result->bodies.find(id);
+    if (made == m_result->bodies.end() || m_meshKernel == nullptr) {
+        return std::nullopt;
+    }
+    const core::BodyResult& body = made->second;
+    std::string name;
+    for (const core::BodyFace& face : body.faces) {
+        if (!body.isFree() && face.faceId == faceId) {
+            name = face.name;
+        }
+    }
+    const geo::Angles turn =
+        core::turnOfBody(m_history.document(), m_registry, m_result->features, id, name);
+    if (body.isFree()) {
+        return features::InkGround::onBody(*m_meshKernel, body.mesh, turn);
+    }
+    if (features::takesExactLettering(*m_kernel, body.solid, faceId)) {
+        return std::nullopt;
+    }
+    return features::InkGround::onFace(*m_kernel, body.solid, faceId, turn);
 }
 
 bool DocumentModel::halveValue(int stepIndex) {
@@ -6403,20 +6516,6 @@ bool alongAnAxis(const geo::Point3d& way) {
     return std::count_if(parts, parts + 3, [](double part) { return part > 1.0 - 1e-9; }) == 1;
 }
 
-// The hidden place of the grips of a step: a point, and ways named by a letter.
-void putAnchor(std::map<std::string, double>& values, const geo::Point3d& at,
-               const std::vector<std::pair<char, geo::Point3d>>& ways) {
-    values["anchorX"] = at.x;
-    values["anchorY"] = at.y;
-    values["anchorZ"] = at.z;
-    for (const auto& [letter, way] : ways) {
-        const std::string prefix = std::string("anchor") + letter;
-        values[prefix + "x"] = way.x;
-        values[prefix + "y"] = way.y;
-        values[prefix + "z"] = way.z;
-    }
-}
-
 // Where a grip stands on a round face, and the way it looks out: half way up, at the front where
 // it can.
 std::pair<geo::Point3d, geo::Point3d> frontOf(const geo::RoundFace& face) {
@@ -6486,7 +6585,9 @@ QString DocumentModel::addFaceStep(const QString& bodyId, const std::string& typ
     std::vector<core::PersistentRef> refs;
     try {
         const core::BodyLooks looks =
-            core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
+            faceNumbers.empty()
+                ? core::BodyLooks{}
+                : core::describeBody(made->second.faces, m_kernel->signatures(made->second.solid));
         for (const std::uint32_t number : faceNumbers) {
             const auto found =
                 std::find_if(looks.faces.begin(), looks.faces.end(),
@@ -9434,27 +9535,6 @@ std::optional<geo::RoundFace> DocumentModel::roundFaceOn(const geo::Solid& solid
     }
 }
 
-bool DocumentModel::takesLettering(const QString& bodyId, int faceNumber) const {
-    const core::Body* target = findBody(bodyId);
-    if (target == nullptr || faceNumber < 1 || !m_result) {
-        return false;
-    }
-    const auto made = m_result->bodies.find(target->id);
-    if (made == m_result->bodies.end() || made->second.isFree()) {
-        return false;
-    }
-    const auto faceId = static_cast<std::uint32_t>(faceNumber);
-    if (roundFaceOn(made->second.solid, faceId)) {
-        return true;
-    }
-    try {
-        m_kernel->flatFace(made->second.solid, faceId);
-        return true;
-    } catch (const geo::GeometryError&) {
-        return false;
-    }
-}
-
 std::optional<std::map<std::string, double>>
 DocumentModel::letteringValues(const QString& bodyId, int faceNumber, bool engrave,
                                geo::LetteringSpec lettering, const QVariantList& clicked) const {
@@ -9468,17 +9548,43 @@ DocumentModel::letteringValues(const QString& bodyId, int faceNumber, bool engra
     }
     const auto faceId = static_cast<std::uint32_t>(faceNumber);
     std::map<std::string, double> values{{"height", engrave ? 0.4 : 0.8}, {"nozzle", nozzle()}};
+    const auto withRoom =
+        [&values](const geo::TextRoom& room) -> std::optional<std::map<std::string, double>> {
+        if (!(room.size > 0.0)) {
+            return {}; // no room anywhere on the face
+        }
+        values["size"] = room.size;
+        values["u"] = room.at.x;
+        values["v"] = room.at.y;
+        return values;
+    };
     try {
+        if (const auto ground = inkGroundOn(target->id, faceId)) {
+            std::optional<geo::Point3d> point;
+            if (clicked.size() == 3) {
+                point = {clicked[0].toDouble(), clicked[1].toDouble(), clicked[2].toDouble()};
+            }
+            const auto frame = ground->uprightAt(point);
+            if (!frame) {
+                return {};
+            }
+            values.merge(features::valuesOf(ground->placeOf(*frame)));
+            putAnchor(values, frame->origin,
+                      {{'D', outOf(*frame)}, {'U', frame->u}, {'V', frame->v}});
+            return withRoom(textRoomOn(*ground, *frame, lettering, 0.0));
+        }
+        if (made->second.isFree()) {
+            return {};
+        }
         double around = 0.0;
         if (const auto round = roundFaceOn(made->second.solid, faceId)) {
             around = features::angleAround(*round, letteringSide(*round, clicked));
         }
-        const features::LetteringPlace place =
-            features::letteringPlace(*m_kernel, made->second.solid, faceId, around);
+        features::LetteringPlace place =
+            features::letteringPlace(*m_kernel, made->second.solid, faceId, around, 0.0);
         const geo::Point3d u = place.frame.u;
         const geo::Point3d v = place.frame.v;
         const geo::Point3d out{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
-        putAnchor(values, place.frame.origin, {{'D', out}, {'U', u}, {'V', v}});
         values["anchorR"] = place.round;
         values["around"] = around;
         // Upright on a wall, and to be read from the front on a lid: of the four ways along the
@@ -9499,21 +9605,81 @@ DocumentModel::letteringValues(const QString& bodyId, int faceNumber, bool engra
         for (const auto& [degrees, up] : ways) {
             if (up > best + 1e-9) {
                 best = up;
-                values["angle"] = degrees;
+                values["upright"] = degrees;
             }
         }
+        place = features::letteringPlace(*m_kernel, made->second.solid, faceId, around,
+                                         values["upright"]);
+        putAnchor(values, place.frame.origin,
+                  {{'D', out}, {'U', place.frame.u}, {'V', place.frame.v}});
     } catch (const geo::GeometryError&) {
         return {}; // neither flat nor evenly round
     }
-    const geo::TextRoom room =
-        textRoomOn(made->second.solid, faceId, lettering, values["angle"], values["around"]);
-    if (!(room.size > 0.0)) {
-        return {}; // no room anywhere on the face
+    return withRoom(textRoomOn(made->second.solid, faceId, lettering, 0.0, values["around"],
+                               values["upright"]));
+}
+
+bool DocumentModel::placeTextAnew(int stepIndex) {
+    const auto& features = m_history.document().features();
+    if (!m_result || stepIndex < 0 || stepIndex >= static_cast<int>(features.size())) {
+        return false;
     }
-    values["size"] = room.size;
-    values["u"] = room.at.x;
-    values["v"] = room.at.y;
-    return values;
+    const core::Feature& step = features[static_cast<std::size_t>(stepIndex)];
+    const core::FeatureState* state = m_result->state(step.id);
+    if (step.type != "emboss" || step.inputs.size() != 1 || state == nullptr) {
+        return false;
+    }
+    const auto face = state->refs.find("face");
+    std::map<std::string, double> values;
+    try {
+        const auto ground = inkGroundOn(
+            step.inputs.front(),
+            face != state->refs.end() && !face->second.empty() ? face->second.front().id : 0);
+        const auto frame =
+            ground ? ground->find(inkPlaceIn(state->params), /*unsure=*/true) : std::nullopt;
+        if (!frame) {
+            return false;
+        }
+        values = features::valuesOf(ground->placeOf(*frame));
+        putAnchor(values, frame->origin, {{'D', outOf(*frame)}, {'U', frame->u}, {'V', frame->v}});
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+    const core::FeatureId id = step.id;
+    m_history.beginTransaction({"placeTextAnew", {}});
+    for (const auto& [name, value] : values) {
+        if (!m_history.execute(core::makeSetFeatureValue(id, name, digits(value)))) {
+            m_history.cancelTransaction();
+            return false;
+        }
+    }
+    finishTransaction();
+    documentChanged();
+    return true;
+}
+
+bool DocumentModel::textStaysExact(const QString& bodyId, int faceNumber) const {
+    const core::Body* target = findBody(bodyId);
+    if (target == nullptr || !m_result) {
+        return false;
+    }
+    const auto made = m_result->bodies.find(target->id);
+    if (made == m_result->bodies.end() || made->second.isFree()) {
+        return false;
+    }
+    try {
+        return features::takesExactLettering(*m_kernel, made->second.solid,
+                                             static_cast<std::uint32_t>(faceNumber));
+    } catch (const geo::GeometryError&) {
+        return false;
+    }
+}
+
+// A free-form body has no faces a step could name: it keeps the place alone.
+std::vector<std::uint32_t> DocumentModel::letteringFaces(const QString& bodyId,
+                                                         int faceNumber) const {
+    return isFreeForm(bodyId) ? std::vector<std::uint32_t>{}
+                              : std::vector<std::uint32_t>{static_cast<std::uint32_t>(faceNumber)};
 }
 
 QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const QString& mode,
@@ -9525,9 +9691,21 @@ QString DocumentModel::embossFace(const QString& bodyId, int faceNumber, const Q
     lettering.font = draft.texts.at("font");
     const auto values = letteringValues(bodyId, faceNumber, engrave, lettering, clicked);
     return !values ? QString()
-                   : addFaceStep(bodyId, "emboss", {static_cast<std::uint32_t>(faceNumber)}, "face",
-                                 *values, engrave ? "engraveText" : "embossText", false,
+                   : addFaceStep(bodyId, "emboss", letteringFaces(bodyId, faceNumber), "face",
+                                 *values, engrave ? "engraveText" : "embossText", true,
                                  {{"mode", engrave ? "engrave" : "emboss"}});
+}
+
+bool DocumentModel::replaceLogo(const QString& stepId, const QString& fileName,
+                                std::vector<std::uint8_t> drawing) {
+    const core::Feature* step = m_history.document().findFeature({stepId.toStdString()});
+    if (step == nullptr || step->type != "emboss" ||
+        !m_history.execute(
+            core::makeReplaceFile(step->id, fileName.toStdString(), std::move(drawing)))) {
+        return false;
+    }
+    documentChanged();
+    return true;
 }
 
 QString DocumentModel::embossLogo(const QString& fileName, std::vector<std::uint8_t> drawing,
@@ -9537,8 +9715,8 @@ QString DocumentModel::embossLogo(const QString& fileName, std::vector<std::uint
     lettering.logo = boxAround(ratio);
     const auto values = letteringValues(bodyId, faceNumber, false, lettering, clicked);
     return !values ? QString()
-                   : addFaceStep(bodyId, "emboss", {static_cast<std::uint32_t>(faceNumber)}, "face",
-                                 *values, "embossLogo", false, {{"mode", "emboss"}},
+                   : addFaceStep(bodyId, "emboss", letteringFaces(bodyId, faceNumber), "face",
+                                 *values, "embossLogo", true, {{"mode", "emboss"}},
                                  {fileName.toStdString(), std::move(drawing)});
 }
 

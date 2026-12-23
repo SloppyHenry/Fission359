@@ -1380,20 +1380,20 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Hebt Buchstaben auf einer ebenen Fläche oder rund um einen Zylinder an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Hebt Buchstaben auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
-        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann tippe rechts die Wörter ein.</translation>
+        <source>Click the place on a body, then type the words in the panel.</source>
+        <translation>Klicke die Stelle auf einem Körper an, dann tippe rechts die Wörter ein.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Schneidet Buchstaben in eine ebene Fläche oder rund um einen Zylinder: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Schneidet Buchstaben in jede Fläche, auch um einen Zylinder oder in eine Kugel: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1428,12 +1428,12 @@
         <translation>Logo prägen …</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
-        <translation>Hebt die gefüllten Formen einer SVG-Datei auf einer ebenen Fläche oder um einen Zylinder an: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
+        <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Hebt die gefüllten Formen einer SVG-Datei auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
-        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
+        <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Klicke die Stelle auf einem Körper an, dann wähle eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
     </message>
 </context>
 <context>
@@ -1976,6 +1976,10 @@
     <message>
         <source>Reading and checking “%1” …</source>
         <translation>„%1“ wird gelesen und geprüft …</translation>
+    </message>
+    <message>
+        <source>Logo exchanged. Its width and place stay as they were.</source>
+        <translation>Logo ausgetauscht. Breite und Lage sind geblieben.</translation>
     </message>
 </context>
 <context>
@@ -4954,10 +4958,6 @@
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
     </message>
     <message>
-        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
-        <translation>Text und Logos brauchen eine ebene oder eine gleichmäßig runde Fläche (einen Zylinder, die Wand eines Lochs). Auf Kegel, Kugel oder Freiform geht es noch nicht.</translation>
-    </message>
-    <message>
         <source>Emboss logo…</source>
         <translation>Logo prägen …</translation>
     </message>
@@ -4984,6 +4984,22 @@
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
         <translation>Dieser Körper lässt sich nicht von selbst fürs Bett teilen: Es wären sehr viele Schnitte nötig, oder er gehört zu einem anderen Körper.</translation>
+    </message>
+    <message>
+        <source>File exchanged</source>
+        <translation>Datei ausgetauscht</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Tippe rechts die Wörter ein. Der Körper ist jetzt frei geformt; seine Maße kannst du in den Schritten davor weiter ändern.</translation>
+    </message>
+    <message>
+        <source>Text put in its place again</source>
+        <translation>Text wieder an seinen Platz gesetzt</translation>
+    </message>
+    <message>
+        <source>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Logo geprägt. Der Körper ist jetzt frei geformt; seine Maße kannst du in den Schritten davor weiter ändern.</translation>
     </message>
     <message>
         <source>Click a flat face, a straight edge or a tip. Esc cancels.</source>
@@ -6541,10 +6557,6 @@
         <translation>Die Biegung ist zu eng.</translation>
     </message>
     <message>
-        <source>Text on a face needs an exact face.</source>
-        <translation>Text auf einer Fläche braucht eine präzise Fläche.</translation>
-    </message>
-    <message>
         <source>Here the letters fit up to a size of %1 mm.</source>
         <translation>Hier passen die Buchstaben bis zu einer Größe von %1 mm.</translation>
     </message>
@@ -6699,6 +6711,26 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>Die Datei im Projekt ist beschädigt. Wähle das Logo neu.</translation>
+    </message>
+    <message>
+        <source>Put it at the nearest place</source>
+        <translation>An die nächste Stelle setzen</translation>
+    </message>
+    <message>
+        <source>Where the surface leans away too far, it would be distorted.</source>
+        <translation>Wo die Oberfläche zu weit wegkippt, würde es verzerrt.</translation>
+    </message>
+    <message>
+        <source>The place on the surface has changed.</source>
+        <translation>Die Stelle auf der Oberfläche hat sich verändert.</translation>
+    </message>
+    <message>
+        <source>In this hollow the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In dieser Mulde würden die Buchstaben ineinander laufen. Bis %1 mm Höhe geht es.</translation>
+    </message>
+    <message>
+        <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
+        <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
     </message>
 </context>
 <context>
@@ -8496,6 +8528,10 @@
         <source>Click a number here or on the cut in the view to leave that connector out.</source>
         <translation>Klick auf eine Nummer hier oder auf dem Schnitt in der Ansicht, um diesen Verbinder wegzulassen.</translation>
     </message>
+    <message>
+        <source>Other file…</source>
+        <translation>Andere Datei …</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -10193,16 +10229,16 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Erhabene Buchstaben auf einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Erhabene Buchstaben an der Stelle, die du anklickst. Auf einer ebenen oder gleichmäßig runden Fläche bleibt der Körper präzise, auf anderen wird er frei geformt. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Vertiefte Buchstaben in einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Vertiefte Buchstaben an der Stelle, die du anklickst. Auf einer ebenen oder gleichmäßig runden Fläche bleibt der Körper präzise, auf anderen wird er frei geformt. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
@@ -10213,8 +10249,8 @@
         <translation>Logo prägen</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
-        <translation>Hebt die gefüllten Formen einer SVG-Datei auf einer ebenen oder gleichmäßig runden Fläche an. Rechts kannst du stattdessen Gravieren wählen.</translation>
+        <source>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</source>
+        <translation>Hebt die gefüllten Formen einer SVG-Datei an der Stelle an, die du anklickst. Auf einer ebenen oder gleichmäßig runden Fläche bleibt der Körper präzise, auf anderen wird er frei geformt. Rechts kannst du stattdessen Gravieren wählen.</translation>
     </message>
     <message>
         <source>Text, logo, patterns, grooves, structures</source>
