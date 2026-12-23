@@ -146,6 +146,10 @@ public:
             if (dock == nullptr) {
                 return std::nullopt;
             }
+            // A body another step has used up (a hole that cuts already) would be there twice.
+            if (document().consumerOf(place_.target->body)) {
+                return std::nullopt;
+            }
         }
         if (!partIsUsable(part_) || !addMeasures() || !addAssets() || !addSteps() ||
             !putInPlace(dock)) {
@@ -353,9 +357,18 @@ private:
             return false;
         }
         out_.body = made->outputs.front();
-        // The body goes on being the one it was.
+        // The body goes on being the one it was: a hole stays a hole.
         bool ok = history_.execute(makeSetBodyName(out_.body, before.name)) &&
                   history_.execute(makeSetBodyColor(out_.body, before.color));
+        if (before.hole) {
+            ok = ok && history_.execute(makeSetBodyHole(out_.body, true));
+        }
+        if (!before.cutExceptions.empty()) {
+            ok = ok && history_.execute(makeSetBodyCutExceptions(out_.body, before.cutExceptions));
+        }
+        if (!before.visible) {
+            ok = ok && history_.execute(makeSetBodyVisible(out_.body, false));
+        }
         for (const FaceColor& face : before.faceColors) {
             ok = ok && history_.execute(makeSetFaceColor(out_.body, face.face, face.color));
         }

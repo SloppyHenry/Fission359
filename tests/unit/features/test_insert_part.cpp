@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "fission/core/commands.h"
+#include "fission/core/cuts.h"
 #include "fission/core/part.h"
 #include "fission/core/recompute.h"
 #include "fission/core/resolve.h"
@@ -225,4 +226,47 @@ TEST_CASE("a part that does not go there changes nothing", "[part]") {
     part = world.part();
     part.document.addFeature(world.draft("box")); // two bodies
     CHECK_FALSE(partIsUsable(part));
+}
+
+TEST_CASE("a part on a hole: the hole stays one, a hole that cuts already is no place",
+          "[part][hole]") {
+    World world;
+    const Part part = world.part();
+    History history{Document(1)};
+    history.addFeature(world.draft("box", {{"width", "60"}, {"depth", "60"}, {"height", "20"}}));
+    history.addFeature(world.draft("box", {{"width", "30"}, {"depth", "30"}, {"height", "30"}}));
+    const BodyId plate = history.document().bodies()[0].id;
+    const BodyId hole = history.document().bodies()[1].id;
+    history.execute(makeSetBodyHole(hole, true));
+    history.execute(makeSetBodyCutExceptions(hole, {plate}));
+    history.execute(makeSetBodyVisible(hole, false));
+    PartPlace place;
+    place.target = world.onTop(history, hole, "F2/box/top");
+
+    const auto made = insertPart(history, world.registry, part, place, "de");
+    REQUIRE(made);
+    const Body* now = history.document().findBody(made->body);
+    REQUIRE(now != nullptr);
+    CHECK(now->hole);
+    CHECK_FALSE(now->visible);
+    CHECK(now->cutExceptions == std::vector<BodyId>{plate});
+    // Allowed to cut again, it cuts once, with the part on it.
+    history.execute(makeSetBodyCutExceptions(made->body, {}));
+    RecomputeCache other;
+    REQUIRE(reconcileCuts(history, world.registry, *world.kernel, other));
+    const Feature& cut = history.document().features().back();
+    CHECK(cut.type == "combine");
+    CHECK(cut.inputs == std::vector<BodyId>{plate, made->body});
+    CHECK_FALSE(reconcileCuts(history, world.registry, *world.kernel, other));
+    history.undo();
+    history.undo();
+    history.undo();
+
+    // It cuts the plate now: the step that cuts uses the hole up.
+    history.execute(makeSetBodyCutExceptions(hole, {}));
+    RecomputeCache cache;
+    REQUIRE(reconcileCuts(history, world.registry, *world.kernel, cache));
+    const Document before = history.document();
+    CHECK_FALSE(insertPart(history, world.registry, part, place, "de"));
+    CHECK(history.document().sameContentAs(before));
 }

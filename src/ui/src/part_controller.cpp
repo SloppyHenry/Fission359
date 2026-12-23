@@ -399,7 +399,7 @@ QString PartController::add(const QString& key, const QString& body, const QStri
     cancel();
     Choice choice;
     choice.target = QStringLiteral("ground");
-    if (!body.isEmpty()) {
+    if (!body.isEmpty() && !m_model->bodyIsUsedUp(body)) {
         if (auto spot = m_model->dockSpot(body, kind, number)) {
             const auto on = core::tipNumber(spot->ref.name) ? core::PartDock::On::tip
                             : kind == QLatin1String("edge") ? core::PartDock::On::edge

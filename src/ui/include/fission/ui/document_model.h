@@ -539,6 +539,8 @@ public:
     /// or it could not be found again for sure.
     std::optional<DockSpot> dockSpot(const QString& body, const QString& kind, int number) const;
     std::vector<DockSpot> edgesOfFace(const QString& body, int face) const;
+    /// Another step has used it up (the tool of a cut, for example): nothing can go on it.
+    bool bodyIsUsedUp(const QString& body) const;
     bool bodyIsFreeForm(const QString& body) const;
     /// How far the part reaches below its docking point (mm, 0 or less).
     double lowestOf(const core::Part& part) const;

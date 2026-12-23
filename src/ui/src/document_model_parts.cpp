@@ -54,6 +54,10 @@ const core::BodyResult* DocumentModel::dockableBody(const QString& body) const {
                : &found->second;
 }
 
+bool DocumentModel::bodyIsUsedUp(const QString& body) const {
+    return m_history.document().consumerOf(core::BodyId{body.toStdString()}).has_value();
+}
+
 bool DocumentModel::bodyIsFreeForm(const QString& body) const {
     if (!m_result) {
         return false;

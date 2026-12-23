@@ -334,3 +334,29 @@ TEST_CASE("parts ui: moving the whole takes the part along once", "[ui][parts][d
     CHECK(f.reach(0, -1) == Approx(30 - 25).margin(0.05));
     CHECK(f.step(f.stepOf("dock")).value("state").toString() == "ok");
 }
+
+TEST_CASE("parts ui: a hole that cuts already is no place for a part", "[ui][parts][hole]") {
+    PartsWorld f("box");
+    f.set(0, "width", "60");
+    f.set(0, "depth", "60");
+    f.set(0, "height", "10");
+    f.model->addShape(QStringLiteral("box"), true); // a hole through the plate, higher than it
+    f.set(1, "x", "0");
+    f.set(1, "y", "0");
+    f.set(1, "height", "30");
+    f.settle();
+    const QString hole = f.model->bodyOfStep(1);
+    REQUIRE(f.model->bodyIsUsedUp(hole));
+    // Dragged over it: holes are looked through.
+    REQUIRE(f.drag(0, 0, 30));
+    CHECK(f.parts->target() == "ground");
+    f.parts->cancel();
+    // A click with one of its faces chosen puts the part on a free place instead.
+    REQUIRE_FALSE(f.parts->add(kEyelet, hole, QStringLiteral("face"), 1).isEmpty());
+    f.settle();
+    CHECK(f.stepOf("dock") == -1);
+    CHECK(f.model->document().findBody(fission::core::BodyId{hole.toStdString()})->hole);
+    for (const QVariant& step : f.model->recipe()) {
+        CHECK(step.toMap().value("state").toString() == "ok");
+    }
+}
