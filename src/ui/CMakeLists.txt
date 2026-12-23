@@ -5,6 +5,7 @@ fission_add_library(fission_ui
   SOURCES
     src/layer.cpp src/viewport_3d.cpp src/theme_tokens.cpp src/theme.cpp src/language.cpp src/platform_info.cpp src/numbers.cpp src/document_model.cpp src/shown_mesh.cpp src/shown_places.cpp src/selection_controller.cpp src/placement_controller.cpp src/document_model_parts.cpp src/part_controller.cpp src/kit_controller.cpp src/document_model_kits.cpp src/shape_previews.cpp src/handle_controller.cpp src/gizmo_controller.cpp src/rotate_controller.cpp src/scale_controller.cpp src/snap_session.cpp src/distance_controller.cpp src/align_controller.cpp src/file_controller.cpp src/clipboard_payload.cpp src/export_controller.cpp src/export_net.cpp src/slicer_controller.cpp src/import_controller.cpp src/measure_controller.cpp src/section_controller.cpp src/section_cap_worker.cpp src/preferences.cpp src/command_search.cpp src/sketch_controller.cpp src/sketch_region_worker.cpp src/print_check_controller.cpp src/orientation_controller.cpp src/share_controller.cpp src/kit_previews.cpp
     src/own_parts_controller.cpp
+    src/start_controller.cpp include/fission/ui/start_controller.h
     src/document_model_cutter.cpp src/step_value_groups.cpp src/step_value_groups.h
     src/mission_context.cpp src/mission_controller.cpp include/fission/ui/mission_context.h include/fission/ui/mission_controller.h
     src/document_model_edits.cpp
@@ -42,3 +43,18 @@ if(_fission_kit_files)
     BASE "${PROJECT_SOURCE_DIR}/resources/kits"
     FILES ${_fission_kit_files})
 endif()
+
+# The start page (AP-5.4): its tiles, and the gallery with a folder for each example, written by the
+# hidden test "write the examples of the gallery" and scripts/tools/make_gallery_pictures.py.
+file(GLOB _fission_gallery_files CONFIGURE_DEPENDS
+     "${PROJECT_SOURCE_DIR}/resources/inspiration/*/combination.json"
+     "${PROJECT_SOURCE_DIR}/resources/inspiration/*/model.fission"
+     "${PROJECT_SOURCE_DIR}/resources/inspiration/*/preview.png")
+qt_add_resources(fission_ui "gallery"
+  PREFIX "/fission/inspiration"
+  BASE "${PROJECT_SOURCE_DIR}/resources/inspiration"
+  FILES ${_fission_gallery_files} "${PROJECT_SOURCE_DIR}/resources/inspiration/index.json")
+qt_add_resources(fission_ui "start"
+  PREFIX "/fission/start"
+  BASE "${PROJECT_SOURCE_DIR}/resources/start"
+  FILES "${PROJECT_SOURCE_DIR}/resources/start/tiles.json")

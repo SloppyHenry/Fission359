@@ -97,6 +97,12 @@ add_test(NAME missions_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_missions.py"
           "${CMAKE_SOURCE_DIR}")
 
+# AP-5.4: the tiles of the start page and the gallery speak both languages, and what they lead to is
+# there (or there is something instead).
+add_test(NAME start_page_complete
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_start.py"
+          "${CMAKE_SOURCE_DIR}")
+
 # AP-5.9: every motif says who made it and under which license, and is made of plain areas.
 add_test(NAME motifs_complete
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/scripts/tools/check_motifs.py"
@@ -1176,6 +1182,12 @@ if(_fission_run_window_tests)
             "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/missions" ${_fission_gui_runner})
   set_tests_properties(app_missions PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 1500 RUN_SERIAL TRUE)
+  # AP-5.4: every tile of the start page leads to its goal in two clicks at most, mouse and keys.
+  add_test(NAME app_start_page
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_start.py"
+            ${_fission_app_exe} "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}" ${_fission_gui_runner})
+  set_tests_properties(app_start_page PROPERTIES
+    ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 1200 RUN_SERIAL TRUE)
   # AP-3.8: the triangles of the export in the view, and the picture with a typed width.
   add_test(NAME app_export_view
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ui/e2e_export_view.py"

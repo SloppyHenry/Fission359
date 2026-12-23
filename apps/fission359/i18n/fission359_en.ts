@@ -5484,6 +5484,14 @@
         <source>Combination “%1”</source>
         <translation>Combination “%1”</translation>
     </message>
+    <message>
+        <source>This is your own copy: change what you like, then save it.</source>
+        <translation>This is your own copy: change what you like, then save it.</translation>
+    </message>
+    <message>
+        <source>Draw a closed outline, press Esc, then click inside it: it becomes the cookie cutter.</source>
+        <translation>Draw a closed outline, press Esc, then click inside it: it becomes the cookie cutter.</translation>
+    </message>
 </context>
 <context>
     <name>MarkerLine</name>
@@ -5557,6 +5565,33 @@
     <message>
         <source>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</source>
         <translation>This body is free-form: it has no exact faces, edges or corners to measure. Its size, volume and weight are in the panel on the right.</translation>
+    </message>
+</context>
+<context>
+    <name>MeasureTipsCard</name>
+    <message>
+        <source>Measure first, then draw</source>
+        <translation>Measure first, then draw</translation>
+    </message>
+    <message>
+        <source>Lay the part on squared paper and draw its outline: that shows which lines you need.</source>
+        <translation>Lay the part on squared paper and draw its outline: that shows which lines you need.</translation>
+    </message>
+    <message>
+        <source>Measure with a caliper: first the outside, then holes and their distance from the edge.</source>
+        <translation>Measure with a caliper: first the outside, then holes and their distance from the edge.</translation>
+    </message>
+    <message>
+        <source>Draw roughly and type each size: the drawing follows. Then pull the area up.</source>
+        <translation>Draw roughly and type each size: the drawing follows. Then pull the area up.</translation>
+    </message>
+    <message>
+        <source>Holes come out a little tight when printed. Add 0.2 mm where something has to fit.</source>
+        <translation>Holes come out a little tight when printed. Add 0.2 mm where something has to fit.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Got it</translation>
     </message>
 </context>
 <context>
@@ -10223,22 +10258,6 @@
         <translation>Start</translation>
     </message>
     <message>
-        <source>Box with a hole</source>
-        <translation>Box with a hole</translation>
-    </message>
-    <message>
-        <source>Keychain</source>
-        <translation>Keychain</translation>
-    </message>
-    <message>
-        <source>Star</source>
-        <translation>Star</translation>
-    </message>
-    <message>
-        <source>Box with a lid</source>
-        <translation>Box with a lid</translation>
-    </message>
-    <message>
         <source>Back to the project</source>
         <translation>Back to the project</translation>
     </message>
@@ -10251,10 +10270,6 @@
         <translation>Opened recently</translation>
     </message>
     <message>
-        <source>Examples</source>
-        <translation>Examples</translation>
-    </message>
-    <message>
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</translation>
     </message>
@@ -10265,6 +10280,53 @@
     <message>
         <source>Short tasks on a real model. The guide checks whether it worked.</source>
         <translation>Short tasks on a real model. The guide checks whether it worked.</translation>
+    </message>
+    <message>
+        <source>What do you want to build?</source>
+        <translation>What do you want to build?</translation>
+    </message>
+    <message>
+        <source>Open …</source>
+        <translation>Open …</translation>
+    </message>
+    <message>
+        <source>Not there any more: moved, renamed or deleted?</source>
+        <translation>Not there any more: moved, renamed or deleted?</translation>
+    </message>
+    <message>
+        <source>Damaged. Click to see what can be saved.</source>
+        <translation>Damaged. Click to see what can be saved.</translation>
+    </message>
+    <message>
+        <source>Take off the list</source>
+        <translation>Take off the list</translation>
+    </message>
+    <message>
+        <source>My combinations</source>
+        <translation>My combinations</translation>
+    </message>
+    <message>
+        <source>What you kept in a kit. A click starts a new project with it.</source>
+        <translation>What you kept in a kit. A click starts a new project with it.</translation>
+    </message>
+    <message>
+        <source>Its kit is not in this program.</source>
+        <translation>Its kit is not in this program.</translation>
+    </message>
+    <message>
+        <source>Made like this</source>
+        <translation>Made like this</translation>
+    </message>
+    <message>
+        <source>Finished things to look at, change and print. You get a copy; the example stays as it is.</source>
+        <translation>Finished things to look at, change and print. You get a copy; the example stays as it is.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n combination(s) cannot be read. The files were left alone: %1</source>
+        <translation>
+            <numerusform>%n combination cannot be read. The file was left alone: %1</numerusform>
+            <numerusform>%n combinations cannot be read. The files were left alone: %1</numerusform>
+        </translation>
     </message>
 </context>
 <context>

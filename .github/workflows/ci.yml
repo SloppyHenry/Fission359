@@ -60,6 +60,9 @@ jobs:
       - name: Missions (both languages, conditions, what they point at)
         run: python3 scripts/tools/check_missions.py .
 
+      - name: Start page (both languages, what the tiles lead to, gallery)
+        run: python3 scripts/tools/check_start.py .
+
       - name: Motifs (license, names, keywords, plain outlines, index)
         run: python3 scripts/tools/check_motifs.py .
 

@@ -462,6 +462,59 @@ Window {
         }
     }
 
+    // ---- start page (AP-5.4) ---------------------------------------------------------------
+    property bool measureTips: false
+
+    // "Made like this": a copy that is not saved yet.
+    function openExample(id) {
+        if (!Start.openExample(id)) {
+            return
+        }
+        root.startOpen = false
+        if (Kits.open) {
+            kitOpened()
+        } else {
+            root.run("view.frame")
+            showHint(qsTr("This is your own copy: change what you like, then save it."))
+        }
+    }
+
+    // Where a tile of the start page leads: always a new project, right at the thing itself.
+    function startWith(target) {
+        if (target.type === "mission") {
+            startMission(target.id, false)
+            return
+        }
+        if (!Files.newDocument()) {
+            return
+        }
+        root.startOpen = false
+        root.flyout = ""
+        switch (target.type) {
+        case "kit": startKit(target.id); break
+        case "generator": addGenerator(target.id); break
+        case "part": addPart(target.id); break
+        case "do":
+            switch (target.id) {
+            case "measureAndDraw":
+                root.measureTips = true
+                Sketch.start()
+                Sketch.pickGround()
+                break
+            case "cutterFromDrawing":
+                Sketch.start()
+                Sketch.pickGround()
+                root.cutterWaiting = true
+                showHint(qsTr("Draw a closed outline, press Esc, then click inside it: it becomes the cookie cutter."))
+                break
+            case "cutterFromPicture":
+                shell.askPicture("outline", false)
+                break
+            }
+            break
+        }
+    }
+
     // ---- missions (AP-5.1) ---------------------------------------------------------------
     // The mission whose model was exported; a mission that starts over has nothing exported yet.
     property string exportedMission: ""
@@ -3003,20 +3056,47 @@ Window {
 
     StartPage {
         id: startPage
+        objectName: "startPage"
 
         visible: root.startOpen
         anchors.top: docTabs.bottom
         anchors.bottom: statusBar.top
         width: parent.width
         z: 15
-        recent: Files.recentTiles()
-        examples: Files.exampleNames()
-        onVisibleChanged: if (visible) recent = Files.recentTiles()
         onCloseRequested: root.startOpen = false
         onNewRequested: if (Files.newDocument()) root.startOpen = false
         onOpenRequested: path => { if (Files.openPath(path)) root.startOpen = false }
-        onExampleRequested: name => { if (Files.openExample(name)) root.startOpen = false }
+        onAskOpenRequested: root.run("open")
+        onExampleRequested: id => root.openExample(id)
+        onCombinationRequested: id => {
+            if (Files.newDocument() && Kits.startCombination(id)) {
+                root.startOpen = false
+                root.kitOpened()
+            }
+        }
+        onTargetRequested: target => root.startWith(target)
         onMissionRequested: (id, again) => root.startMission(id, again)
+    }
+
+    MeasureTipsCard {
+        objectName: "measureTips"
+        visible: root.measureTips && Sketch.active && !root.startOpen
+        anchors.top: docTabs.bottom
+        anchors.topMargin: 70
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        z: 13
+        onCloseRequested: root.measureTips = false
+    }
+
+    Connections {
+        target: Sketch
+
+        function onStateChanged() {
+            if (!Sketch.active && !Sketch.picking) {
+                root.measureTips = false
+            }
+        }
     }
 
     FirstRunCard {
