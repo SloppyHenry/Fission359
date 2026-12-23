@@ -17,6 +17,17 @@ AP-5.8, AP-4.8 (Vasen-Generator), AP-4.3 (Verdrehen), AP-4.7 (Strukturen), AP-4.
 1. **Windlicht-Sicherheit:** Hinweis „Nur mit LED-Teelicht bei PLA“ fest im Schritt ① (Text bestätigen); Mindestabstand zur Flamme als Wert.
 2. **Wasserdicht-Hinweise:** Text mit Empfehlungen (Wandlinien, Temperatur) bestätigen; keine Garantie formulieren.
 
+## Festlegungen
+1. **Profil:** keine freie Kurve. Bauch und Hals haben je eine Breite und eine Höhe (`bellyHeight`, `neckHeight`, ganze Prozent der Vasenhöhe, Vorgabe 40/78, mindestens
+   15 Punkte Abstand), beide als Griff am Rand der Vase und eintippbar.
+2. **Überhang:** Die Grenzen aus Festlegung 12 (AP-4.8) gelten für jede Lage von Bauch und Hals: Zwischen zwei Breiten ist die Wand höchstens 1,5 × 0,45 steil, also 34°.
+   Statt roter Markierung bleibt der Griff stehen und ein Satz daneben sagt, warum.
+3. **Querschnitt oben** (`topOwn`, `topCorners`, `topFluting`): Beide Umrisse werden an denselben Strahlen aus der Mitte geteilt und je Strahl überblendet. Ein Umriss kann
+   sich so nie selbst durchdringen; rund bleibt am runden Ende ein echter Kreis. Zu schräge Übergänge werden mit Meldung abgelehnt.
+4. **Boden** folgt der Wand, außer „Boden anders als die Wand“ ist an (`floorOwn`, `floor`). **Rand:** `waves` (0 = glatt) und `lip` (mm nach außen); der Rand-Ø gilt mit Lippe.
+   Der gewellte Rand schwingt nach innen und außen, nicht auf und ab: So bleibt je Schicht ein Umriss, und der Vasenmodus geht.
+5. **Dateiformat 14.** Ältere Vasen bekommen die Vorgaben und bleiben gleich (Volumen und Fläche im Test).
+
 ## Schritte
 1. `resources/kits/vases.json` mit allen Optionen; Zweck setzt Standards (Wand, Boden, Vasenmodus an/aus, Ablaufloch).
 2. Profil-Griffe in der Ansicht: Stützpunkte der Silhouette als Punkte am Rand der Vase ziehen; Überhang > 45° am Profil rot markiert (Steigung je Abschnitt).
