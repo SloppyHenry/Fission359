@@ -139,6 +139,8 @@ struct PlannedStep {
     std::map<std::string, std::string> values;
     std::map<std::string, std::string> texts;
     std::vector<std::string> inputs; ///< Roles.
+    /// Which of its texts hold words of the person: name of the text -> keys of `KitText`.
+    std::map<std::string, std::set<std::string>> words;
     std::optional<KitSpot> on;
     std::optional<std::string> colour;
     std::vector<std::string> letters; ///< Names of the faces of its letters.
@@ -176,6 +178,8 @@ struct KitTools {
 struct KitRequest {
     std::optional<GroupId> group; ///< None: a new one.
     KitChoices choices;           ///< The options that are newly chosen.
+    /// Newly typed words. Without a choice they never ask and replace nothing but themselves: all
+    /// else the person changed stays, and a step the person deleted stays away.
     std::map<std::string, std::string> texts;
     bool overwrite = false; ///< Also what the person changed.
     geo::Point3d at;        ///< A new group: where it stands.

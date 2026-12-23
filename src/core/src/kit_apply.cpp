@@ -169,9 +169,12 @@ private:
             return hexOf(body->color);
         }
         const Feature* step = last(role);
+        if (step == nullptr) {
+            return kGone;
+        }
         std::optional<std::string> one;
         for (const FaceColor& face : body->faceColors) {
-            if (step == nullptr || !face.face.starts_with(elementName(*step, ""))) {
+            if (!face.face.starts_with(elementName(*step, ""))) {
                 continue;
             }
             const std::string hex = hexOf(face.color);
@@ -226,6 +229,8 @@ public:
             state_.texts[key] = text;
         }
         plan_ = planKit(kit_, state_.choices, state_.texts, tools_.language, tools_.lettering);
+        before_ = planKit(kit_, old_.choices, old_.texts, tools_.language, tools_.lettering);
+        typing_ = request_.group.has_value() && request_.choices.empty();
         if (plan_.colour) { // kept like the value of a step
             wholeColour_ = *plan_.colour;
         }
@@ -249,17 +254,23 @@ public:
     /// The roles that would lose what the person changed.
     std::vector<std::string> conflicts() const {
         std::vector<std::string> found;
+        if (typing_) {
+            return found;
+        }
         const Reader reader(document(), tools_.registry, old_);
+        for (const auto& [key, wish] : wanted_) {
+            const auto name = old_.measures.find(key);
+            const Parameter* parameter =
+                name != old_.measures.end() ? document().findParameter(name->second) : nullptr;
+            const std::string made = madeOf(key);
+            if (parameter != nullptr && wish != made && parameter->expression != made &&
+                parameter->expression != wish) {
+                found.push_back(kMeasure + ":" + key);
+            }
+        }
         for (const KitRole& role : old_.roles) {
             const Words now = reader.now(role);
             if (role.what == kMeasure) {
-                const auto wish = wanted_.find(role.role.substr(kMeasure.size() + 1));
-                const std::string& made = role.made.at("value");
-                const std::string& value = now.at("value");
-                if (wish != wanted_.end() && value != made && value != kGone &&
-                    wish->second != made && wish->second != value) {
-                    found.push_back(role.role);
-                }
                 continue;
             }
             const PlannedStep* step = planned(role.role);
@@ -324,6 +335,14 @@ private:
     const KitRole* oldRole(const std::string& role) const {
         const auto found = std::ranges::find(old_.roles, role, &KitRole::role);
         return found == old_.roles.end() ? nullptr : &*found;
+    }
+
+    /// What the kit left in one of its measures.
+    std::string madeOf(const std::string& measure) const {
+        if (const KitRole* role = oldRole(kMeasure + ":" + measure)) {
+            return role->made.at("value");
+        }
+        return findMeasure(kit_, measure)->value;
     }
 
     /// A formula of the kit as `KitRole::made` writes it.
@@ -419,7 +438,8 @@ private:
             const auto value = wanted_.find(measure.key);
             const auto known = state_.measures.find(measure.key);
             if (known != state_.measures.end() && document().findParameter(known->second)) {
-                if (value != wanted_.end() &&
+                // Like the values of steps: what is to stay as the kit made it is not touched.
+                if (value != wanted_.end() && value->second != madeOf(measure.key) &&
                     !history_.execute(makeSetParameterExpression(known->second, value->second))) {
                     return false;
                 }
@@ -459,14 +479,21 @@ private:
         for (const PlannedStep& step : plan_.steps) {
             const KitRole* old = oldRole(step.role);
             KitRole role{step.role, whatOf(step), {}, {}, {}};
+            const bool there = old != nullptr && !old->steps.empty() &&
+                               document().findFeature(old->steps.back()) != nullptr;
+            // What was deleted with it comes back with it, or it would hang in the air.
+            const bool needed = std::ranges::any_of(
+                step.inputs, [&](const std::string& input) { return returned_.contains(input); });
             if (old != nullptr && sameKind(*old, step)) {
                 role.steps = old->steps;
                 role.measures = old->measures;
                 role.made = old->made;
-                const bool there =
-                    !old->steps.empty() && document().findFeature(old->steps.back()) != nullptr;
-                if (!there && unchanged(*old, step)) {
-                    // Deleted by the person: it stays away, the next step goes on without it.
+                if (!there && (typing_ || (!needed && unchanged(*old, step)))) {
+                    // Deleted by the person: it stays away, the next step goes on without it. What
+                    // it would be now is written down, so that a later option finds nothing new.
+                    for (auto& [name, made] : role.made) {
+                        made = wishes(role, &step, name).value_or(made);
+                    }
                     kept_.push_back(std::move(role));
                     outputs_[step.role] = step.inputs.empty() ? BodyId{} : outputOf(step.inputs[0]);
                     continue;
@@ -484,6 +511,9 @@ private:
                 return false;
             }
             fresh_.insert(step.role);
+            if (old != nullptr && !there) {
+                returned_.insert(step.role);
+            }
             kept_.push_back(std::move(role));
         }
         return true;
@@ -491,8 +521,8 @@ private:
 
     bool unchanged(const KitRole& old, const PlannedStep& step) const {
         return std::ranges::all_of(old.made, [&](const auto& made) {
-            const auto wish = wishes(old, &step, made.first);
-            return !wish || *wish == made.second;
+            const auto wish = wishes(old, &step, made.first); // a colour is no reason to come back
+            return !wish || *wish == made.second || made.first == kColour;
         });
     }
 
@@ -558,12 +588,18 @@ private:
         const Words& now = now_.at(role.role);
         for (auto& [name, made] : role.made) {
             const auto wish = wishes(role, &step, name);
-            if (!wish || *wish == made || name == kColour || name == "on") {
+            const bool typed = isTyped(step, name);
+            if (!wish || (*wish == made && !typed) || name == kColour || name == "on") {
                 continue;
             }
+            const auto value = now.find(name);
+            const bool own = value != now.end() && value->second != made;
             made = *wish;
-            if (const auto value = now.find(name); value != now.end() && value->second == *wish) {
+            if (value != now.end() && value->second == *wish) {
                 continue;
+            }
+            if (typing_ && own && !typed) {
+                continue; // the person's: only an option may ask for it
             }
             const std::string key = name.substr(2);
             bool done = false;
@@ -601,6 +637,18 @@ private:
         const Feature* last = document().findFeature(role.steps.back());
         outputs_[step.role] = last->outputs.empty() ? BodyId{} : last->outputs.front();
         return true;
+    }
+
+    /// Whether the value `name` of `KitRole::made` holds words that were typed just now.
+    bool isTyped(const PlannedStep& step, const std::string& name) const {
+        if (!name.starts_with("t.")) {
+            return false;
+        }
+        const auto words = step.words.find(name.substr(2));
+        return words != step.words.end() &&
+               std::ranges::any_of(words->second, [&](const std::string& key) {
+                   return request_.texts.contains(key);
+               });
     }
 
     /// The part stands on the body as it is so far, on the face the kit says.
@@ -829,28 +877,55 @@ private:
             if (step == nullptr || !step->colour || maker == nullptr) {
                 continue;
             }
-            std::string colour = *step->colour;
-            const auto made = role.made.find(kColour);
-            const auto was = now_.find(role.role);
-            if (made != role.made.end() && made->second == colour && was != now_.end()) {
-                const auto now = was->second.find(kColour);
-                if (now != was->second.end() && now->second.starts_with('#')) {
-                    colour = now->second; // the person's colour goes on to new letters
+            ok = ok && paintLetters(role, *step, *maker, last);
+        }
+        return ok;
+    }
+
+    /// The letters get their colour when it is new. Otherwise those that were there keep what they
+    /// have, whoever gave it to them, and new ones follow the others.
+    bool paintLetters(const KitRole& role, const PlannedStep& step, const Feature& maker,
+                      const BodyId& body) {
+        const auto was = now_.find(role.role);
+        const auto made = role.made.find(kColour);
+        const bool keep = !fresh_.contains(role.role) && made != role.made.end() &&
+                          made->second == *step.colour && was != now_.end();
+        std::set<std::string> letters;
+        for (const std::string& face : step.letters) {
+            letters.insert(elementName(maker, face));
+        }
+        std::set<std::string> known;
+        std::optional<Color> colour = colorOf(*step.colour);
+        if (keep) {
+            const auto before = std::ranges::find(before_.steps, role.role, &PlannedStep::role);
+            if (before != before_.steps.end()) {
+                for (const std::string& face : before->letters) {
+                    known.insert(elementName(maker, face));
                 }
             }
-            std::set<std::string> letters;
-            for (const std::string& face : step->letters) {
-                letters.insert(elementName(*maker, face));
+            const auto now = was->second.find(kColour);
+            if (now != was->second.end() && now->second.starts_with('#')) {
+                colour = colorOf(now->second);
+            } else if (now != was->second.end() && now->second.empty()) {
+                colour.reset(); // the person took the colour off
             }
-            const std::vector<FaceColor> painted = document().findBody(last)->faceColors;
-            for (const FaceColor& face : painted) {
-                if (face.face.starts_with(elementName(*maker, "")) &&
-                    !letters.contains(face.face)) {
-                    ok = ok && history_.execute(makeSetFaceColor(last, face.face, std::nullopt));
-                }
+        }
+        const std::string front = elementName(maker, "");
+        bool ok = true;
+        const std::vector<FaceColor> painted = document().findBody(body)->faceColors;
+        for (const FaceColor& face : painted) {
+            if (!face.face.starts_with(front)) {
+                continue;
             }
-            for (const std::string& face : letters) {
-                ok = ok && history_.execute(makeSetFaceColor(last, face, colorOf(colour)));
+            if (letters.contains(face.face)) {
+                known.insert(face.face);
+            } else {
+                ok = ok && history_.execute(makeSetFaceColor(body, face.face, std::nullopt));
+            }
+        }
+        for (const std::string& face : letters) {
+            if (colour && !(keep && known.contains(face))) {
+                ok = ok && history_.execute(makeSetFaceColor(body, face, *colour));
             }
         }
         return ok;
@@ -920,6 +995,8 @@ private:
     KitState old_;
     KitState state_;
     KitPlan plan_;
+    KitPlan before_;      ///< Of the last state.
+    bool typing_ = false; ///< Only words are new, no option.
     std::optional<std::string> wholeColour_;
     Words wanted_; ///< What newly chosen options say about measures.
     std::optional<Body> look_;
@@ -928,6 +1005,7 @@ private:
     std::set<FeatureId> kitSteps_;
     std::vector<KitRole> kept_;
     std::set<std::string> fresh_;
+    std::set<std::string> returned_;     ///< Deleted by the person, back because of an option.
     std::vector<std::string> goneNames_; ///< What names of faces of removed steps begin with.
     std::map<std::string, BodyId> outputs_;
 };

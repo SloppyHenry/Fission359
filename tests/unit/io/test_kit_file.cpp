@@ -179,4 +179,11 @@ TEST_CASE("a mistake in a kit is named with its place", "[kits]") {
     says([](Json& kit) { kit["steps"][1]["choices"][0]["options"][0]["do"][0]["value"] = "99"; },
          "cannot have the value");
     says([](Json& kit) { kit["start"][2]["inputs"][1] = "whole"; }, "not there yet");
+    // A measure is a number: a formula with another measure would be written under its key.
+    says(
+        [](Json& kit) {
+            kit["steps"][1]["choices"][0]["options"][0]["do"][0]["value"] = "Size / 5";
+        },
+        "cannot have the value");
+    says([](Json& kit) { kit["measures"][1]["value"] = "Size / 5"; }, "cannot be used");
 }

@@ -380,3 +380,115 @@ TEST_CASE("kits: the letters of the sign have their own colour", "[kits]") {
     REQUIRE(w.apply({{"lettering", "none"}}).state == State::done);
     CHECK(colours().empty());
 }
+
+TEST_CASE("kits: new words leave everything else the person changed alone", "[kits]") {
+    World w("nameSign", false);
+    REQUIRE(w.apply({}, false, {{"name", "Mo"}}).state == State::done);
+    const auto set = [&](const char* name, const char* text) {
+        REQUIRE(w.history.execute(makeSetFeatureValue(w.step("text").id, name, text)));
+    };
+    const auto size = [&] { return w.step("text").params.at("size").expression; };
+    set("size", "8");
+    REQUIRE(w.apply({}, false, {{"name", "Moritz"}}).state == State::done);
+    CHECK(w.step("text").texts.at("text") == "Moritz");
+    CHECK(size() == "8");
+    CHECK(w.changed() == std::set<std::string>{"text"});
+    w.volume();
+    // Options that say nothing new about the size go on without a question, others ask (other
+    // letters are wider or narrower, so the kit would want another size).
+    REQUIRE(w.apply({{"colours", "mint"}}).state == State::done);
+    CHECK(size() == "8");
+    CHECK(w.apply({{"font", "plain"}}).state == State::asks);
+    CHECK(w.apply({{"mount", "hang"}}).state == State::asks);
+    REQUIRE(w.apply({{"mount", "hang"}}, true).state == State::done);
+    CHECK(size() != "8");
+    CHECK(w.changed().empty());
+
+    // The words themselves, changed in the recipe: typing in the bar is the newer wish, also when
+    // it is what the kit had before.
+    for (const char* typed : {"Moritz", "Ida"}) {
+        REQUIRE(w.history.execute(makeSetFeatureText(w.step("text").id, "text", "By hand")));
+        CHECK(w.changed() == std::set<std::string>{"text"});
+        REQUIRE(w.apply({}, false, {{"name", typed}}).state == State::done);
+        CHECK(w.step("text").texts.at("text") == typed);
+        CHECK(w.changed().empty());
+    }
+}
+
+TEST_CASE("kits: new words do not bring back lettering the person deleted", "[kits]") {
+    World w("nameSign", false);
+    REQUIRE(w.apply({}).state == State::done);
+    // The whole goes on with what the lettering was put on.
+    const Feature lettering = w.step("lettering");
+    REQUIRE(
+        w.history.execute(makeSetFeatureInputs(w.step("whole").id, {lettering.inputs.front()})));
+    REQUIRE(w.history.execute(makeRemoveFeature(lettering.id)));
+    REQUIRE(w.history.execute(makeRemoveFeature(w.step("text").id)));
+    const auto count = w.document().features().size();
+    REQUIRE(w.apply({}, false, {{"name", "Ida"}}).state == State::done);
+    CHECK(w.document().features().size() == count);
+    CHECK(w.changed() == std::set<std::string>{"lettering", "text"});
+    REQUIRE(w.apply({{"colours", "mint"}}).state == State::done); // not about the words
+    CHECK(w.document().features().size() == count);
+    w.volume();
+    REQUIRE(w.apply({{"font", "plain"}}).state == State::done); // asked for: they come back
+    CHECK(w.step("text").texts.at("text") == "Ida");
+    CHECK(w.document().features().size() == count + 2);
+    w.volume();
+}
+
+TEST_CASE("kits: the person's colours of the letters stay", "[kits]") {
+    World w("nameSign", false);
+    REQUIRE(w.apply({}, false, {{"name", "Mo"}}).state == State::done);
+    const BodyId body = *bodyOf(w.document());
+    const auto colourOf = [&](const std::string& glyph) -> std::optional<Color> {
+        for (const FaceColor& face : w.document().findBody(body)->faceColors) {
+            if (face.face == elementName(w.step("text"), glyph + "Top")) {
+                return face.color;
+            }
+        }
+        return std::nullopt;
+    };
+    const auto paint = [&](const std::string& glyph, std::optional<Color> colour) {
+        REQUIRE(w.history.execute(
+            makeSetFaceColor(body, elementName(w.step("text"), glyph + "Top"), colour)));
+    };
+    const auto kits = colourOf("glyph0");
+    REQUIRE(kits);
+    const Color own{1, 2, 3};
+    paint("glyph0", own);
+    paint("glyph1", std::nullopt);
+    REQUIRE(w.apply({}, false, {{"name", "Moritz"}}).state == State::done);
+    CHECK(colourOf("glyph0") == own);
+    CHECK_FALSE(colourOf("glyph1"));
+    CHECK(colourOf("glyph2") == kits);
+    CHECK(w.changed().contains("text"));
+    REQUIRE(w.apply({{"shape", "round"}}).state == State::done);
+    CHECK(colourOf("glyph0") == own);
+    CHECK_FALSE(colourOf("glyph1"));
+    CHECK(w.apply({{"colours", "mint"}}).state == State::asks);
+    REQUIRE(w.apply({{"colours", "mint"}}, true).state == State::done);
+    CHECK(colourOf("glyph0") == colourOf("glyph1"));
+    CHECK(w.changed().empty());
+}
+
+TEST_CASE("kits: a measure two options set to the same value stays the person's", "[kits]") {
+    World w("nameSign", false);
+    REQUIRE(w.apply({}).state == State::done);
+    const auto margin = [&] {
+        return w.document().findParameter(w.steps().kit->measures.at("Margin"))->expression;
+    };
+    const auto type = [&](const char* value) {
+        REQUIRE(w.history.execute(
+            makeSetParameterExpression(w.steps().kit->measures.at("Margin"), value)));
+    };
+    type("5"); // glue made it 3, and so does the hole to hang it up
+    REQUIRE(w.apply({{"mount", "hang"}}).state == State::done);
+    CHECK(margin() == "5");
+    CHECK(w.changed() == std::set<std::string>{"measure:Margin"});
+    CHECK(w.apply({{"mount", "screws"}}).state == State::asks);
+    CHECK(margin() == "5");
+    REQUIRE(w.apply({{"mount", "screws"}}, true).state == State::done);
+    CHECK(margin() == "12");
+    CHECK(w.changed().empty());
+}

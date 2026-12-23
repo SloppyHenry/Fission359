@@ -139,6 +139,11 @@ public:
                 step.on = *spot;
             }
             for (auto& [name, text] : step.texts) {
+                for (const auto& [key, typed] : words) {
+                    if (text.find("{" + key + "}") != std::string::npos) {
+                        step.words[name].insert(key);
+                    }
+                }
                 text = filled(text, words);
             }
             if (const auto text = step.texts.find("text"); text != step.texts.end()) {
@@ -194,6 +199,8 @@ public:
         words();
         measures();
         operations();
+        // (The value of a measure is a number: with another measure in it, it would be refused by
+        // `measures` and `operations`, which know no names.)
         // Every option with the standard of all others: what it makes has to be possible.
         plan({}, "the standard options");
         for (const KitStep& step : kit_.steps) {

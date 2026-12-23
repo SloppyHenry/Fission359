@@ -25,6 +25,9 @@ entstehen. Alles bleibt ein gewöhnliches Rezept (Regel 3), und eigene Änderung
 - **Zustand in der Gruppe** (`KitState`, Dateiformat 13): Kennung, Fassung, Zufallszahl, Wahl je Entscheidung, Texte, Namen der Maße, Rollen mit den
   Werten, wie der Baukasten sie hinterließ. Weicht ein Wert davon ab, ist die Rolle „von dir angepasst“. Eine Option, die genau so einen Wert ändern
   oder den Schritt ersetzen würde, tut nichts und fragt in der Leiste. Werte, die keine Option nennt, rührt der Baukasten nie an.
+- **Tippen fragt nie:** Neuer Text ersetzt nur den Text selbst. Andere von Hand geänderte Werte, eigene Farben und gelöschte Schritte bleiben, wie sie
+  sind. Erst eine Option fragt oder holt einen gelöschten Schritt zurück, dann samt den gelöschten Schritten, die an ihm hängen.
+- **Maße folgen derselben Regel** wie Werte von Schritten. Ihr Wert in der Datei ist eine Zahl; Formeln mit anderen Maßen lehnt der Lader ab.
 - **Letzter Schritt `place`:** Er trägt die Lage des fertigen Objekts und gehört der Person. Sein Körper bleibt derselbe, deshalb hält alles, was
   danach gebaut wurde.
 - **Texte** stehen in der Datei, Deutsch und Englisch Pflicht. Fehler stehen mit Fundstelle im Protokoll; der Baukasten erscheint dann nicht.

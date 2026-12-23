@@ -162,3 +162,22 @@ TEST_CASE("kits ui: an open kit goes with its group", "[ui][kits]") {
     w.model->waitForCalculation();
     CHECK(w.model->scene()->bodies.size() == 1);
 }
+
+TEST_CASE("kits ui: a new name does not touch a letter size of the person's own", "[ui][kits]") {
+    KitsWorld w;
+    REQUIRE(w.kits->start("nameSign"));
+    const int text = static_cast<int>(w.recipe().indexOf("text"));
+    REQUIRE(text > 0);
+    const auto size = [&] {
+        const auto& step = w.model->document().features().at(static_cast<std::size_t>(text));
+        return step.params.at("size").expression;
+    };
+    REQUIRE(w.model->setStepValue(text, "size", "8"));
+    w.kits->setText("name", "Emma");
+    CHECK(size() == "8");
+    CHECK(w.kits->question().isEmpty());
+    w.kits->setStep(2);
+    CHECK(w.kits->texts().at(0).toMap().value("value").toString() == "Emma");
+    CHECK(w.kits->steps().at(2).toMap().value("changed").toBool());
+    CHECK(w.model->nextUndo().value("value").toString() == "Emma");
+}

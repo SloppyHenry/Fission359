@@ -349,7 +349,6 @@ void KitController::setText(const QString& key, const QString& text) {
     core::KitRequest request;
     request.group = core::GroupId{m_group.toStdString()};
     request.texts = {{known->key, text.toStdString()}};
-    request.overwrite = true; // typed here and now: this is the person's own wish
     apply(request, {"kitOption",
                     {{"name", words(known->label).toStdString()}, {"value", text.toStdString()}}});
 }
