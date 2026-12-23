@@ -126,7 +126,7 @@
 Gestaltungsregeln, Schritte und Optionen stehen im Konzept [07-baukaesten.md](../07-baukaesten.md). Die folgenden APs setzen es um.
 
 ### AP-5.8 Baukasten-Engine
-**Status:** in Arbeit (alle Teile gebaut 2026-12-23, Zusammenführen steht aus) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
+**Status:** in Arbeit (alle Teile gebaut 2026-12-23; offen: erste Vorschau-Kachel in < 1 s) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-5.3
 **Bauanleitung:** [anleitungen/AP-5.8.md](anleitungen/AP-5.8.md)
 
 **Umfang:**
