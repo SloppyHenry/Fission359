@@ -129,6 +129,7 @@ struct Plate {
     }
 };
 
+const Values kBlock = {{"width", "80"}, {"depth", "30"}, {"height", "4"}};
 constexpr double kPlate = 80.0 * 30.0 * 4.0;
 
 } // namespace
@@ -494,6 +495,28 @@ TEST_CASE("emboss: a face with a hole in its middle has room beside it", "[embos
     CHECK(std::hypot(room.at.x, room.at.y) == Approx(19.0).margin(4.0));
 }
 
+TEST_CASE("emboss: what turned the text upright counts like the angle", "[emboss]") {
+    const std::pair<const char*, const char*> faces[] = {{"box", "/top"}, {"cylinder", "/side"}};
+    for (const auto& [shape, face] : faces) {
+        for (const char* turn : {"90", "-90", "180"}) {
+            CAPTURE(shape, turn);
+            const Values look{{"height", "0,8"}, {"size", "8"}, {"u", "0"}, {"v", "0"}};
+            Values angled = look;
+            angled["angle"] = turn;
+            Values upright = look;
+            upright["upright"] = turn;
+            const bool box = std::string(shape) == "box";
+            Plate one(angled, {{"text", "L"}}, face, box ? kBlock : kCup, shape);
+            Plate other(upright, {{"text", "L"}}, face, box ? kBlock : kCup, shape);
+            REQUIRE(one.ok());
+            REQUIRE(other.ok());
+            CHECK(one.report().volume == Approx(other.report().volume).epsilon(1e-9));
+            CHECK(one.report().boxMax.x == Approx(other.report().boxMax.x).margin(1e-6));
+            CHECK(one.report().boxMin.y == Approx(other.report().boxMin.y).margin(1e-6));
+        }
+    }
+}
+
 // --- logos (AP-4.4e)
 
 namespace {
@@ -507,8 +530,6 @@ const std::string kBadge = drawing("<rect width='40' height='20'/>"
                                    "<circle cx='20' cy='10' r='5' fill='#fff'/>"
                                    "<rect x='18' y='8' width='4' height='4' fill='#c00'/>");
 const double kBadgeInk = 800.0 - kPi * 25.0 + 16.0;
-
-const Values kBlock = {{"width", "80"}, {"depth", "30"}, {"height", "4"}};
 
 } // namespace
 

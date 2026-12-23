@@ -169,7 +169,7 @@ with tempfile.TemporaryDirectory() as data:
     first = os.path.join(data, "first")
     os.makedirs(first)
     run(first, "expectpref:firstRunDone,false;clickitem:firstRunNext;clickitem:firstRunNext;"
-               "clickitem:firstRunNext;expectpref:firstRunDone,true", first_run=True)
+               "clickitem:firstRunNext;clickitem:firstRunNext;expectpref:firstRunDone,true", first_run=True)
     run(first, "expectpref:firstRunDone,true", first_run=True)
     skipped = os.path.join(data, "skipped")
     os.makedirs(skipped)

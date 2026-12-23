@@ -393,6 +393,25 @@ public:
         throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
     }
 
+    /// The outlines of the lettering of `spec` in the plane of its frame, each piece with its
+    /// outside first, letters that lie on each other as one; for a surface that is worked on as a
+    /// mesh (AP-4.4d). `area`: the part of the plane it has to stay in. Throws like `emboss`.
+    virtual std::vector<AreaLoops> inkOutlines(const AreaLoops& area,
+                                               const EmbossSpec& spec) const {
+        (void)area;
+        (void)spec;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+    /// `textRoom` for such an area.
+    virtual TextRoom textRoomIn(const AreaLoops& area, const EmbossSpec& spec, double margin,
+                                bool anywhere) const {
+        (void)area;
+        (void)spec;
+        (void)margin;
+        (void)anywhere;
+        throw GeometryError(GeometryErrorCode::kernelFailure, "this kernel cannot emboss");
+    }
+
     /// How wide the thinnest letter of a text is drawn (mm): twice its area by its outline, so a
     /// good measure for letters made of even strokes. Throws like `emboss`.
     virtual double strokeWidth(const LetteringSpec& spec) const {

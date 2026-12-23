@@ -228,6 +228,8 @@ struct ExecuteInput {
     /// The plane of the helper plane the step lies on (AP-2.12c, `datumRefOf`), as that step
     /// calculated it just now; null for a step without such a reference.
     const SketchPlane* datum = nullptr;
+    /// How the first input body is turned (`turnOfBody`), for a step that keeps a place on it.
+    geo::Angles turn = {};
 };
 
 struct ExecuteContext {

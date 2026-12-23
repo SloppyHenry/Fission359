@@ -103,3 +103,13 @@ Beim Bauen haben sich Einzelheiten ergeben, die vom ersten Text abweichen oder i
 Wird ein Körper nach dem Schnitt mit einem `place`-Schritt bewegt oder gedreht, zeigt die Ansicht das Loch dort, wo sein Schnitt jetzt ist (Anzeige-Lage,
 nicht gespeichert). Ein so gezeigtes Loch schneidet nur den Körper, zu dem es gehört. Verlässt es ihn, bekommt sein Schritt im selben Undo-Schritt die
 gezeigte Lage.
+
+## Ergänzung 2026-12-23 (P26: ein Loch bleibt beim Bearbeiten ein Loch)
+- Ein Schritt, der einen Körper weiterführt (Runden, Verformen, Muster, Spiegeln, Teilen, …), gibt dem neuen Körper alles mit: Name, Farbe,
+  „Als Loch“, Sichtbarkeit, Ausnahmen beim Schneiden, Flächenfarben (`core/body_edit.h`, eine Funktion für alle Werkzeuge).
+- **Schneidet das Loch schon**, tritt der neue Körper in denselben `combine`-Schritt an seine Stelle; die neuen Schritte rücken davor. So bleibt
+  alles, was auf dem Schnitt aufbaut, erhalten. Wird der Schritt ausgeblendet, schneidet wieder das Loch davor.
+- **Abgelehnt mit Hinweis, nichts geändert:** Das Loch schneidet nur durch „Durchgehend“ tiefer, als seine Form reicht (die bearbeitete Form
+  lässt sich nicht verlängern), oder der neue Körper kann nicht mehr schneiden (z. B. mit Material verschmolzen).
+- **Zusammengefügt:** Löcher mit Löchern ergeben ein Loch, ein Loch mit Material ergibt Material; beim Abziehen zählt der erste Körper.
+- Alte Dateien rechnen gleich: Beim Öffnen ändert sich kein Schritt.

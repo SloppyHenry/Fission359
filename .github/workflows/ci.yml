@@ -57,6 +57,9 @@ jobs:
       - name: Layer rules in the source
         run: python3 scripts/tools/check_layers.py .
 
+      - name: Missions (both languages, conditions, what they point at)
+        run: python3 scripts/tools/check_missions.py .
+
       - name: Third-party licenses
         run: |
           baseline="$(python3 -c 'import json; print(json.load(open("vcpkg.json"))["builtin-baseline"])')"
@@ -583,7 +586,7 @@ jobs:
           fi
           cmake --preset macos-release -DFISSION_APP_UNDER_TEST="$app"
           cmake --build --preset macos-release --target fission_screenshot_check
-          ctest --preset macos-release -R '^app_' --no-tests=error --timeout 600 \
+          ctest --preset macos-release -R '^app_' --no-tests=error --timeout 600 --output-on-failure \
             2>&1 | tee build/window-tests.log
 
       - name: Note the outcome of the window tests (macOS)
@@ -736,6 +739,9 @@ jobs:
         run: |
           outcome="$(cat window-tests/outcome.txt 2>/dev/null || echo missing)"
           echo "Outcome of the window tests on macOS: $outcome"
+          # What a red test said, without the lines about QML that every test has.
+          grep -v QQmlVMEMetaObject window-tests/window-tests.log 2>/dev/null \
+            | awk '/\*\*\*(Failed|Exception|Timeout)/ {on=1} /^ *Start +[0-9]+:|  Passed  / {on=0} on' | head -n 200 || true
           tail -n 60 window-tests/window-tests.log 2>/dev/null || true
           test "$outcome" = success
 

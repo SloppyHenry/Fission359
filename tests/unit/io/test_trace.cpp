@@ -313,3 +313,31 @@ TEST_CASE("ten known drawings are traced within 2 % of their area", "[io][trace]
         CHECK(points < 400); // a clean outline, not a staircase
     }
 }
+
+TEST_CASE("a picture without soft edges keeps its round shapes", "[io][trace]") {
+    // A paint program without smoothing: every pixel is ink or paper, nothing between.
+    const auto heart = [](double x, double y) {
+        return std::pow(x * x + y * y - 1.0, 3) - x * x * y * y * y < 0.0;
+    };
+    GrayImage image;
+    image.width = image.height = 320;
+    double known = 0.0;
+    for (int row = 0; row < 320; ++row) {
+        for (int column = 0; column < 320; ++column) {
+            const bool ink = heart((column - 160) / 115.0, (160 - row) / 115.0 + 0.1);
+            known += ink ? 1.0 : 0.0;
+            image.pixels.push_back(ink ? 20 : 250);
+        }
+    }
+    CHECK_FALSE(fission::io::needsBackgroundFix(image)); // filled with a felt pen, not a shadow
+    TraceResult out;
+    REQUIRE(traceImage(image, {}, 80.0, out));
+    REQUIRE(out.outlines.size() == 1);
+    INFO(out.outlines.front().size() << " points, " << out.sketch.elements.size() << " elements");
+    CHECK(shoelace(out.outlines.front()) == Approx(known).epsilon(0.02));
+    int splines = 0;
+    for (const auto& element : out.sketch.elements) {
+        splines += element.kind == SketchElementKind::spline ? 1 : 0;
+    }
+    CHECK(splines >= 1);
+}

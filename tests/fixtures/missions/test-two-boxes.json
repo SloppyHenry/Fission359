@@ -1,0 +1,22 @@
+{
+  "id": "test-two-boxes",
+  "number": 90,
+  "icon": "cube",
+  "minutes": 1,
+  "title": {"de": "Zwei Quader", "en": "Two boxes"},
+  "description": {"de": "Eine Mission nur für die Tests.", "en": "A mission for the tests only."},
+  "finished": {"de": "Beide stehen da.", "en": "Both are there."},
+  "steps": [
+    {
+      "title": {"de": "Ein Quader", "en": "One box"},
+      "text": {"de": "Zieh einen Quader aufs Bett.", "en": "Drag a box onto the bed."},
+      "highlight": "group_shapes",
+      "condition": "steps(box).count >= 1"
+    },
+    {
+      "title": {"de": "Noch einer", "en": "One more"},
+      "text": {"de": "Und noch einen.", "en": "And one more."},
+      "condition": "steps(box).count >= 2"
+    }
+  ]
+}

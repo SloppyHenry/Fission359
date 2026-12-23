@@ -186,6 +186,31 @@ public:
         return out;
     }
 
+    MeshBody extruded(const std::vector<AreaLoops>& areas, double height) const override {
+        manifold::Polygons outlines;
+        for (const AreaLoops& area : areas) {
+            for (std::size_t i = 0; i < area.size(); ++i) {
+                manifold::SimplePolygon loop;
+                double twice = 0.0;
+                for (std::size_t k = 0; k < area[i].size(); ++k) {
+                    const Point2d& a = area[i][k];
+                    const Point2d& b = area[i][(k + 1) % area[i].size()];
+                    twice += a.x * b.y - b.x * a.y;
+                    loop.push_back({a.x, a.y});
+                }
+                if ((twice > 0.0) != (i == 0)) { // holes run the other way round
+                    std::reverse(loop.begin(), loop.end());
+                }
+                outlines.push_back(std::move(loop));
+            }
+        }
+        manifold::Manifold body = manifold::Manifold::Extrude(outlines, height);
+        if (body.Status() != manifold::Manifold::Error::NoError || body.IsEmpty()) {
+            throw GeometryError(GeometryErrorCode::kernelFailure, "extruded: no closed body");
+        }
+        return wrap(std::move(body));
+    }
+
     MeshBody simplified(const MeshBody& body, double tolerance) const override {
         if (!std::isfinite(tolerance) || tolerance < 0.0) {
             throw GeometryError(GeometryErrorCode::invalidInput, "simplify: not a tolerance");

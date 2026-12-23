@@ -80,7 +80,7 @@ Feature
 ```
 
 - **Feature-Typen sind Plugins** mit einer festen Schnittstelle: `validate()`, `execute(inputs, params, ctx) → Result`, `describe() → Rezept-Satz`, `handles() → Griff-Definitionen`. So lassen sich neue Werkzeuge sauber ergänzen (siehe AP-1.1).
-- **Werte sind immer Ausdrücke.** `40` ist der einfachste Ausdruck. Der Ausdrucksparser kennt Einheiten, Grundrechenarten, `min`, `max`, `round`, `sin`, `cos` und `sqrt`, akzeptiert Komma und Punkt als Dezimaltrenner und meldet Zyklen.
+- **Werte sind immer Ausdrücke.** `40` ist der einfachste Ausdruck. Der Ausdrucksparser kennt Einheiten, Grundrechenarten, `min`, `max`, `round`, `sin`, `cos`, `sqrt` und `abs`, akzeptiert Komma und Punkt als Dezimaltrenner und meldet Zyklen.
 
 ### 3.3 Recompute-Engine
 - Topologische Sortierung des Feature-Graphen; geänderte Features und alle nachfolgenden werden als *dirty* markiert.
@@ -192,7 +192,7 @@ projekt.fission
 - **Varianten** (Version 10, AP-5.7b): `variants` ist eine Liste aus `name` und `measures` (je Maß `name` und `expression`, in der Reihenfolge von `parameters`), `activeVariant` der Name der aktiven oder `null`. Die aktive hat leere `measures`: Ihre Formeln stehen in `parameters`. Ältere Dateien bekommen eine leere Liste.
 - **Filamente** (Version 11, AP-5.5): Jeder Eintrag von `settings.palette` hat zusätzlich `name` (leer: nicht benannt) und `material` (`plaMatte`, `silk`, `petg`, `clear`, `marble`, `wood`). Körper und Flächen speichern weiter nur ihre Farbe; ihr Filament ist der Eintrag mit genau dieser Farbe, deshalb gibt es jede Farbe in der Palette nur einmal. Ältere Dateien bekommen `""` und `plaMatte` und sehen aus wie vorher.
 - **Atomisches Speichern:** in eine temporäre Datei schreiben, dann umbenennen. Autosave alle 60 s und nach jedem 20. Command in ein Wiederherstellungsverzeichnis.
-- Import und Export: **3MF** (lib3mf, inkl. Farben/Objekte), **STL** (ASCII/Binär), **STEP** (OCCT XCAF, inkl. Farben), **OBJ**, **SVG** und **DXF** (für Skizzen), Bilder (PNG/JPG) für Reliefs.
+- Import und Export: **3MF** (lib3mf, inkl. Farben/Objekte), **STL** (ASCII/Binär), **STEP** (OCCT XCAF, inkl. Farben), **OBJ**, **GLB** und **USDZ** (nur Export, ADR-0019), **SVG** und **DXF** (für Skizzen), Bilder (PNG/JPG) für Reliefs.
 
 ---
 
@@ -237,7 +237,7 @@ fission359/
 │  │  ├─ mesh/                   Manifold, SDF
 │  │  └─ sketch/                 PlaneGCS-Anbindung
 │  ├─ features/                  ein Unterordner je Feature-Typ (box/, extrude/, fillet/ …)
-│  ├─ io/                        3MF, STL, STEP, OBJ, SVG, DXF, Bilder
+│  ├─ io/                        3MF, STL, STEP, OBJ, GLB, USDZ, SVG, DXF, Bilder
 │  ├─ analysis/                  Druckcheck, Messen, Masse
 │  ├─ render/                    RHI-Renderer, Picking, Overlays
 │  ├─ interaction/               Werkzeuge, Griffe, Fangen, Auswahl

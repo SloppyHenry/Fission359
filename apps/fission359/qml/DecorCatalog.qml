@@ -40,11 +40,11 @@ QtObject {
     ]
     readonly property var letterings: [
         { id: "textEmboss", step: "emboss", word: "emboss", name: qsTr("Emboss text"),
-          tip: qsTr("Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.") },
+          tip: qsTr("Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.") },
         { id: "textEngrave", step: "emboss", word: "engrave", name: qsTr("Engrave text"),
-          tip: qsTr("Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.") },
+          tip: qsTr("Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.") },
         { id: "logoEmboss", step: "emboss", word: "logo", name: qsTr("Emboss logo"),
-          tip: qsTr("Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.") }
+          tip: qsTr("Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.") }
     ]
     readonly property var all: letterings.concat(patterns, grooves, structures)
 

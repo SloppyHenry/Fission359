@@ -73,6 +73,7 @@
 #include "fission/ui/kit_controller.h"
 #include "fission/ui/language.h"
 #include "fission/ui/measure_controller.h"
+#include "fission/ui/mission_controller.h"
 #include "fission/ui/numbers.h"
 #include "fission/ui/orientation_controller.h"
 #include "fission/ui/part_controller.h"
@@ -683,6 +684,18 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "DocumentModel", &documentModel);
     fission::ui::SelectionController selection(&documentModel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Selection", &selection);
+    // The missions of the program; FISSION_MISSIONS_DIR adds a folder (for writing and testing
+    // one).
+    QStringList missionFolders{QStringLiteral(":/fission/missions")};
+    if (const QString folder = qEnvironmentVariable("FISSION_MISSIONS_DIR"); !folder.isEmpty()) {
+        missionFolders << folder;
+    }
+    fission::ui::MissionController missions(&documentModel, &selection, &files, &settings,
+                                            &preferences, missionFolders);
+    missions.setLanguage(language.code());
+    QObject::connect(&language, &fission::ui::Language::codeChanged, &missions,
+                     [&] { missions.setLanguage(language.code()); });
+    qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Missions", &missions);
     fission::ui::MeasureController measure(&documentModel, &selection, kernel);
     qmlRegisterSingletonInstance("Fission359.Ui", 1, 0, "Measure", &measure);
     fission::ui::SectionController section(&documentModel, kernel);
@@ -921,8 +934,8 @@ int main(int argc, char* argv[]) {
         auto grab = [window, viewport, placementController, &documentModel, handleController,
                      gizmoController, rotateController, scaleController, distanceController,
                      alignController, selectionController, &sketch, filesController,
-                     exporterPointer, &share, importerPointer, preferencesPointer, path, simulate,
-                     started, &kits] {
+                     exporterPointer, &share, importerPointer, preferencesPointer, &missions, path,
+                     simulate, started, &kits] {
             if (*started) {
                 return; // the first frame can be reported more than once
             }
@@ -944,8 +957,8 @@ int main(int argc, char* argv[]) {
                 playActions(window, viewport, placementController, &documentModel, handleController,
                             gizmoController, rotateController, scaleController, distanceController,
                             alignController, selectionController, &sketch, filesController,
-                            exporterPointer, &share, importerPointer, preferencesPointer, &kits,
-                            simulate, shoot);
+                            exporterPointer, &share, importerPointer, preferencesPointer, &missions,
+                            &kits, simulate, shoot);
             } else {
                 shoot();
             }

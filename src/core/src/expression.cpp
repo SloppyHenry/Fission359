@@ -62,7 +62,7 @@ const UnitDefinition* findUnit(std::string_view name) {
     return nullptr;
 }
 
-enum class Function { min, max, round, sin, cos, sqrt };
+enum class Function { min, max, round, sin, cos, sqrt, abs };
 
 struct FunctionDefinition {
     const char* name;
@@ -77,6 +77,7 @@ constexpr FunctionDefinition kFunctions[] = {
     {"min", Function::min, 2, kMany}, {"max", Function::max, 2, kMany},
     {"round", Function::round, 1, 2}, {"sin", Function::sin, 1, 1},
     {"cos", Function::cos, 1, 1},     {"sqrt", Function::sqrt, 1, 1},
+    {"abs", Function::abs, 1, 1},
 };
 
 const FunctionDefinition* findFunction(std::string_view foldedName) {
@@ -567,6 +568,8 @@ private:
             }
             return {trigonometric(angle.value, node.function->function == Function::sin), kPlain};
         }
+        case Function::abs:
+            return {std::abs(arguments[0].value), arguments[0].dimension};
         case Function::sqrt: {
             const Quantity value = arguments[0];
             if (value.value < 0.0) {

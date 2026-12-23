@@ -1,0 +1,245 @@
+{
+  "id": "box-with-lid",
+  "number": 4,
+  "icon": "boxlid",
+  "minutes": 8,
+  "title": {
+    "de": "Box mit Deckel, die passt",
+    "en": "A box with a lid that fits"
+  },
+  "description": {
+    "de": "Eine Dose nach Maß mit Schiebedeckel. Du lernst, was Spiel ist.",
+    "en": "A box made to measure with a sliding lid. You learn what play is."
+  },
+  "finished": {
+    "de": "Deine Box ist fertig. Klemmt der Deckel nach dem Druck, gib ihm 0,1 mm mehr Spiel und druck nur ihn noch einmal.",
+    "en": "Your box is done. If the lid jams after printing, give it 0.1 mm more play and print only the lid again."
+  },
+  "steps": [
+    {
+      "title": {
+        "de": "Box und Deckel",
+        "en": "Box and lid"
+      },
+      "text": {
+        "de": "Öffne links „Deko“ und klick unter „Generatoren“ auf „Box mit Deckel“.",
+        "en": "Open “Decorate” on the left and click “Box with lid” under “Generators”."
+      },
+      "highlight": [
+        "generator_boxWithLid",
+        "group_decorate"
+      ],
+      "condition": "step(boxWithLid).exists",
+      "stays": true,
+      "reward": {
+        "de": "Box und Deckel liegen druckfertig nebeneinander.",
+        "en": "Box and lid lie side by side, ready to print."
+      },
+      "hint": {
+        "de": "Die Generatoren stehen in der Deko ganz unten.",
+        "en": "The generators are at the very end of “Decorate”."
+      },
+      "wrongWay": [
+        {
+          "when": "step(box).exists and not step(boxWithLid).exists",
+          "text": {
+            "de": "Das ist ein voller Quader. Die Box steht unter „Deko“ bei den Generatoren.",
+            "en": "That is a solid box. The one with a lid is under “Decorate” with the generators."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Nach Maß",
+        "en": "Made to measure"
+      },
+      "text": {
+        "de": "Was soll hinein? Mach sie außen 70 breit, 50 tief und 30 hoch.",
+        "en": "What will go in? Make it 70 wide, 50 deep and 30 high outside."
+      },
+      "highlight": [
+        "field_width",
+        {
+          "step": "boxWithLid",
+          "at": "right"
+        }
+      ],
+      "condition": "abs(step(boxWithLid).width - 70) < 0.1 and abs(step(boxWithLid).depth - 50) < 0.1 and abs(step(boxWithLid).height - 30) < 0.1",
+      "reward": {
+        "de": "Passt genau nach deinem Wunsch.",
+        "en": "Exactly as you wanted it."
+      },
+      "hint": {
+        "de": "Die Maße stehen rechts. Mit Tabulator geht es zum nächsten Feld.",
+        "en": "The sizes are on the right. Tab goes to the next field."
+      },
+      "wrongWay": [
+        {
+          "when": "abs(step(boxWithLid).width - 50) < 0.1 and abs(step(boxWithLid).depth - 70) < 0.1",
+          "text": {
+            "de": "Breite und Tiefe sind vertauscht.",
+            "en": "Width and depth are swapped."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Ein Schiebedeckel",
+        "en": "A sliding lid"
+      },
+      "text": {
+        "de": "Schalte rechts „Schiebedeckel“ ein.",
+        "en": "Switch on “Sliding lid” on the right."
+      },
+      "highlight": [
+        "switch_sliding"
+      ],
+      "condition": "step(boxWithLid).sliding == 1",
+      "reward": {
+        "de": "Der Deckel läuft jetzt in einer Nut.",
+        "en": "The lid now runs in a groove."
+      },
+      "hint": {
+        "de": "Siehst du den Schalter nicht? Klick die Box an, dann rechts auf „Maße ändern“.",
+        "en": "Is the switch missing? Click the box, then “Change the sizes” on the right."
+      }
+    },
+    {
+      "title": {
+        "de": "Luft zum Schieben",
+        "en": "Room to slide"
+      },
+      "text": {
+        "de": "Zwei Teile gleicher Größe klemmen. Dazwischen gehört etwas Luft: das Spiel. Trag rechts 0,3 ein.",
+        "en": "Two parts of the same size jam. They need a little air between them: the play. Enter 0.3 on the right."
+      },
+      "highlight": [
+        "field_clearance"
+      ],
+      "condition": "abs(step(boxWithLid).clearance - 0.3) < 0.01",
+      "reward": {
+        "de": "0,3 mm: Das läuft leicht.",
+        "en": "0.3 mm: that runs smoothly."
+      },
+      "hint": {
+        "de": "Mehr Spiel macht den Deckel lockerer, weniger macht ihn fester.",
+        "en": "More play makes the lid looser, less makes it tighter."
+      },
+      "wrongWay": [
+        {
+          "when": "step(boxWithLid).clearance > 0.45",
+          "text": {
+            "de": "So viel Luft wackelt. 0,3 reicht.",
+            "en": "That much air wobbles. 0.3 is enough."
+          }
+        },
+        {
+          "when": "step(boxWithLid).clearance < 0.1",
+          "text": {
+            "de": "So klemmt der Deckel. Nimm 0,3.",
+            "en": "The lid will jam like this. Take 0.3."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Druckcheck",
+        "en": "Print check"
+      },
+      "text": {
+        "de": "Öffne links „Prüfen“ und dann „Druckcheck“. Das Programm sieht nach, ob sich alles drucken lässt.",
+        "en": "Open “Check” on the left, then “Print check”. The program looks whether everything can be printed."
+      },
+      "highlight": [
+        "printCheckLight",
+        "group_check"
+      ],
+      "condition": "card == 'printcheck' and (printcheck.light == 'green' or printcheck.light == 'yellow')",
+      "reward": {
+        "de": "Geprüft! Das kann in den Drucker.",
+        "en": "Checked! This can go to the printer."
+      },
+      "hint": {
+        "de": "Du findest den Druckcheck auch mit der Befehlssuche: tippe „Druckcheck“.",
+        "en": "The command search finds it, too: type “print check”."
+      },
+      "wrongWay": [
+        {
+          "when": "card == 'printcheck' and printcheck.light == 'red'",
+          "text": {
+            "de": "Hier stimmt noch etwas nicht. Klick auf eine Meldung, dann siehst du die Stelle.",
+            "en": "Something is not right yet. Click a message to see the place."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Was ist drin?",
+        "en": "What is inside?"
+      },
+      "text": {
+        "de": "Öffne „Deko“, klick auf „Text gravieren“ und dann auf den Deckel. Schreib rechts, was in die Box kommt, und mach die Schrift 8 mm groß.",
+        "en": "Open “Decorate”, click “Engrave text”, then the lid. Write on the right what goes into the box, and make the letters 8 mm."
+      },
+      "highlight": [
+        "decor_textEngrave",
+        "group_decorate"
+      ],
+      "condition": "step(emboss).exists and not step(emboss).broken and step(emboss).text != 'Text' and step(emboss).text != ''",
+      "reward": {
+        "de": "Jetzt findet man alles wieder.",
+        "en": "Now everything can be found again."
+      },
+      "hint": {
+        "de": "Der Deckel ist das flache Teil.",
+        "en": "The lid is the flat part."
+      },
+      "wrongWay": [
+        {
+          "when": "step(emboss).exists and card == 'printcheck' and printcheck.light == 'red'",
+          "text": {
+            "de": "Der Druckcheck meldet schmale Stege zwischen den Buchstaben. Größere Schrift oder ein kürzeres Wort hilft.",
+            "en": "The print check reports narrow webs between the letters. Bigger letters or a shorter word help."
+          }
+        },
+        {
+          "when": "step(emboss).broken",
+          "text": {
+            "de": "Der Text ist zu groß für den Deckel. Mach die Schrift rechts kleiner, zum Beispiel 8.",
+            "en": "The text is too big for the lid. Make the letters smaller on the right, 8 for example."
+          }
+        },
+        {
+          "when": "step(text).exists and not step(emboss).exists",
+          "text": {
+            "de": "Dieser Text steht für sich. „Text gravieren“ in der Deko schreibt ihn in den Deckel.",
+            "en": "This text stands on its own. “Engrave text” in “Decorate” cuts it into the lid."
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "de": "Für den Drucker speichern",
+        "en": "Save it for the printer"
+      },
+      "text": {
+        "de": "Klick oben rechts auf „Exportieren“ und dann auf „Im Slicer öffnen“ oder „Exportieren …“. Box und Deckel kommen zusammen in eine Datei.",
+        "en": "Click “Export” at the top right, then “Open in slicer” or “Export…”. Box and lid go into one file."
+      },
+      "highlight": [
+        "exportStart",
+        "exportButton"
+      ],
+      "condition": "project.exported",
+      "hint": {
+        "de": "„3D-Druck“ und der Dateityp 3MF sind schon richtig eingestellt.",
+        "en": "“3D printing” and the file type 3MF are already right."
+      }
+    }
+  ]
+}

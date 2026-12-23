@@ -54,6 +54,9 @@ struct ImportedPart {
 /// Description key `importFile`, values `file` and `count`.
 std::unique_ptr<Command> makeImportFile(std::string fileName, Bytes bytes,
                                         std::vector<ImportedPart> parts);
+/// Gives a step that has a file (word `asset`) another one. The file it had leaves the project when
+/// no other step uses it. Description key `replaceFile`, value `file`.
+std::unique_ptr<Command> makeReplaceFile(FeatureId step, std::string fileName, Bytes bytes);
 
 // --- sketches (ADR-0013) ------------------------------------------------------------------
 

@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <list>
 #include <memory>
+#include <mutex>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -18,6 +20,7 @@
 #include "fission/core/sketch.h"
 #include "fission/features/builtin.h"
 #include "fission/features/lettering.h"
+#include "fission/features/surface_lettering.h"
 #include "fission/geo/error.h"
 #include "fission/io/svg_logo.h"
 
@@ -57,10 +60,49 @@ std::optional<FeatureIssue> outside(const ResolvedParams& params, const char* na
     throw geo::GeometryError(geo::GeometryErrorCode::invalidInput, why, subject);
 }
 
+// Drawings that were read lately, by the content of their file. A drawing near the limit takes
+// about 60 ms, and every change of a value asks for it more than once.
+class LogoShelf {
+public:
+    struct Read {
+        io::SvgLogoError error = io::SvgLogoError::none;
+        io::SvgLogo logo;
+    };
+
+    std::shared_ptr<const Read> read(const core::Bytes& file) {
+        {
+            const std::scoped_lock lock(guard_);
+            for (auto at = books_.begin(); at != books_.end(); ++at) {
+                if (at->file == file) {
+                    books_.splice(books_.begin(), books_, at);
+                    return books_.front().read;
+                }
+            }
+        }
+        auto made = std::make_shared<Read>();
+        made->error = io::readSvgLogo(file, made->logo);
+        const std::scoped_lock lock(guard_);
+        books_.push_front({file, made});
+        if (books_.size() > kKept) {
+            books_.pop_back();
+        }
+        return made;
+    }
+
+private:
+    static constexpr std::size_t kKept = 4;
+    struct Book {
+        core::Bytes file;
+        std::shared_ptr<const Read> read;
+    };
+    std::mutex guard_; // the interface and the calculation both ask
+    std::list<Book> books_;
+};
+
 // The drawing the step raises instead of words; says why when the file has none.
-io::SvgLogo readLogo(const core::Bytes& file) {
-    io::SvgLogo logo;
-    switch (io::readSvgLogo(file, logo)) {
+io::SvgLogo readLogo(LogoShelf& shelf, const core::Bytes& file) {
+    const auto read = shelf.read(file);
+    switch (read->error) {
     case io::SvgLogoError::none:
         break;
     case io::SvgLogoError::unreadable:
@@ -70,7 +112,7 @@ io::SvgLogo readLogo(const core::Bytes& file) {
     case io::SvgLogoError::tooDetailed:
         refuse("emboss: the drawing has too many curves", "logoDetailed");
     }
-    return logo;
+    return read->logo;
 }
 
 class EmbossType final : public FeatureType {
@@ -95,6 +137,9 @@ public:
                                       // On a round face: where round the axis `u` is 0. Set when
                                       // the step is made, not shown.
                                       {"around", QuantityKind::angle, "0"},
+                                      // Turns the text upright, so that `angle` 0 is upright. Set
+                                      // when the step is made, not shown.
+                                      {"upright", QuantityKind::angle, "0"},
                                       // Where the grips stand: set when the step is made, not
                                       // shown (all 0 = no grips).
                                       {"anchorX", QuantityKind::length, "0"},
@@ -106,6 +151,11 @@ public:
             for (const char* axis : {"x", "y", "z"}) {
                 params.push_back({std::string("anchor") + way + axis, QuantityKind::plain, "0"});
             }
+        }
+        // On a curved face or a free-form body: the place, see `InkPlace`. Set when the step is
+        // made, not shown.
+        for (const char* name : inkPlaceNames()) {
+            params.push_back({name, QuantityKind::plain, "0"});
         }
         return params;
     }
@@ -133,9 +183,9 @@ public:
         if (file == assets.end()) {
             return;
         }
-        io::SvgLogo logo;
-        if (io::readSvgLogo(*file->second, logo) == io::SvgLogoError::none) {
-            params[kLogoRatio] = Quantity{logo.ratio, dimensionOf(QuantityKind::plain)};
+        const auto read = shelf_->read(*file->second);
+        if (read->error == io::SvgLogoError::none) {
+            params[kLogoRatio] = Quantity{read->logo.ratio, dimensionOf(QuantityKind::plain)};
         }
         // A file of the same name can hold another drawing later (import, undo, import again).
         std::uint64_t hash = 14695981039346656037U; // FNV-1a
@@ -168,11 +218,13 @@ public:
 
     FeatureResult execute(const ExecuteInput& input, const ExecuteContext& context) const override {
         const auto picked = input.refs.find("face");
-        if (input.inputs.size() != 1 || picked == input.refs.end() || picked->second.size() != 1) {
+        if (input.inputs.size() != 1 ||
+            (!input.inputs.front().isFree() &&
+             (picked == input.refs.end() || picked->second.size() != 1))) {
             refuse("emboss: needs one body and one face");
         }
         const FeatureOutput& body = input.inputs.front();
-        const std::uint32_t faceId = picked->second.front().id;
+        const std::uint32_t faceId = body.isFree() ? 0 : picked->second.front().id;
         const auto style = geo::parseFontStyle(textOf(input.feature, "style", "regular"));
         const auto align = geo::parseTextAlign(textOf(input.feature, "align", "centre"));
         const std::string mode = textOf(input.feature, "mode", "emboss");
@@ -187,10 +239,8 @@ public:
             if (context.assets == nullptr || file == context.assets->end()) {
                 refuse("emboss: the drawing is not in the project", "logoUnreadable");
             }
-            logo = readLogo(*file->second);
+            logo = readLogo(*shelf_, *file->second);
         }
-        const LetteringPlace place =
-            letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"));
         geo::EmbossSpec spec;
         spec.lettering = {.text = textOf(input.feature, "text", "Text"),
                           .font = textOf(input.feature, "font", "IBM Plex Sans"),
@@ -204,18 +254,48 @@ public:
         if (!asset.empty()) {
             spec.lettering.logo = std::make_shared<const geo::LogoDrawing>(std::move(logo.drawing));
         }
-        spec.frame = place.frame;
-        spec.round = place.round;
         spec.at = {valueOf(input.params, "u"), valueOf(input.params, "v")};
         spec.degrees = valueOf(input.params, "angle");
         spec.height = (mode == "engrave" ? -1.0 : 1.0) * valueOf(input.params, "height");
         spec.prefix = elementName(input.feature, "");
         spec.stop = [&context] { return context.cancel.stop_requested(); };
-        geo::NamedSolid made = context.kernel.emboss({body.solid, body.faces}, faceId, spec);
-
         FeatureResult result;
-        result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
-                                  std::move(made.faces), std::move(made.history)});
+        if (!body.isFree() && takesExactLettering(context.kernel, body.solid, faceId)) {
+            const LetteringPlace place =
+                letteringPlace(context.kernel, body.solid, faceId, numberOf(input.params, "around"),
+                               numberOf(input.params, "upright"));
+            spec.frame = place.frame;
+            spec.round = place.round;
+            spec.degrees += place.degrees;
+            geo::NamedSolid made = context.kernel.emboss({body.solid, body.faces}, faceId, spec);
+            result.outputs.push_back({input.feature.outputs.at(0), std::move(made.solid),
+                                      std::move(made.faces), std::move(made.history)});
+        } else {
+            if (context.meshKernel == nullptr) {
+                throw geo::GeometryError(geo::GeometryErrorCode::kernelFailure,
+                                         "emboss: there is no mesh kernel");
+            }
+            const InkGround ground =
+                body.isFree() ? InkGround::onBody(*context.meshKernel, body.mesh, input.turn)
+                              : InkGround::onFace(context.kernel, body.solid, faceId, input.turn);
+            InkPlace kept;
+            double* const numbers[] = {&kept.at.x,  &kept.at.y,  &kept.at.z,
+                                       &kept.out.x, &kept.out.y, &kept.out.z,
+                                       &kept.u.x,   &kept.u.y,   &kept.u.z};
+            for (std::size_t i = 0; i < inkPlaceNames().size(); ++i) {
+                *numbers[i] = numberOf(input.params, inkPlaceNames()[i]);
+            }
+            const auto frame = ground.find(kept);
+            if (!frame) {
+                throw geo::GeometryError(geo::GeometryErrorCode::placeLost,
+                                         "emboss: the surface is not where it was", "place");
+            }
+            spec.frame = *frame;
+            FeatureOutput output;
+            output.body = input.feature.outputs.at(0);
+            output.mesh = embossOnGround(context.kernel, *context.meshKernel, ground, spec);
+            result.outputs.push_back(std::move(output));
+        }
         FeatureIssue hint;
         hint.code = FeatureIssueCode::detailReduced;
         const double stroke = context.kernel.strokeWidth(spec.lettering);
@@ -242,6 +322,7 @@ public:
     }
 
     bool passesOnNames() const override { return true; }
+    bool acceptsFreeBodies() const override { return true; }
 
     // On the text: how high or deep, its size at the top of the letters, and two arrows that move
     // it. The ring that turns it is drawn by the interface.
@@ -270,7 +351,10 @@ public:
             engraved ? geo::Point3d{-seat.out.x, -seat.out.y, -seat.out.z} : seat.out;
         const double height = valueOf(params, "height");
         const double size = valueOf(params, "size");
-        const double turn = valueOf(params, "angle") * 3.14159265358979323846 / 180.0;
+        const double turn =
+            (valueOf(params, "angle") +
+             letteringTurn(numberOf(params, "anchorR"), numberOf(params, "upright"))) *
+            std::numbers::pi / 180.0;
         const geo::Point3d up = plus(plus({0, 0, 0}, u, -std::sin(turn)), v, std::cos(turn));
         // Beside the letters, so that it does not stand on the grip for the height.
         const geo::Point3d side = plus(plus({0, 0, 0}, u, -std::cos(turn)), v, -std::sin(turn));
@@ -296,12 +380,20 @@ public:
     std::vector<std::string> sizeParameters() const override {
         return {"height", "size", "letterSpacing"};
     }
+
+private:
+    std::unique_ptr<LogoShelf> shelf_ = std::make_unique<LogoShelf>();
 };
 
 } // namespace
 
+double letteringTurn(double round, double upright) {
+    return round != 0.0 && std::abs(std::cos(upright * std::numbers::pi / 180.0)) < 0.5 ? upright
+                                                                                        : 0.0;
+}
+
 LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Solid& solid,
-                              std::uint32_t faceId, double around) {
+                              std::uint32_t faceId, double around, double upright) {
     std::optional<geo::RoundFace> round;
     try {
         round = kernel.roundFace(solid, faceId);
@@ -311,10 +403,20 @@ LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Soli
         }
     }
     LetteringPlace place;
+    // Whole quarters, so that no digits are lost.
+    const auto turnFrame = [&place, upright] {
+        const long quarters = ((std::lround(upright / 90.0) % 4) + 4) % 4;
+        for (long i = 0; i < quarters; ++i) {
+            const geo::Point3d u = place.frame.u;
+            place.frame.u = place.frame.v;
+            place.frame.v = {-u.x, -u.y, -u.z};
+        }
+    };
     if (!round) {
         const geo::FlatFace face = kernel.flatFace(solid, faceId);
         const SketchPlane plane = planeOnFace(face.centre, face.normal, face.longestEdge);
         place.frame = {plane.origin(), plane.uAxis(), plane.vAxis()};
+        turnFrame();
         return place;
     }
     const geo::Point3d& axis = round->axis;
@@ -336,6 +438,10 @@ LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Soli
                      sign * (c * side.z - s * zero.z)};
     place.frame.v = axis;
     place.round = sign * round->radius;
+    place.degrees = letteringTurn(place.round, upright);
+    if (place.degrees == 0.0) {
+        turnFrame();
+    }
     return place;
 }
 

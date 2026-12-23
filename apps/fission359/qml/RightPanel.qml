@@ -142,6 +142,7 @@ Rectangle {
     readonly property bool isLettering: alignText !== undefined
     // A logo instead of words (AP-4.4e): its file name.
     readonly property string logoFile: stepTexts.find(t => t.kind === "file")?.value ?? ""
+    signal otherLogoRequested
     readonly property bool hasWords: isLettering && logoFile === ""
     readonly property var wordsText: hasWords ? stepTexts.find(t => t.kind === "text") : undefined
     property int wordsStep: -1 // the step they belong to
@@ -1824,6 +1825,13 @@ Rectangle {
                     elide: Text.ElideMiddle
                     color: Theme.fg2
                     text: root.logoFile
+                }
+
+                WordButton {
+                    objectName: "otherLogo"
+                    visible: root.logoFile !== ""
+                    text: qsTr("Other file…")
+                    onClicked: root.otherLogoRequested()
                 }
 
                 // Not in a Repeater: that would make a new field with every change of a value and

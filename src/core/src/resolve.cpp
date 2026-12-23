@@ -346,6 +346,39 @@ Placement placementOf(const Document& document, const FeatureRegistry& registry,
     return {};
 }
 
+geo::Angles turnOfBody(const Document& document, const FeatureRegistry& registry,
+                       const std::vector<FeatureState>& states, const BodyId& body,
+                       const std::string& elementName) {
+    const auto makerOf = [&](const BodyId& id) -> const Feature* {
+        for (const Feature& feature : document.features()) {
+            if (std::ranges::find(feature.outputs, id) != feature.outputs.end()) {
+                return &feature;
+            }
+        }
+        return nullptr;
+    };
+    const Feature* maker = nullptr;
+    if (const std::optional<int> number = stepNumberOf(elementName)) {
+        const auto found = std::ranges::find(document.features(), *number, &Feature::number);
+        maker = found != document.features().end() ? &*found : nullptr;
+    }
+    if (maker == nullptr) {
+        maker = makerOf(body);
+    }
+    for (std::size_t steps = 0; maker != nullptr && steps <= document.features().size(); ++steps) {
+        const FeatureType* type = registry.find(maker->type);
+        const auto state = std::ranges::find(states, maker->id, &FeatureState::id);
+        if (type == nullptr || state == states.end()) {
+            return {};
+        }
+        if (state->params.contains("rotZ") || maker->inputs.empty()) {
+            return FeatureType::turnOf(state->params);
+        }
+        maker = makerOf(maker->inputs.front());
+    }
+    return {};
+}
+
 namespace {
 
 geo::Point3d toWorldPoint(const geo::Point3d& local, const Placement& placement) {

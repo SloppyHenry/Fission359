@@ -444,14 +444,6 @@
         <translation>Exportieren …</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Schreibt die Körper als 3MF-, STL-, OBJ- oder STEP-Datei, oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Wähle den Dateityp und wie fein die Oberfläche sein soll.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Im Slicer öffnen</translation>
     </message>
@@ -1380,20 +1372,20 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Hebt Buchstaben auf einer ebenen Fläche oder rund um einen Zylinder an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Hebt Buchstaben auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
-        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann tippe rechts die Wörter ein.</translation>
+        <source>Click the place on a body, then type the words in the panel.</source>
+        <translation>Klicke die Stelle auf einem Körper an, dann tippe rechts die Wörter ein.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Schneidet Buchstaben in eine ebene Fläche oder rund um einen Zylinder: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Schneidet Buchstaben in jede Fläche, auch um einen Zylinder oder in eine Kugel: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1420,6 +1412,30 @@
         <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model: the guide shows every step and checks whether it worked.</source>
+        <translation>Kurze Aufgaben am echten Modell: Der Lotse zeigt jeden Schritt und prüft, ob es geklappt hat.</translation>
+    </message>
+    <message>
+        <source>Choose a mission. It starts in a project of its own, your work stays as it is.</source>
+        <translation>Wähle eine Mission. Sie startet in einem eigenen Projekt, deine Arbeit bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+    <message>
+        <source>Shows or hides the help of the guide. The tools stay the same.</source>
+        <translation>Zeigt oder verbirgt die Hilfe des Lotsen. Die Werkzeuge bleiben dieselben.</translation>
+    </message>
+    <message>
+        <source>Switched off, a mission still counts what you do.</source>
+        <translation>Auch ausgeschaltet zählt eine Mission mit, was du machst.</translation>
+    </message>
+    <message>
         <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
         <translation>Wähle zuerst eine Fläche oder Kante, um ihn dort anzusetzen, oder ziehe ihn aus der Bibliothek.</translation>
     </message>
@@ -1428,16 +1444,24 @@
         <translation>Logo prägen …</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
-        <translation>Hebt die gefüllten Formen einer SVG-Datei auf einer ebenen Fläche oder um einen Zylinder an: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
-    </message>
-    <message>
-        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
-        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
-    </message>
-    <message>
         <source>Leads you step by step from one choice to the next.</source>
         <translation>Führt dich Schritt für Schritt von einer Wahl zur nächsten.</translation>
+    </message>
+    <message>
+        <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Hebt die gefüllten Formen einer SVG-Datei auf jeder Fläche an, auch um einen Zylinder oder auf einer Kugel: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
+    </message>
+    <message>
+        <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Klicke die Stelle auf einem Körper an, dann wähle eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
+    </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Schreibt die Körper zum Drucken (3MF, STL), für andere Programme (STEP, OBJ), für Spiele, Webseiten und AR (GLB, USDZ) oder den Umriss einer ebenen Fläche als SVG oder DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Wähle, wofür die Datei ist und wie fein die Oberfläche werden soll.</translation>
     </message>
 </context>
 <context>
@@ -1702,10 +1726,6 @@
         <translation>Bild</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Spiel-Engines und Web- oder AR-Modelle kommen später.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Farbe ab einer Höhe wechseln</translation>
     </message>
@@ -1836,6 +1856,26 @@
     <message>
         <source>Making the picture…</source>
         <translation>Das Bild wird gemacht…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Spiele-Programme</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web und AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>Eine GLB-Datei mit Form, Namen und Farben, in Metern. Blender, Godot und Unreal lesen sie; Unity braucht dafür den Zusatz glTFast.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>Für Webseiten und für AR auf Android-Handys.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>Für AR auf iPhone und iPad: Öffne die Datei dort, dann steht der Körper in deinem Zimmer.</translation>
     </message>
 </context>
 <context>
@@ -1985,6 +2025,10 @@
         <source>Reading and checking “%1” …</source>
         <translation>„%1“ wird gelesen und geprüft …</translation>
     </message>
+    <message>
+        <source>Logo exchanged. Its width and place stay as they were.</source>
+        <translation>Logo ausgetauscht. Breite und Lage sind geblieben.</translation>
+    </message>
 </context>
 <context>
     <name>FirstRunCard</name>
@@ -2033,16 +2077,28 @@
         <translation>Das kannst du später alles in den Einstellungen ändern.</translation>
     </message>
     <message>
-        <source>Let&apos;s go</source>
-        <translation>Los geht&apos;s</translation>
-    </message>
-    <message>
         <source>Next</source>
         <translation>Weiter</translation>
     </message>
     <message>
         <source>Later</source>
         <translation>Später</translation>
+    </message>
+    <message>
+        <source>Are you new here?</source>
+        <translation>Bist du neu hier?</translation>
+    </message>
+    <message>
+        <source>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</source>
+        <translation>In der ersten Mission baust du einen Schlüsselanhänger mit deinem Namen. Der Lotse zeigt dir jeden Schritt. Alle Missionen stehen auf der Startseite.</translation>
+    </message>
+    <message>
+        <source>Start a mission</source>
+        <translation>Mission starten</translation>
+    </message>
+    <message>
+        <source>Just get going</source>
+        <translation>Einfach loslegen</translation>
     </message>
 </context>
 <context>
@@ -4966,8 +5022,20 @@
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
     </message>
     <message>
-        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
-        <translation>Text und Logos brauchen eine ebene oder eine gleichmäßig runde Fläche (einen Zylinder, die Wand eines Lochs). Auf Kegel, Kugel oder Freiform geht es noch nicht.</translation>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission geschafft!</translation>
+    </message>
+    <message>
+        <source>The mission “%1” has a mistake and was ended. Your model stays as it is.</source>
+        <translation>Die Mission „%1“ hat einen Fehler und wurde beendet. Dein Modell bleibt, wie es ist.</translation>
     </message>
     <message>
         <source>Emboss logo…</source>
@@ -4996,6 +5064,22 @@
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
         <translation>Dieser Körper lässt sich nicht von selbst fürs Bett teilen: Es wären sehr viele Schnitte nötig, oder er gehört zu einem anderen Körper.</translation>
+    </message>
+    <message>
+        <source>File exchanged</source>
+        <translation>Datei ausgetauscht</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Tippe rechts die Wörter ein. Der Körper ist jetzt frei geformt; seine Maße kannst du in den Schritten davor weiter ändern.</translation>
+    </message>
+    <message>
+        <source>Text put in its place again</source>
+        <translation>Text wieder an seinen Platz gesetzt</translation>
+    </message>
+    <message>
+        <source>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Logo geprägt. Der Körper ist jetzt frei geformt; seine Maße kannst du in den Schritten davor weiter ändern.</translation>
     </message>
     <message>
         <source>Click a flat face, a straight edge or a tip. Esc cancels.</source>
@@ -5084,6 +5168,18 @@
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB-Dateien (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ-Dateien (*.usdz)</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>An die nächste Spitze setzen</translation>
     </message>
     <message>
         <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
@@ -6593,10 +6689,6 @@
         <translation>Die Biegung ist zu eng.</translation>
     </message>
     <message>
-        <source>Text on a face needs an exact face.</source>
-        <translation>Text auf einer Fläche braucht eine präzise Fläche.</translation>
-    </message>
-    <message>
         <source>Here the letters fit up to a size of %1 mm.</source>
         <translation>Hier passen die Buchstaben bis zu einer Größe von %1 mm.</translation>
     </message>
@@ -6751,6 +6843,120 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>Die Datei im Projekt ist beschädigt. Wähle das Logo neu.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nichts geändert: Dieses Loch geht durch den ganzen Körper, seine Form ist aber kürzer. Mach das Loch lang genug oder schalte „Geht ganz durch“ aus und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nichts geändert: Mit diesem Werkzeug würde das Loch seinen Körper nicht mehr ausschneiden.</translation>
+    </message>
+    <message>
+        <source>Put it at the nearest place</source>
+        <translation>An die nächste Stelle setzen</translation>
+    </message>
+    <message>
+        <source>Where the surface leans away too far, it would be distorted.</source>
+        <translation>Wo die Oberfläche zu weit wegkippt, würde es verzerrt.</translation>
+    </message>
+    <message>
+        <source>The place on the surface has changed.</source>
+        <translation>Die Stelle auf der Oberfläche hat sich verändert.</translation>
+    </message>
+    <message>
+        <source>In this hollow the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In dieser Mulde würden die Buchstaben ineinander laufen. Bis %1 mm Höhe geht es.</translation>
+    </message>
+    <message>
+        <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
+        <translation>Die Oberfläche ist nicht mehr da, wo sie beim Auflegen war, deshalb finde ich die Stelle nicht sicher. Setze es an die nächste Stelle und prüfe es, oder mach die Änderung rückgängig.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionGuide</name>
+    <message>
+        <source>“%1” is not there any more. No problem: do it again, or go on.</source>
+        <translation>„%1“ fehlt jetzt wieder. Kein Problem: Mach es noch einmal oder arbeite einfach weiter.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Geschafft</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Lotse</translation>
+    </message>
+    <message>
+        <source>Guide · %1 · %2</source>
+        <translation>Lotse · %1 · %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Switch the guide off</source>
+        <translation>Lotse ausschalten</translation>
+    </message>
+    <message>
+        <source>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</source>
+        <translation>Der Lotse ist aus, die Mission läuft weiter. „Lotse zeigen“ im Menü „Hilfe“ holt ihn zurück.</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission geschafft!</translation>
+    </message>
+    <message>
+        <source>All missions</source>
+        <translation>Alle Missionen</translation>
+    </message>
+    <message>
+        <source>Next mission</source>
+        <translation>Nächste Mission</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Lotse zeigen</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTile</name>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Schritt %1 von %2</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Geschafft</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>ca. %1 Min.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Von vorn</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Weitermachen</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Noch einmal</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
     </message>
 </context>
 <context>
@@ -8548,6 +8754,10 @@
         <source>Click a number here or on the cut in the view to leave that connector out.</source>
         <translation>Klick auf eine Nummer hier oder auf dem Schnitt in der Ansicht, um diesen Verbinder wegzulassen.</translation>
     </message>
+    <message>
+        <source>Other file…</source>
+        <translation>Andere Datei …</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -8758,6 +8968,10 @@
     <message>
         <source>Print check: check again after every change</source>
         <translation>Druckcheck: nach jeder Änderung erneut prüfen</translation>
+    </message>
+    <message>
+        <source>Guide: show missions and their hints</source>
+        <translation>Lotse: Missionen und Hinweise zeigen</translation>
     </message>
 </context>
 <context>
@@ -9641,6 +9855,14 @@
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>Du nutzt die Browser-Version: Speichern lädt die Datei herunter, Öffnen holt sie von deinem Rechner. Deine Arbeit wird zusätzlich im Browser gesichert.</translation>
     </message>
+    <message>
+        <source>Missions</source>
+        <translation>Missionen</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model. The guide checks whether it worked.</source>
+        <translation>Kurze Aufgaben am echten Modell. Der Lotse prüft, ob es geklappt hat.</translation>
+    </message>
 </context>
 <context>
     <name>StatusBar</name>
@@ -10249,16 +10471,16 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Erhabene Buchstaben auf einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Erhabene Buchstaben an der Stelle, die du anklickst. Auf einer ebenen oder gleichmäßig runden Fläche bleibt der Körper präzise, auf anderen wird er frei geformt. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Vertiefte Buchstaben in einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Vertiefte Buchstaben an der Stelle, die du anklickst. Auf einer ebenen oder gleichmäßig runden Fläche bleibt der Körper präzise, auf anderen wird er frei geformt. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
@@ -10269,8 +10491,8 @@
         <translation>Logo prägen</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
-        <translation>Hebt die gefüllten Formen einer SVG-Datei auf einer ebenen oder gleichmäßig runden Fläche an. Rechts kannst du stattdessen Gravieren wählen.</translation>
+        <source>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</source>
+        <translation>Hebt die gefüllten Formen einer SVG-Datei an der Stelle an, die du anklickst. Auf einer ebenen oder gleichmäßig runden Fläche bleibt der Körper präzise, auf anderen wird er frei geformt. Rechts kannst du stattdessen Gravieren wählen.</translation>
     </message>
     <message>
         <source>Text, logo, patterns, grooves, structures</source>

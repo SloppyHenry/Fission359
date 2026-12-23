@@ -14,13 +14,19 @@ namespace fission::features {
 struct LetteringPlace {
     geo::SketchFrame frame; ///< See `EmbossSpec::frame`.
     double round = 0.0;     ///< See `EmbossSpec::round`.
+    double degrees = 0.0;   ///< The turn of a text whose own angle is 0, in the frame.
 };
 
 /// On a flat face the middle of it, on a round one half way along the axis and `around` degrees
 /// about it (counted from a direction that turns with the body). Worked out from the face itself,
-/// so that the lettering follows the body. Throws `GeometryError` for any other face.
+/// so that the lettering follows the body. `upright` (degrees, a multiple of 90) is what turned
+/// the text upright when it was made: the frame turns with it, except by a quarter on a round
+/// face, where v has to stay along the axis. Throws `GeometryError` for any other face.
 LetteringPlace letteringPlace(const geo::GeometryKernel& kernel, const geo::Solid& solid,
-                              std::uint32_t faceId, double around);
+                              std::uint32_t faceId, double around, double upright);
+
+/// `LetteringPlace::degrees` for a face like that.
+double letteringTurn(double round, double upright);
 
 /// The angle for `letteringPlace` (degrees) that points from the axis to `towards`.
 double angleAround(const geo::RoundFace& face, const geo::Point3d& towards);

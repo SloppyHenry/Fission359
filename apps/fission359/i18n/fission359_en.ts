@@ -444,14 +444,6 @@
         <translation>Export…</translation>
     </message>
     <message>
-        <source>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</source>
-        <translation>Writes the bodies as a 3MF, STL, OBJ or STEP file, or the outline of a flat face as SVG or DXF.</translation>
-    </message>
-    <message>
-        <source>Choose the file type and how fine the surface should be.</source>
-        <translation>Choose the file type and how fine the surface should be.</translation>
-    </message>
-    <message>
         <source>Open in slicer</source>
         <translation>Open in slicer</translation>
     </message>
@@ -1380,20 +1372,20 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</translation>
+        <source>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on any face, also around a cylinder or on a ball: names, labels, signs. Words, font and size stay changeable.</translation>
     </message>
     <message>
-        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
-        <translation>Choose one flat or evenly round face, then type the words in the panel.</translation>
+        <source>Click the place on a body, then type the words in the panel.</source>
+        <translation>Click the place on a body, then type the words in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</translation>
+        <source>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into any face, also around a cylinder or on a ball: names, labels, scales. Words, font and size stay changeable.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1420,6 +1412,30 @@
         <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
     </message>
     <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model: the guide shows every step and checks whether it worked.</source>
+        <translation>Short tasks on a real model: the guide shows every step and checks whether it worked.</translation>
+    </message>
+    <message>
+        <source>Choose a mission. It starts in a project of its own, your work stays as it is.</source>
+        <translation>Choose a mission. It starts in a project of its own, your work stays as it is.</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+    <message>
+        <source>Shows or hides the help of the guide. The tools stay the same.</source>
+        <translation>Shows or hides the help of the guide. The tools stay the same.</translation>
+    </message>
+    <message>
+        <source>Switched off, a mission still counts what you do.</source>
+        <translation>Switched off, a mission still counts what you do.</translation>
+    </message>
+    <message>
         <source>Choose a face or an edge first to put it there, or drag it from the library.</source>
         <translation>Choose a face or an edge first to put it there, or drag it from the library.</translation>
     </message>
@@ -1428,16 +1444,24 @@
         <translation>Emboss logo…</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
-        <translation>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
-    </message>
-    <message>
-        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
-        <translation>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</translation>
-    </message>
-    <message>
         <source>Leads you step by step from one choice to the next.</source>
         <translation>Leads you step by step from one choice to the next.</translation>
+    </message>
+    <message>
+        <source>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Raises the filled shapes of an SVG file on any face, also around a cylinder or on a ball: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
+    </message>
+    <message>
+        <source>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Click the place on a body, then choose an SVG file. Width and place can be changed afterwards.</translation>
+    </message>
+    <message>
+        <source>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</source>
+        <translation>Writes the bodies for printing (3MF, STL), other programs (STEP, OBJ), games, web pages and AR (GLB, USDZ), or the outline of a flat face as SVG or DXF.</translation>
+    </message>
+    <message>
+        <source>Choose what the file is for and how fine the surface should be.</source>
+        <translation>Choose what the file is for and how fine the surface should be.</translation>
     </message>
 </context>
 <context>
@@ -1702,10 +1726,6 @@
         <translation>Picture</translation>
     </message>
     <message>
-        <source>Game engines and web or AR models come later.</source>
-        <translation>Game engines and web or AR models come later.</translation>
-    </message>
-    <message>
         <source>Change colour at a height</source>
         <translation>Change colour at a height</translation>
     </message>
@@ -1836,6 +1856,26 @@
     <message>
         <source>Making the picture…</source>
         <translation>Making the picture…</translation>
+    </message>
+    <message>
+        <source>Game engines</source>
+        <translation>Game engines</translation>
+    </message>
+    <message>
+        <source>Web and AR</source>
+        <translation>Web and AR</translation>
+    </message>
+    <message>
+        <source>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</source>
+        <translation>A GLB file with shape, names and colours, in metres. Blender, Godot and Unreal read it; Unity needs its add-on glTFast for it.</translation>
+    </message>
+    <message>
+        <source>For web pages and for AR on Android phones.</source>
+        <translation>For web pages and for AR on Android phones.</translation>
+    </message>
+    <message>
+        <source>For AR on iPhone and iPad: open the file there to put the body in your room.</source>
+        <translation>For AR on iPhone and iPad: open the file there to put the body in your room.</translation>
     </message>
 </context>
 <context>
@@ -1985,6 +2025,10 @@
         <source>Reading and checking “%1” …</source>
         <translation>Reading and checking “%1” …</translation>
     </message>
+    <message>
+        <source>Logo exchanged. Its width and place stay as they were.</source>
+        <translation>Logo exchanged. Its width and place stay as they were.</translation>
+    </message>
 </context>
 <context>
     <name>FirstRunCard</name>
@@ -2033,16 +2077,28 @@
         <translation>You can change all of this later in the settings.</translation>
     </message>
     <message>
-        <source>Let&apos;s go</source>
-        <translation>Let&apos;s go</translation>
-    </message>
-    <message>
         <source>Next</source>
         <translation>Next</translation>
     </message>
     <message>
         <source>Later</source>
         <translation>Later</translation>
+    </message>
+    <message>
+        <source>Are you new here?</source>
+        <translation>Are you new here?</translation>
+    </message>
+    <message>
+        <source>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</source>
+        <translation>In the first mission you build a keychain with your name. The guide shows every step. All missions are on the start page.</translation>
+    </message>
+    <message>
+        <source>Start a mission</source>
+        <translation>Start a mission</translation>
+    </message>
+    <message>
+        <source>Just get going</source>
+        <translation>Just get going</translation>
     </message>
 </context>
 <context>
@@ -4966,8 +5022,20 @@
         <translation>Click a flat face first, then choose the picture.</translation>
     </message>
     <message>
-        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
-        <translation>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</translation>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission done!</translation>
+    </message>
+    <message>
+        <source>The mission “%1” has a mistake and was ended. Your model stays as it is.</source>
+        <translation>The mission “%1” has a mistake and was ended. Your model stays as it is.</translation>
     </message>
     <message>
         <source>Emboss logo…</source>
@@ -4996,6 +5064,22 @@
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
         <translation>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</translation>
+    </message>
+    <message>
+        <source>File exchanged</source>
+        <translation>File exchanged</translation>
+    </message>
+    <message>
+        <source>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Type the words in the panel. The body is free-form now; its measures can still be changed in the earlier steps.</translation>
+    </message>
+    <message>
+        <source>Text put in its place again</source>
+        <translation>Text put in its place again</translation>
+    </message>
+    <message>
+        <source>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</source>
+        <translation>Logo raised. The body is free-form now; its measures can still be changed in the earlier steps.</translation>
     </message>
     <message>
         <source>Click a flat face, a straight edge or a tip. Esc cancels.</source>
@@ -5084,6 +5168,18 @@
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>GLB files (*.glb)</source>
+        <translation>GLB files (*.glb)</translation>
+    </message>
+    <message>
+        <source>USDZ files (*.usdz)</source>
+        <translation>USDZ files (*.usdz)</translation>
+    </message>
+    <message>
+        <source>Put on the nearest tip</source>
+        <translation>Put on the nearest tip</translation>
     </message>
     <message>
         <source>Every step is kept or adapted by you: nothing is left for the dice.</source>
@@ -6593,10 +6689,6 @@
         <translation>The arch is too tight.</translation>
     </message>
     <message>
-        <source>Text on a face needs an exact face.</source>
-        <translation>Text on a face needs an exact face.</translation>
-    </message>
-    <message>
         <source>Here the letters fit up to a size of %1 mm.</source>
         <translation>Here the letters fit up to a size of %1 mm.</translation>
     </message>
@@ -6751,6 +6843,120 @@
     <message>
         <source>The file in the project is damaged. Choose the logo again.</source>
         <translation>The file in the project is damaged. Choose the logo again.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</source>
+        <translation>Nothing was changed: this hole goes through the whole body, but its shape is shorter. Make the hole long enough or switch “Goes all the way through” off, then try again.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: with this tool the hole would not cut its body any more.</source>
+        <translation>Nothing was changed: with this tool the hole would not cut its body any more.</translation>
+    </message>
+    <message>
+        <source>Put it at the nearest place</source>
+        <translation>Put it at the nearest place</translation>
+    </message>
+    <message>
+        <source>Where the surface leans away too far, it would be distorted.</source>
+        <translation>Where the surface leans away too far, it would be distorted.</translation>
+    </message>
+    <message>
+        <source>The place on the surface has changed.</source>
+        <translation>The place on the surface has changed.</translation>
+    </message>
+    <message>
+        <source>In this hollow the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In this hollow the letters would run into each other. Up to %1 mm high it works.</translation>
+    </message>
+    <message>
+        <source>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</source>
+        <translation>The surface is not where it was when you put this on it, so I cannot tell the place safely. Put it at the nearest place and check it, or undo the change.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionGuide</name>
+    <message>
+        <source>“%1” is not there any more. No problem: do it again, or go on.</source>
+        <translation>“%1” is not there any more. No problem: do it again, or go on.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Step %1 of %2</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guide</translation>
+    </message>
+    <message>
+        <source>Guide · %1 · %2</source>
+        <translation>Guide · %1 · %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Switch the guide off</source>
+        <translation>Switch the guide off</translation>
+    </message>
+    <message>
+        <source>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</source>
+        <translation>The guide is off, the mission goes on. “Show the guide” in the menu “Help” brings it back.</translation>
+    </message>
+    <message>
+        <source>Mission done!</source>
+        <translation>Mission done!</translation>
+    </message>
+    <message>
+        <source>All missions</source>
+        <translation>All missions</translation>
+    </message>
+    <message>
+        <source>Next mission</source>
+        <translation>Next mission</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Got it</translation>
+    </message>
+    <message>
+        <source>Show the guide</source>
+        <translation>Show the guide</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTile</name>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Step %1 of %2</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>about %1 min</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Start over</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>Once more</source>
+        <translation>Once more</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
     </message>
 </context>
 <context>
@@ -8548,6 +8754,10 @@
         <source>Click a number here or on the cut in the view to leave that connector out.</source>
         <translation>Click a number here or on the cut in the view to leave that connector out.</translation>
     </message>
+    <message>
+        <source>Other file…</source>
+        <translation>Other file…</translation>
+    </message>
 </context>
 <context>
     <name>RotateLayer</name>
@@ -8758,6 +8968,10 @@
     <message>
         <source>Print check: check again after every change</source>
         <translation>Print check: check again after every change</translation>
+    </message>
+    <message>
+        <source>Guide: show missions and their hints</source>
+        <translation>Guide: show missions and their hints</translation>
     </message>
 </context>
 <context>
@@ -9641,6 +9855,14 @@
         <source>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</source>
         <translation>You are using the browser version: saving downloads the file, opening fetches it from your computer. Your work is also kept safe in the browser.</translation>
     </message>
+    <message>
+        <source>Missions</source>
+        <translation>Missions</translation>
+    </message>
+    <message>
+        <source>Short tasks on a real model. The guide checks whether it worked.</source>
+        <translation>Short tasks on a real model. The guide checks whether it worked.</translation>
+    </message>
 </context>
 <context>
     <name>StatusBar</name>
@@ -10249,16 +10471,16 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
+        <source>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
-        <translation>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
+        <source>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut in where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
@@ -10269,8 +10491,8 @@
         <translation>Emboss logo</translation>
     </message>
     <message>
-        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
-        <translation>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</translation>
+        <source>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</source>
+        <translation>Raises the filled shapes of an SVG file where you click. On a flat or evenly round face the body stays exact, on others it becomes free-form. In the panel you can engrave it instead.</translation>
     </message>
     <message>
         <source>Text, logo, patterns, grooves, structures</source>

@@ -10,6 +10,7 @@
 #include <set>
 #include <utility>
 
+#include "fission/core/body_edit.h"
 #include "fission/core/commands.h"
 #include "fission/core/expression.h"
 
@@ -359,21 +360,7 @@ private:
         }
         out_.body = made->outputs.front();
         // The body goes on being the one it was: a hole stays a hole.
-        bool ok = history_.execute(makeSetBodyName(out_.body, before.name)) &&
-                  history_.execute(makeSetBodyColor(out_.body, before.color));
-        if (before.hole) {
-            ok = ok && history_.execute(makeSetBodyHole(out_.body, true));
-        }
-        if (!before.cutExceptions.empty()) {
-            ok = ok && history_.execute(makeSetBodyCutExceptions(out_.body, before.cutExceptions));
-        }
-        if (!before.visible) {
-            ok = ok && history_.execute(makeSetBodyVisible(out_.body, false));
-        }
-        for (const FaceColor& face : before.faceColors) {
-            ok = ok && history_.execute(makeSetFaceColor(out_.body, face.face, face.color));
-        }
-        return ok;
+        return carryBody(history_, before, out_.body);
     }
 
     const Feature* add(FeatureDraft draft) {
