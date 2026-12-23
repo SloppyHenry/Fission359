@@ -12,6 +12,8 @@
 
 #include "fission/analysis/printcheck.h"
 
+#include "../time_budget.h"
+
 using namespace fission::analysis;
 using fission::geo::Point3f;
 using fission::geo::TriangleMesh;
@@ -290,7 +292,7 @@ TEST_CASE("printcheck: 500 000 triangles in under 2 seconds", "[analysis][printc
     const auto ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     INFO("took " << ms << " ms");
-    CHECK(ms < 2000.0);
+    CHECK(ms < 2000.0 * fission::test::kTimeFactor);
 }
 #endif
 

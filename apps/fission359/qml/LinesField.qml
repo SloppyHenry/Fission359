@@ -11,7 +11,10 @@ Item {
 
     property string label: ""
     property string value: ""
-    signal committed(string text)
+    // The step the words belong to. It is given back with them: when another step is chosen while
+    // somebody is typing, the words still go to the one they were typed for.
+    property int step: -1
+    signal committed(int step, string text)
 
     implicitWidth: 200
     implicitHeight: column.implicitHeight
@@ -28,12 +31,18 @@ Item {
 
     function commit() {
         const typed = lines.text.replace(/\s+$/, "") // no empty lines at the end
-        lines.pendingEdit = false
-        if (typed !== root.value) {
-            root.committed(typed)
+        if (lines.pendingEdit || typed !== root.value) {
+            lines.pendingEdit = false
+            root.committed(lines.editedStep, typed)
         }
     }
 
+    onStepChanged: {
+        if (lines.pendingEdit) {
+            commit()
+        }
+        refresh()
+    }
     onValueChanged: if (!lines.pendingEdit) refresh()
     Component.onCompleted: refresh()
 
@@ -63,6 +72,7 @@ Item {
 
                 // True from the first key until the words are accepted or dropped (see NumberField).
                 property bool pendingEdit: false
+                property int editedStep: -1
 
                 anchors.fill: parent
                 anchors.margins: Theme.space2
@@ -82,6 +92,9 @@ Item {
                     if (activeFocus) {
                         selectAll() // typing replaces the words
                     } else {
+                        if (!pendingEdit) { // pasted with the mouse
+                            editedStep = root.step
+                        }
                         root.commit()
                     }
                 }
@@ -92,13 +105,16 @@ Item {
                         event.accepted = true
                     } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                                && (event.modifiers & Qt.ControlModifier)) {
-                        root.commit()
+                        if (pendingEdit) {
+                            root.commit()
+                        }
                         event.accepted = true
                     } else if (event.key === Qt.Key_Tab) { // to the next field, no tab in the words
                         nextItemInFocusChain().forceActiveFocus()
                         event.accepted = true
                     } else if (event.text !== "" || event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) {
                         pendingEdit = true
+                        editedStep = root.step
                     }
                 }
             }

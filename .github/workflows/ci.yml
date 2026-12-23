@@ -194,8 +194,18 @@ jobs:
           scripts/tools/retry --clean build/${{ matrix.preset }}/CMakeCache.txt --clean build/${{ matrix.preset }}/CMakeFiles -- cmake --preset ${{ matrix.preset }}
           cmake --build --preset ${{ matrix.preset }}
 
+      # With the address checks some tests take minutes each, one after the other well over an hour.
+      # Tests without a window run side by side there (that build has no measuring tests); the
+      # window tests still run one at a time, also when one of the others failed.
       - name: Test
-        run: ctest --preset ${{ matrix.preset }}
+        run: |
+          if [[ "${{ matrix.preset }}" == *-asan ]]; then
+            result=0
+            ctest --preset ${{ matrix.preset }} -E '^app_' -j 3 || result=$?
+            ctest --preset ${{ matrix.preset }} -R '^app_' || result=$?
+            exit $result
+          fi
+          ctest --preset ${{ matrix.preset }}
 
       - name: clang-tidy on changed files (advisory)
         if: github.event_name == 'pull_request' && matrix.preset == 'linux-asan'
@@ -303,7 +313,7 @@ jobs:
           cmake --build --preset web-core -j 4 -- -k 0
 
       - name: Test
-        run: ctest --preset web-core -j 4 --output-junit "$GITHUB_WORKSPACE/web-tests.xml"
+        run: ctest --preset web-core -j 2 --output-junit "$GITHUB_WORKSPACE/web-tests.xml"
         continue-on-error: false
 
       - name: Sizes

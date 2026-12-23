@@ -172,7 +172,36 @@ public:
             }
             spec.without = *without;
             spec.name = elementName(input.feature, "connector");
-            addConnectors(context.kernel, box, spec, result.outputs[0], result.outputs[1]);
+            const double wide = spec.diameter + 2.0 * spec.clearance;
+            const double thin =
+                std::min(along(box.max, axis == 0 ? 1 : 0) - along(box.min, axis == 0 ? 1 : 0),
+                         along(box.max, axis == 2 ? 1 : 2) - along(box.min, axis == 2 ? 1 : 2));
+            const auto places = wide < 0.5 * thin // else `addConnectors` refuses them all
+                                    ? connectorPlaces(context.kernel, body.solid, box, spec)
+                                    : std::vector<std::optional<ConnectorSpot>>{};
+            addConnectors(context.kernel, box, spec, places, result.outputs[0], result.outputs[1]);
+            const std::vector<ConnectorSpot> usual = connectorSpots(box, axis, spec.count);
+            int missing = 0;
+            for (std::size_t i = 0; i < places.size(); ++i) {
+                const int number = static_cast<int>(i) + 1;
+                const ConnectorSpot spot = places[i].value_or(usual[i]);
+                result.places.push_back({number,
+                                         axis == 0   ? geo::Point3d{at, spot.c1, spot.c2}
+                                         : axis == 1 ? geo::Point3d{spot.c1, at, spot.c2}
+                                                     : geo::Point3d{spot.c1, spot.c2, at},
+                                         places[i].has_value()});
+                const bool leftOut = std::find(spec.without.begin(), spec.without.end(), number) !=
+                                     spec.without.end();
+                missing += !places[i] && !leftOut ? 1 : 0;
+            }
+            if (missing > 0) {
+                FeatureIssue hint;
+                hint.code = FeatureIssueCode::connectorsLeftOut;
+                hint.subject = "pegDiameter";
+                hint.numbers["missing"] = missing;
+                hint.numbers["diameter"] = spec.diameter;
+                result.hint = std::move(hint);
+            }
         }
         return result;
     }

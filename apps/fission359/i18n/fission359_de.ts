@@ -1380,20 +1380,20 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Hebt Buchstaben auf einer ebenen Fläche an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Hebt Buchstaben auf einer ebenen Fläche oder rund um einen Zylinder an: Namen, Beschriftungen, Schilder. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
-        <source>Choose one flat face, then type the words in the panel.</source>
-        <translation>Wähle eine ebene Fläche, dann tippe rechts die Wörter ein.</translation>
+        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
+        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann tippe rechts die Wörter ein.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Schneidet Buchstaben in eine ebene Fläche: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
+        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Schneidet Buchstaben in eine ebene Fläche oder rund um einen Zylinder: Namen, Beschriftungen, Skalen. Wörter, Schrift und Größe bleiben änderbar.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1418,6 +1418,18 @@
     <message>
         <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
         <translation>Wähl eine ebene Fläche, dann ein Bild. Lage, Breite und Tiefe änderst du danach mit den Punkten oder in der rechten Spalte.</translation>
+    </message>
+    <message>
+        <source>Emboss logo…</source>
+        <translation>Logo prägen …</translation>
+    </message>
+    <message>
+        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Hebt die gefüllten Formen einer SVG-Datei auf einer ebenen Fläche oder um einen Zylinder an: Firmenlogos, Wappen, Symbole. Die Kanten bleiben in jeder Größe präzise.</translation>
+    </message>
+    <message>
+        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Wähle eine ebene oder gleichmäßig runde Fläche, dann eine SVG-Datei. Breite und Lage kannst du danach ändern.</translation>
     </message>
 </context>
 <context>
@@ -4846,12 +4858,12 @@
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
-        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Text, Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
+        <source>Decorate: “Deform” changes the chosen body at once. For text, a logo, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Deko: „Verformen“ ändert den gewählten Körper sofort. Für Text, Logo, Muster, Rillen und Strukturen klicke erst die Kachel an, dann die Fläche. „Generatoren“ stellen etwas Fertiges aufs Druckbett.</translation>
     </message>
     <message>
-        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
-        <translation>Text braucht eine ebene Fläche mit Platz in der Mitte, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+        <source>Text needs a face with room for it, on a body that is not part of another body yet.</source>
+        <translation>Text braucht eine Fläche mit genug Platz, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
     </message>
     <message>
         <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
@@ -4912,6 +4924,34 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Klicke zuerst eine ebene Fläche an, dann wählst du das Bild.</translation>
+    </message>
+    <message>
+        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
+        <translation>Text und Logos brauchen eine ebene oder eine gleichmäßig runde Fläche (einen Zylinder, die Wand eines Lochs). Auf Kegel, Kugel oder Freiform geht es noch nicht.</translation>
+    </message>
+    <message>
+        <source>Emboss logo…</source>
+        <translation>Logo prägen …</translation>
+    </message>
+    <message>
+        <source>Choose a logo</source>
+        <translation>Logo wählen</translation>
+    </message>
+    <message>
+        <source>Drawings (*.svg)</source>
+        <translation>Zeichnungen (*.svg)</translation>
+    </message>
+    <message>
+        <source>Logo raised. Pull it through the face to engrave it. Type its width and place in the panel.</source>
+        <translation>Logo geprägt. Ziehst du es durch die Fläche, wird es graviert. Breite und Lage tippst du rechts ein.</translation>
+    </message>
+    <message>
+        <source>Text or logo on a face</source>
+        <translation>Text oder Logo auf einer Fläche</translation>
+    </message>
+    <message>
+        <source>Logo embossed</source>
+        <translation>Logo geprägt</translation>
     </message>
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
@@ -5176,6 +5216,13 @@
 </context>
 <context>
     <name>MessageCatalog</name>
+    <message numerus="yes">
+        <source>%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</source>
+        <translation>
+            <numerusform>%n Verbinder fehlt: An der Stelle ist auf beiden Seiten des Schnitts nicht genug Material drumherum. Mach die Zapfen dünner oder kürzer oder verschieb den Schnitt.</numerusform>
+            <numerusform>%n Verbinder fehlen: An der Stelle ist auf beiden Seiten des Schnitts nicht genug Material drumherum. Mach die Zapfen dünner oder kürzer oder verschieb den Schnitt.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>It was inches</source>
         <translation>Es waren Zoll</translation>
@@ -6425,6 +6472,114 @@
         <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
         <translation>Das Bild liegt neben der Fläche, deshalb ist nichts zu sehen. Setz „Quer“ und „Längs“ zurück auf 0 oder mach es größer.</translation>
     </message>
+    <message>
+        <source>The letters are too high for this hole.</source>
+        <translation>Die Buchstaben sind zu hoch für dieses Loch.</translation>
+    </message>
+    <message>
+        <source>In the middle of the hole the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In der Mitte des Lochs würden die Buchstaben ineinander laufen. Bis %1 mm Höhe geht es.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n open outline(s) of the logo were closed with a straight line.</source>
+        <translation>
+            <numerusform>%n offener Umriss des Logos wurde mit einer geraden Linie geschlossen.</numerusform>
+            <numerusform>%n offene Umrisse des Logos wurden mit einer geraden Linie geschlossen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n shape(s) of the logo are only drawn as a line: the area inside was filled.</source>
+        <translation>
+            <numerusform>%n Form des Logos ist nur als Linie gezeichnet: Die Fläche darin wurde gefüllt.</numerusform>
+            <numerusform>%n Formen des Logos sind nur als Linie gezeichnet: Die Flächen darin wurden gefüllt.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) of the logo cross. Check whether it still looks right there.</source>
+        <translation>
+            <numerusform>%n Umriss des Logos kreuzt sich selbst. Sieh nach, ob es dort noch richtig aussieht.</numerusform>
+            <numerusform>%n Umrisse des Logos kreuzen sich. Sieh nach, ob es dort noch richtig aussieht.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n part(s) of the logo are missing: open lines, texts and pictures have no area. Turn them into filled paths in your drawing program.</source>
+        <translation>
+            <numerusform>%n Teil des Logos fehlt: Offene Linien, Texte und Bilder haben keine Fläche. Wandle sie im Zeichenprogramm in gefüllte Pfade um.</numerusform>
+            <numerusform>%n Teile des Logos fehlen: Offene Linien, Texte und Bilder haben keine Fläche. Wandle sie im Zeichenprogramm in gefüllte Pfade um.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This drawing has no filled or closed shape that could be raised. Open lines and texts do not count: fill the shapes or turn texts into paths in your drawing program.</source>
+        <translation>Diese Zeichnung hat keine gefüllte oder geschlossene Form, die sich prägen lässt. Offene Linien und Texte zählen nicht: Fülle die Formen oder wandle Texte im Zeichenprogramm in Pfade um.</translation>
+    </message>
+    <message>
+        <source>This drawing has too many curves for a logo. Make it simpler in your drawing program.</source>
+        <translation>Diese Zeichnung hat zu viele Kurven für ein Logo. Vereinfache sie im Zeichenprogramm.</translation>
+    </message>
+    <message>
+        <source>A logo needs a face with room for it, on a body that is not part of another body yet.</source>
+        <translation>Ein Logo braucht eine Fläche mit Platz dafür, an einem Körper, der noch nicht Teil eines anderen Körpers ist.</translation>
+    </message>
+    <message>
+        <source>The finest parts of the logo are only about %1 mm wide, thinner than your nozzle (%2 mm). A wider logo prints better.</source>
+        <translation>Die feinsten Teile des Logos sind nur etwa %1 mm breit, dünner als deine Düse (%2 mm). Ein breiteres Logo lässt sich besser drucken.</translation>
+    </message>
+    <message>
+        <source>The logo sticks out of the face.</source>
+        <translation>Das Logo ragt über die Fläche hinaus.</translation>
+    </message>
+    <message>
+        <source>The logo is too high for this hole.</source>
+        <translation>Das Logo ist zu hoch für dieses Loch.</translation>
+    </message>
+    <message>
+        <source>The logo is deeper than the wall.</source>
+        <translation>Das Logo ist tiefer als die Wand.</translation>
+    </message>
+    <message>
+        <source>The logo has no filled shape.</source>
+        <translation>Das Logo hat keine gefüllte Form.</translation>
+    </message>
+    <message>
+        <source>The logo has too many curves.</source>
+        <translation>Das Logo hat zu viele Kurven.</translation>
+    </message>
+    <message>
+        <source>The logo cannot be read.</source>
+        <translation>Das Logo lässt sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>Here the logo fits up to a width of %1 mm.</source>
+        <translation>Hier passt das Logo bis zu einer Breite von %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the logo has no room. Move it or make it smaller.</source>
+        <translation>An dieser Stelle hat das Logo keinen Platz. Verschiebe es oder mach es kleiner.</translation>
+    </message>
+    <message>
+        <source>In the middle of the hole the parts of the logo would run into each other. Up to %1 mm high it works.</source>
+        <translation>In der Mitte des Lochs würden die Teile des Logos ineinander laufen. Bis %1 mm Höhe geht es.</translation>
+    </message>
+    <message>
+        <source>The logo would go through the wall behind the face. Up to %1 mm deep it works.</source>
+        <translation>Das Logo würde durch die Wand hinter der Fläche gehen. Bis %1 mm Tiefe geht es.</translation>
+    </message>
+    <message>
+        <source>Behind the logo there is a hollow. Engrave less deep or move the logo.</source>
+        <translation>Hinter dem Logo ist ein Hohlraum. Graviere weniger tief oder verschiebe das Logo.</translation>
+    </message>
+    <message>
+        <source>Open lines and texts have no area. Fill the shapes in your drawing program and choose the file again.</source>
+        <translation>Offene Linien und Texte haben keine Fläche. Fülle die Formen im Zeichenprogramm und wähle die Datei neu.</translation>
+    </message>
+    <message>
+        <source>Make the drawing simpler in your drawing program and choose the file again.</source>
+        <translation>Vereinfache die Zeichnung im Zeichenprogramm und wähle die Datei neu.</translation>
+    </message>
+    <message>
+        <source>The file in the project is damaged. Choose the logo again.</source>
+        <translation>Die Datei im Projekt ist beschädigt. Wähle das Logo neu.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -6466,10 +6621,6 @@
     <message>
         <source>It lies well as it is: none of the other positions is clearly better.</source>
         <translation>Er liegt schon gut: Keine der anderen Lagen ist deutlich besser.</translation>
-    </message>
-    <message>
-        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
-        <translation>Dieser Körper lässt sich hier nicht drehen. Dreh stattdessen den Schritt, aus dem er entsteht.</translation>
     </message>
     <message>
         <source>Lay it this way</source>
@@ -7346,6 +7497,18 @@
         <source>Picture “%1” raised on a face, %2 mm wide</source>
         <translation>Bild „%1“ erhaben auf einer Fläche, %2 mm breit</translation>
     </message>
+    <message>
+        <source>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</source>
+        <translation>Körper gedreht um %1°, %2°, %3° und verschoben um %4, %5, %6 mm</translation>
+    </message>
+    <message>
+        <source>Logo “%1” engraved, %2 mm deep</source>
+        <translation>Logo „%1“ graviert, %2 mm tief</translation>
+    </message>
+    <message>
+        <source>Logo “%1” embossed, %2 mm high</source>
+        <translation>Logo „%1“ geprägt, %2 mm hoch</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -8184,6 +8347,10 @@
     <message>
         <source>Sunk in</source>
         <translation>Vertieft</translation>
+    </message>
+    <message>
+        <source>Logo</source>
+        <translation>Logo</translation>
     </message>
     <message>
         <source>Connector %1</source>
@@ -9768,12 +9935,12 @@
         <translation>Drehen</translation>
     </message>
     <message>
-        <source>Preview</source>
-        <translation>Vorschau</translation>
+        <source>Twist, bend or deform a body, emboss or engrave text and logos, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Einen Körper verdrehen, biegen oder verformen, Text und Logos prägen oder gravieren, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
-        <translation>Einen Körper verdrehen, biegen oder verformen, Text prägen oder gravieren, Löchermuster und Griffrillen schneiden, Strukturen in Flächen drücken oder mit einem Stern oder Zahnrad anfangen (Generatoren).</translation>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -9890,20 +10057,32 @@
         <translation>Text prägen</translation>
     </message>
     <message>
-        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Erhabene Buchstaben auf einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Erhabene Buchstaben auf einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Text gravieren</translation>
     </message>
     <message>
-        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Vertiefte Buchstaben in einer ebenen Fläche. Wörter und Schrift wählst du rechts.</translation>
+        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Vertiefte Buchstaben in einer ebenen oder gleichmäßig runden Fläche. Wörter und Schrift wählst du rechts.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
         <translation>Text, Muster, Rillen, Strukturen</translation>
+    </message>
+    <message>
+        <source>Emboss logo</source>
+        <translation>Logo prägen</translation>
+    </message>
+    <message>
+        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
+        <translation>Hebt die gefüllten Formen einer SVG-Datei auf einer ebenen oder gleichmäßig runden Fläche an. Rechts kannst du stattdessen Gravieren wählen.</translation>
+    </message>
+    <message>
+        <source>Text, logo, patterns, grooves, structures</source>
+        <translation>Text, Logo, Muster, Rillen, Strukturen</translation>
     </message>
 </context>
 </TS>

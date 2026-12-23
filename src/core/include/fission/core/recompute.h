@@ -38,6 +38,7 @@ struct FeatureState {
     FeatureStatus status = FeatureStatus::ok;
     std::optional<FeatureIssue> issue;
     std::optional<FeatureIssue> hint;       ///< Worth knowing, no problem (`FeatureType::hint`).
+    std::vector<DecidedPlace> places;       ///< `FeatureResult::places`
     std::optional<Description> description; ///< Set when the values could be worked out.
     ResolvedParams params;                  ///< The values as worked out (mm, degrees).
     /// The evaluated sketch measures of the step, by measure id; empty without a sketch.
@@ -77,6 +78,9 @@ struct BodyResult {
     /// combine bodies fill it (they are the ones that can use elements up).
     std::vector<ConsumedElement> consumed;
     bool stale = false;
+    /// Which names the faces have. Equal steps (two boxes of the same size) share a token, but
+    /// their faces are named after the step each: what depends on names has to look at both.
+    std::uint64_t names = 0;
     std::uint64_t token = 0;     ///< Identity of the result in the memory (for cache keys) ...
     std::size_t outputIndex = 0; ///< ... together with the number of the output.
 
@@ -151,13 +155,15 @@ private:
         std::vector<Output> outputs;
         std::optional<SketchResult> sketch;
         std::optional<FeatureIssue> hint; ///< `FeatureResult::hint`
+        std::vector<DecidedPlace> places; ///< `FeatureResult::places`
         std::uint64_t lastUsed = 0;
     };
 
     const Entry* find(const std::string& key);
     const Entry& store(const std::string& key, std::vector<Output> outputs,
                        std::optional<SketchResult> sketch = std::nullopt,
-                       std::optional<FeatureIssue> hint = std::nullopt);
+                       std::optional<FeatureIssue> hint = std::nullopt,
+                       std::vector<DecidedPlace> places = {});
     void trim();
     bool dropOldest(bool onlyMeshes);
     /// Tells contents of embedded files apart; worked out once for each.

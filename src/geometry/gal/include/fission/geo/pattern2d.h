@@ -64,6 +64,10 @@ double webToEdge(const PatternCell& cell, const AreaLoops& area);
 /// (mm, positive) to its edge, and no hole of the area lies in the shape.
 bool liesInArea(const AreaLoops& shape, const AreaLoops& area, double clearance);
 
+/// Whether two shapes (outside first, then the holes) overlap or come closer than `clearance`.
+/// One that lies in a hole of the other does not touch it.
+bool areasTouch(const AreaLoops& a, const AreaLoops& b, double clearance);
+
 /// The area of one opening (mm²).
 double openingArea(const PatternCell& cell);
 

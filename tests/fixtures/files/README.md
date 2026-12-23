@@ -50,6 +50,9 @@ random number 42, on top of a box. Its volume is checked: the height functions m
 `v11/emboss.fission` is the first file with lettering on a face (AP-4.4b): "Größe" and "12" in two lines, engraved
 0.4 mm deep into the top of a box, aligned left and bent by 30 degrees.
 
+`v11/logo.fission` is the first file with a logo on a face (AP-4.4e): the embedded drawing `ring.svg`, 30 mm wide and
+1 mm high on the top of a box.
+
 `v11/starGenerator.fission` (6 points) and `v11/gear.fission` (24 teeth, module 1) are the first
 files with a step of a generator (AP-4.8); all other values are the defaults. The same for
 `v11/boxWithLid.fission` (sliding lid, two bodies), `v11/vase.fission` (6 corners),

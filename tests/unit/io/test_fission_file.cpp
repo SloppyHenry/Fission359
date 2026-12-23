@@ -757,6 +757,64 @@ TEST_CASE("the version 11 fixture file with lettering on a face still opens",
     CHECK(step.refs.at("face").size() == 1);
 }
 
+// The first file with a logo on a face (AP-4.4e; the format stays 11). Written once, never changed.
+TEST_CASE("write the version 11 fixture file with a logo on a face", "[.generate-fixtures]") {
+    World world;
+    const fs::path target = fixtureFolder("v11") / "logo.fission";
+    if (fs::exists(target)) {
+        return;
+    }
+    Document document(1000);
+    document.title = "Fixture logo v11";
+    FeatureDraft box = defaultDraft(*world.registry.find("box"));
+    box.params.at("width").expression = "60";
+    const BodyId body = document.findFeature(*document.addFeature(std::move(box)))->outputs.front();
+    RecomputeCache cache;
+    const auto made = recompute(document, world.registry, *world.kernel, cache);
+    REQUIRE(made.has_value());
+    const BodyResult& solid = made->bodies.at(body);
+    const BodyLooks looks = describeBody(solid.faces, world.kernel->signatures(solid.solid));
+    const auto top = std::find_if(looks.faces.begin(), looks.faces.end(),
+                                  [](const NamedLook& f) { return f.name.ends_with("/box/top"); });
+    REQUIRE(top != looks.faces.end());
+    FeatureDraft draft = defaultDraft(*world.registry.find("emboss"));
+    draft.inputs = {body};
+    draft.refs["face"] = {
+        *makeRef(looks, ElementKind::face, top->id,
+                 placementOf(document, world.registry, made->features, top->name))};
+    const std::string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'>"
+                            "<rect width='40' height='20'/>"
+                            "<circle cx='20' cy='10' r='5' fill='#fff'/></svg>";
+    draft.texts["asset"] = document.addAsset("ring.svg", {svg.begin(), svg.end()});
+    draft.params.at("height").expression = "1";
+    draft.params.at("size").expression = "30";
+    document.addFeature(std::move(draft));
+    SaveExtras fixed{{}, "0.1.0", "2026-12-23T12:00:00Z"};
+    REQUIRE(save(document, target, fixed).ok);
+}
+
+TEST_CASE("the version 11 fixture file with a logo on a face still opens",
+          "[fission-file][emboss]") {
+    World world;
+    OpenResult opened = open(fixtureFolder("v11") / "logo.fission");
+    REQUIRE(opened.document);
+    CHECK(opened.problems.empty());
+    CHECK(opened.documentProblems.empty());
+    CHECK(opened.info.formatVersion == 11);
+    const Feature& step = opened.document->features().back();
+    CHECK(step.type == "emboss");
+    CHECK(step.texts.at("asset") == "ring.svg");
+    CHECK(opened.document->assets().contains("ring.svg"));
+    RecomputeCache cache;
+    const auto result = recompute(*opened.document, world.registry, *world.kernel, cache);
+    REQUIRE(result.has_value());
+    REQUIRE(result->state(step.id)->status == FeatureStatus::ok);
+    // 60 x 20 x 20 and the logo at 30/40 of its size.
+    const double ink = (800.0 - 25.0 * 3.14159265358979) * 9.0 / 16.0;
+    CHECK(world.kernel->measure(result->bodies.at(step.outputs.front()).solid).volume ==
+          Approx(24000.0 + ink).epsilon(1e-6));
+}
+
 // The first files with a step of each generator (AP-4.8; the format stays 11). Written once, never
 // changed.
 TEST_CASE("write the version 11 fixture files with generators", "[.generate-fixtures]") {

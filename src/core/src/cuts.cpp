@@ -128,15 +128,30 @@ const BodyResult* resultOf(const RecomputeResult& result, const BodyId& id) {
     return found != result.bodies.end() && !found->second.stale ? &found->second : nullptr;
 }
 
+// A step that turned the body (AP-3.6): the holes cut before it went along, so what a hole touches
+// in the turned body says nothing about them. The steps before it are looked through then.
+bool turnsBody(const Feature& step) {
+    return step.type == "place" &&
+           std::any_of(step.params.begin(), step.params.end(), [](const auto& value) {
+               return value.first.starts_with("rot") && value.second.expression != "0";
+           });
+}
+
 // Is `tool` a tool of one of the combine steps that lead to `head`?
 bool chainContains(const Document& document, BodyId head, const BodyId& tool) {
+    bool turned = false;
     for (;;) {
         const Body* body = document.findBody(head);
         const Feature* step = body != nullptr ? document.findFeature(body->createdBy) : nullptr;
-        if (step == nullptr || step->type != "combine" || step->inputs.empty()) {
+        if (step == nullptr || step->inputs.empty()) {
             return false;
         }
-        if (std::find(step->inputs.begin() + 1, step->inputs.end(), tool) != step->inputs.end()) {
+        turned = turned || turnsBody(*step);
+        if (step->type != "combine" && !turned) {
+            return false;
+        }
+        if (step->type == "combine" &&
+            std::find(step->inputs.begin() + 1, step->inputs.end(), tool) != step->inputs.end()) {
             return true;
         }
         head = step->inputs.front();
@@ -145,10 +160,16 @@ bool chainContains(const Document& document, BodyId head, const BodyId& tool) {
 
 // The body at the start of a chain of combine steps: the one that was cut or merged into first.
 BodyId rootOf(const Document& document, BodyId body) {
+    bool turned = false;
     for (;;) {
         const Body* found = document.findBody(body);
         const Feature* step = found != nullptr ? document.findFeature(found->createdBy) : nullptr;
-        if (step == nullptr || step->type != "combine" || step->inputs.empty()) {
+        if (step == nullptr || step->inputs.empty()) {
+            return body;
+        }
+        turned = turned || turnsBody(*step);
+        const bool passes = turned && step->inputs.size() == 1 && step->outputs.size() == 1;
+        if (step->type != "combine" && !passes) {
             return body;
         }
         body = step->inputs.front();

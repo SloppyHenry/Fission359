@@ -1380,20 +1380,20 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</source>
-        <translation>Raises letters on a flat face: names, labels, signs. Words, font and size stay changeable.</translation>
+        <source>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</source>
+        <translation>Raises letters on a flat face or around a cylinder: names, labels, signs. Words, font and size stay changeable.</translation>
     </message>
     <message>
-        <source>Choose one flat face, then type the words in the panel.</source>
-        <translation>Choose one flat face, then type the words in the panel.</translation>
+        <source>Choose one flat or evenly round face, then type the words in the panel.</source>
+        <translation>Choose one flat or evenly round face, then type the words in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</source>
-        <translation>Cuts letters into a flat face: names, labels, scales. Words, font and size stay changeable.</translation>
+        <source>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</source>
+        <translation>Cuts letters into a flat face or around a cylinder: names, labels, scales. Words, font and size stay changeable.</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -1418,6 +1418,18 @@
     <message>
         <source>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</source>
         <translation>Choose one flat face, then a picture. Place, width and depth can be changed afterwards with the dots or in the right column.</translation>
+    </message>
+    <message>
+        <source>Emboss logo…</source>
+        <translation>Emboss logo…</translation>
+    </message>
+    <message>
+        <source>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</source>
+        <translation>Raises the filled shapes of an SVG file on a flat face or around a cylinder: company logos, coats of arms, icons. Edges stay exact at every size.</translation>
+    </message>
+    <message>
+        <source>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</source>
+        <translation>Choose one flat or evenly round face, then an SVG file. Width and place can be changed afterwards.</translation>
     </message>
 </context>
 <context>
@@ -4846,12 +4858,12 @@
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
-        <translation>Decorate: “Deform” changes the chosen body at once. For text, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
+        <source>Decorate: “Deform” changes the chosen body at once. For text, a logo, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</source>
+        <translation>Decorate: “Deform” changes the chosen body at once. For text, a logo, a pattern, grooves or a structure click the tile, then the face. “Generators” put something finished on the bed.</translation>
     </message>
     <message>
-        <source>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</source>
-        <translation>Text needs a flat face with room in its middle, on a body that is not part of another body yet.</translation>
+        <source>Text needs a face with room for it, on a body that is not part of another body yet.</source>
+        <translation>Text needs a face with room for it, on a body that is not part of another body yet.</translation>
     </message>
     <message>
         <source>Type the words in the panel. Pull the text through the face to switch between raised and engraved.</source>
@@ -4912,6 +4924,34 @@
     <message>
         <source>Click a flat face first, then choose the picture.</source>
         <translation>Click a flat face first, then choose the picture.</translation>
+    </message>
+    <message>
+        <source>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</source>
+        <translation>Text and logos need a flat face or an evenly round one (a cylinder, the wall of a hole). On a cone, a ball or a free form they do not work yet.</translation>
+    </message>
+    <message>
+        <source>Emboss logo…</source>
+        <translation>Emboss logo…</translation>
+    </message>
+    <message>
+        <source>Choose a logo</source>
+        <translation>Choose a logo</translation>
+    </message>
+    <message>
+        <source>Drawings (*.svg)</source>
+        <translation>Drawings (*.svg)</translation>
+    </message>
+    <message>
+        <source>Logo raised. Pull it through the face to engrave it. Type its width and place in the panel.</source>
+        <translation>Logo raised. Pull it through the face to engrave it. Type its width and place in the panel.</translation>
+    </message>
+    <message>
+        <source>Text or logo on a face</source>
+        <translation>Text or logo on a face</translation>
+    </message>
+    <message>
+        <source>Logo embossed</source>
+        <translation>Logo embossed</translation>
     </message>
     <message>
         <source>This body cannot be split for the bed by itself: it would take very many cuts, or it is part of another body.</source>
@@ -5176,6 +5216,13 @@
 </context>
 <context>
     <name>MessageCatalog</name>
+    <message numerus="yes">
+        <source>%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</source>
+        <translation>
+            <numerusform>%n connector left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</numerusform>
+            <numerusform>%n connectors left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>It was inches</source>
         <translation>It was inches</translation>
@@ -6425,6 +6472,114 @@
         <source>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</source>
         <translation>The picture lies beside the face, so there is nothing to see. Set “Across” and “Along” back to 0, or make it bigger.</translation>
     </message>
+    <message>
+        <source>The letters are too high for this hole.</source>
+        <translation>The letters are too high for this hole.</translation>
+    </message>
+    <message>
+        <source>In the middle of the hole the letters would run into each other. Up to %1 mm high it works.</source>
+        <translation>In the middle of the hole the letters would run into each other. Up to %1 mm high it works.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n open outline(s) of the logo were closed with a straight line.</source>
+        <translation>
+            <numerusform>%n open outline of the logo was closed with a straight line.</numerusform>
+            <numerusform>%n open outlines of the logo were closed with a straight line.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n shape(s) of the logo are only drawn as a line: the area inside was filled.</source>
+        <translation>
+            <numerusform>%n shape of the logo is only drawn as a line: the area inside was filled.</numerusform>
+            <numerusform>%n shapes of the logo are only drawn as a line: the areas inside were filled.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outline(s) of the logo cross. Check whether it still looks right there.</source>
+        <translation>
+            <numerusform>%n outline of the logo crosses itself. Check whether it still looks right there.</numerusform>
+            <numerusform>%n outlines of the logo cross. Check whether it still looks right there.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n part(s) of the logo are missing: open lines, texts and pictures have no area. Turn them into filled paths in your drawing program.</source>
+        <translation>
+            <numerusform>%n part of the logo is missing: open lines, texts and pictures have no area. Turn them into filled paths in your drawing program.</numerusform>
+            <numerusform>%n parts of the logo are missing: open lines, texts and pictures have no area. Turn them into filled paths in your drawing program.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This drawing has no filled or closed shape that could be raised. Open lines and texts do not count: fill the shapes or turn texts into paths in your drawing program.</source>
+        <translation>This drawing has no filled or closed shape that could be raised. Open lines and texts do not count: fill the shapes or turn texts into paths in your drawing program.</translation>
+    </message>
+    <message>
+        <source>This drawing has too many curves for a logo. Make it simpler in your drawing program.</source>
+        <translation>This drawing has too many curves for a logo. Make it simpler in your drawing program.</translation>
+    </message>
+    <message>
+        <source>A logo needs a face with room for it, on a body that is not part of another body yet.</source>
+        <translation>A logo needs a face with room for it, on a body that is not part of another body yet.</translation>
+    </message>
+    <message>
+        <source>The finest parts of the logo are only about %1 mm wide, thinner than your nozzle (%2 mm). A wider logo prints better.</source>
+        <translation>The finest parts of the logo are only about %1 mm wide, thinner than your nozzle (%2 mm). A wider logo prints better.</translation>
+    </message>
+    <message>
+        <source>The logo sticks out of the face.</source>
+        <translation>The logo sticks out of the face.</translation>
+    </message>
+    <message>
+        <source>The logo is too high for this hole.</source>
+        <translation>The logo is too high for this hole.</translation>
+    </message>
+    <message>
+        <source>The logo is deeper than the wall.</source>
+        <translation>The logo is deeper than the wall.</translation>
+    </message>
+    <message>
+        <source>The logo has no filled shape.</source>
+        <translation>The logo has no filled shape.</translation>
+    </message>
+    <message>
+        <source>The logo has too many curves.</source>
+        <translation>The logo has too many curves.</translation>
+    </message>
+    <message>
+        <source>The logo cannot be read.</source>
+        <translation>The logo cannot be read.</translation>
+    </message>
+    <message>
+        <source>Here the logo fits up to a width of %1 mm.</source>
+        <translation>Here the logo fits up to a width of %1 mm.</translation>
+    </message>
+    <message>
+        <source>At this place the logo has no room. Move it or make it smaller.</source>
+        <translation>At this place the logo has no room. Move it or make it smaller.</translation>
+    </message>
+    <message>
+        <source>In the middle of the hole the parts of the logo would run into each other. Up to %1 mm high it works.</source>
+        <translation>In the middle of the hole the parts of the logo would run into each other. Up to %1 mm high it works.</translation>
+    </message>
+    <message>
+        <source>The logo would go through the wall behind the face. Up to %1 mm deep it works.</source>
+        <translation>The logo would go through the wall behind the face. Up to %1 mm deep it works.</translation>
+    </message>
+    <message>
+        <source>Behind the logo there is a hollow. Engrave less deep or move the logo.</source>
+        <translation>Behind the logo there is a hollow. Engrave less deep or move the logo.</translation>
+    </message>
+    <message>
+        <source>Open lines and texts have no area. Fill the shapes in your drawing program and choose the file again.</source>
+        <translation>Open lines and texts have no area. Fill the shapes in your drawing program and choose the file again.</translation>
+    </message>
+    <message>
+        <source>Make the drawing simpler in your drawing program and choose the file again.</source>
+        <translation>Make the drawing simpler in your drawing program and choose the file again.</translation>
+    </message>
+    <message>
+        <source>The file in the project is damaged. Choose the logo again.</source>
+        <translation>The file in the project is damaged. Choose the logo again.</translation>
+    </message>
 </context>
 <context>
     <name>NumberField</name>
@@ -6466,10 +6621,6 @@
     <message>
         <source>It lies well as it is: none of the other positions is clearly better.</source>
         <translation>It lies well as it is: none of the other positions is clearly better.</translation>
-    </message>
-    <message>
-        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
-        <translation>This body cannot be turned here. Turn the step it is made from instead.</translation>
     </message>
     <message>
         <source>Lay it this way</source>
@@ -7346,6 +7497,18 @@
         <source>Picture “%1” raised on a face, %2 mm wide</source>
         <translation>Picture “%1” raised on a face, %2 mm wide</translation>
     </message>
+    <message>
+        <source>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</source>
+        <translation>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</translation>
+    </message>
+    <message>
+        <source>Logo “%1” engraved, %2 mm deep</source>
+        <translation>Logo “%1” engraved, %2 mm deep</translation>
+    </message>
+    <message>
+        <source>Logo “%1” embossed, %2 mm high</source>
+        <translation>Logo “%1” embossed, %2 mm high</translation>
+    </message>
 </context>
 <context>
     <name>RegionGripLayer</name>
@@ -8184,6 +8347,10 @@
     <message>
         <source>Sunk in</source>
         <translation>Sunk in</translation>
+    </message>
+    <message>
+        <source>Logo</source>
+        <translation>Logo</translation>
     </message>
     <message>
         <source>Connector %1</source>
@@ -9768,12 +9935,12 @@
         <translation>Spin</translation>
     </message>
     <message>
-        <source>Preview</source>
-        <translation>Preview</translation>
+        <source>Twist, bend or deform a body, emboss or engrave text and logos, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
+        <translation>Twist, bend or deform a body, emboss or engrave text and logos, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
     </message>
     <message>
-        <source>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</source>
-        <translation>Twist, bend or deform a body, emboss or engrave text, cut hole patterns and grip grooves, press structures into faces, or start with a star or a gear (generators).</translation>
+        <source>Preview</source>
+        <translation>Preview</translation>
     </message>
     <message>
         <source>Against the light</source>
@@ -9890,20 +10057,32 @@
         <translation>Emboss text</translation>
     </message>
     <message>
-        <source>Raised letters on a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Raised letters on a flat face. Type the words and choose the font in the panel.</translation>
+        <source>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Raised letters on a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Engrave text</source>
         <translation>Engrave text</translation>
     </message>
     <message>
-        <source>Letters cut into a flat face. Type the words and choose the font in the panel.</source>
-        <translation>Letters cut into a flat face. Type the words and choose the font in the panel.</translation>
+        <source>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</source>
+        <translation>Letters cut into a flat or an evenly round face. Type the words and choose the font in the panel.</translation>
     </message>
     <message>
         <source>Text, patterns, grooves, structures</source>
         <translation>Text, patterns, grooves, structures</translation>
+    </message>
+    <message>
+        <source>Emboss logo</source>
+        <translation>Emboss logo</translation>
+    </message>
+    <message>
+        <source>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</source>
+        <translation>Raises the filled shapes of an SVG file on a flat or an evenly round face. In the panel you can engrave it instead.</translation>
+    </message>
+    <message>
+        <source>Text, logo, patterns, grooves, structures</source>
+        <translation>Text, logo, patterns, grooves, structures</translation>
     </message>
 </context>
 </TS>

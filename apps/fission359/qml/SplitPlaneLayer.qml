@@ -69,7 +69,7 @@ Item {
             id: knob
 
             required property int index
-            readonly property var spot: root.connectors[index] ?? ({ x: 0, y: 0, z: 0, number: 0, on: true })
+            readonly property var spot: root.connectors[index] ?? ({ x: 0, y: 0, z: 0, number: 0, on: true, fits: true })
             readonly property var place: root.knobPlaces[index] ?? ({ x: 0, y: 0 })
 
             objectName: "connectorKnob" + spot.number
@@ -80,7 +80,7 @@ Item {
             radius: 11
             color: spot.on ? (area.containsMouse ? Theme.accentSoft : Theme.raise) : Theme.field
             border.width: 1.5
-            border.color: spot.on ? Theme.accent : Theme.line3
+            border.color: !spot.on ? Theme.line3 : spot.fits ? Theme.accent : Theme.amber
             Accessible.role: Accessible.CheckBox
             Accessible.checked: spot.on
             Accessible.name: qsTr("Connector %1").arg(spot.number)
@@ -89,7 +89,7 @@ Item {
                 anchors.centerIn: parent
                 text: knob.spot.number
                 color: knob.spot.on ? Theme.fg : Theme.fg3
-                font.strikeout: !knob.spot.on
+                font.strikeout: !knob.spot.on || !knob.spot.fits
             }
 
             MouseArea {

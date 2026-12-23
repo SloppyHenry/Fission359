@@ -87,17 +87,6 @@ Float {
                 elide: Text.ElideNone
             }
 
-            Txt {
-                objectName: "orientationCannotTurn"
-                visible: PrintOrientation.cannotTurn
-                width: parent.width
-                text: qsTr("This body cannot be turned here. Turn the step it is made from instead.")
-                color: Theme.bad
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-            }
-
             Repeater {
                 model: PrintOrientation.suggestions
 

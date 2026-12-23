@@ -1,0 +1,284 @@
+// SPDX-FileCopyrightText: Fission359 contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// All outlines of a drawing cut a piece of the plane into cells. Each cell belongs to the topmost
+// shape that covers it, and cells of ink that lie side by side become one area. So shapes may lie
+// on each other, touch or cross as they like.
+
+#include "logo_ink.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <optional>
+#include <utility>
+
+#include "fission/geo/error.h"
+#include "fission/geo/pattern2d.h"
+
+#include "emboss_letters.h"
+#include "sketch_curve_edge.h"
+#include <BRepAlgoAPI_Splitter.hxx>
+#include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_MakeEdge.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBuilderAPI_Transform.hxx>
+#include <BRepCheck_Analyzer.hxx>
+#include <BRep_Builder.hxx>
+#include <Bnd_Box.hxx>
+#include <GC_MakeArcOfCircle.hxx>
+#include <Geom_BezierCurve.hxx>
+#include <Geom_Curve.hxx>
+#include <NCollection_Array1.hxx>
+#include <NCollection_List.hxx>
+#include <ShapeUpgrade_UnifySameDomain.hxx>
+#include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
+#include <TopoDS_Compound.hxx>
+#include <gp_Pln.hxx>
+#include <gp_Pnt.hxx>
+#include <gp_Trsf.hxx>
+#include <gp_Vec.hxx>
+
+namespace fission::geo::occt {
+
+namespace {
+
+constexpr int kSamples = 32;        // of a curve, to tell what is inside
+constexpr double kLeastCell = 1e-5; // of a drawing 100 wide (mm²): less is rounding
+constexpr double kCellDeflection = 1e-3;
+
+using Loop = std::vector<Point2d>;
+
+struct Shape {
+    std::vector<Loop> loops;
+    bool evenOdd = false;
+    bool ink = true;
+};
+
+gp_Pnt inSpace(const Point2d& p) {
+    return {p.x, p.y, 0.0};
+}
+
+double distance(const Point2d& a, const Point2d& b) {
+    return std::hypot(a.x - b.x, a.y - b.y);
+}
+
+// The curve through points; empty for a straight piece.
+occ::handle<Geom_Curve> curveOf(const LogoSegment& segment) {
+    if (segment.kind == LogoSegment::Kind::arc) {
+        const GC_MakeArcOfCircle arc(inSpace(segment.points[0]), inSpace(segment.points[1]),
+                                     inSpace(segment.points[2]));
+        if (arc.IsDone()) {
+            return occ::handle<Geom_Curve>(arc.Value());
+        }
+    }
+    if (segment.kind == LogoSegment::Kind::cubic) {
+        NCollection_Array1<gp_Pnt> poles(1, 4);
+        for (int i = 0; i < 4; ++i) {
+            poles(i + 1) = inSpace(segment.points[static_cast<std::size_t>(i)]);
+        }
+        return new Geom_BezierCurve(poles);
+    }
+    return {};
+}
+
+// Where a curve crosses itself, as the middle of the loop it makes: cut there, both halves are
+// simple. The kernel only looks for crossings between two edges.
+std::optional<double> loopOf(const occ::handle<Geom_Curve>& curve) {
+    const double first = curve->FirstParameter();
+    const double step = (curve->LastParameter() - first) / kSamples;
+    std::vector<gp_Pnt> points;
+    for (int i = 0; i <= kSamples; ++i) {
+        points.push_back(curve->Value(first + i * step));
+    }
+    const auto side = [](const gp_Pnt& a, const gp_Pnt& b, const gp_Pnt& p) {
+        return (b.X() - a.X()) * (p.Y() - a.Y()) - (b.Y() - a.Y()) * (p.X() - a.X());
+    };
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        for (std::size_t k = i + 2; k + 1 < points.size(); ++k) {
+            const auto& [a, b] = std::pair{points[i], points[i + 1]};
+            const auto& [c, d] = std::pair{points[k], points[k + 1]};
+            if (side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0) {
+                return first + 0.5 * static_cast<double>(i + k + 1) * step;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+int windingOf(const Loop& loop, const Point2d& at) {
+    int winding = 0;
+    for (std::size_t i = 0; i < loop.size(); ++i) {
+        const Point2d& a = loop[i];
+        const Point2d& b = loop[(i + 1) % loop.size()];
+        if ((a.y <= at.y) == (b.y <= at.y)) {
+            continue;
+        }
+        if (at.x < a.x + (at.y - a.y) / (b.y - a.y) * (b.x - a.x)) {
+            winding += b.y > a.y ? 1 : -1;
+        }
+    }
+    return winding;
+}
+
+bool covers(const Shape& shape, const Point2d& at) {
+    int winding = 0;
+    for (const Loop& loop : shape.loops) {
+        winding += windingOf(loop, at);
+    }
+    return shape.evenOdd ? winding % 2 != 0 : winding != 0;
+}
+
+bool isInk(const std::vector<Shape>& shapes, const Point2d& at) {
+    for (auto shape = shapes.rbegin(); shape != shapes.rend(); ++shape) {
+        if (covers(*shape, at)) {
+            return shape->ink;
+        }
+    }
+    return false;
+}
+
+// A point well inside: the middle of the widest stretch of a few level cuts.
+Point2d insideOf(const AreaLoops& area) {
+    double low = std::numeric_limits<double>::max();
+    double high = -low;
+    for (const Point2d& p : area.front()) {
+        low = std::min(low, p.y);
+        high = std::max(high, p.y);
+    }
+    Point2d best = area.front().front();
+    double widest = -1.0;
+    constexpr int kCuts = 16;
+    for (int i = 0; i < kCuts; ++i) {
+        const double y = low + (high - low) * (i + 0.5) / kCuts;
+        std::vector<double> xs;
+        for (const Loop& loop : area) {
+            for (std::size_t k = 0; k < loop.size(); ++k) {
+                const Point2d& a = loop[k];
+                const Point2d& b = loop[(k + 1) % loop.size()];
+                if ((a.y <= y) != (b.y <= y)) {
+                    xs.push_back(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x));
+                }
+            }
+        }
+        std::ranges::sort(xs);
+        for (std::size_t k = 0; k + 1 < xs.size(); k += 2) {
+            if (xs[k + 1] - xs[k] > widest) {
+                widest = xs[k + 1] - xs[k];
+                best = {0.5 * (xs[k] + xs[k + 1]), y};
+            }
+        }
+    }
+    return best;
+}
+
+[[noreturn]] void failed(const char* why) {
+    throw GeometryError(GeometryErrorCode::kernelFailure, std::string("logo: ") + why);
+}
+
+} // namespace
+
+std::vector<TopoDS_Face> logoInk(const LogoDrawing& drawing, double width,
+                                 const std::function<bool()>& stop) {
+    std::vector<Shape> shapes;
+    NCollection_List<TopoDS_Shape> edges;
+    double reach = 1.0;
+    for (const LogoShape& given : drawing.shapes) {
+        stopIfAsked(stop);
+        Shape& shape = shapes.emplace_back();
+        shape.evenOdd = given.evenOdd;
+        shape.ink = given.ink;
+        for (const std::vector<LogoSegment>& outline : given.loops) {
+            Loop& loop = shape.loops.emplace_back();
+            for (const LogoSegment& segment : outline) {
+                loop.push_back(segment.start());
+                reach = std::max({reach, std::abs(segment.start().x), std::abs(segment.start().y)});
+                const occ::handle<Geom_Curve> curve = curveOf(segment);
+                if (curve.IsNull()) {
+                    if (distance(segment.start(), segment.end()) > 1e-6) {
+                        edges.Append(BRepBuilderAPI_MakeEdge(inSpace(segment.start()),
+                                                             inSpace(segment.end()))
+                                         .Edge());
+                    }
+                    continue;
+                }
+                const double first = curve->FirstParameter();
+                const double last = curve->LastParameter();
+                for (int i = 1; i < kSamples; ++i) {
+                    const gp_Pnt p = curve->Value(first + (last - first) * i / kSamples);
+                    loop.push_back({p.X(), p.Y()});
+                    reach = std::max({reach, std::abs(p.X()), std::abs(p.Y())});
+                }
+                if (const auto middle = loopOf(curve)) {
+                    edges.Append(BRepBuilderAPI_MakeEdge(curve, first, *middle).Edge());
+                    edges.Append(BRepBuilderAPI_MakeEdge(curve, *middle, last).Edge());
+                } else {
+                    edges.Append(BRepBuilderAPI_MakeEdge(curve).Edge());
+                }
+            }
+        }
+    }
+    if (edges.IsEmpty()) {
+        refuseEmboss("the drawing is empty", "logoEmpty");
+    }
+
+    const double border = 1.5 * reach + 1.0;
+    NCollection_List<TopoDS_Shape> plane;
+    plane.Append(BRepBuilderAPI_MakeFace(gp_Pln(), -border, border, -border, border).Face());
+    BRepAlgoAPI_Splitter splitter;
+    splitter.SetArguments(plane);
+    splitter.SetTools(edges);
+    splitter.Build();
+    if (!splitter.IsDone() || splitter.HasErrors()) {
+        failed("the outlines did not cut the plane");
+    }
+
+    const BRep_Builder builder;
+    TopoDS_Compound ink;
+    builder.MakeCompound(ink);
+    for (TopExp_Explorer it(splitter.Shape(), TopAbs_FACE); it.More(); it.Next()) {
+        stopIfAsked(stop);
+        const TopoDS_Face cell = withoutLooseEnds(TopoDS::Face(it.Current()));
+        const AreaLoops outline = outlineOf(cell, kCellDeflection);
+        if (areaOf(outline) > kLeastCell && isInk(shapes, insideOf(outline))) {
+            builder.Add(ink, cell);
+        }
+    }
+    ShapeUpgrade_UnifySameDomain unify(ink, /*UnifyEdges=*/true, /*UnifyFaces=*/true,
+                                       /*ConcatBSplines=*/false);
+    unify.Build();
+
+    Bnd_Box box;
+    BRepBndLib::AddOptimal(unify.Shape(), box, /*useTriangulation=*/false,
+                           /*useShapeTolerance=*/false);
+    if (box.IsVoid()) {
+        refuseEmboss("nothing in the drawing is ink", "logoEmpty");
+    }
+    const gp_Pnt low = box.CornerMin();
+    const gp_Pnt high = box.CornerMax();
+    gp_Trsf middle;
+    middle.SetTranslation(gp_Vec(-0.5 * (low.X() + high.X()), -0.5 * (low.Y() + high.Y()), 0.0));
+    gp_Trsf place;
+    place.SetScale(gp_Pnt(0, 0, 0), width / (high.X() - low.X()));
+    place.Multiply(middle);
+
+    std::vector<std::pair<double, TopoDS_Face>> sorted;
+    const TopoDS_Shape put = BRepBuilderAPI_Transform(unify.Shape(), place, /*copy=*/true).Shape();
+    for (TopExp_Explorer it(put, TopAbs_FACE); it.More(); it.Next()) {
+        const TopoDS_Face face = TopoDS::Face(it.Current());
+        if (!BRepCheck_Analyzer(face).IsValid()) {
+            failed("an area is not valid");
+        }
+        sorted.emplace_back(-areaOf(outlineOf(face, 1e-3 * width)), face);
+    }
+    std::ranges::stable_sort(sorted, {}, [](const auto& entry) { return entry.first; });
+    std::vector<TopoDS_Face> faces;
+    faces.reserve(sorted.size());
+    for (const auto& [area, face] : sorted) {
+        faces.push_back(face);
+    }
+    return faces;
+}
+
+} // namespace fission::geo::occt

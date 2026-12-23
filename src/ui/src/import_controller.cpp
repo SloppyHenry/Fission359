@@ -21,6 +21,7 @@
 #include "fission/geo/mesh_file.h"
 #include "fission/io/dxf_import.h"
 #include "fission/io/svg_import.h"
+#include "fission/io/svg_logo.h"
 #include "fission/ui/document_model.h"
 
 namespace fission::ui {
@@ -556,6 +557,37 @@ bool ImportController::importFaceRelief(const QString& bodyId, int face, const Q
                                 width](const QString& file, std::vector<std::uint8_t> picture) {
                return m_model->addFaceRelief(file, std::move(picture), where, side, width);
            });
+}
+
+bool ImportController::importLogo(const QString& bodyId, int face, const QVariantList& clicked) {
+    if (m_importing || m_svgBytes.empty()) {
+        return false;
+    }
+    const QString name = m_svgName;
+    std::vector<std::uint8_t> file = std::move(m_svgBytes);
+    cancelSvg();
+    io::SvgLogo logo;
+    switch (m_drawingIsDxf ? io::SvgLogoError::unreadable : io::readSvgLogo(file, logo)) {
+    case io::SvgLogoError::none:
+        break;
+    case io::SvgLogoError::unreadable:
+        emit finished(QStringLiteral("unreadable"), name, 0, {});
+        return false;
+    case io::SvgLogoError::nothingFilled:
+        emit finished(QStringLiteral("logoEmpty"), name, 0, {});
+        return false;
+    case io::SvgLogoError::tooDetailed:
+        emit finished(QStringLiteral("logoDetailed"), name, 0, {});
+        return false;
+    }
+    const QString body =
+        m_model->embossLogo(name, std::move(file), logo.ratio, bodyId, face, clicked);
+    if (body.isEmpty()) {
+        emit finished(QStringLiteral("logoNoRoom"), name, 0, {});
+        return false;
+    }
+    emit finished({}, name, 0, {{QStringLiteral("logo"), true}, {QStringLiteral("body"), body}});
+    return true;
 }
 
 bool ImportController::makeRelief(

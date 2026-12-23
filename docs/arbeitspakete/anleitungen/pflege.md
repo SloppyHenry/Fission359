@@ -43,11 +43,10 @@ Reihenfolge.
 Linux-Desktop prüfen; wenn es nicht geht: Haltepunkt mit Vorschlag einer Ersatztaste
 (z. B. Strg) und Hinweis in der Hinweiszeile.
 
-## P14 Teile eines geteilten Körpers drehen und vergrößern
-**Größe:** S · Offen aus AP-1.7e. Ein Teil hat nur den Schritt „Teil platziert“ (nur x, y, z): Drehen und Größe ändern sind aus
-(`DocumentModel::beginTurn/beginScale` geben false). Vorschlag: den Schritt `place` um `rotX/rotY/rotZ` ergänzen (Drehung des Teils um seine Mitte,
-wie bei den Formen) und für das Vergrößern den Eck-Griff auf den Schritt davor zurückführen (Teilen und Quelle gemeinsam vergrößern, `scaleStartOf`
-geht dafür die Kette zurück). **Haltepunkt:** erst mit dem Maintainer klären, ob Vergrößern eines Teils das ganze Geteilte vergrößern soll.
+## P14 Teile eines geteilten Körpers vergrößern
+**Größe:** S · Offen aus AP-1.7e. Drehen geht seit AP-3.6d (Schritt `place` mit `rotX/rotY/rotZ` um die Mitte des Teils). Offen: für das Vergrößern den
+Eck-Griff auf den Schritt davor zurückführen (Teilen und Quelle gemeinsam vergrößern, `scaleStartOf` geht dafür die Kette zurück). **Haltepunkt:** erst
+klären, ob Vergrößern eines Teils das ganze Geteilte vergrößern soll.
 
 ## P16 Griff-Art „Klassisch“ vervollständigen
 **Größe:** M · Offen aus AP-1.11. Es fehlen Eck-Griffe, die Breite und Tiefe zugleich ändern, und der schwarze Hebe-Pfeil (Lage z). Regeln 11–13 gelten; Ablauf D muss auch mit „Klassisch“ grün sein (R19).
@@ -88,6 +87,15 @@ Druckermaße bleiben in mm.
 Die linke Spalte (Teile, Rezept) lässt sich bisher nur in der Breite ändern. Einklappen wie rechts: Knopf im Kopf, schmale
 Leiste mit Knopf zum Aufklappen, Eintrag im Menü „Ansicht“ und in der Befehlssuche, Zustand in den Einstellungen
 (`leftPanelOpen`, wie `rightPanelOpen`). Vorbereitet: `PanelGrip.qml`, `Main.qml` `columnWidth()`.
+
+## P26 Ein Loch bleibt beim Bearbeiten ein Loch
+Verdacht aus einer Durchsicht (2026-12-23), noch nicht nachgestellt: Die Werkzeuge in `document_model.cpp` übernehmen vom
+bearbeiteten Körper Name und Farbe (`makeSetBodyName`, `makeSetBodyColor`), aber nicht `hole`, `visible`, `faceColors` und
+`cutExceptions`. Ein Körper „als Loch“ würde so durch Runden, Verformen usw. zu festem Material (gegen Regel 13).
+1. Nachstellen mit einem Test je Werkzeug-Art: Loch in der Luft und Loch, das schon in einen Körper schneidet.
+2. Eine gemeinsame Funktion im Kern, die alles Übernehmbare vom alten auf den neuen Körper überträgt (als Commands, ein
+   Undo-Schritt); alle Stellen mit `makeSetBodyColor(…, before.color)` darauf umstellen. Flächenfarben nur, wenn der Name der Fläche noch da ist.
+3. Schneidet das Loch schon, schneidet danach der bearbeitete Körper; geht das nicht, bleibt alles, wie es war, mit Hinweis.
 
 ## Erledigt
 - **P24** Seitenspalten in der Breite verstellbar, rechte Spalte einklappbar (2026-11-30): Ziehgriff an der Innenkante

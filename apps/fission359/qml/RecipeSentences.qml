@@ -226,6 +226,12 @@ QtObject {
             const word = step.texts && step.texts.textureStyle ? step.texts.textureStyle : "wood"
             return qsTr("Structure “%1”, %2 mm deep, size %3 mm").arg(words[word] || word).arg(len(v[0])).arg(len(v[1]))
         }
+        if (step.type === "emboss" && v.length === 2 && step.texts && step.texts.asset) {
+            const file = step.texts.asset
+            return step.texts.mode === "engrave"
+                ? qsTr("Logo “%1” engraved, %2 mm deep").arg(file).arg(len(v[0]))
+                : qsTr("Logo “%1” embossed, %2 mm high").arg(file).arg(len(v[0]))
+        }
         if (step.type === "emboss" && v.length === 2) {
             const words = (step.texts && step.texts.text !== undefined ? step.texts.text : "Text").replace(/\s+/g, " ")
             return step.texts && step.texts.mode === "engrave"
@@ -245,6 +251,9 @@ QtObject {
         }
         if (step.type === "place" && v.length === 3) {
             return qsTr("Part placed, moved by %1, %2, %3 mm").arg(len(v[0])).arg(len(v[1])).arg(len(v[2]))
+        }
+        if (step.type === "place" && v.length === 6) {
+            return qsTr("Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm").arg(n(v[0])).arg(n(v[1])).arg(n(v[2])).arg(len(v[3])).arg(len(v[4])).arg(len(v[5]))
         }
         if (step.type === "import" && v.length === 1) {
             return qsTr("Imported from “%1”, part %2").arg(step.texts.asset).arg(n(v[0]))

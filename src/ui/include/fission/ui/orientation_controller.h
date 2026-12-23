@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "fission/analysis/orientation.h"
@@ -45,8 +46,6 @@ class OrientationController : public QObject {
     /// The arrow of the load: { valid, x, y, z (mm, on the face), dx, dy, dz (the way it
     /// points), outwards }.
     Q_PROPERTY(QVariantMap load READ load NOTIFY loadChanged)
-    /// The body cannot be turned here (it is the result of combining, for example).
-    Q_PROPERTY(bool cannotTurn READ cannotTurn NOTIFY resultChanged)
 
 public:
     OrientationController(DocumentModel* model, std::shared_ptr<const geo::GeometryKernel> kernel,
@@ -63,12 +62,11 @@ public:
     QVariantMap current() const { return m_current; }
     bool hasLoad() const noexcept { return m_load.has_value(); }
     QVariantMap load() const;
-    bool cannotTurn() const noexcept { return m_cannotTurn; }
 
     /// Looks for ways to lay `bodyId` ("" = the first shown body) on the bed.
     Q_INVOKABLE void run(const QString& bodyId);
     /// Puts the suggestion `index` into effect: the body turns and drops onto the bed. False when
-    /// there is no such suggestion or the body cannot be turned.
+    /// there is no such suggestion.
     Q_INVOKABLE bool apply(int index);
     /// The flat face carries a load: the layers should run along its direction. Looks again. The
     /// load stays with the face when the body is turned or changed, and goes when the face does.
@@ -93,6 +91,10 @@ private:
         std::vector<QString> pictures; ///< one per suggestion, as a data URL
         bool any = false;
     };
+    /// The body that `bodyId` is now: laying down may have added a step, undo takes it away again.
+    QString presentBody(const QString& bodyId) const;
+    /// Bodies changed: looks again, with the same body and load.
+    void followBodies();
     /// Finds the face of the load again; without it there is no load.
     void followLoad();
     void finished(std::uint64_t generation, std::shared_ptr<const Result> result);
@@ -105,7 +107,9 @@ private:
     std::uint64_t m_generation = 0;
     bool m_running = false;
     bool m_enabled = false;
-    bool m_cannotTurn = false;
+    bool m_applying = false;
+    bool m_missed = false; ///< bodies changed while `apply` was at work
+    std::vector<std::pair<QString, QString>> m_followers; ///< a body and the one it was turned to
     QString m_body;
     QString m_chosen; ///< what the person asked for ("" = first body)
     struct Load {

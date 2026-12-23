@@ -134,6 +134,13 @@ void SelectionController::setPicksFaces(bool picks) {
     emit picksFacesChanged();
 }
 
+QVariantList SelectionController::clickedPoint(const QString& body) const {
+    if (body.isEmpty() || body != m_clickedBody) {
+        return {};
+    }
+    return {m_clickedPoint.x(), m_clickedPoint.y(), m_clickedPoint.z()};
+}
+
 bool SelectionController::singleFaceChosen() const {
     return m_selection.size() == 1 &&
            m_selection.items().front().kind == core::SelectableKind::face;
@@ -163,6 +170,9 @@ std::optional<core::SelectionItem> SelectionController::itemFor(const QString& b
 
 void SelectionController::onLeftClicked(double x, double y) {
     m_planeTaken = false;
+    const auto point = m_viewport ? m_viewport->bodyPointAt(x, y) : std::nullopt;
+    m_clickedBody = point ? point->body : QString();
+    m_clickedPoint = point ? point->point : QVector3D();
     if (!m_picksFaces || !m_picksPlanes || m_filterOverride || !m_viewport || !m_model) {
         return;
     }
