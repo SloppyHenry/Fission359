@@ -445,3 +445,51 @@ TEST_CASE("cuts: a hole as wide as the body, a hair above it, still cuts", "[cut
     world.reconcile();
     CHECK(world.cutSteps() == 1);
 }
+
+TEST_CASE("cuts: a body that was turned keeps its holes and gets none twice", "[cuts][place]") {
+    World world;
+    const BodyId plate = world.plate();
+    const BodyId pin = world.pin("10");
+    world.asHole(pin);
+    world.reconcile();
+    REQUIRE(world.cutSteps() == 1);
+    const BodyId cut = world.history.document().features().back().outputs.front();
+    FeatureDraft place = defaultDraft(*world.registry.find("place"));
+    place.inputs = {cut};
+    place.params.at("anchorZ").expression = "5";
+    place.params.at("rotY").expression = "90";
+    const auto turned = world.history.addFeature(std::move(place));
+    REQUIRE(turned);
+    // The pin stands in the turned plate now, away from its hole: no second cut.
+    CHECK_FALSE(world.reconcile());
+    CHECK(world.cutSteps() == 1);
+    CHECK(world.volumeOfShown() == Catch::Approx(kPlate - hole(3, 10)).epsilon(1e-6));
+
+    // The hole still works before the turn: moved, the turned body has it elsewhere.
+    const FeatureId pinStep = world.history.document().findBody(pin)->createdBy;
+    world.history.execute(makeSetFeatureValue(pinStep, "x", "-10"));
+    world.reconcile();
+    CHECK(world.cutSteps() == 1);
+    CHECK(world.volumeOfShown() == Catch::Approx(kPlate - hole(3, 10)).epsilon(1e-6));
+    (void)plate;
+}
+
+TEST_CASE("place: a step from an older file, without values for turning, can be turned",
+          "[cuts][place]") {
+    World world;
+    const BodyId plate = world.plate();
+    FeatureDraft place = defaultDraft(*world.registry.find("place"));
+    place.inputs = {plate};
+    for (const char* name : {"rotX", "rotY", "rotZ", "anchorX", "anchorY", "anchorZ"}) {
+        place.params.erase(name);
+    }
+    const auto id = world.history.addFeature(std::move(place));
+    REQUIRE(id);
+    CHECK(world.run().state(*id)->status == FeatureStatus::ok);
+    CHECK_FALSE(world.history.execute(makeSetFeatureValue(*id, "rotX", "90")));
+    REQUIRE(world.history.execute(
+        makeSetFeatureValueOr(*id, "rotX", "90", {"0", QuantityKind::angle})));
+    CHECK(world.run().state(*id)->params.at("rotX").value == Catch::Approx(90.0));
+    REQUIRE(world.history.undo());
+    CHECK(world.run().state(*id)->params.at("rotX").value == 0.0);
+}

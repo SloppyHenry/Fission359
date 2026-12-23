@@ -582,12 +582,19 @@ public:
     bool seatBodyOnFace(const QString& bodyId, const geo::Point3d& point,
                         const geo::Point3d& normal);
     /// Turns an existing body for printing (AP-3.6b): the turn `rotation` (row-major 3x3, as the
-    /// print orientation suggestion gives it) is put on top of the turn the step has, the body
-    /// turns about the middle of its box and is then lowered or lifted so that its lowest point
-    /// touches the bed (`down` and `lift` are the suggestion's). x and y stay. One undo step; only
-    /// the values rotX, rotY, rotZ and z change. False when the step cannot turn.
-    bool orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
-                    const std::array<double, 3>& down, double lift);
+    /// print orientation suggestion gives it) is put on top of the turn the body has, about the
+    /// middle of its box; then it is lowered or lifted so that its lowest point touches the bed
+    /// (`down` and `lift` are the suggestion's). x and y stay. A step with a turn of its own gets
+    /// new values rotX, rotY, rotZ and z; after any other step (a drilled, combined, rounded or
+    /// free-form body) a step `place` is added that turns the result, so that everything before it
+    /// stays as it is. One undo step. Returns the id of the body as it is now (another one after
+    /// an added step); empty when there is no such body on show.
+    QString orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
+                       const std::array<double, 3>& down, double lift);
+    /// The body exists and no step has made another one of it.
+    bool isShownBody(const QString& bodyId) const;
+    /// It has been calculated (a body of a step just added has not, for a moment).
+    bool isCalculatedBody(const QString& bodyId) const;
     /// Copies the bodies for pasting. Only bodies of steps that work on nothing (shapes and
     /// lettering) can be copied; false (the clipboard stays as it was) if one cannot.
     Q_INVOKABLE bool copyBodies(const QStringList& bodyIds);
@@ -1255,6 +1262,12 @@ private:
     void followBlendEdge(const core::Feature& feature, const core::FeatureState& state,
                          core::ResolvedParams& params) const;
     bool setValueQuietly(const core::FeatureId& id, const char* name, double value);
+    /// Sets a value of a step, also one that its file is too old to have.
+    std::unique_ptr<core::Command> valueCommand(const core::FeatureId& id, const std::string& name,
+                                                std::string expression) const;
+    /// A `place` step that does not turn yet gets the middle of its body to turn about.
+    void anchorPlace(const core::FeatureId& id);
+    bool isUnturnedPlace(const core::Feature& feature) const;
     std::pair<double, double> freeSpot() const;
     static std::uint64_t meshKey(const core::BodyResult& body) noexcept;
 

@@ -52,6 +52,8 @@ enum class FeatureIssueCode {
     inputFreeForm,    ///< The step needs exact edges and faces, but an input is a free-form (mesh)
                       ///< body.
     referenceNeedsHelp, ///< A face or edge the step points to cannot be found safely again.
+    connectorsLeftOut,  ///< Only a hint: connectors of a split found no place inside the material;
+                        ///< `numbers`: "missing" (how many), "diameter" (mm).
 };
 
 struct FeatureIssue {
@@ -166,12 +168,20 @@ struct SketchResult {
     bool operator==(const SketchResult&) const = default;
 };
 
+/// A numbered place a step decided itself (a connector of a split), to be shown in the view.
+struct DecidedPlace {
+    int number = 0;
+    geo::Point3d at;
+    bool used = true; ///< False: there is nothing here, it would not fit.
+};
+
 struct FeatureResult {
     std::vector<FeatureOutput> outputs;
     /// Set by a sketch step, which makes no body.
     std::optional<SketchResult> sketch = std::nullopt;
     /// Something worth knowing that only came out while calculating, like `FeatureType::hint`.
     std::optional<FeatureIssue> hint = std::nullopt;
+    std::vector<DecidedPlace> places{};
 };
 
 class FeatureType;

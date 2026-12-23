@@ -1453,6 +1453,16 @@ Rectangle {
                 }
 
                 Txt {
+                    objectName: "connectorHint"
+                    visible: text !== ""
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    color: Theme.amber
+                    text: root.isSplitConnector && root.connectorText.value !== "none" ? root.reliefHint : ""
+                }
+
+                Txt {
                     visible: root.isSplitConnector && root.connectorText.value !== "none"
                     width: parent.width
                     wrapMode: Text.WordWrap

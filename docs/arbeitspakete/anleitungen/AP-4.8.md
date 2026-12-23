@@ -54,7 +54,7 @@ anmelden; Eintrag in `GeneratorCatalog.qml` (Name, Tooltip, Hinweis, Synonyme: d
 9. **Zahnrad:** Typ `gear`. Das Spiel gilt je Zahnpaar, jedes Rad gibt die Hälfte. Zahnfuß ist die Bahn der Zahnstangen-Ecke (echter Unterschnitt bei wenigen
    Zähnen). Die Nabe begrenzt die Bohrung (0,8 mm Wand). Zahnspitzen schmaler als 0,45 mm werden gekürzt (vor allem bei Modul 0,5). Das Rad passt auf ein 250-mm-Bett: bei Modul 3 höchstens 81 Zähne.
 10. **Mehrere Körper:** `newBodies()` ist fest je Typ (Box: Box und Deckel, Kugel: zwei Hälften), nie von einem Wert abhängig. Beim Einfügen bekommt jeder Körper
-   einen eigenen Schritt `place` wie nach dem Teilen; „Maße ändern“ im Panel führt von dort zurück zum Generator. Grenze: `place` dreht nicht, gedreht wird das Paar.
+   einen eigenen Schritt `place` wie nach dem Teilen; „Maße ändern“ im Panel führt von dort zurück zum Generator. Seit AP-3.6d dreht `place` auch ein einzelnes Teil.
    Jeder Teil ist einzeln verschiebbar. Das Spiel ist bei beiden ein eintippbarer Wert „Spiel“ (`clearance`, mm je Seite, 0–0,5; bei dünner Schiebedeckel-Wand weniger).
    Voreinstellung ist das Spiel des gewählten Druckerprofils, im generischen Profil 0,2 mm. „einrasten“ nimmt es einfach, „lose“ doppelt (`fit_tables.h`).
 11. **Box mit Deckel:** Typ `boxWithLid`, Außenmaße ohne Deckel. Steckdeckel mit Spiel „einrasten“, liegt mit dem Rand nach oben; Schiebedeckel mit Spiel „lose“,

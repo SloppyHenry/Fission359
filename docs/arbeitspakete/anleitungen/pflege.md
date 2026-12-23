@@ -43,11 +43,10 @@ Reihenfolge.
 Linux-Desktop prüfen; wenn es nicht geht: Haltepunkt mit Vorschlag einer Ersatztaste
 (z. B. Strg) und Hinweis in der Hinweiszeile.
 
-## P14 Teile eines geteilten Körpers drehen und vergrößern
-**Größe:** S · Offen aus AP-1.7e. Ein Teil hat nur den Schritt „Teil platziert“ (nur x, y, z): Drehen und Größe ändern sind aus
-(`DocumentModel::beginTurn/beginScale` geben false). Vorschlag: den Schritt `place` um `rotX/rotY/rotZ` ergänzen (Drehung des Teils um seine Mitte,
-wie bei den Formen) und für das Vergrößern den Eck-Griff auf den Schritt davor zurückführen (Teilen und Quelle gemeinsam vergrößern, `scaleStartOf`
-geht dafür die Kette zurück). **Haltepunkt:** erst mit dem Maintainer klären, ob Vergrößern eines Teils das ganze Geteilte vergrößern soll.
+## P14 Teile eines geteilten Körpers vergrößern
+**Größe:** S · Offen aus AP-1.7e. Drehen geht seit AP-3.6d (Schritt `place` mit `rotX/rotY/rotZ` um die Mitte des Teils). Offen: für das Vergrößern den
+Eck-Griff auf den Schritt davor zurückführen (Teilen und Quelle gemeinsam vergrößern, `scaleStartOf` geht dafür die Kette zurück). **Haltepunkt:** erst
+klären, ob Vergrößern eines Teils das ganze Geteilte vergrößern soll.
 
 ## P16 Griff-Art „Klassisch“ vervollständigen
 **Größe:** M · Offen aus AP-1.11. Es fehlen Eck-Griffe, die Breite und Tiefe zugleich ändern, und der schwarze Hebe-Pfeil (Lage z). Regeln 11–13 gelten; Ablauf D muss auch mit „Klassisch“ grün sein (R19).

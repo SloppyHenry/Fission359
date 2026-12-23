@@ -5216,6 +5216,13 @@
 </context>
 <context>
     <name>MessageCatalog</name>
+    <message numerus="yes">
+        <source>%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.</source>
+        <translation>
+            <numerusform>%n Verbinder fehlt: An der Stelle ist auf beiden Seiten des Schnitts nicht genug Material drumherum. Mach die Zapfen dünner oder kürzer oder verschieb den Schnitt.</numerusform>
+            <numerusform>%n Verbinder fehlen: An der Stelle ist auf beiden Seiten des Schnitts nicht genug Material drumherum. Mach die Zapfen dünner oder kürzer oder verschieb den Schnitt.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>It was inches</source>
         <translation>Es waren Zoll</translation>
@@ -6616,10 +6623,6 @@
         <translation>Er liegt schon gut: Keine der anderen Lagen ist deutlich besser.</translation>
     </message>
     <message>
-        <source>This body cannot be turned here. Turn the step it is made from instead.</source>
-        <translation>Dieser Körper lässt sich hier nicht drehen. Dreh stattdessen den Schritt, aus dem er entsteht.</translation>
-    </message>
-    <message>
         <source>Lay it this way</source>
         <translation>So hinlegen</translation>
     </message>
@@ -7493,6 +7496,10 @@
     <message>
         <source>Picture “%1” raised on a face, %2 mm wide</source>
         <translation>Bild „%1“ erhaben auf einer Fläche, %2 mm breit</translation>
+    </message>
+    <message>
+        <source>Body turned by %1°, %2°, %3° and moved by %4, %5, %6 mm</source>
+        <translation>Körper gedreht um %1°, %2°, %3° und verschoben um %4, %5, %6 mm</translation>
     </message>
     <message>
         <source>Logo “%1” engraved, %2 mm deep</source>

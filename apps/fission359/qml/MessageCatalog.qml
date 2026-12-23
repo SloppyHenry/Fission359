@@ -50,6 +50,7 @@ QtObject {
         "pictureEmpty": { actions: ["editValue", "hideStep"] },
         "detailReduced": { actions: [] },
         "transitionUnsure": { actions: [] },
+        "connectorsLeftOut": { actions: [] },
         "referenceNeedsHelp": { actions: ["pickAgain", "hideStep"] }
     })
 
@@ -478,6 +479,9 @@ QtObject {
     function stepHint(hint) {
         if (hint && hint.type === "emboss" && hint.logo) {
             return logoNotes(hint.numbers)
+        }
+        if (hint && hint.code === "connectorsLeftOut") {
+            return qsTr("%n connector(s) left out: there is not enough material around the place on both sides of the cut. Make the pegs thinner or shorter, or move the cut.", "", hint.numbers.missing)
         }
         if (hint && hint.type === "emboss" && hint.numbers.stroke !== undefined) {
             return qsTr("The strokes of the letters are only about %1 mm wide, thinner than your nozzle (%2 mm). Larger or bold letters print better.").arg(mm(hint.numbers.stroke)).arg(mm(hint.numbers.nozzle))
@@ -989,6 +993,7 @@ QtObject {
             return qsTr("This file has no solid body in it, only surfaces or lines. Fission359 can only use solid bodies.")
         case "pictureEmpty":
             return qsTr("Nothing is left of this relief: every place has the thickness 0. Raise “Thinnest”, or turn bright and dark round.")
+        case "connectorsLeftOut":
         case "detailReduced":
         case "transitionUnsure":
             return stepHint(problem)

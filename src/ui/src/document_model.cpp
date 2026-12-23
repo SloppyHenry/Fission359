@@ -152,6 +152,8 @@ const char* issueCodeName(core::FeatureIssueCode code) {
         return "detailReduced";
     case core::FeatureIssueCode::referenceNeedsHelp:
         return "referenceNeedsHelp";
+    case core::FeatureIssueCode::connectorsLeftOut:
+        return "connectorsLeftOut";
     }
     return "kernelFailed";
 }
@@ -2268,7 +2270,31 @@ bool DocumentModel::setStepValue(int index, const QString& name, const QString& 
         }
     }
     const std::uint64_t before = m_history.document().revision();
-    auto command = core::makeSetFeatureValue(id, name.toStdString(), std::move(expression));
+    if (name.startsWith(QLatin1String("rot")) &&
+        isUnturnedPlace(*m_history.document().findFeature(id))) {
+        // The first turn of a placed part: it needs to know what to turn about.
+        const bool own = !m_history.inTransaction();
+        if (own) {
+            m_history.beginTransaction({"setValue", {{"field", name.toStdString()}}});
+        }
+        anchorPlace(id);
+        const bool ok =
+            m_history.execute(valueCommand(id, name.toStdString(), std::move(expression)));
+        if (own && !ok) {
+            m_history.cancelTransaction();
+            return false;
+        }
+        if (own) {
+            finishTransaction();
+        } else {
+            scheduleLiveCuts();
+        }
+        if (m_history.document().revision() != before) {
+            documentChanged();
+        }
+        return ok;
+    }
+    auto command = valueCommand(id, name.toStdString(), std::move(expression));
     if (!wantedMode.empty()) {
         // The distance and the mode change in one step of the history.
         const bool own = !m_history.inTransaction();
@@ -3299,6 +3325,12 @@ std::optional<geo::Point3d> DocumentModel::currentTurnCentre() const {
     if (type == nullptr || state == nullptr || !state->description) {
         return std::nullopt;
     }
+    if (isUnturnedPlace(feature)) { // `anchorPlace` writes it down when the turn begins
+        if (const auto box = boundsOfFeature(feature)) {
+            return geo::Point3d{(box->min.x + box->max.x) / 2.0, (box->min.y + box->max.y) / 2.0,
+                                (box->min.z + box->max.z) / 2.0};
+        }
+    }
     return type->bodyCentre(state->params);
 }
 
@@ -3350,7 +3382,9 @@ bool DocumentModel::beginTurn() {
             label.values["name"] = body->name;
         }
     }
+    const core::FeatureId turned = feature.id;
     m_history.beginTransaction(std::move(label));
+    anchorPlace(turned);
     m_dragging = true;
     return true;
 }
@@ -3413,7 +3447,7 @@ bool DocumentModel::turnCurrent(const geo::Angles& angles) {
     for (const auto& value : values) {
         if (std::abs(value.wanted - value.now) > 1e-9) {
             // 12 digits: a snapped 45 reads back as "45", not "45.0000000001".
-            done = m_history.execute(core::makeSetFeatureValue(
+            done = m_history.execute(valueCommand(
                        id, value.name, QString::number(value.wanted, 'g', 12).toStdString())) &&
                    done;
         }
@@ -3760,8 +3794,45 @@ void DocumentModel::setBodyHole(int index, bool hole) {
 
 bool DocumentModel::setValueQuietly(const core::FeatureId& id, const char* name, double value) {
     // 'g' with enough digits: the number reads back exactly, and "." is understood everywhere.
-    return m_history.execute(
-        core::makeSetFeatureValue(id, name, QString::number(value, 'g', 15).toStdString()));
+    return m_history.execute(valueCommand(id, name, QString::number(value, 'g', 15).toStdString()));
+}
+
+std::unique_ptr<core::Command> DocumentModel::valueCommand(const core::FeatureId& id,
+                                                           const std::string& name,
+                                                           std::string expression) const {
+    const core::Feature* step = m_history.document().findFeature(id);
+    const core::FeatureType* type = step != nullptr ? m_registry.find(step->type) : nullptr;
+    if (type != nullptr && !step->params.contains(name)) {
+        for (const core::ParamSpec& spec : type->parameters()) {
+            if (spec.name == name) {
+                return core::makeSetFeatureValueOr(id, name, std::move(expression),
+                                                   {spec.defaultExpression, spec.kind});
+            }
+        }
+    }
+    return core::makeSetFeatureValue(id, name, std::move(expression));
+}
+
+bool DocumentModel::isUnturnedPlace(const core::Feature& feature) const {
+    const core::FeatureState* state = m_result ? m_result->state(feature.id) : nullptr;
+    return feature.type == "place" && state != nullptr && state->description &&
+           core::FeatureType::turnOf(state->params).isZero();
+}
+
+void DocumentModel::anchorPlace(const core::FeatureId& id) {
+    const core::Feature* step = m_history.document().findFeature(id);
+    if (step == nullptr || !isUnturnedPlace(*step)) {
+        return;
+    }
+    const auto box = boundsOfFeature(*step);
+    const auto foot = positionOfFeature(*step);
+    if (!box || !foot) {
+        return;
+    }
+    const auto rounded = [](double value) { return std::round(value * 1e3) / 1e3 + 0.0; };
+    setValueQuietly(id, "anchorX", rounded((box->min.x + box->max.x) / 2.0 - (*foot)[0]));
+    setValueQuietly(id, "anchorY", rounded((box->min.y + box->max.y) / 2.0 - (*foot)[1]));
+    setValueQuietly(id, "anchorZ", rounded((box->min.z + box->max.z) / 2.0 - (*foot)[2]));
 }
 
 namespace {
@@ -4285,6 +4356,7 @@ bool DocumentModel::seatBodyOnFace(const QString& bodyId, const geo::Point3d& po
     const core::FeatureState* state =
         feature != nullptr && m_result ? m_result->state(feature->id) : nullptr;
     if (type == nullptr || state == nullptr || feature->outputs.size() != 1 ||
+        feature->type == "place" || // no foot of its own
         !positionOfFeature(*feature) || !feature->params.contains("rotX") ||
         !feature->params.contains("rotY") || !feature->params.contains("rotZ")) {
         return false;
@@ -4323,75 +4395,133 @@ bool DocumentModel::seatBodyOnFace(const QString& bodyId, const geo::Point3d& po
     return true;
 }
 
-bool DocumentModel::orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
-                               const std::array<double, 3>& down, double lift) {
+bool DocumentModel::isShownBody(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    return body != nullptr && !m_history.document().consumerOf(body->id);
+}
+
+bool DocumentModel::isCalculatedBody(const QString& bodyId) const {
+    const core::Body* body = findBody(bodyId);
+    return body != nullptr && m_result && m_result->bodies.contains(body->id);
+}
+
+QString DocumentModel::orientBody(const QString& bodyId, const std::array<double, 9>& rotation,
+                                  const std::array<double, 3>& down, double lift) {
     const core::Body* body = findBody(bodyId);
     const core::Feature* feature =
         body != nullptr ? m_history.document().findFeature(body->createdBy) : nullptr;
     const core::FeatureType* type = feature != nullptr ? m_registry.find(feature->type) : nullptr;
     const core::FeatureState* state =
         feature != nullptr && m_result ? m_result->state(feature->id) : nullptr;
-    if (type == nullptr || state == nullptr || feature->outputs.size() != 1 ||
-        !positionOfFeature(*feature) || !feature->params.contains("rotX") ||
-        !feature->params.contains("rotY") || !feature->params.contains("rotZ")) {
-        return false;
+    if (type == nullptr || state == nullptr || !state->description || !isShownBody(bodyId) ||
+        m_history.inTransaction()) {
+        return {};
     }
-    auto valueOf = [&](const char* name) {
-        const auto found = state->params.find(name);
-        return found != state->params.end() ? found->second.value : 0.0;
+    const auto specs = type->parameters();
+    const auto has = [&specs](const char* name) {
+        return std::any_of(specs.begin(), specs.end(),
+                           [name](const core::ParamSpec& spec) { return spec.name == name; });
     };
-    // The body turns about the middle of its box: the foot plus the offset (ADR-0010).
-    core::ResolvedParams params = state->params;
-    for (const char* place : {"x", "y", "z"}) {
-        const auto found = params.find(place);
-        if (found != params.end()) {
-            found->second.value = 0.0;
+    // A relief on a face has no place of its own, although its kind of step knows these values.
+    const bool own = feature->outputs.size() == 1 && positionOfFeature(*feature) && has("rotX") &&
+                     has("rotY") && has("rotZ");
+    geo::Point3d foot;
+    geo::Point3d pivot;
+    geo::Angles now;
+    if (own && !isUnturnedPlace(*feature)) {
+        const auto position = *positionOfFeature(*feature);
+        foot = {position[0], position[1], position[2]};
+        now = core::FeatureType::turnOf(state->params);
+        pivot = type->bodyCentre(state->params); // the middle of the box before the turn (ADR-0010)
+    } else {
+        const auto made = m_result->bodies.find(body->id);
+        if (made == m_result->bodies.end() || made->second.stale) {
+            return {};
+        }
+        geo::Bounds box;
+        try {
+            if (made->second.isFree() && m_meshKernel == nullptr) {
+                return {};
+            }
+            box = made->second.isFree() ? m_meshKernel->bounds(made->second.mesh)
+                                        : m_kernel->exactBounds(made->second.solid);
+        } catch (const geo::GeometryError&) {
+            return {};
+        }
+        const auto middle = [](double low, double high) {
+            return std::round((low + high) / 2.0 * 1e3) / 1e3 + 0.0;
+        };
+        pivot = {middle(box.min.x, box.max.x), middle(box.min.y, box.max.y),
+                 middle(box.min.z, box.max.z)};
+        if (own) {
+            const auto position = *positionOfFeature(*feature);
+            foot = {position[0], position[1], position[2]};
         }
     }
-    const geo::Point3d offset = type->bodyCentre(params);
-    const geo::Point3d foot{valueOf("x"), valueOf("y"), valueOf("z")};
-    const geo::Point3d pivot{foot.x + offset.x, foot.y + offset.y, foot.z + offset.z};
-    const geo::Angles now{valueOf("rotX"), valueOf("rotY"), valueOf("rotZ")};
     geo::Matrix3 turn;
-    for (int r = 0; r < 3; ++r) {
-        for (int c = 0; c < 3; ++c) {
-            turn.m[r][c] = rotation[static_cast<std::size_t>(r * 3 + c)];
+    for (std::size_t r = 0; r < 3; ++r) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            turn.m[r][c] = rotation[r * 3 + c];
         }
     }
     // Hundredths of a degree: readable numbers; at 100 mm lever the rounding moves a point by
     // less than 0.02 mm.
     geo::Angles next = geo::anglesOf(turn * geo::rotationOf(now), now);
     for (double* angle : {&next.x, &next.y, &next.z}) {
-        *angle = std::round(*angle * 100.0) / 100.0;
-        if (*angle == 0.0) {
-            *angle = 0.0;
-        }
+        *angle = std::round(*angle * 100.0) / 100.0 + 0.0; // never "-0"
     }
     // The suggestion's lift is for a turn about the origin; about `pivot` it is shorter by the
     // height the pivot itself ends at.
     const double pivotEnds = pivot.x * down[0] + pivot.y * down[1] + pivot.z * down[2];
-    double z = foot.z + lift - pivotEnds - pivot.z;
-    z = std::round(z * 1e3) / 1e3;
-    if (z == 0.0) {
-        z = 0.0;
-    }
+    const double z = std::round((foot.z + lift - pivotEnds - pivot.z) * 1e3) / 1e3 + 0.0;
+
     core::CommandDescription label{"orientBody", {{"type", feature->type}}};
     if (!body->name.empty()) {
         label.values["name"] = body->name;
     }
     const std::uint64_t before = m_history.document().revision();
-    const core::FeatureId id = feature->id;
+    const core::Body looks = *body;
+    core::FeatureId id = feature->id;
+    const bool chosen = id == m_currentFeature;
     m_history.beginTransaction(std::move(label));
+    core::BodyId result = looks.id;
+    if (own) {
+        anchorPlace(id);
+    } else {
+        core::FeatureDraft place = core::defaultDraft(*m_registry.find("place"));
+        place.inputs = {looks.id};
+        const auto added = m_history.addFeature(std::move(place));
+        const core::Feature* step = added ? m_history.document().findFeature(*added) : nullptr;
+        if (step == nullptr || step->outputs.empty()) {
+            m_history.cancelTransaction();
+            return {};
+        }
+        id = *added;
+        result = step->outputs.front();
+        setValueQuietly(id, "anchorX", pivot.x);
+        setValueQuietly(id, "anchorY", pivot.y);
+        setValueQuietly(id, "anchorZ", pivot.z);
+        if (!looks.name.empty()) {
+            m_history.execute(core::makeSetBodyName(result, looks.name));
+        }
+        m_history.execute(core::makeSetBodyColor(result, looks.color));
+        for (const core::FaceColor& painted : looks.faceColors) { // the faces keep their names
+            m_history.execute(core::makeSetFaceColor(result, painted.face, painted.color));
+        }
+    }
     setValueQuietly(id, "rotX", next.x);
     setValueQuietly(id, "rotY", next.y);
     setValueQuietly(id, "rotZ", next.z);
     setValueQuietly(id, "z", z);
+    if (chosen) {
+        m_currentFeature = id;
+    }
     finishTransaction();
     if (m_history.document().revision() != before) {
         documentChanged();
     }
     emit historyChanged();
-    return true;
+    return toQString(result.value);
 }
 
 bool DocumentModel::copyBodies(const QStringList& bodyIds) {
@@ -5645,22 +5775,16 @@ QVariantMap DocumentModel::splitPlane() const {
         const auto without =
             features::parseWithout(word != step.texts.end() ? word->second : std::string())
                 .value_or(std::vector<int>{});
-        const int count =
-            std::clamp(static_cast<int>(std::lround(state->params.at("pegCount").value)), 0, 4);
         QVariantList connectors;
-        for (const features::ConnectorSpot& spot : features::connectorSpots(box, axis, count)) {
-            const int number = static_cast<int>(connectors.size()) + 1;
-            double point[3] = {0.0, 0.0, 0.0};
-            point[axis] = at;
-            point[u] = spot.c1;
-            point[v] = spot.c2;
+        for (const core::DecidedPlace& place : state->places) {
             connectors.push_back(
-                QVariantMap{{QStringLiteral("x"), point[0]},
-                            {QStringLiteral("y"), point[1]},
-                            {QStringLiteral("z"), point[2]},
-                            {QStringLiteral("number"), number},
-                            {QStringLiteral("on"),
-                             std::find(without.begin(), without.end(), number) == without.end()}});
+                QVariantMap{{QStringLiteral("x"), place.at.x},
+                            {QStringLiteral("y"), place.at.y},
+                            {QStringLiteral("z"), place.at.z},
+                            {QStringLiteral("number"), place.number},
+                            {QStringLiteral("fits"), place.used},
+                            {QStringLiteral("on"), std::find(without.begin(), without.end(),
+                                                             place.number) == without.end()}});
         }
         plane[QStringLiteral("connectors")] = connectors;
         plane[QStringLiteral("anchor")] =

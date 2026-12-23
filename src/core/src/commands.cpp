@@ -576,6 +576,30 @@ std::unique_ptr<Command> makeSetFeatureValue(FeatureId id, std::string name,
         });
 }
 
+std::unique_ptr<Command> makeSetFeatureValueOr(FeatureId id, std::string name,
+                                               std::string expression, Value standard) {
+    std::string key = "value/" + id.value + "/" + name;
+    return std::make_unique<SetCommand<std::string>>(
+        std::move(key), std::move(expression),
+        [id, name, standard](const Document& document) -> std::optional<std::string> {
+            const Feature* feature = document.findFeature(id);
+            if (feature == nullptr) {
+                return std::nullopt;
+            }
+            const auto found = feature->params.find(name);
+            return found != feature->params.end() ? found->second.expression : standard.expression;
+        },
+        [id, name, kind = standard.kind](Document& document, const std::string& value) {
+            return document.addFeatureValue(id, name, {value, kind});
+        },
+        [id, name](const Document& document, const std::string& value) {
+            CommandDescription description = featureLabel(document, id, "setValue");
+            description.values["field"] = name;
+            description.values["value"] = value;
+            return description;
+        });
+}
+
 std::unique_ptr<Command> makeSetFeatureText(FeatureId id, std::string name, std::string text) {
     std::string key = "text/" + id.value + "/" + name;
     return std::make_unique<SetCommand<std::string>>(

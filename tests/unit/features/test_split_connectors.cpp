@@ -7,9 +7,12 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <locale>
 #include <numbers>
+#include <optional>
 #include <sstream>
 #include <utility>
 #include <vector>
@@ -340,4 +343,192 @@ TEST_CASE("split for printing: only what is there counts, and there is an end",
     CHECK(cuts->size() == 2);
     // Far too large for a tiny bed: said, not tried.
     CHECK_FALSE(fission::features::planPrintCuts(mesh, box, {20, 20, 20}, 8.0, 0.2));
+}
+
+namespace {
+
+// Splits a body made by `make` and checks both parts: one piece each, valid.
+struct Parts {
+    geo::NamedSolid lower;
+    geo::NamedSolid upper;
+    std::vector<std::optional<fission::features::ConnectorSpot>> places;
+};
+Parts connect(const geo::GeometryKernel& kernel, const geo::NamedSolid& body,
+              const fission::features::ConnectorSpec& spec) {
+    const geo::Bounds box = kernel.bounds(body.solid);
+    const double far = 500.0;
+    const auto half = [&](bool lower) {
+        const geo::Point3d corner{-far, -far, lower ? spec.at - 2 * far : spec.at};
+        return kernel.boolean(geo::BooleanOp::intersect, body,
+                              {kernel.makeBox(2 * far, 2 * far, 2 * far, corner, 0.0)});
+    };
+    REQUIRE(spec.axis == 2);
+    Parts parts{half(true), half(false),
+                fission::features::connectorPlaces(kernel, body.solid, box, spec)};
+    FeatureOutput a{BodyId{"A"}, parts.lower.solid, parts.lower.faces};
+    FeatureOutput b{BodyId{"B"}, parts.upper.solid, parts.upper.faces};
+    fission::features::addConnectors(kernel, box, spec, parts.places, a, b);
+    for (const FeatureOutput* part : {&a, &b}) {
+        const geo::SolidReport report = kernel.measure(part->solid);
+        CHECK(report.valid);
+        CHECK(report.solids == 1);
+        CHECK(report.shells == 1);
+    }
+    const double wide = spec.diameter + 2 * spec.clearance;
+    double pegs = 0.0;
+    double holes = 0.0;
+    for (const auto& place : parts.places) {
+        if (place) {
+            pegs += kPi * spec.diameter * spec.diameter / 4.0 * spec.length;
+            holes += kPi * wide * wide / 4.0 * (spec.length + spec.clearance);
+        }
+    }
+    CHECK(kernel.measure(a.solid).volume ==
+          Approx(kernel.measure(parts.lower.solid).volume + pegs).epsilon(1e-6));
+    CHECK(kernel.measure(b.solid).volume ==
+          Approx(kernel.measure(parts.upper.solid).volume - holes).epsilon(1e-6));
+    return parts;
+}
+
+fission::features::ConnectorSpec pegsAt(double at, int count) {
+    fission::features::ConnectorSpec spec;
+    spec.at = at;
+    spec.count = count;
+    spec.clearance = 0.2;
+    return spec;
+}
+
+int placed(const Parts& parts) {
+    return static_cast<int>(std::count_if(parts.places.begin(), parts.places.end(),
+                                          [](const auto& place) { return place.has_value(); }));
+}
+
+} // namespace
+
+TEST_CASE("connectors: a block keeps the usual places", "[split][connectors][places]") {
+    const auto kernel = geo::occt::makeKernel();
+    for (const double side : {13.0, 20.0, 60.0}) {
+        for (const int count : {1, 2}) {
+            INFO(side << " mm, " << count);
+            const auto block = kernel->makeBox(side, side, 40, {0, 0, 0}, 0.0);
+            const auto spec = pegsAt(32.0, count); // the hole of 8.2 mm goes through the upper part
+            const auto box = kernel->bounds(block.solid);
+            const auto places = fission::features::connectorPlaces(*kernel, block.solid, box, spec);
+            const auto usual = fission::features::connectorSpots(box, 2, count);
+            REQUIRE(places.size() == usual.size());
+            for (std::size_t i = 0; i < usual.size(); ++i) {
+                REQUIRE(places[i]);
+                CHECK(places[i]->c1 == usual[i].c1);
+                CHECK(places[i]->c2 == usual[i].c2);
+            }
+        }
+    }
+}
+
+TEST_CASE("connectors: in an angle they go where the material is", "[split][connectors][places]") {
+    const auto kernel = geo::occt::makeKernel();
+    // An L seen from above, 80 x 80 mm with arms of 16 mm: its middle is empty.
+    const auto angle =
+        kernel->boolean(geo::BooleanOp::merge, kernel->makeBox(80, 16, 60, {0, 0, 0}, 0.0),
+                        {kernel->makeBox(16, 80, 60, {0, 0, 0}, 0.0)});
+    const Parts parts = connect(*kernel, angle, pegsAt(30.0, 2));
+    CHECK(placed(parts) == 2);
+    for (const auto& place : parts.places) {
+        REQUIRE(place);
+        CHECK((place->c1 <= 16.0 - 4.4 || place->c2 <= 16.0 - 4.4));
+        CHECK(std::min(place->c1, place->c2) >= 4.4 - 1e-9);
+    }
+    // Not side by side: apart as in the row (a third of 80 mm).
+    CHECK(std::hypot(parts.places[0]->c1 - parts.places[1]->c1,
+                     parts.places[0]->c2 - parts.places[1]->c2) >= 24.0 - 1e-9);
+}
+
+TEST_CASE("connectors: in the wall of a tube, or not at all", "[split][connectors][places]") {
+    const auto kernel = geo::occt::makeKernel();
+    const auto tube = [&](double inner) {
+        return kernel->boolean(geo::BooleanOp::subtract, kernel->makeCylinder(40, 60, {0, 0, 0}),
+                               {kernel->makeCylinder(inner, 80, {0, 0, -10})});
+    };
+    const Parts thick = connect(*kernel, tube(28), pegsAt(30.0, 3));
+    CHECK(placed(thick) == 3);
+    for (const auto& place : thick.places) {
+        REQUIRE(place);
+        const double radius = std::hypot(place->c1, place->c2);
+        CHECK(radius >= 28 + 4.4 - 0.01);
+        CHECK(radius <= 40 - 4.4 + 0.01);
+    }
+    CHECK(placed(connect(*kernel, tube(35), pegsAt(30.0, 3))) == 0); // a wall of 5 mm
+}
+
+TEST_CASE("connectors: a bowl is thick below the cut and hollow above it",
+          "[split][connectors][places]") {
+    const auto kernel = geo::occt::makeKernel();
+    // 80 x 80 x 40 mm, walls of 12 mm, a floor of 10 mm; the cut lies in the floor.
+    const auto bowl =
+        kernel->boolean(geo::BooleanOp::subtract, kernel->makeBox(80, 80, 40, {0, 0, 0}, 0.0),
+                        {kernel->makeBox(56, 56, 40, {12, 12, 10}, 0.0)});
+    const Parts parts = connect(*kernel, bowl, pegsAt(6.0, 2));
+    CHECK(placed(parts) == 2);
+    for (const auto& place : parts.places) {
+        REQUIRE(place);
+        const double border = std::min({place->c1, 80 - place->c1, place->c2, 80 - place->c2});
+        CHECK(border <= 12.0 - 4.4 + 0.01);
+    }
+}
+
+TEST_CASE("connectors: one steps aside for a drilled hole, the other stays",
+          "[split][connectors][places]") {
+    const auto kernel = geo::occt::makeKernel();
+    const auto drilled =
+        kernel->boolean(geo::BooleanOp::subtract, kernel->makeBox(90, 30, 40, {0, 0, 0}, 0.0),
+                        {kernel->makeCylinder(3, 60, {30, 15, -5})});
+    const Parts parts = connect(*kernel, drilled, pegsAt(20.0, 2));
+    REQUIRE(placed(parts) == 2);
+    CHECK(std::hypot(parts.places[0]->c1 - 30.0, parts.places[0]->c2 - 15.0) >= 3 + 4.4 - 0.01);
+    CHECK(std::hypot(parts.places[0]->c1 - 30.0, parts.places[0]->c2 - 15.0) <= 9.0);
+    CHECK(parts.places[1]->c1 == Approx(60.0));
+    CHECK(parts.places[1]->c2 == Approx(15.0));
+    // A blind hole from above, that the cut itself does not show.
+    const auto blind =
+        kernel->boolean(geo::BooleanOp::subtract, kernel->makeBox(90, 30, 40, {0, 0, 0}, 0.0),
+                        {kernel->makeCylinder(3, 60, {30, 15, 25})});
+    const Parts aside = connect(*kernel, blind, pegsAt(20.0, 2));
+    REQUIRE(placed(aside) == 2);
+    CHECK(std::hypot(aside.places[0]->c1 - 30.0, aside.places[0]->c2 - 15.0) >= 3 + 4.4 - 0.01);
+}
+
+TEST_CASE("connectors: pin holes and dovetails find their place too",
+          "[split][connectors][places]") {
+    const auto kernel = geo::occt::makeKernel();
+    const auto angle =
+        kernel->boolean(geo::BooleanOp::merge, kernel->makeBox(80, 20, 60, {0, 0, 0}, 0.0),
+                        {kernel->makeBox(20, 80, 60, {0, 0, 0}, 0.0)});
+    const geo::Bounds box = kernel->bounds(angle.solid);
+    for (const bool dovetail : {false, true}) {
+        auto spec = pegsAt(30.0, 2);
+        spec.dovetail = dovetail;
+        spec.pegs = dovetail;
+        const auto places = fission::features::connectorPlaces(*kernel, angle.solid, box, spec);
+        for (const auto& place : places) {
+            REQUIRE(place);
+            CHECK((place->c1 < 20.0 || place->c2 < 20.0));
+        }
+    }
+}
+
+TEST_CASE("connectors: a step says how many found no place", "[split][connectors][places]") {
+    World world;
+    const FeatureId outer = world.add("cylinder", {{"radius", "40"}, {"height", "60"}});
+    const FeatureId inner = world.add("cylinder", {{"radius", "35"}, {"height", "60"}});
+    const FeatureId tube = world.add("combine", {}, {world.bodyOf(outer), world.bodyOf(inner)},
+                                     {{"mode", "subtract"}});
+    const FeatureId split = world.add("split", {{"axis", "2"}, {"position", "30"}},
+                                      {world.bodyOf(tube)}, {{"connector", "pegs"}});
+    const RecomputeResult result = world.run();
+    REQUIRE(result.state(split)->status == FeatureStatus::ok);
+    REQUIRE(result.state(split)->hint);
+    CHECK(result.state(split)->hint->code == FeatureIssueCode::connectorsLeftOut);
+    CHECK(result.state(split)->hint->numbers.at("missing") == 2.0);
+    REQUIRE(result.state(split)->places.size() == 2);
+    CHECK_FALSE(result.state(split)->places[0].used);
 }
