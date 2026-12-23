@@ -331,6 +331,17 @@ if(_fission_run_window_tests)
             --simulate "recipestep:0;value:width,400;menu:printcheck;wait:2500;expecttext:printCheckSummary,nicht druckbereit;clickitem:printCheckSolve0;wait:3000;recipe:box,split,place,place;expectundo:splitForPrint;expecttext:printCheckSummary,mit Warnungen;menu:undo;wait:2500;recipe:box;expecttext:printCheckSummary,nicht druckbereit;menu:redo;wait:3000;recipe:box,split,place,place")
   set_tests_properties(app_printcheck_orient app_printcheck_split PROPERTIES
     ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  # AP-3.6c: a load on the top face: the arrow stands there, is turned round, taken away and set
+  # again; the suggestions carry a picture. Laid down by the first one, the arrow lies too.
+  foreach(_theme dark light)
+    add_test(NAME app_orientation_load_${_theme}
+      COMMAND ${_fission_gui_runner} ${_fission_app_exe}
+              --smoke-test "${CMAKE_BINARY_DIR}/window-orientation-load-${_theme}.png" --language de --size 1280x800
+              --theme ${_theme} --camera=-35,25,330
+              --simulate "recipestep:0;value:height,60;menu:selectnone;clickmm:0,0,60;menu:printorientation;wait:2500;expecttext:orientationLoadText,Hängt etwas;clickitem:orientationSetLoad;wait:2500;expecttext:orientationLoadText,Der Pfeil;clickitem:loadArrowRemove;expecttext:orientationLoadText,Hängt etwas;clickitem:orientationSetLoad;wait:2500;clickitem:loadArrowFlip;expecttext:orientationLoadText,Der Pfeil;clickitem:orientationApply0;wait:3000;expectundo:orientBody;expecttext:orientationLoadText,Der Pfeil;menu:undo;wait:3000;expecttext:orientationLoadText,Der Pfeil")
+    set_tests_properties(app_orientation_load_${_theme} PROPERTIES
+      ENVIRONMENT "${_fission_gui_env};${_fission_lsan_env}" TIMEOUT 120 RUN_SERIAL TRUE)
+  endforeach()
   # AP-3.6b: the print orientation card opens from the menu for a tall box and closes again.
   add_test(NAME app_orientation
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}

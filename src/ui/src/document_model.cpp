@@ -6663,6 +6663,36 @@ bool DocumentModel::setLoftProfile(int index, const QString& sketch, bool on) {
     return true;
 }
 
+QString DocumentModel::faceNameOf(const QString& bodyId, int faceNumber) const {
+    const core::Body* body = findBody(bodyId);
+    if (body != nullptr && m_result) {
+        const auto made = m_result->bodies.find(body->id);
+        if (made != m_result->bodies.end()) {
+            for (const core::BodyFace& face : made->second.faces) {
+                if (static_cast<int>(face.faceId) == faceNumber) {
+                    return toQString(face.name);
+                }
+            }
+        }
+    }
+    return {};
+}
+
+int DocumentModel::faceNumberOf(const QString& bodyId, const QString& name) const {
+    const core::Body* body = findBody(bodyId);
+    if (body != nullptr && m_result && !name.isEmpty()) {
+        const auto made = m_result->bodies.find(body->id);
+        if (made != m_result->bodies.end()) {
+            for (const core::BodyFace& face : made->second.faces) {
+                if (toQString(face.name) == name) {
+                    return static_cast<int>(face.faceId);
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 bool DocumentModel::faceIsFlat(const QString& bodyId, int faceNumber) const {
     const core::Body* target = findBody(bodyId);
     if (target == nullptr || faceNumber < 1 || !m_result) {

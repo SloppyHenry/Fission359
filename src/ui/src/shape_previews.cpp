@@ -88,8 +88,11 @@ Vec normalized(const Vec& v) {
 
 } // namespace
 
-QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole,
-                        const QSize& size) {
+namespace {
+
+// The picture; the first `plain` triangles are a ground in a colour of its own.
+QImage drawPicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole, const QSize& size,
+                   std::size_t plain, const QColor& ground) {
     QImage result(size, QImage::Format_ARGB32_Premultiplied);
     result.fill(Qt::transparent);
     if (mesh.empty() || size.isEmpty()) {
@@ -181,10 +184,11 @@ QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool
                     continue;
                 }
                 depth[at] = z;
+                const QColor& paint = t < plain ? ground : color;
                 const double lit = w0 * light[0] + w1 * light[1] + w2 * light[2];
-                pixels[at] = qRgb(std::min(255, static_cast<int>(color.red() * lit)),
-                                  std::min(255, static_cast<int>(color.green() * lit)),
-                                  std::min(255, static_cast<int>(color.blue() * lit)));
+                pixels[at] = qRgb(std::min(255, static_cast<int>(paint.red() * lit)),
+                                  std::min(255, static_cast<int>(paint.green() * lit)),
+                                  std::min(255, static_cast<int>(paint.blue() * lit)));
             }
         }
     }
@@ -193,7 +197,7 @@ QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool
     // beside it turns towards us (exact for the corners of boxes and the rims of cylinders; the
     // seams of round faces are left out).
     std::set<std::uint32_t> flatFacing;
-    {
+    if (!mesh.edges.empty()) {
         std::map<std::uint32_t, Vec> firstNormal;
         std::set<std::uint32_t> curved;
         for (std::size_t t = 0; t < mesh.triangleCount(); ++t) {
@@ -284,6 +288,60 @@ QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool
         }
     }
     return result;
+}
+
+} // namespace
+
+QImage drawShapePicture(const geo::TriangleMesh& mesh, const QColor& color, bool hole,
+                        const QSize& size) {
+    return drawPicture(mesh, color, hole, size, 0, color);
+}
+
+QImage drawOnBedPicture(const geo::TriangleMesh& mesh, const std::array<double, 9>& rotation,
+                        const QColor& color, const QSize& size) {
+    if (mesh.indices.empty()) {
+        return drawPicture({}, color, false, size, 0, color);
+    }
+    const auto turned = [&](const geo::Point3f& p) {
+        return Vec{rotation[0] * p.x + rotation[1] * p.y + rotation[2] * p.z,
+                   rotation[3] * p.x + rotation[4] * p.y + rotation[5] * p.z,
+                   rotation[6] * p.x + rotation[7] * p.y + rotation[8] * p.z};
+    };
+    Vec low{1e30, 1e30, 1e30};
+    Vec high{-1e30, -1e30, -1e30};
+    for (const std::uint32_t index : mesh.indices) {
+        const Vec p = turned(mesh.positions[index]);
+        low = {std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z)};
+        high = {std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z)};
+    }
+    // Every triangle flat, with a light of its own: the mesh of the check has no normals.
+    geo::TriangleMesh drawn;
+    drawn.positions.reserve(mesh.indices.size() + 6);
+    const auto add = [&drawn](const Vec& a, const Vec& b, const Vec& c) {
+        const Vec n =
+            normalized(cross({b.x - a.x, b.y - a.y, b.z - a.z}, {c.x - a.x, c.y - a.y, c.z - a.z}));
+        for (const Vec& p : {a, b, c}) {
+            drawn.indices.push_back(static_cast<std::uint32_t>(drawn.positions.size()));
+            drawn.positions.push_back(
+                {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z)});
+            drawn.normals.push_back(
+                {static_cast<float>(n.x), static_cast<float>(n.y), static_cast<float>(n.z)});
+        }
+    };
+    // The piece of bed: a little larger than the body, a hair below it.
+    const double reach = 0.18 * std::max(high.x - low.x, high.y - low.y) + 0.02 * (high.z - low.z);
+    const double floor = low.z - 1e-3 * std::max(high.z - low.z, 1.0);
+    const Vec p00{low.x - reach, low.y - reach, floor};
+    const Vec p10{high.x + reach, low.y - reach, floor};
+    const Vec p11{high.x + reach, high.y + reach, floor};
+    const Vec p01{low.x - reach, high.y + reach, floor};
+    add(p00, p10, p11);
+    add(p00, p11, p01);
+    for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+        add(turned(mesh.positions[mesh.indices[i]]), turned(mesh.positions[mesh.indices[i + 1]]),
+            turned(mesh.positions[mesh.indices[i + 2]]));
+    }
+    return drawPicture(drawn, color, false, size, 2, QColor(120, 126, 136));
 }
 
 ShapePreviews::ShapePreviews(std::shared_ptr<const geo::GeometryKernel> kernel)

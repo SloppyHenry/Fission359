@@ -712,6 +712,10 @@ public:
     /// when nothing changes). At least two profiles stay. False when it cannot be done.
     Q_INVOKABLE bool setLoftProfile(int index, const QString& sketch, bool on);
     /// True when the face is flat, i.e. a sketch can lie on it.
+    /// The name a face keeps when the body is calculated again, and the number it has now (0: it is
+    /// gone).
+    QString faceNameOf(const QString& bodyId, int faceNumber) const;
+    int faceNumberOf(const QString& bodyId, const QString& name) const;
     Q_INVOKABLE bool faceIsFlat(const QString& bodyId, int faceNumber) const;
     /// Whether the face is a cylinder wall (a pin or a hole).
     Q_INVOKABLE bool faceIsRound(const QString& bodyId, int faceNumber) const;

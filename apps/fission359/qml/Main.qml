@@ -2333,6 +2333,7 @@ Window {
         id: orientationCard
 
         visible: PrintOrientation.enabled
+        maxHeight: Math.max(240, root.height - y - 44)
         anchors.top: docTabs.bottom
         anchors.topMargin: 10
         anchors.right: printCheckCard.visible ? printCheckCard.left : parent.right
@@ -2935,6 +2936,19 @@ Window {
 
             // The arrow on the chosen face of a body that has no measure dots of its own: a click
             // pulls the face.
+            LoadArrowLayer {
+                id: loadArrow
+
+                z: 1 // above the grips of the chosen body, which stand on the same face
+                anchors.fill: parent
+                viewport: viewport
+                visible: PrintOrientation.enabled && line !== null
+                load: PrintOrientation.load
+                outwards: PrintOrientation.load.outwards ?? true
+                onFlipRequested: PrintOrientation.flipLoad()
+                onRemoveRequested: PrintOrientation.clearLoad()
+            }
+
             FaceArrowLayer {
                 anchors.fill: parent
                 viewport: viewport
@@ -3020,7 +3034,7 @@ Window {
             ContextBar {
                 anchors.fill: parent
                 viewport: viewport
-                obstacles: viewOverlay.obstacles
+                obstacles: viewOverlay.obstacles.concat([loadArrow.obstacle])
                 kind: root.contextKind
                 bodyIds: root.chosenBodies
                 allHoles: root.chosenAreHoles

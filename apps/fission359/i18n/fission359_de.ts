@@ -2262,6 +2262,17 @@
     </message>
 </context>
 <context>
+    <name>LoadArrowLayer</name>
+    <message>
+        <source>Turn the load round</source>
+        <translation>Last umdrehen</translation>
+    </message>
+    <message>
+        <source>Remove the load</source>
+        <translation>Last entfernen</translation>
+    </message>
+</context>
+<context>
     <name>LeftPanel</name>
     <message>
         <source>Bodies</source>
@@ -6379,12 +6390,12 @@
         <translation>So hinlegen</translation>
     </message>
     <message>
-        <source>A load is set: the layers should run along it.</source>
-        <translation>Eine Last ist gesetzt: Die Schichten sollen längs dazu laufen.</translation>
+        <source>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</source>
+        <translation>Der Pfeil in der Ansicht zeigt die Last; die Schichten sollten an ihr entlang laufen. Ein Klick auf den Pfeil dreht ihn um.</translation>
     </message>
     <message>
-        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
-        <translation>Hängt etwas an diesem Körper? Wähle die Fläche und drücke den Knopf: Die Schichten sollen dann längs der Last laufen.</translation>
+        <source>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</source>
+        <translation>Hängt etwas an diesem Körper? Wähle diese ebene Fläche und drücke den Knopf: Die Schichten sollten dann an der Last entlang laufen.</translation>
     </message>
     <message>
         <source>A load hangs on this face</source>
@@ -6401,6 +6412,10 @@
     <message>
         <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
         <translation>Eine Last braucht eine exakte Fläche. Dieser Körper ist frei geformt, darum kommen die Vorschläge ohne Last aus.</translation>
+    </message>
+    <message>
+        <source>The body in this position on the bed</source>
+        <translation>Der Körper in dieser Lage auf dem Bett</translation>
     </message>
 </context>
 <context>

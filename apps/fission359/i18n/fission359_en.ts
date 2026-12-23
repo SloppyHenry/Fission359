@@ -2262,6 +2262,17 @@
     </message>
 </context>
 <context>
+    <name>LoadArrowLayer</name>
+    <message>
+        <source>Turn the load round</source>
+        <translation>Turn the load round</translation>
+    </message>
+    <message>
+        <source>Remove the load</source>
+        <translation>Remove the load</translation>
+    </message>
+</context>
+<context>
     <name>LeftPanel</name>
     <message>
         <source>Bodies</source>
@@ -6379,12 +6390,12 @@
         <translation>Lay it this way</translation>
     </message>
     <message>
-        <source>A load is set: the layers should run along it.</source>
-        <translation>A load is set: the layers should run along it.</translation>
+        <source>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</source>
+        <translation>The arrow in the view shows the load; the layers should run along it. Click the arrow to turn it round.</translation>
     </message>
     <message>
-        <source>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</source>
-        <translation>Does something hang on this body? Choose that face and press the button: the layers should then run along the load.</translation>
+        <source>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</source>
+        <translation>Does something hang on this body? Choose that flat face and press the button: the layers should then run along the load.</translation>
     </message>
     <message>
         <source>A load hangs on this face</source>
@@ -6401,6 +6412,10 @@
     <message>
         <source>A load needs an exact face. This body is free-form, so the suggestions go without one.</source>
         <translation>A load needs an exact face. This body is free-form, so the suggestions go without one.</translation>
+    </message>
+    <message>
+        <source>The body in this position on the bed</source>
+        <translation>The body in this position on the bed</translation>
     </message>
 </context>
 <context>

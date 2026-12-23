@@ -7,7 +7,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
+#include <QImage>
 
+#include <cmath>
 #include <memory>
 
 #include "fission/geo/occt/kernel.h"
@@ -101,6 +103,66 @@ TEST_CASE("orientation-ui: a body that is turned already is laid down just as we
     const auto box = w.bounds();
     CHECK(box.min.z == Approx(0.0).margin(0.05));
     CHECK(box.max.z - box.min.z == Approx(10.0).margin(0.05));
+}
+
+TEST_CASE("orientation-ui: every suggestion has a picture of the turned body on the bed",
+          "[orientation-ui]") {
+    World w;
+    w.orient.run(w.id());
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    REQUIRE_FALSE(w.orient.suggestions().isEmpty());
+    for (const QVariant& entry : w.orient.suggestions()) {
+        const QString url = entry.toMap()["picture"].toString();
+        REQUIRE(url.startsWith(QStringLiteral("data:image/png;base64,")));
+        QImage picture;
+        REQUIRE(picture.loadFromData(
+            QByteArray::fromBase64(url.section(QLatin1Char(','), 1).toLatin1()), "PNG"));
+        CHECK(picture.size() == QSize(176, 132));
+    }
+}
+
+TEST_CASE("orientation-ui: the load stays with its face, can be turned round and taken away",
+          "[orientation-ui][load]") {
+    World w;
+    // The face on top: the load pulls up, along the tall box; it has to lie down.
+    int top = 0;
+    for (int face = 1; face <= 6; ++face) {
+        if (w.model.faceAnchor(w.id(), face)["dz"].toDouble() > 0.9) {
+            top = face;
+        }
+    }
+    REQUIRE(top > 0);
+    CHECK_FALSE(w.orient.load()["valid"].toBool());
+    REQUIRE(w.orient.setLoadFromFace(w.id(), top));
+    CHECK(w.orient.load()["valid"].toBool());
+    CHECK(w.orient.load()["z"].toDouble() == Approx(60.0));
+    CHECK(w.orient.load()["dz"].toDouble() == Approx(1.0));
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    const auto first = w.orient.suggestions().front().toMap();
+    CHECK(first["reasons"].toList().contains(QStringLiteral("stronger")));
+    CHECK(first["loadAcross"].toDouble() == Approx(0.0).margin(1e-6));
+
+    // Turned round: another arrow, the same suggestions.
+    w.orient.flipLoad();
+    CHECK(w.orient.load()["dz"].toDouble() == Approx(-1.0));
+    CHECK(w.orient.suggestions().front().toMap()["loadAcross"] == first["loadAcross"]);
+
+    // The body is laid down: the load lies with it, so that no way is stronger any more.
+    w.orient.setEnabled(true);
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    REQUIRE(w.orient.apply(0));
+    w.model.waitForCalculation();
+    REQUIRE(w.orient.waitUntilIdle(20000));
+    REQUIRE(w.orient.hasLoad());
+    CHECK(std::abs(w.orient.load()["dz"].toDouble()) < 1e-3);
+    for (const QVariant& entry : w.orient.suggestions()) {
+        CHECK_FALSE(entry.toMap()["reasons"].toList().contains(QStringLiteral("stronger")));
+    }
+
+    w.orient.clearLoad();
+    CHECK_FALSE(w.orient.hasLoad());
+    CHECK_FALSE(w.orient.load()["valid"].toBool());
+    CHECK_FALSE(w.orient.setLoadFromFace(w.id(), 99)); // no such face
 }
 
 TEST_CASE("orientation-ui: without a body there is nothing to turn", "[orientation-ui]") {
