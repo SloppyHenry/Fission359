@@ -356,18 +356,23 @@ void checkAfter(int delay, QObject* context, fission::ui::DocumentModel* model,
     });
 }
 
-// A check of something that comes a little later than the model: looks again for up to 20 seconds,
-// and the steps after it wait. `problem` says what was found instead.
-void waitUntil(int delay, QObject* context, std::function<bool()> holds,
-               std::function<QString()> problem) {
+// A check of something that comes a little later than the model: looks again for up to 20 seconds
+// after the model has calculated, and the steps after it wait. `problem` says what was found
+// instead.
+void waitUntil(int delay, QObject* context, fission::ui::DocumentModel* model,
+               std::function<bool()> holds, std::function<QString()> problem) {
     scheduleAction(delay, context,
-                   [context, holds = std::move(holds), problem = std::move(problem)] {
+                   [context, model, holds = std::move(holds), problem = std::move(problem)] {
                        ++g_waitingSteps;
                        auto* timer = new QTimer(context);
                        QElapsedTimer since;
                        since.start();
-                       QObject::connect(timer, &QTimer::timeout, timer, [=] {
+                       QObject::connect(timer, &QTimer::timeout, timer, [=]() mutable {
                            const bool good = holds();
+                           if (!good && model->calculating()) {
+                               since.restart(); // the time limit of the test ends that
+                               return;
+                           }
                            if (!good && since.elapsed() < 20000) {
                                return;
                            }
@@ -1694,7 +1699,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             };
             delay += 700;
             waitUntil(
-                delay, viewport,
+                delay, viewport, model,
                 [missions, spec, now] {
                     return missions->id() == spec.value(0) && now() == spec.value(1);
                 },
@@ -1710,7 +1715,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             const QString words = action.mid(colon + 1);
             delay += 700;
             waitUntil(
-                delay, viewport,
+                delay, viewport, model,
                 [missions, words] {
                     const QString said = missions->advice();
                     return words.isEmpty() ? said.isEmpty() : said.contains(words);
