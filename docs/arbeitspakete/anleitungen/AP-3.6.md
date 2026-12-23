@@ -84,5 +84,16 @@ Keine FEM-Berechnung. Keine automatische Ausrichtung ohne Klick.
 - Karte und Last folgen dem Körper zum neuen Schritt und beim Rückgängigmachen zurück.
 - Löcher vor einem drehenden `place`-Schritt gelten als Teil des Körpers: `reconcileCuts` schneidet sie nicht ein zweites Mal.
 - Vorschläge mit gleichen Gründen und gleichen Zahlen erscheinen nur einmal.
-- Offen: Die Geisterform eines Lochs steht nach dem Hinlegen weiter dort, wo das Loch vor der Drehung ist. Sie bleibt greifbar und ändert das Loch im
-  gedrehten Körper; schöner wäre, sie läge mit.
+- Die Geisterform eines Lochs liegt mit: siehe Stand 3.6e.
+
+## Stand 3.6e (2026-12-23)
+- **Löcher liegen mit.** Geisterform, Umriss, Griffe, Maße und Treffer beim Anklicken stehen dort, wo das Loch im gezeigten Körper ist. Das ist nur eine
+  Anzeige-Lage (`core::shownPlaceOf`): die Kette der `place`-Schritte hinter dem Schnitt. Dokument und Dateiformat bleiben, wie sie sind.
+- Pfeile, Ringe, Eck-Quadrate, Größen-Griffe, Pfeiltasten und Abstandsmaße wirken in der gezeigten Lage; zurückgerechnet wird in die Werte des Loch-Schritts.
+  Das rechte Panel zeigt und nimmt weiter diese Werte. Kein Griff musste ausgeblendet werden.
+- Schneidet ein Loch mehrere Körper, liegt es in einem, der sich nicht bewegt hat, sonst im ersten. Nach dem Teilen liegt es in dem Teil, der am meisten
+  davon enthält. Während eines Zugs wechselt die Anzeige-Lage nicht.
+- Ein so gezeigtes Loch **gehört zu seinem Körper** und schneidet keinen anderen: Seine eigene Lage sieht niemand. Zieht man es ganz heraus (oder ist es kein
+  Loch mehr), übernimmt sein Schritt beim Loslassen die gezeigte Lage; danach ist es wieder ein gewöhnliches Loch. Alles ein Undo-Schritt.
+- Offen: Ein Loch, das den liegenden Körper noch berührt und zugleich in einen zweiten Körper ragt, schneidet den zweiten nicht. Nach „nur Spiegelbild“ steht
+  die Geisterform weiter vor der Spiegelung.

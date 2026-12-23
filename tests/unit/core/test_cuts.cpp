@@ -14,6 +14,7 @@
 #include "fission/core/commands.h"
 #include "fission/core/cuts.h"
 #include "fission/core/history.h"
+#include "fission/core/shown_place.h"
 #include "fission/features/builtin.h"
 #include "fission/geo/occt/kernel.h"
 
@@ -492,4 +493,80 @@ TEST_CASE("place: a step from an older file, without values for turning, can be 
     CHECK(world.run().state(*id)->params.at("rotX").value == Catch::Approx(90.0));
     REQUIRE(world.history.undo());
     CHECK(world.run().state(*id)->params.at("rotX").value == 0.0);
+}
+
+TEST_CASE("cuts: a hole shown in a turned body cuts no other one, and settles when it leaves",
+          "[cuts][place][shown]") {
+    World world;
+    world.plate();
+    const BodyId pin = world.pin("10");
+    world.asHole(pin);
+    world.reconcile();
+    FeatureDraft place = defaultDraft(*world.registry.find("place"));
+    place.inputs = {world.history.document().features().back().outputs.front()};
+    place.params.at("anchorZ").expression = "5";
+    place.params.at("rotY").expression = "90";
+    REQUIRE(world.history.addFeature(std::move(place)));
+    const auto placeOf = [&] {
+        return shownPlaceOf(world.history.document(), world.registry, *world.kernel, world.run(),
+                            pin);
+    };
+    REQUIRE(placeOf().moved());
+    const auto middle = fission::geo::apply(placeOf().move, {10.0, 0.0, 5.0});
+    CHECK(middle.x == Catch::Approx(0.0).margin(1e-9));
+    CHECK(middle.z == Catch::Approx(-5.0));
+
+    // A block where the step of the hole puts it, but where nobody sees a hole.
+    world.add("box", {{"width", "8"}, {"depth", "8"}, {"height", "5"}, {"x", "10"}, {"z", "11"}});
+    CHECK_FALSE(world.reconcile());
+    CHECK(world.cutSteps() == 1);
+
+    const FeatureId step = world.history.document().findBody(pin)->createdBy;
+    const auto value = [&](const char* name) {
+        return world.run().state(step)->params.at(name).value;
+    };
+    world.history.execute(makeSetFeatureValue(step, "x", "50"));
+    const auto shown = placeOf().move;
+    // In the middle of a drag nothing jumps.
+    CHECK_FALSE(reconcileCuts(world.history, world.registry, *world.kernel, world.cache, nullptr,
+                              {true, std::pair{pin, shown}}));
+    CHECK(value("x") == Catch::Approx(50.0));
+    CHECK(world.cutSteps() == 1);
+    CHECK(reconcileCuts(world.history, world.registry, *world.kernel, world.cache, nullptr,
+                        {false, std::pair{pin, shown}}));
+    CHECK(world.cutSteps() == 0);
+    CHECK(value("x") == Catch::Approx(0.0).margin(1e-9));
+    CHECK(value("z") == Catch::Approx(-55.0));
+    CHECK(value("rotY") == Catch::Approx(90.0));
+    CHECK_FALSE(placeOf().moved());
+}
+
+TEST_CASE("cuts: a hole is shown in the part of a split that holds it", "[cuts][split][shown]") {
+    World world;
+    world.plate();
+    const BodyId pin = world.pin("10");
+    world.asHole(pin);
+    world.reconcile();
+    FeatureDraft split = defaultDraft(*world.registry.find("split"));
+    split.inputs = {world.history.document().features().back().outputs.front()};
+    split.params.at("axis").expression = "0";
+    split.newBodies = 2;
+    const auto cut = world.history.addFeature(std::move(split));
+    REQUIRE(cut);
+    const auto parts = world.history.document().findFeature(*cut)->outputs;
+    for (const auto& [part, way] : {std::pair{parts[0], "-30"}, std::pair{parts[1], "25"}}) {
+        FeatureDraft place = defaultDraft(*world.registry.find("place"));
+        place.inputs = {part};
+        place.params.at("x").expression = way;
+        REQUIRE(world.history.addFeature(std::move(place)));
+    }
+    const auto way = [&] {
+        return shownPlaceOf(world.history.document(), world.registry, *world.kernel, world.run(),
+                            pin)
+            .move.t.x;
+    };
+    CHECK(way() == Catch::Approx(25.0));
+    const FeatureId step = world.history.document().findBody(pin)->createdBy;
+    world.history.execute(makeSetFeatureValue(step, "x", "-10"));
+    CHECK(way() == Catch::Approx(-30.0));
 }

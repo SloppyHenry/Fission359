@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "fission/core/commands.h"
+#include "fission/core/shown_place.h"
 #include "fission/geo/error.h"
 
 namespace fission::core {
@@ -274,7 +275,7 @@ void removeCut(History& history, const FeatureId& cutId) {
 
 bool reconcileCuts(History& history, const FeatureRegistry& registry,
                    const geo::GeometryKernel& kernel, RecomputeCache& cache,
-                   const geo::MeshKernel* meshKernel) {
+                   const geo::MeshKernel* meshKernel, const CutMoment& moment) {
     const Document& document = history.document();
     const bool hasCuttingParts =
         std::any_of(document.bodies().begin(), document.bodies().end(),
@@ -323,6 +324,18 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     const RecomputeResult& result = *calculated;
     const Knowledge know{document, registry, kernel, result, meshKernel};
     const std::uint64_t revisionBefore = document.revision();
+    const auto placeOf = [&](const BodyId& hole) {
+        return moment.held && moment.held->first == hole
+                   ? moment.held->second
+                   : shownPlaceOf(document, registry, kernel, result, hole, meshKernel).move;
+    };
+    const auto cutsWith = [&document](const BodyId& hole) {
+        return std::ranges::count_if(document.features(), [&hole](const Feature& step) {
+            return step.type == "combine" && !step.suppressed && step.inputs.size() > 1 &&
+                   std::find(step.inputs.begin() + 1, step.inputs.end(), hole) != step.inputs.end();
+        });
+    };
+    std::vector<PlacedValue> settled; // holes that left a body that was moved after the cut
 
     // 1. Holes that left, or are none any more, are taken out of their cuts.
     std::vector<FeatureId> cuts;
@@ -343,10 +356,21 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
             const Body* tool = document.findBody(cut->inputs[i]);
             const BodyResult* toolResult = resultOf(result, cut->inputs[i]);
             // Without geometry to judge by, the cut stays as it is.
-            const bool stays = tool != nullptr && tool->hole &&
-                               !isException(document, *tool, cut->inputs.front()) &&
-                               (target == nullptr || toolResult == nullptr ||
-                                touches(know, cut->inputs[i], *toolResult, *target));
+            const bool wanted =
+                tool != nullptr && tool->hole && !isException(document, *tool, cut->inputs.front());
+            bool stays = wanted && (target == nullptr || toolResult == nullptr ||
+                                    touches(know, cut->inputs[i], *toolResult, *target));
+            if (!stays && tool != nullptr && cutsWith(tool->id) == 1) {
+                if (const geo::Transform3 place = placeOf(tool->id); !isIdentity(place)) {
+                    const auto values = valuesForMove(document, registry, result, tool->id, place);
+                    // One that cannot be put where it is shown stays in its cut, which does
+                    // nothing then.
+                    stays = wanted && (moment.dragging || !values);
+                    if (!stays && values) {
+                        settled.insert(settled.end(), values->begin(), values->end());
+                    }
+                }
+            }
             if (stays) {
                 kept.push_back(cut->inputs[i]);
             }
@@ -361,6 +385,16 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
         }
     }
 
+    if (!settled.empty()) {
+        for (PlacedValue& value : settled) {
+            history.execute(
+                makeSetFeatureValue(value.feature, value.name, std::move(value.expression)));
+        }
+        // What they touch now has to be calculated first.
+        reconcileCuts(history, registry, kernel, cache, meshKernel);
+        return true;
+    }
+
     // 2. Holes that touch a body they do not cut yet get a cut.
     std::vector<Head> heads = headsOf(document, result, skipped);
     std::vector<BodyId> holes;
@@ -371,6 +405,9 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     }
     for (const BodyId& hole : holes) {
         const BodyResult& tool = *resultOf(result, hole);
+        if (!isIdentity(placeOf(hole))) {
+            continue;
+        }
         for (Head& head : heads) {
             if (chainContains(document, head.body, hole) ||
                 isException(document, *document.findBody(hole), head.body) ||
@@ -410,9 +447,10 @@ std::vector<CutTarget> cutTargetsOf(const Document& document, const RecomputeRes
     if (tool == nullptr || body == nullptr || !body->hole) {
         return targets;
     }
+    const bool moved = shownPlaceOf(document, registry, kernel, result, hole, meshKernel).moved();
     for (const Head& head : headsOf(document, result)) {
         const bool cutNow = chainContains(document, head.body, hole);
-        if (cutNow || touches(know, hole, *tool, *head.shape)) {
+        if (cutNow || (!moved && touches(know, hole, *tool, *head.shape))) {
             targets.push_back({head.body, rootOf(document, head.body), cutNow});
         }
     }

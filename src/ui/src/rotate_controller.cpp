@@ -186,7 +186,7 @@ double RotateController::ringRadius(const QVector3D& centre) {
 
 QPointF RotateController::ringPoint(const QString& part, double degrees) {
     const int ring = ringOf(part);
-    const auto turnCentre = m_model != nullptr ? m_model->currentTurnCentre() : std::nullopt;
+    const auto turnCentre = m_model != nullptr ? m_model->currentShownTurnCentre() : std::nullopt;
     if (ring < 0 || !turnCentre || m_viewport == nullptr) {
         return {};
     }
@@ -249,7 +249,7 @@ std::array<int, 3> easiestToTake(const std::array<std::vector<QPointF>, 3>& scre
 
 double RotateController::grabAngle(const QString& part) {
     const int ring = ringOf(part);
-    const auto turnCentre = m_model != nullptr ? m_model->currentTurnCentre() : std::nullopt;
+    const auto turnCentre = m_model != nullptr ? m_model->currentShownTurnCentre() : std::nullopt;
     if (ring < 0 || !turnCentre || m_viewport == nullptr) {
         return 0.0;
     }
@@ -284,7 +284,7 @@ void RotateController::refresh() {
     if (m_model != nullptr && m_viewport != nullptr) {
         if (m_editing) {
             centre = m_centre;
-        } else if (const auto turnCentre = m_model->currentTurnCentre()) {
+        } else if (const auto turnCentre = m_model->currentShownTurnCentre()) {
             centre = QVector3D(static_cast<float>(turnCentre->x), static_cast<float>(turnCentre->y),
                                static_cast<float>(turnCentre->z));
         }
@@ -408,7 +408,7 @@ bool RotateController::beginDrag(const QString& part, double x, double y) {
     if (m_model == nullptr || m_viewport == nullptr || m_editing || !m_enabled || ring < 0) {
         return false;
     }
-    const auto turnCentre = m_model->currentTurnCentre();
+    const auto turnCentre = m_model->currentShownTurnCentre();
     const auto angles = m_model->currentTurn();
     const auto ray = m_viewport->rayAt(x, y);
     if (!turnCentre || !angles || !ray) {
@@ -439,8 +439,21 @@ bool RotateController::beginDrag(const QString& part, double x, double y) {
 }
 
 bool RotateController::applyTurn() {
-    const geo::Matrix3 turn = geo::axisRotation(2, m_delta[2]) * geo::axisRotation(1, m_delta[1]) *
-                              geo::axisRotation(0, m_delta[0]) * geo::rotationOf(m_startAngles);
+    geo::Matrix3 turned = geo::axisRotation(2, m_delta[2]) * geo::axisRotation(1, m_delta[1]) *
+                          geo::axisRotation(0, m_delta[0]);
+    if (const geo::Transform3 place = m_model->currentShownPlace(); !core::isIdentity(place)) {
+        // The rings turn what is seen; the step turns the hole before its body was laid down.
+        geo::Matrix3 there;
+        geo::Matrix3 back;
+        for (std::size_t row = 0; row < 3; ++row) {
+            for (std::size_t column = 0; column < 3; ++column) {
+                there.m[row][column] = place.r[row][column];
+                back.m[column][row] = place.r[row][column];
+            }
+        }
+        turned = back * turned * there;
+    }
+    const geo::Matrix3 turn = turned * geo::rotationOf(m_startAngles);
     const geo::Angles angles = geo::anglesOf(turn, m_lastAngles);
     if (!m_model->turnCurrent(angles)) {
         return false;

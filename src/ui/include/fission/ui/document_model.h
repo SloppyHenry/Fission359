@@ -28,6 +28,7 @@
 #include "fission/core/generator.h"
 #include "fission/core/history.h"
 #include "fission/core/recompute.h"
+#include "fission/core/shown_place.h"
 #include "fission/features/print_cuts.h"
 #include "fission/geo/kernel.h"
 #include "fission/geo/mesh_body.h"
@@ -43,6 +44,8 @@ struct SketchEdit;
 }
 
 namespace fission::ui {
+
+class ShownMeshes;
 
 class Numbers;
 
@@ -546,6 +549,7 @@ public:
     // in a value that stays is kept, ADR-0010). A body whose step has no place (later: results of
     // combining) is left out.
     /// The box that touches the body `bodyId` exactly (mm); nothing when it is not calculated.
+    /// Where it is shown (a hole goes with the body it cuts).
     std::optional<geo::Bounds> bodyBounds(const QString& bodyId) const;
     /// Volume, surface and box of a free-form body (AP-4.1); nothing for an exact body, or while
     /// its step has an error.
@@ -593,6 +597,8 @@ public:
                        const std::array<double, 3>& down, double lift);
     /// The body exists and no step has made another one of it.
     bool isShownBody(const QString& bodyId) const;
+    /// It is visible and not part of another body: a body, or a hole within reach.
+    bool isWithinReach(const QString& bodyId) const;
     /// It has been calculated (a body of a step just added has not, for a moment).
     bool isCalculatedBody(const QString& bodyId) const;
     /// Copies the bodies for pasting. Only bodies of steps that work on nothing (shapes and
@@ -1115,6 +1121,20 @@ public:
     /// The box that touches the body of the chosen step (mm, exactly: a turned cylinder or a
     /// sphere touches it). Nothing when the step has no body, or its body is from an older result.
     std::optional<geo::Bounds> currentBodyBounds() const;
+
+    // Holes whose body was laid down after the cut are shown where the cut is now (AP-3.6e); the
+    // values stay those of the step of the hole. For everything else both places are the same.
+    /// From where the step puts the body of the current step to where it is shown. Stays as it is
+    /// during a drag.
+    geo::Transform3 currentShownPlace() const;
+    /// The box round the body of the current step where it is shown.
+    std::optional<geo::Bounds> currentShownBounds() const;
+    /// The point the body of the current step turns about, where it is shown.
+    std::optional<geo::Point3d> currentShownTurnCentre() const;
+    /// The position values that move the body of the current step by `delta` as seen; only those
+    /// that change.
+    std::array<std::optional<double>, 3>
+    positionAfterShownMove(const std::array<double, 3>& delta) const;
     /// The same for the shape that is being put down (AP-1.6c2: its size is needed to line it up
     /// with other bodies). Nothing while it has not been calculated yet.
     std::optional<geo::Bounds> placingBodyBounds() const;
@@ -1228,6 +1248,12 @@ private:
                                                                  geo::LetteringSpec lettering,
                                                                  const QVariantList& clicked) const;
     void setCalculating(bool calculating);
+    core::ShownPlace shownPlace(const core::BodyId& body) const;
+    void holdPlace(const core::BodyId& body);
+    void holdCurrentPlace();
+    std::optional<geo::Bounds> shownBounds(const core::BodyId& body) const;
+    /// The handles of `buildStepHandles` where the body is shown.
+    QVariantList shownHandles(QVariantList handles) const;
     /// Ends the open transaction. Cuts that holes need are updated first, so that they are part
     /// of the same step (ADR-0011).
     void finishTransaction();
@@ -1319,6 +1345,9 @@ private:
     /// Goes through the history with `move`; a restored version in between changes the document as
     /// a whole. False when `move` did nothing.
     template <class Move> bool travel(Move move);
+    /// The hole that is being changed and where it is shown until the change is over.
+    std::optional<std::pair<core::BodyId, geo::Transform3>> m_heldPlace;
+    std::unique_ptr<ShownMeshes> m_shownMeshes;
     core::RecomputeCache m_cutCache; ///< for the cuts of holes (own memory: a separate calculation)
     std::shared_ptr<const core::RecomputeResult> m_result;
     std::optional<geo::Bounds> boundsOfFeature(const core::Feature& feature) const;
