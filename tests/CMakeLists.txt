@@ -509,7 +509,7 @@ if(_fission_run_window_tests)
   add_test(NAME app_emboss_text
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-emboss-text.png" --language de --size 1280x800
-            --camera=20,55,120 --simulate "search:namensschild,menu.embossText;search:gravieren,menu.engraveText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
+            --camera=20,55,120 --simulate "search:namensschild,kit.nameSign;search:prägen,menu.embossText;search:gravieren,menu.engraveText;menu:selectnone;flyout:decorate;clickitem:decor_textEmboss;clickmm:3,3,20;recipe:box,emboss;expectundo:embossText;near:height,0.8;typetext:LENA;clickitem:textAlign;tool:size;value:size,5;grab:u,12,0;least:u,0.5;expectundo:setValue;grab:height,0,-30,6;least:height,1;recipe:box,emboss")
   add_test(NAME app_engrave_text
     COMMAND ${_fission_gui_runner} ${_fission_app_exe}
             --smoke-test "${CMAKE_BINARY_DIR}/window-engrave-text.png" --language en --size 1280x800
