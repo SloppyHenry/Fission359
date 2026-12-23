@@ -250,19 +250,29 @@ TEST_CASE("a part on a hole: the hole stays one, a hole that cuts already is no 
     CHECK(now->hole);
     CHECK_FALSE(now->visible);
     CHECK(now->cutExceptions == std::vector<BodyId>{plate});
-    // Allowed to cut again, it cuts once, with the part on it.
+    // Shown and allowed to cut again, it cuts once, with the part on it: neither the hole from
+    // before nor the part cuts beside it. (A hidden hole does not cut.)
+    history.execute(makeSetBodyVisible(hole, true));
+    history.execute(makeSetBodyCutExceptions(hole, {}));
+    history.execute(makeSetBodyVisible(made->body, true));
     history.execute(makeSetBodyCutExceptions(made->body, {}));
     RecomputeCache other;
     REQUIRE(reconcileCuts(history, world.registry, *world.kernel, other));
     const Feature& cut = history.document().features().back();
     CHECK(cut.type == "combine");
+    CHECK(history.document().features().size() == 2 + made->steps.size() + 1);
     CHECK(cut.inputs == std::vector<BodyId>{plate, made->body});
     CHECK_FALSE(reconcileCuts(history, world.registry, *world.kernel, other));
-    history.undo();
-    history.undo();
-    history.undo();
+    // The mark taken off the body with the part: nothing cuts any more.
+    history.execute(makeSetBodyHole(made->body, false));
+    REQUIRE(reconcileCuts(history, world.registry, *world.kernel, other));
+    CHECK(history.document().features().back().id == made->steps.back());
+    while (history.document().findBody(made->body) != nullptr) {
+        history.undo();
+    }
 
     // It cuts the plate now: the step that cuts uses the hole up.
+    history.execute(makeSetBodyVisible(hole, true));
     history.execute(makeSetBodyCutExceptions(hole, {}));
     RecomputeCache cache;
     REQUIRE(reconcileCuts(history, world.registry, *world.kernel, cache));

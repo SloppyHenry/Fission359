@@ -340,8 +340,11 @@ private:
                    (part_.info.use != PartUse::subtract ||
                     history_.execute(makeSetBodyHole(out_.body, true)));
         }
+        if (!history_.execute(makeSetBodyName(out_.body, name))) {
+            return false;
+        }
         if (part_.info.use == PartUse::separate) {
-            return history_.execute(makeSetBodyName(out_.body, name));
+            return true;
         }
         const FeatureType* combine = registry_.find("combine");
         const Body* target = document().findBody(place_.target->body);

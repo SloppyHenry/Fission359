@@ -370,6 +370,29 @@ int freeFormSince(const core::Document& document, const core::RecomputeResult& r
     return first;
 }
 
+// Was the body this step made put somewhere else by its part (AP-5.3)? Then what it was cut with
+// still lies where the part was built: a ghost there would show a hole that is not there.
+bool takenAwayByPart(const core::Document& document, const core::Feature* step) {
+    while (step != nullptr && !step->outputs.empty()) {
+        const core::BodyId made = step->outputs.front();
+        const auto next = document.consumerOf(made);
+        step = next ? document.findFeature(*next) : nullptr;
+        if (step == nullptr || step->inputs.empty() || step->inputs.front() != made) {
+            // A tool of the next step: its own way ends here, unless the whole goes on.
+            if (step == nullptr || step->type != "combine") {
+                return false;
+            }
+            continue;
+        }
+        const core::StepGroup* group = document.groupOf(step->id);
+        if (step->type == core::kDockType ||
+            (step->type == "place" && group != nullptr && !group->part.empty())) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // `result`: the last calculation. A step that has no result (it failed and never worked) takes
 // nothing in: what it was to combine stays in view, and the step says what is wrong.
 BodyPart partOf(const core::Document& document, const core::RecomputeResult* result,
@@ -381,7 +404,7 @@ BodyPart partOf(const core::Document& document, const core::RecomputeResult* res
                        result->bodies.contains(step->outputs.front());
     if (step != nullptr && works) {
         const bool isTool = !step->inputs.empty() && step->inputs.front() != body.id;
-        if (isTool && combineMode(step) == "subtract") {
+        if (isTool && combineMode(step) == "subtract" && !takenAwayByPart(document, step)) {
             part.toolGhost = true;
         } else {
             part.consumed = true;
@@ -1770,6 +1793,7 @@ QVariantList DocumentModel::buildStepTexts() const {
                     spec.name == "align" || spec.name == "knurlStyle" ||
                     spec.name == "textureStyle" || spec.name == "cutThrough" ||
                     (feature.type == "kaleidoscope" && spec.name == "mirrored") ||
+                    (feature.type == core::kDockType && spec.name == "anchor") ||
                     spec.name == "sketch" || spec.name == "region" || spec.name == "extent" ||
                     (feature.type == "revolve" && spec.name == "axis") ||
                     (feature.type == "sweep" &&

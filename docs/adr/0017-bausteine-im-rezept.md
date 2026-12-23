@@ -26,6 +26,8 @@ Sternspitze). Er soll sich nach dem Einfügen ganz ändern lassen (Regel 3) und 
 - **Spitzen** haben Namen aus der Form (`tip[i]`, Stern und Stern-Generator), keine Suche in der Geometrie. Spitze i ist die i-te Spitze,
   auch wenn sich die Zahl ändert. Gibt es sie nicht mehr: „braucht Hilfe“ mit „An die nächste Spitze setzen“, nie von selbst.
 - **Freie Körper** haben keine Elemente, auf die man sicher verweisen kann (ADR-0015). Dort dockt nichts an; die Hinweiszeile sagt, warum.
+- **Der Zielkörper bleibt, was er war:** Name, Farben, Sichtbarkeit und „als Loch“ gehen auf das Ergebnis über; das Loch ohne den Baustein
+  schneidet dann nicht mehr daneben. Ein Loch, das schon schneidet, ist kein Andockziel.
 - **`.fissionpart`** ist der Container von `.fission` mit `part.json`: Kennung, Fassung, Namen und Beschreibung je Sprache, freigegebene Maße
   mit Grenzen, Andockpunkte mit Startwerten, Verwendung (vereinen, ausschneiden, getrennt), Autor, Lizenz. Das Vorschaubild liegt als
   `preview.png` darin.

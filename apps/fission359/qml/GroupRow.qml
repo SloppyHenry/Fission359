@@ -156,7 +156,7 @@ Rectangle {
                 name: root.state === "fails" ? "x" : "warn"
                 size: 13
                 strokeWidth: 2.4
-                color: root.state === "fails" ? Theme.bad : Theme.amberFg
+                color: root.state === "fails" ? Theme.bad : Theme.amber
                 Accessible.name: qsTr("A step of this group needs help")
             }
         }

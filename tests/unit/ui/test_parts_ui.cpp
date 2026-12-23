@@ -154,6 +154,14 @@ TEST_CASE("parts ui: a loop catches on a tip, is one undo, and stays there", "[u
     const int dock = f.stepOf("dock");
     REQUIRE(dock > 0);
     CHECK(f.step(dock).value("dockOn").toString() == "tip");
+    // Only the star with its loop is there to see: no leftover of the hole of the loop.
+    CHECK(std::ranges::count_if(f.model->scene()->bodies,
+                                [](const auto& body) { return body.tool; }) == 0);
+    CHECK(f.model->scene()->bodies.size() == 1);
+    f.model->selectStep(dock);
+    for (const QVariant& text : f.model->stepTexts()) {
+        CHECK(text.toMap().value("kind").toString() == "hidden");
+    }
 
     // The star grows: the loop goes along. Its own measure changes it too.
     f.set(0, "radius", "42");

@@ -207,6 +207,20 @@ bool cutsFreeBodies(const Document& document, const RecomputeResult& result,
     return false;
 }
 
+// Did a part of the library go onto this body (AP-5.3)? Then the body with the part is the hole
+// now, or none any more if the mark was taken off it: the one from before must not cut beside it.
+bool livesOnWithPart(const Document& document, const BodyId& id) {
+    return std::ranges::any_of(document.features(), [&](const Feature& step) {
+        if (step.suppressed || step.type != "combine" || step.inputs.size() < 2 ||
+            step.inputs.front() != id) {
+            return false;
+        }
+        const Body* part = document.findBody(step.inputs[1]);
+        const Feature* put = part != nullptr ? document.findFeature(part->createdBy) : nullptr;
+        return put != nullptr && put->type == kDockType;
+    });
+}
+
 // The bodies on show that are not holes, with what a hole is tested against.
 struct Head {
     BodyId body;             // the body as it is now (the end of a chain of cuts)
@@ -344,7 +358,8 @@ bool reconcileCuts(History& history, const FeatureRegistry& registry,
     std::vector<Head> heads = headsOf(document, result, skipped);
     std::vector<BodyId> holes;
     for (const Body& body : document.bodies()) {
-        if (body.hole && body.visible && resultOf(result, body.id) != nullptr) {
+        if (body.hole && body.visible && resultOf(result, body.id) != nullptr &&
+            !livesOnWithPart(document, body.id)) {
             holes.push_back(body.id);
         }
     }
