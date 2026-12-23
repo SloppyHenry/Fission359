@@ -39,7 +39,10 @@ AP-2.9, AP-5.3 (Gruppen im Rezept, Bausteine), AP-1.9 (Rezept).
   Option einen anderen Wert desselben Schritts setzt.
 - **Vorschau (Teil c):** `KitPreviews` rechnet mit einem Faden auf einer Kopie, sichtbarer Schritt und gewählte Option zuerst. Er ruht, solange das Modell
   rechnet, und 200 ms nach jeder Taste, jedem Ziehen und jedem Mausrad. Höchstens 200 Bilder. Das Bild zeigt, was „Übernehmen“ ergäbe, ohne Schritte
-  nach der Gruppe. Messwert für das Schild: Test „pictures of the sign, how long they take“ und Aktion `kitpictures`.
+  nach der Gruppe. Die gewählte Option wird aus dem fertigen Ergebnis des Programms gezeichnet,
+  wenn nach der Gruppe kein Schritt folgt. Messwerte für das Schild auf einem stark belegten Rechner: erste Kachel 0,1 s nach dem fertigen Modell, ab dem
+  Öffnen 1,4–1,8 s (das Modell selbst rechnet so lange), alle 23 in 15–21 s, Oberfläche höchstens 9 ms belegt. Nachmessen: Test „pictures of the
+  sign, how long they take“ und Aktion `kitpictures`. **Offen:** Das Verbinden der Buchstaben mit der Platte dauert je Option rund 1 s.
 - **Würfel (Teil d):** `core/kit_dice.h`, eigener Zufallsgenerator, je Entscheidung eine eigene Folge: Ein Schloss ändert die übrigen Würfe nicht. Schlösser
   gelten nur, solange der Baukasten offen ist. Der Würfel-Code hat sechs Zeichen.
   `"dice": false` nimmt eine Option vom Würfeln aus (Schild: „Ohne Text“).

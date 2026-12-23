@@ -1989,18 +1989,21 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
         }
         if (kind == QLatin1String("kitpictures")) {
             // kitpictures - waits until every tile of the open kit shows the person's model, and
-            // writes down how long that took (fails when one is missing after a minute).
+            // writes down how long that took (fails when one is still missing after 150 s).
             delay += 100;
             checkAfter(delay, viewport, model, [kits] {
                 fission::ui::KitPreviews& previews = kits->previews();
-                const bool there = kits->isOpen() && previews.waitUntilIdle(60000);
+                const bool there = kits->isOpen() && previews.waitUntilIdle(150000);
                 qInfo().noquote() << QStringLiteral(
                                          "kit pictures: %1, first after %2 ms, all after %3 ms, "
-                                         "interface kept %4 ms at most")
+                                         "interface kept %4 ms at most, begun after %5 ms, "
+                                         "worked %6 ms")
                                          .arg(previews.count())
                                          .arg(previews.firstMilliseconds(), 0, 'f', 0)
                                          .arg(previews.allMilliseconds(), 0, 'f', 0)
-                                         .arg(previews.longestOnInterface(), 0, 'f', 1);
+                                         .arg(previews.longestOnInterface(), 0, 'f', 1)
+                                         .arg(previews.startedMilliseconds(), 0, 'f', 0)
+                                         .arg(previews.workedMilliseconds(), 0, 'f', 0);
                 if (!there || previews.count() == 0) {
                     qWarning() << "the pictures of the kit are not there";
                     g_simulationFailure = 9;

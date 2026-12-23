@@ -30,6 +30,7 @@ KitController::KitController(DocumentModel* model, const PartController* parts, 
         connect(m_model, &DocumentModel::recipeChanged, this, [this] { refresh(); });
         connect(m_model, &DocumentModel::documentReplaced, this, [this] { close(); });
         connect(m_model, &DocumentModel::calculatingChanged, this, [this] {
+            m_previews.setResult(m_model->result());
             m_previews.setBlocked(m_model->calculating());
             checkSize();
         });
@@ -336,7 +337,7 @@ void KitController::wantPictures() {
     m_previews.want({std::make_shared<const core::Document>(m_model->document()),
                      core::GroupId{m_group.toStdString()}, *kit, std::move(parts),
                      &m_model->featureTypes(), m_model->sketchKernelShared(),
-                     m_language.toStdString()},
+                     m_language.toStdString(), m_model->result()},
                     std::move(wanted));
 }
 

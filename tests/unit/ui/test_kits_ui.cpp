@@ -39,7 +39,10 @@ struct KitsWorld {
     KitsWorld() {
         application();
         fission::geo::occt::KernelOptions options;
-        options.fontFiles = {std::string(FISSION_APP_FONTS_DIR) + "/IBMPlexSans-Regular.ttf"};
+        for (const char* file : {"IBMPlexSans-Regular", "IBMPlexSans-Bold", "IBMPlexSans-Italic",
+                                 "IBMPlexMono-Bold"}) {
+            options.fontFiles.push_back(std::string(FISSION_APP_FONTS_DIR) + "/" + file + ".ttf");
+        }
         model = std::make_unique<DocumentModel>(fission::geo::occt::makeKernel(options), nullptr,
                                                 nullptr);
         parts = std::make_unique<PartController>(model.get());
@@ -266,10 +269,23 @@ TEST_CASE("kits ui: pictures of the sign, how long they take", "[ui][kits]") {
     auto& previews = w.kits->previews();
     REQUIRE(previews.waitUntilIdle(240000));
     WARN("first picture after " << previews.firstMilliseconds() << " ms, all " << previews.count()
-                                << " after " << previews.allMilliseconds() << " ms, interface kept "
+                                << " after " << previews.allMilliseconds() << " ms, begun after "
+                                << previews.startedMilliseconds() << " ms, worked "
+                                << previews.workedMilliseconds() << " ms, interface kept "
                                 << previews.longestOnInterface() << " ms");
     CHECK(previews.count() == 23);
+    for (int step = 0; step < 5; ++step) { // real pictures, not reasons why there is none
+        w.kits->setStep(step);
+        const QVariantMap pictures = w.kits->pictures();
+        CHECK_FALSE(pictures.isEmpty());
+        for (const QString& id : pictures.keys()) {
+            INFO(id.toStdString());
+            CHECK(pictures.value(id).toMap().value("url").toString().startsWith("data:image/png"));
+        }
+    }
     CHECK(previews.longestOnInterface() < 50.0);
+    // The chosen option is not calculated a second time: there soon after the model itself.
+    CHECK(previews.firstMilliseconds() - previews.startedMilliseconds() < 1000.0);
 }
 
 TEST_CASE("kits ui: options the printer does not suit are said, not refused", "[ui][kits]") {

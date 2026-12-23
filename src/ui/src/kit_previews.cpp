@@ -154,6 +154,8 @@ void KitPreviews::want(Subject subject, std::vector<Wanted> wanted) {
         m_cancel.request_stop(); // of a model that is no more
         m_since.start();
         m_first = 0.0;
+        m_started = 0.0;
+        m_worked = 0.0;
         m_all = 0.0;
     }
     m_subject = std::move(subject);
@@ -174,6 +176,10 @@ void KitPreviews::clear() {
     m_state = 0;
 }
 
+void KitPreviews::setResult(std::shared_ptr<const core::RecomputeResult> result) {
+    m_subject.result = std::move(result);
+}
+
 void KitPreviews::setBlocked(bool blocked) {
     m_blocked = blocked;
     if (blocked) {
@@ -191,12 +197,13 @@ void KitPreviews::rest() {
 }
 
 void KitPreviews::watch(bool on) {
-    if (on != m_watching && qApp != nullptr) {
+    QCoreApplication* app = QCoreApplication::instance(); // no `qApp`: tests have no window
+    if (on != m_watching && app != nullptr) {
         m_watching = on;
         if (on) {
-            qApp->installEventFilter(this);
+            app->installEventFilter(this);
         } else {
-            qApp->removeEventFilter(this);
+            app->removeEventFilter(this);
         }
     }
 }
@@ -222,10 +229,15 @@ void KitPreviews::next() {
     }
     const Wanted wanted = m_waiting.front();
     m_running = true;
+    if (m_started == 0.0) {
+        m_started = static_cast<double>(m_since.nsecsElapsed()) / 1e6;
+    }
     m_cancel = core::CancelSource();
     const QPointer<KitPreviews> self(this);
     m_pool.start([self, wanted, state = m_state, subject = m_subject, memory = m_memory,
                   cancel = m_cancel.token()] {
+        QElapsedTimer work;
+        work.start();
         std::optional<Picture> picture;
         try {
             if (auto drawn = draw(subject, wanted, *memory, cancel)) {
@@ -240,9 +252,11 @@ void KitPreviews::next() {
             picture = Picture{{}, true, {}, {}};
         }
         QMetaObject::invokeMethod(
-            qApp,
-            [self, state, id = wanted.id, picture = std::move(picture)]() mutable {
+            QCoreApplication::instance(),
+            [self, state, id = wanted.id, picture = std::move(picture),
+             worked = static_cast<double>(work.nsecsElapsed()) / 1e6]() mutable {
                 if (self) {
+                    self->m_worked += worked;
                     self->finished(state, id, std::move(picture));
                 }
             },
@@ -331,9 +345,20 @@ KitPreviews::draw(const Subject& subject, const Wanted& wanted, Memory& memory,
         return failed();
     }
     const auto skip = notNeeded(document, *group);
-    const auto result = core::recompute(document, *subject.registry, *subject.kernel,
-                                        memory.results, cancel, nullptr, nullptr, &skip);
-    if (!result) {
+    // The result holds the bodies as they are after the last step: usable when that is the kit's.
+    const auto isLast = [&] {
+        const auto& last = document.features().back().id;
+        return std::ranges::find(group->steps, last) != group->steps.end();
+    };
+    std::shared_ptr<const core::RecomputeResult> result;
+    if (wanted.chosen && subject.result && !subject.result->draft &&
+        subject.result->revision == subject.document->revision() && !subject.document->rollback() &&
+        isLast()) {
+        result = subject.result;
+    } else if (auto made = core::recompute(document, *subject.registry, *subject.kernel,
+                                           memory.results, cancel, nullptr, nullptr, &skip)) {
+        result = std::make_shared<const core::RecomputeResult>(std::move(*made));
+    } else {
         return std::nullopt;
     }
     for (const core::FeatureState& state : result->features) {
