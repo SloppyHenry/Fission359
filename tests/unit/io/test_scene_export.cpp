@@ -37,7 +37,6 @@ using namespace fission::core;
 using namespace fission::io;
 namespace geo = fission::geo;
 using Json = nlohmann::json;
-using Bytes = std::vector<std::uint8_t>;
 using Vec = std::array<double, 3>;
 
 namespace {
