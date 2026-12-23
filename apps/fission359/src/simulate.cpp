@@ -1757,7 +1757,7 @@ void playActions(QQuickWindow* window, fission::ui::Viewport3D* viewport,
             }
             delay += 200;
             waitUntil(
-                delay, viewport,
+                delay, viewport, model,
                 [window, name, outside] {
                     const QQuickItem* item = window->activeFocusItem();
                     while (item != nullptr && item->objectName() != name &&
