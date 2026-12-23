@@ -1066,7 +1066,10 @@ std::optional<NarrowPlace> narrowestCut(const std::vector<Chain>& chains, double
             const double least = gaps[tightest];
             std::ranges::sort(run);
             const double usual = run[run.size() / 2];
-            const bool pointed = least < 0.25 * usual;
+            // It gets clearly narrower to its end; a traced one ends blunt, some tenths of a mm
+            // wide. The edge of the cookie is as drawn there. Measured square to the slanting
+            // walls, in pieces of 0.5 mm, the end looks wider than it is: hence not half, but 0.7.
+            const bool pointed = least < 0.7 * usual;
             const double gap = pointed ? usual : least;
             if ((!pointed || reach > 4.0 * width) && (!worst || gap < worst->gap)) {
                 const Wall& wall = walls[tightest];

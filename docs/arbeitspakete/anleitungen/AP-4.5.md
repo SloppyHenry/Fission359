@@ -75,6 +75,8 @@ AP-2.1 (Skizzen). Ausstechform: AP-2.3 (Ziehen), AP-3.1 (Mindestwand).
 - „Größer machen“ vergrößert die Zeichnung samt Maßen (bis 4-fach), nicht wenn sie Kanten eines Körpers folgt.
 - Ohne gewählten Bereich öffnet der Einstieg die Skizze und wartet auf den Klick in den Bereich.
 - Weiter geltend: Gestochen wird mit der Schneide nach unten, das Plätzchen ist also das Spiegelbild der Zeichnung. Bei Schrift vorher spiegeln.
+- Einschnitte, in denen die Wand dünner als eine gedruckte Linie würde (1,2 × Düse), werden am Ende abgerundet. Der Hinweis „Zu schmal“ kommt nicht bei Einschnitten,
+  die spitz zulaufen, auch wenn ihr Ende einige Zehntel mm breit ist (so enden abgezeichnete Kerben).
 - Offen: Präge-Einsatz und Stempel (Baukasten, AP-5.13).
 
 ## Haltepunkte
