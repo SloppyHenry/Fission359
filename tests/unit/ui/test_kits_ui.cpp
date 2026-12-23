@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QVariantMap>
 
 #include <memory>
@@ -286,6 +287,56 @@ TEST_CASE("kits ui: pictures of the sign, how long they take", "[ui][kits]") {
     CHECK(previews.longestOnInterface() < 50.0);
     // The chosen option is not calculated a second time: there soon after the model itself.
     CHECK(previews.firstMilliseconds() - previews.startedMilliseconds() < 1000.0);
+}
+
+TEST_CASE("kits ui: pictures of the vases, how long they take", "[ui][kits]") {
+    KitsWorld w;
+    REQUIRE(w.kits->start("vases"));
+    w.model->waitForCalculation();
+    auto& previews = w.kits->previews();
+    REQUIRE(previews.waitUntilIdle(240000));
+    WARN("vases: first picture after "
+         << previews.firstMilliseconds() << " ms, all " << previews.count() << " after "
+         << previews.allMilliseconds() << " ms, worked " << previews.workedMilliseconds()
+         << " ms, interface kept " << previews.longestOnInterface() << " ms");
+    for (int step = 0; step < 6; ++step) {
+        w.kits->setStep(step);
+        const QVariantMap pictures = w.kits->pictures();
+        CHECK_FALSE(pictures.isEmpty());
+        for (const QString& id : pictures.keys()) {
+            INFO(id.toStdString());
+            CHECK(pictures.value(id).toMap().value("url").toString().startsWith("data:image/png"));
+        }
+    }
+    CHECK(previews.longestOnInterface() < 50.0);
+}
+
+TEST_CASE("kits ui: whether a vase fits the vase mode", "[ui][kits]") {
+    KitsWorld w;
+    const auto fits = [&](bool wanted) {
+        w.model->waitForCalculation();
+        for (int i = 0; i < 500; ++i) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            const QVariantMap found = w.kits->vaseMode();
+            if (!found.isEmpty() && found.value("fits").toBool() == wanted) {
+                return found.value("step").toInt() == 5;
+            }
+            QThread::msleep(5);
+        }
+        return false;
+    };
+    REQUIRE(w.kits->start("vases"));
+    CHECK(fits(false));
+    CHECK(w.kits->vaseMode().value("problem").toString() == "inside");
+    w.kits->choose("print", "vaseMode");
+    CHECK(fits(true));
+    // What must not be missed is there from the start.
+    CHECK(w.kits->steps().front().toMap().value("note").toString().contains("LED-Teelicht"));
+    w.kits->close();
+    CHECK(w.kits->vaseMode().isEmpty());
+    REQUIRE(w.kits->start("nameSign")); // it does not ask
+    w.model->waitForCalculation();
+    CHECK(w.kits->vaseMode().isEmpty());
 }
 
 TEST_CASE("kits ui: options the printer does not suit are said, not refused", "[ui][kits]") {

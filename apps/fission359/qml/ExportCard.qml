@@ -297,6 +297,18 @@ Float {
                 elide: Text.ElideNone
             }
 
+            // The slicer has to be told: the file cannot say it.
+            Txt {
+                objectName: "exportVaseMode"
+                visible: root.purpose === "print" && Kits.vaseMode.fits === true
+                width: parent.width
+                text: qsTr("Fits the vase mode: switch on “vase mode” in your slicer (also called “spiral mode”).")
+                color: Theme.fg
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+
             // Said before, not after: which bodies would be missing, and the way that takes them all.
             Txt {
                 objectName: "exportLeftOut"

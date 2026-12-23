@@ -9,6 +9,8 @@ Rectangle {
     id: note
 
     property string iconName: "warn"
+    /// Good news instead of something to look out for.
+    property bool good: false
     property alias text: words.text
     property alias textName: words.objectName
     property string first: ""
@@ -22,7 +24,7 @@ Rectangle {
     radius: 8
     color: Theme.field
     border.width: 1
-    border.color: Theme.amber
+    border.color: note.good ? Theme.ok : Theme.amber
 
     Column {
         id: column
@@ -41,7 +43,7 @@ Rectangle {
 
                 name: note.iconName
                 size: 14
-                color: Theme.amber
+                color: note.good ? Theme.ok : Theme.amber
             }
 
             Txt {

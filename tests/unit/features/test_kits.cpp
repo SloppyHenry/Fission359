@@ -7,11 +7,15 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <numbers>
 #include <string>
 #include <vector>
 
+#include "fission/analysis/printcheck.h"
+#include "fission/analysis/vase_mode.h"
 #include "fission/core/commands.h"
 #include "fission/core/cuts.h"
 #include "fission/core/kit.h"
@@ -92,7 +96,8 @@ struct World {
         }
         const auto body = bodyOf(document());
         REQUIRE(body);
-        const geo::SolidReport report = kernel->measure(result->bodies.at(*body).solid);
+        solid = result->bodies.at(*body).solid;
+        const geo::SolidReport report = kernel->measure(solid);
         CHECK(report.valid);
         CHECK(report.solids == 1);
         return report.volume;
@@ -106,6 +111,7 @@ struct World {
     RecomputeCache cache;
     History history{Document(1)};
     std::optional<GroupId> group;
+    geo::Solid solid; ///< The body `volume` looked at.
 };
 
 constexpr double kPi = std::numbers::pi;
@@ -491,4 +497,155 @@ TEST_CASE("kits: a measure two options set to the same value stays the person's"
     REQUIRE(w.apply({{"mount", "screws"}}, true).state == State::done);
     CHECK(margin() == "12");
     CHECK(w.changed().empty());
+}
+
+namespace {
+
+/// The vessel as it is now: sound, and nothing the printer cannot do.
+void checkVessel(World& w) {
+    CHECK(w.volume() > 0.0);
+    const geo::TriangleMesh mesh = w.kernel->tessellate(w.solid, {0.02, 0.1});
+    const auto report = fission::analysis::checkPrintability(mesh, {});
+    REQUIRE(report);
+    for (const auto& finding : report->findings) {
+        INFO("finding " << static_cast<int>(finding.code) << ", measured " << finding.value
+                        << ", at " << finding.where.z);
+        CHECK(finding.severity != fission::analysis::Severity::error);
+        CHECK(finding.code != fission::analysis::FindingCode::overhang);
+        CHECK(finding.code != fission::analysis::FindingCode::thinWall);
+    }
+}
+
+/// How wide the narrowest place inside is.
+double roomInside(const World& w) {
+    const geo::TriangleMesh mesh = w.kernel->tessellate(w.solid, {0.02, 0.1});
+    double least = 1e9;
+    for (const geo::EdgePolyline& edge : mesh.edges) {
+        for (const geo::Point3f& p : edge.points) {
+            least = std::min(least, 2.0 * std::hypot(p.x, p.y));
+        }
+    }
+    for (std::size_t t = 0; t < mesh.triangleCount(); ++t) { // the middles of sides, too
+        double x = 0.0;
+        double y = 0.0;
+        double up = 0.0;
+        for (std::size_t k = 0; k < 3; ++k) {
+            const std::uint32_t i = mesh.indices[3 * t + k];
+            x += mesh.positions[i].x / 3.0;
+            y += mesh.positions[i].y / 3.0;
+            up = std::max(up, static_cast<double>(std::abs(mesh.normals[i].z)));
+        }
+        if (up < 0.9) { // not the floor
+            least = std::min(least, 2.0 * std::hypot(x, y));
+        }
+    }
+    return least;
+}
+
+} // namespace
+
+TEST_CASE("vases: every purpose with every silhouette can be printed", "[kits][vases]") {
+    World w("vases", false);
+    REQUIRE(w.apply({}).state == State::done);
+    int seen = 0;
+    for (const KitOption& purpose : findChoice(w.kit, "purpose")->options) {
+        for (const KitOption& silhouette : findChoice(w.kit, "silhouette")->options) {
+            INFO(purpose.key << " " << silhouette.key);
+            REQUIRE(w.apply({{"purpose", purpose.key}, {"silhouette", silhouette.key}}).state ==
+                    State::done);
+            CHECK(w.changed().empty());
+            checkVessel(w);
+            if (purpose.key == "lantern") {
+                CHECK(roomInside(w) > 40.0); // an LED tea light is 39 mm wide
+            }
+            ++seen;
+        }
+    }
+    CHECK(seen == 42);
+}
+
+TEST_CASE("vases: outlines, structures, rims and floors go with every silhouette",
+          "[kits][vases]") {
+    World w("vases", false);
+    REQUIRE(w.apply({}).state == State::done);
+    const auto keys = [&](const char* choice) {
+        std::vector<std::string> all;
+        for (const KitOption& option : findChoice(w.kit, choice)->options) {
+            all.push_back(option.key);
+        }
+        return all;
+    };
+    const auto purposes = keys("purpose");
+    const auto rims = keys("rim");
+    const auto ribs = keys("ribs");
+    const auto twists = keys("twist");
+    const auto floors = keys("floor");
+    std::size_t turn = 0;
+    for (const std::string& silhouette : keys("silhouette")) {
+        for (const std::string& section : keys("section")) {
+            const KitChoices choices{{"silhouette", silhouette},
+                                     {"section", section},
+                                     {"purpose", purposes[turn % purposes.size()]},
+                                     {"rim", rims[turn % rims.size()]},
+                                     {"ribs", turn % 4 == 3 ? ribs[1 + turn % 2] : ribs[0]},
+                                     {"twist", twists[(turn / 2) % twists.size()]},
+                                     {"floor", floors[(turn / 3) % floors.size()]}};
+            ++turn;
+            std::string all;
+            for (const auto& [choice, option] : choices) {
+                all += choice + "=" + option + " ";
+            }
+            INFO(all);
+            REQUIRE(w.apply(choices).state == State::done);
+            checkVessel(w);
+            if (choices.at("purpose") == "lantern") {
+                CHECK(roomInside(w) > 40.0);
+            }
+        }
+    }
+}
+
+TEST_CASE("vases: the smallest and the largest measures", "[kits][vases]") {
+    World w("vases", false);
+    REQUIRE(w.apply({{"rim", "lip"}, {"twist", "left"}, {"floor", "drain"}}).state == State::done);
+    for (const char* section : {"round", "star", "roundStar"}) {
+        for (const KitOption& silhouette : findChoice(w.kit, "silhouette")->options) {
+            REQUIRE(w.apply({{"section", section}, {"silhouette", silhouette.key}}).state ==
+                    State::done);
+            for (int corner = 0; corner < 4; ++corner) {
+                for (const KitMeasure& measure : w.kit.measures) {
+                    const bool most = measure.key == "Height"    ? corner % 2 == 1
+                                      : measure.key == "Opening" ? corner / 2 == 1
+                                                                 : (corner + 1) / 2 == 1;
+                    REQUIRE(w.history.execute(makeSetParameterExpression(
+                        w.steps().kit->measures.at(measure.key),
+                        std::to_string(most ? measure.range.max : measure.range.min))));
+                }
+                INFO(section << " " << silhouette.key << " " << corner);
+                CHECK(w.volume() > 0.0);
+            }
+        }
+    }
+}
+
+TEST_CASE("vases: a turned star fits the vase mode, a wall or a hole does not", "[kits][vases]") {
+    World w("vases", false);
+    const auto look = [&] {
+        w.volume();
+        return fission::analysis::checkVaseMode(w.kernel->tessellate(w.solid, {0.05, 0.2})).problem;
+    };
+    using fission::analysis::VaseModeProblem;
+    REQUIRE(w.apply({{"section", "star"}, {"twist", "left"}, {"print", "vaseMode"}}).state ==
+            State::done);
+    for (const KitOption& silhouette : findChoice(w.kit, "silhouette")->options) {
+        INFO(silhouette.key);
+        REQUIRE(w.apply({{"silhouette", silhouette.key}}).state == State::done);
+        CHECK(look() == VaseModeProblem::none);
+    }
+    REQUIRE(w.apply({{"rim", "waves"}}).state == State::done);
+    CHECK(look() == VaseModeProblem::none);
+    REQUIRE(w.apply({{"print", "wall"}}).state == State::done);
+    CHECK(look() == VaseModeProblem::inside);
+    REQUIRE(w.apply({{"print", "vaseMode"}, {"floor", "drain"}}).state == State::done);
+    CHECK(look() == VaseModeProblem::inside);
 }

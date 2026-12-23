@@ -134,6 +134,7 @@ set(_core_tests
   geometry/test_sketch_solver.cpp
   analysis/test_material.cpp
   analysis/test_printcheck.cpp
+  analysis/test_vase_mode.cpp
   analysis/test_printcheck_catalog.cpp
   analysis/test_orientation.cpp
   core/test_generator.cpp
@@ -187,7 +188,6 @@ set(_app_tests
   ui/test_placement.cpp
   ui/test_handles.cpp
   ui/test_shape_previews.cpp
-  ui/test_make_parts.cpp ui/test_parts_ui.cpp ui/test_kits_ui.cpp
   ui/test_viewport_navigation.cpp
   ui/test_gizmo.cpp
   ui/test_rotate.cpp

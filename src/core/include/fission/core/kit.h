@@ -123,7 +123,12 @@ struct KitStep {
     std::vector<KitChoice> choices;
     std::vector<std::string> texts;
     std::vector<std::string> measures; ///< Behind "More".
+    LocalText note;                    ///< Always in sight, for what must not be missed.
+    std::string check;                 ///< "" or `kVaseModeCheck`.
 };
+
+/// The step says whether the finished thing can be printed in the vase mode of a slicer.
+inline constexpr std::string_view kVaseModeCheck = "vaseMode";
 
 struct Kit {
     std::string key;

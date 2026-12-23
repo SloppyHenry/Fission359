@@ -27,6 +27,18 @@ AP-5.8, AP-4.8 (Vasen-Generator), AP-4.3 (Verdrehen), AP-4.7 (Strukturen), AP-4.
 4. **Boden** folgt der Wand, außer „Boden anders als die Wand“ ist an (`floorOwn`, `floor`). **Rand:** `waves` (0 = glatt) und `lip` (mm nach außen); der Rand-Ø gilt mit Lippe.
    Der gewellte Rand schwingt nach innen und außen, nicht auf und ab: So bleibt je Schicht ein Umriss, und der Vasenmodus geht.
 5. **Dateiformat 14.** Ältere Vasen bekommen die Vorgaben und bleiben gleich (Volumen und Fläche im Test).
+6. **Lippe:** Sie biegt sich so sanft, dass Lippe, Wand, Drehung und Querschnitt-Übergang zusammen höchstens 0,9 mm je mm nach außen laufen (42°).
+7. **Glatte Übergänge** zwischen zwei Freiformflächen (Knick unter 2,5°) zeichnet die Ansicht nicht als Linie; anklickbar bleiben sie.
+8. **Baukasten-Format:** Ein Schritt kann `note` (fester Hinweis) und `check: "vaseMode"` (Vasenmodus-Prüfung) haben.
+9. **Vasenmodus-Prüfung** (`analysis::checkVaseMode`): je Höhe ein Umriss, kein Hohlraum, kein flaches Dach unterhalb des oberen Endes. Passt das Ergebnis, nennt der
+   Export die Einstellung im Slicer.
+10. **Windlicht:** engste Stelle innen mindestens 42 mm. Der LED-Hinweis gilt für jeden Kunststoff, deshalb gibt es kein Maß für den Abstand zu einer Flamme.
+11. **Vorschau-Tempo:** Nach einem Schritt prüft das Rezept nur Anzahlen und Gültigkeit (`GeometryKernel::inspect`), nicht Volumen und Fläche.
+
+## Offene Reste
+- Durchbrüche und Oberflächenstruktur: Die Schritte arbeiten nur auf ebenen bzw. zylindrischen Flächen, und ein Baukasten kann keine Fläche benennen.
+- Motive als umlaufendes Relief (nach AP-5.9b), Low-Poly, Untersetzer, Füße, Gravur unter dem Boden, frei gezogene Kurve.
+- Probedrucke: gedrehte Sternvase im Vasenmodus (Foto), Blumenvase 24 Stunden mit Wasser.
 
 ## Schritte
 1. `resources/kits/vases.json` mit allen Optionen; Zweck setzt Standards (Wand, Boden, Vasenmodus an/aus, Ablaufloch).
