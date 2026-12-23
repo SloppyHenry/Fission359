@@ -1952,6 +1952,9 @@ QVariantList DocumentModel::buildStepHandles() const {
     if (feature.type == "smoothCombine" && state != nullptr && !feature.suppressed) {
         return meltHandles(feature, *state);
     }
+    if (feature.type == core::kDockType && state != nullptr && !feature.suppressed) {
+        return dockHandles(feature, *state);
+    }
     if (feature.type == "heightmap" && !feature.inputs.empty() && state != nullptr &&
         !feature.suppressed) {
         return reliefHandles(feature, *state);

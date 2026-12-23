@@ -42,7 +42,7 @@
 ---
 
 ### AP-5.3 Bausteine-Bibliothek
-**Status:** in Arbeit (Teile a und b gebaut, c und d offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
+**Status:** in Arbeit (Teile a, b und c gebaut, d offen) · **Größe:** L · **Abhängigkeiten:** AP-2.9, AP-2.10
 **Bauanleitung:** [anleitungen/AP-5.3.md](anleitungen/AP-5.3.md)
 
 **Umfang:**
@@ -56,7 +56,9 @@
 
 > **Teile a und b (2026-12-23):** Gruppen im Rezept, Schritt `dock`, Dateiformat 12, `.fissionpart`; Aufhänger-Öse, Schraubenlöcher und
 > Füße in der Bibliothek, Ziehen mit Einrasten an Spitzen, Kanten und Flächen. Entscheidungen: [ADR-0017](../adr/0017-bausteine-im-rezept.md).
-> **Offen:** weitere Bausteine (c), eigene Bausteine (d); `dock` hat noch keine Griffe in der 3D-Ansicht, Versatz und Drehung werden getippt.
+> **Teil c (2026-12-23):** Scharnier (in einem Stück gedruckt, Spalt aus dem Druckerprofil), Magnettasche, Kabelclip, Wandhaken, Schraubdom
+> für Einschmelzgewinde; Pfeile und Ring zum Verschieben und Drehen eines angedockten Bausteins.
+> **Offen:** eigene Bausteine (d); Schnappverschluss, Griffmulde, Box-Ecken, Logo-Platte.
 
 ---
 
